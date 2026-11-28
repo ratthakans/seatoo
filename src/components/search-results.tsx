@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Plane, QrCode, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Check, Plane, QrCode, ShieldCheck, Waves, Zap } from "lucide-react";
 import { ORIGINS, PRICING } from "@/lib/catalog";
 import { fmtDate, thb } from "@/lib/format";
+import { getTideAt } from "@/lib/tides";
 import { TransferOption, VanTier } from "@/lib/types";
 import { useCart, useT, useToast } from "./providers";
 import { Badge, Button, Card, Segmented, cn } from "./ui";
@@ -167,6 +169,13 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               {t("รับประกันต่อเรือทันตามเวลาไฟล์ท", "Flight-synced connection")}
             </span>
+            <Link
+              href="/planner"
+              className="inline-flex items-center gap-1 font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900"
+            >
+              <Waves className="h-3.5 w-3.5" />
+              {t("เช็กกราฟน้ำขึ้นน้ำลง & คำนวณเวลาละเอียด →", "Open Time & Tide Calculator →")}
+            </Link>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-neutral-700">
             <input
@@ -201,6 +210,7 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
               cart.transfer?.slotTime === opt.slotTime &&
               cart.transfer?.operatorId === opt.operator.id;
             const disabled = opt.status === "unreachable" || opt.seatsLeft < pax;
+            const arrivalTide = getTideAt(date, opt.schedule.beachArrive, "hdy-lipe");
 
             return (
               <Card
@@ -227,6 +237,14 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
                         {opt.status === "unreachable" && (
                           <Badge tone="danger">{t("ไม่ทันเที่ยวบิน", "Misses flight")}</Badge>
                         )}
+                        <Badge tone={arrivalTide.level === "high" || arrivalTide.level === "mid" ? "success" : "warning"}>
+                          <Waves className="h-3 w-3" />
+                          {arrivalTide.level === "high"
+                            ? t(`น้ำขึ้น ${arrivalTide.height.toFixed(1)}ม. เทียบหาดสบาย`, `High tide ${arrivalTide.height.toFixed(1)}m`)
+                            : arrivalTide.level === "mid"
+                            ? t(`น้ำกลาง ${arrivalTide.height.toFixed(1)}ม.`, `Mid tide ${arrivalTide.height.toFixed(1)}m`)
+                            : t(`น้ำลง ${arrivalTide.height.toFixed(1)}ม. น้ำตื้น`, `Low tide ${arrivalTide.height.toFixed(1)}m`)}
+                        </Badge>
                       </div>
                       <span
                         className={cn(

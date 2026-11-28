@@ -74,9 +74,9 @@ export function Header() {
 
   const navLinks = [
     { href: "/search", label: t("รถ & เรือ", "Transfers") },
+    { href: "/planner", label: t("เวลา & น้ำขึ้นน้ำลง", "Time & Tide") },
     { href: "/flights", label: t("ตารางบินสด", "Live Flights") },
     { href: "/destinations/koh-lipe", label: t("เกาะหลีเป๊ะ", "Koh Lipe") },
-    { href: "/journal", label: t("คู่มือ & บล็อก", "Journal") },
     { href: "/trips", label: t("ทริปของฉัน", "My Trips") },
   ];
 
@@ -279,8 +279,8 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-slate-600">
               <li><Link href="/destinations/koh-lipe" className="hover:text-brand-800">{t("เกาะหลีเป๊ะ", "Koh Lipe")}</Link></li>
               <li><Link href="/search" className="hover:text-brand-800">{t("ค้นหารถ & เรือ", "Search transfers")}</Link></li>
-              <li><Link href="/experiences/private-longtail-4-islands" className="hover:text-brand-800">{t("เหมาเรือหางยาว", "Private longtail")}</Link></li>
-              <li><Link href="/experiences/sunset-catamaran" className="hover:text-brand-800">{t("เรือคาตามารัน", "Sunset catamaran")}</Link></li>
+              <li><Link href="/planner" className="hover:text-brand-800">{t("คำนวณเวลา & น้ำขึ้นน้ำลง", "Time & Tide Calculator")}</Link></li>
+              <li><Link href="/journal" className="hover:text-brand-800">{t("คู่มือ & บล็อก", "Seatoo Journal")}</Link></li>
             </ul>
           </div>
 
