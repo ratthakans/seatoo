@@ -32,6 +32,8 @@ create table if not exists public.trips (
   flight_time text,
   return_flight_code text,
   dropoff_resort text,
+  passengers_json jsonb not null default '[]'::jsonb,
+  pdpa_accepted_at timestamptz,
   cart_json jsonb not null,
   schedule_json jsonb,
   pricing_json jsonb not null,

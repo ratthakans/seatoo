@@ -665,6 +665,9 @@ export const PRICING = {
   vanPrivateCost: 1950,
   boatPerPerson: 1200,
   boatCostPerPerson: 925,
+  parkFeeThai: 40,
+  parkFeeIntl: 200,
+  pierFeePerPerson: 20,
   delayProtection: 300,
   delayProtectionCost: 50,
 };
@@ -676,6 +679,8 @@ export const DISCOUNT_CODES: Record<string, { type: "percent" | "flat"; value: n
 };
 
 export const SUPPORT_PHONE = "02-114-7788";
+export const SUPPORT_WHATSAPP = "https://wa.me/6621147788";
+export const TAT_LICENSE = process.env.NEXT_PUBLIC_TAT_LICENSE || "34/02918";
 
 export function findPartner(id: string) {
   return PARTNERS.find((p) => p.id === id);

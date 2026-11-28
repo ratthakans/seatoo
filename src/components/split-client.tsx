@@ -87,6 +87,18 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
             >
               {t("แชร์ลง LINE", "Share to LINE")}
             </a>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Join our Koh Lipe boat charter (${thb(split.perPerson)}/person): ${
+                  typeof window !== "undefined" ? window.location.href : `https://seatoo.co/split/${split.id}`
+                }`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+            >
+              WhatsApp
+            </a>
             <button
               type="button"
               onClick={copyLink}

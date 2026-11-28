@@ -115,6 +115,23 @@ export function priceCart(cart: Cart): TripPricing {
       }
     }
     lines.push({ key: "boat", label: { th: `สปีดโบ๊ท + เรือส่งหน้าหาด ไป-กลับ × ${pax}`, en: `Speedboat + beach longtail, round trip × ${pax}` }, amount: PRICING.boatPerPerson * pax, cost: PRICING.boatCostPerPerson * pax });
+
+    // Pre-cleared Tarutao National Park + Pak Bara Pier pass-through fees (0% markup)
+    const paxList = cart.passengers && cart.passengers.length > 0 ? cart.passengers.slice(0, pax) : [];
+    const intlCount = paxList.filter((p) => p.nationality === "INTL").length;
+    const thaiCount = Math.max(0, pax - intlCount);
+    const parkTotal = thaiCount * PRICING.parkFeeThai + intlCount * PRICING.parkFeeIntl;
+    const pierTotal = pax * PRICING.pierFeePerPerson;
+    const govFees = parkTotal + pierTotal;
+    lines.push({
+      key: "fees",
+      label: {
+        th: `ค่าอุทยานฯ ตะรุเตา + ค่าเข้าท่าเรือ (${thaiCount > 0 ? `ไทย ${thaiCount}` : ""}${thaiCount > 0 && intlCount > 0 ? " / " : ""}${intlCount > 0 ? `ต่างชาติ ${intlCount}` : ""})`,
+        en: `Tarutao Park & Pier fees (${thaiCount > 0 ? `${thaiCount} Thai` : ""}${thaiCount > 0 && intlCount > 0 ? " / " : ""}${intlCount > 0 ? `${intlCount} Intl` : ""})`,
+      },
+      amount: govFees,
+      cost: govFees,
+    });
   }
 
   if (cart.stay) {

@@ -12,6 +12,7 @@ import {
   Download,
   ExternalLink,
   MapPin,
+  MessageCircle,
   Phone,
   Plane,
   RefreshCw,
@@ -19,7 +20,7 @@ import {
   Users,
   Waves,
 } from "lucide-react";
-import { SUPPORT_PHONE, TRY_ON, findDestination, findPartner } from "@/lib/catalog";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TRY_ON, findDestination, findPartner } from "@/lib/catalog";
 import { fmtDate, fmtDateTime, thb } from "@/lib/format";
 import { Advisory, Split, Trip } from "@/lib/types";
 import { useT, useToast } from "./providers";
@@ -502,6 +503,15 @@ export function TripTicket({
             >
               <Phone className="h-4 w-4 text-brand-700" />
               {t("ติดต่อศูนย์ช่วยเหลือ", "Call support")} {SUPPORT_PHONE}
+            </a>
+            <a
+              href={`${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Hi Seatoo Concierge, I need help with booking ${trip.code}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3 text-sm font-semibold text-white hover:opacity-90"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {t("แชต WhatsApp (24/7 Concierge)", "WhatsApp Concierge (EN/TH)")}
             </a>
             {(trip.status === "confirmed" || trip.status === "pending_payment") && (
               <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" loading={busy === "cancel"} onClick={() => patchTrip("cancel")}>

@@ -73,24 +73,50 @@ export function PierPortal({
   const totalPax = filtered.reduce((s, x) => s + x.trip.travelers, 0);
 
   function exportManifestCsv() {
-    const header = ["BookingCode", "Date", "BoatTime", "PassengerName", "Pax", "Phone", "Status", "FeesCleared"];
-    const rows = filtered.map(({ trip, leg }) => [
-      trip.code,
-      leg.date,
-      trip.schedule?.boatDepart ?? leg.time,
-      `"${trip.contact.name.replace(/"/g, '""')}"`,
-      String(trip.travelers),
-      trip.contact.phone,
-      leg.status === "completed" ? "BOARDED" : "WAITING",
-      "YES",
-    ]);
+    const header = [
+      "BookingCode",
+      "Date",
+      "BoatTime",
+      "PassengerFullName",
+      "ID_or_Passport",
+      "Nationality",
+      "ParkFeeTHB",
+      "LeadPhone",
+      "Status",
+      "FeesCleared",
+    ];
+    const rows: string[][] = [];
+    filtered.forEach(({ trip, leg }) => {
+      const list =
+        trip.passengers && trip.passengers.length > 0
+          ? trip.passengers
+          : Array.from({ length: trip.travelers }, (_, idx) => ({
+              fullName: idx === 0 ? trip.contact.name : `${trip.contact.name} (Guest ${idx + 1})`,
+              idNumber: "PENDING-AT-DESK",
+              nationality: "TH" as const,
+            }));
+      list.forEach((p) => {
+        rows.push([
+          trip.code,
+          leg.date,
+          trip.schedule?.boatDepart ?? leg.time,
+          `"${p.fullName.replace(/"/g, '""')}"`,
+          `"${(p.idNumber || "PENDING").replace(/"/g, '""')}"`,
+          p.nationality,
+          String(p.nationality === "INTL" ? 200 : 40),
+          trip.contact.phone,
+          leg.status === "completed" ? "BOARDED" : "WAITING",
+          "YES",
+        ]);
+      });
+    });
     const csv = "\uFEFF" + [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `Seatoo-PakBara-Manifest-${slotFilter}.csv`;
+    a.download = `Seatoo-PakBara-MarineDept-Manifest-${slotFilter}.csv`;
     a.click();
-    toast("success", t("ดาวน์โหลดใบ Manifest กรมเจ้าท่า (CSV) แล้ว", "Marine Dept Manifest CSV downloaded"));
+    toast("success", t("ดาวน์โหลดใบ Manifest กรมเจ้าท่า (รายบุคคล CSV) แล้ว", "Marine Dept per-passenger Manifest CSV downloaded"));
   }
 
   return (

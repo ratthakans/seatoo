@@ -22,7 +22,14 @@ export async function POST(req: NextRequest) {
   let user = await getUser();
   if (!user) user = upsertTraveler(contact.phone, contact.name, contact.email);
 
-  const { trip, splits } = createTrip({ cart, contact, userId: user.id, discountCode: body.discountCode });
+  const { trip, splits } = createTrip({
+    cart,
+    contact,
+    passengers: body.passengers ?? cart.passengers,
+    pdpaAccepted: Boolean(body.pdpaAccepted),
+    userId: user.id,
+    discountCode: body.discountCode,
+  });
   const res = NextResponse.json({ trip, splits }, { status: 201 });
   res.cookies.set("sid", user.id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
   return res;

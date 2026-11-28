@@ -30,7 +30,7 @@ import {
 } from "@/lib/catalog";
 import { addDays, applyDiscount, isValidCardNumber, nightsBetween, priceCart } from "@/lib/engine";
 import { fmtDate, thb } from "@/lib/format";
-import { Trip, User } from "@/lib/types";
+import { PassengerManifestEntry, Trip, User } from "@/lib/types";
 import { useCart, useT, useToast } from "./providers";
 import { Badge, Button, Card, Counter, EmptyState, Field, Input, Modal, Segmented, Stepper, Switch } from "./ui";
 
@@ -48,6 +48,27 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
   const [appliedCode, setAppliedCode] = useState<string | undefined>();
   const [promoErr, setPromoErr] = useState<string | null>(null);
   const [payMethod, setPayMethod] = useState<"promptpay" | "card">("promptpay");
+  const [pdpaAccepted, setPdpaAccepted] = useState(false);
+
+  // Sync Passenger Manifest rows to pax count
+  const passengers: PassengerManifestEntry[] = useMemo(() => {
+    const pax = Math.max(1, cart.search.pax);
+    const existing = cart.passengers ?? [];
+    return Array.from({ length: pax }, (_, i) => {
+      const cur = existing[i];
+      if (cur) return cur;
+      return {
+        fullName: i === 0 ? name : "",
+        idNumber: "",
+        nationality: "TH" as const,
+      };
+    });
+  }, [cart.passengers, cart.search.pax, name]);
+
+  function updatePassenger(index: number, patch: Partial<PassengerManifestEntry>) {
+    const next = passengers.map((p, i) => (i === index ? { ...p, ...patch } : p));
+    setCart((c) => ({ ...c, passengers: next }));
+  }
 
   // Card fields
   const [cardNumber, setCardNumber] = useState("");
@@ -81,14 +102,42 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
 
   useEffect(() => {
     if (!pendingTrip || payMethod !== "promptpay") return;
-    QRCode.toDataURL(`PROMPTPAY|SEATOO|${pendingTrip.code}|${pendingTrip.pricing.total}`, {
-      width: 260,
-      margin: 2,
-      color: { dark: "#0b3b5b", light: "#ffffff" },
-    }).then(setQrUrl);
+    let active = true;
     setCountdown(600);
     const id = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(id);
+
+    // Attempt live Omise PromptPay charge first; gracefully fall back to built-in QR when unconfigured
+    fetch("/api/payments/promptpay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tripCode: pendingTrip.code, amountThb: pendingTrip.pricing.total }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.qrImageUrl) {
+          setQrUrl(data.qrImageUrl);
+          return;
+        }
+        return QRCode.toDataURL(`PROMPTPAY|SEATOO|${pendingTrip.code}|${pendingTrip.pricing.total}`, {
+          width: 260,
+          margin: 2,
+          color: { dark: "#0b3b5b", light: "#ffffff" },
+        }).then((url) => active && setQrUrl(url));
+      })
+      .catch(() => {
+        if (!active) return;
+        QRCode.toDataURL(`PROMPTPAY|SEATOO|${pendingTrip.code}|${pendingTrip.pricing.total}`, {
+          width: 260,
+          margin: 2,
+          color: { dark: "#0b3b5b", light: "#ffffff" },
+        }).then((url) => active && setQrUrl(url));
+      });
+
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
   }, [pendingTrip, payMethod]);
 
   function applyPromo() {
@@ -123,6 +172,10 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
       setStep(0);
       return;
     }
+    if (!pdpaAccepted) {
+      toast("error", t("กรุณายอมรับเงื่อนไขการให้บริการและนโยบาย PDPA ก่อนชำระเงิน", "Please accept the Terms of Service and PDPA policy before paying"));
+      return;
+    }
     if (payMethod === "card") {
       if (!isValidCardNumber(cardNumber) || cardExpiry.length < 4 || cardCvv.length < 3) {
         setCardErr(t("กรุณาตรวจสอบหมายเลขบัตร วันหมดอายุ และ CVV", "Please check card number, expiry and CVV"));
@@ -131,12 +184,24 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
       setCardErr(null);
     }
 
+    const finalPassengers = passengers.map((p, idx) => ({
+      fullName: p.fullName.trim() || (idx === 0 ? name.trim() : `${name.trim()} (${idx + 1})`),
+      idNumber: p.idNumber.trim(),
+      nationality: p.nationality,
+    }));
+
     setCreating(true);
     try {
       const res = await fetch("/api/trips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cart, contact: { name, phone, email }, discountCode: appliedCode }),
+        body: JSON.stringify({
+          cart: { ...cart, passengers: finalPassengers },
+          contact: { name, phone, email },
+          passengers: finalPassengers,
+          pdpaAccepted: true,
+          discountCode: appliedCode,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -232,6 +297,62 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
               <Field label={t("อีเมล (สำหรับส่งใบเสร็จ)", "Email (for receipt)")}>
                 <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
               </Field>
+
+              {/* Marine Dept Passenger Manifest & National Park Fee */}
+              <div className="rounded-xl border border-[#e7e2d8] bg-[#f8f6f1] p-4 space-y-3">
+                <div>
+                  <p className="text-xs font-bold text-neutral-900">
+                    {t("รายชื่อผู้โดยสารสำหรับประกันภัยกรมเจ้าท่า & ค่าอุทยานฯ", "Marine Dept. Passenger Manifest & Park Fees")}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                    {t(
+                      "อุทยานฯ ตะรุเตา: คนไทย ฿40 / ต่างชาติ ฿200 (+ ค่าเข้าท่าเรือ ฿20) เคลียร์ล่วงหน้า 100% ไม่มีบวกเพิ่ม",
+                      "Tarutao National Park: Thai ฿40 / Foreigner ฿200 (+ ฿20 pier entry), 100% pass-through pre-cleared."
+                    )}
+                  </p>
+                </div>
+                <div className="space-y-2.5">
+                  {passengers.map((p, idx) => (
+                    <div key={idx} className="grid gap-2 rounded-xl border border-[#e7e2d8] bg-white p-3 sm:grid-cols-12">
+                      <div className="sm:col-span-5">
+                        <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                          {t(`ผู้โดยสารคนที่ ${idx + 1} (ชื่อ-นามสกุลจริง)`, `Passenger ${idx + 1} full name`)}
+                        </label>
+                        <Input
+                          value={p.fullName}
+                          onChange={(e) => updatePassenger(idx, { fullName: e.target.value })}
+                          placeholder={idx === 0 ? name || t("ชื่อ-นามสกุล", "Full name") : t("ชื่อ-นามสกุล", "Full name")}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <div className="sm:col-span-4">
+                        <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                          {t("เลขบัตร ปชช. / Passport", "Thai ID / Passport No.")}
+                        </label>
+                        <Input
+                          value={p.idNumber}
+                          onChange={(e) => updatePassenger(idx, { idNumber: e.target.value })}
+                          placeholder={p.nationality === "TH" ? "1-xxxx-xxxxx-xx-x" : "AA1234567"}
+                          className="h-9 font-mono text-xs"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                          {t("สัญชาติ", "Nationality")}
+                        </label>
+                        <select
+                          value={p.nationality}
+                          onChange={(e) => updatePassenger(idx, { nationality: e.target.value as "TH" | "INTL" })}
+                          className="h-9 w-full rounded-xl border border-neutral-300 bg-white px-2 text-xs font-semibold text-neutral-900"
+                        >
+                          <option value="TH">{t("ไทย (฿40)", "Thai (฿40)")}</option>
+                          <option value="INTL">{t("ต่างชาติ (฿200)", "Foreign (฿200)")}</option>
+                        </select>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
               {cart.transfer && !cart.stay && (
                 <div className="rounded-xl border border-[#e7e2d8] bg-[#f8f6f1] p-4 space-y-2">
@@ -642,6 +763,30 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                   )}
                 </p>
               </div>
+
+              {/* PDPA & Terms Consent */}
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={pdpaAccepted}
+                  onChange={(e) => setPdpaAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
+                />
+                <span className="leading-relaxed">
+                  {t("ฉันยอมรับ ", "I agree to the ")}
+                  <Link href="/terms" target="_blank" className="font-semibold text-brand-700 underline">
+                    {t("เงื่อนไขการให้บริการและนโยบายการคืนเงิน", "Terms & Cancellation Policy")}
+                  </Link>
+                  {t(" และ ", " and ")}
+                  <Link href="/privacy" target="_blank" className="font-semibold text-brand-700 underline">
+                    {t("นโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA)", "PDPA Privacy Policy")}
+                  </Link>
+                  {t(
+                    " รวมถึงยินยอมให้ส่งข้อมูลรายชื่อผู้โดยสารแก่กรมเจ้าท่าและผู้ให้บริการรถ-เรือเพื่อการเดินทางและประกันภัย",
+                    " including sharing passenger manifest details with the Marine Department and transfer operators for boarding insurance."
+                  )}
+                </span>
+              </label>
 
               <div className="flex items-center justify-between gap-3 pt-2">
                 <Button variant="outline" onClick={() => setStep(1)}>{t("ย้อนกลับ", "Back")}</Button>

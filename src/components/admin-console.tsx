@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
+  RefreshCw,
   Search,
   ShieldAlert,
   TrendingUp,
@@ -127,6 +128,26 @@ export function AdminConsole({
     }
   }
 
+  async function syncLiveFlights() {
+    setBusy("flight-sync");
+    try {
+      const res = await fetch("/api/cron/flight-watch");
+      if (!res.ok) {
+        toast("error", t("ไม่สามารถซิงค์ตารางบินได้", "Flight sync failed"));
+        return;
+      }
+      const d = await res.json();
+      if (d.flagged?.length > 0) {
+        toast("info", t(`ตรวจพบไฟลต์ดีเลย์ ${d.flagged.length} บุ๊กกิ้ง — แจ้งเตือนพาร์ทเนอร์แล้ว`, `Detected ${d.flagged.length} delayed flight(s) — partners notified`));
+      } else {
+        toast("success", t(`ตรวจสอบ ${d.checkedTrips} ทริปกับตารางบินสด HDY แล้ว — ปกติทั้งหมด`, `Checked ${d.checkedTrips} trips against live HDY flights — all on time`));
+      }
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const pendingPayouts = payouts.filter((p) => p.status === "pending");
 
   // Zero-Error Exception Alerts (delayed flights, declined legs, unassigned upcoming legs)
@@ -146,11 +167,17 @@ export function AdminConsole({
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Seatoo Operations</p>
           <h1 className="text-2xl font-bold text-slate-900">Operations Console</h1>
         </div>
-        {advisory && (
-          <Badge tone={advisory.level === "calm" ? "success" : advisory.level === "moderate" ? "warning" : "danger"} dot>
-            {t("ทะเลหลีเป๊ะ", "Koh Lipe")}: {l(advisory.note)}
-          </Badge>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" loading={busy === "flight-sync"} onClick={syncLiveFlights}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            {t("ซิงค์ไฟลต์ดีเลย์สด (HDY)", "Sync live HDY flights")}
+          </Button>
+          {advisory && (
+            <Badge tone={advisory.level === "calm" ? "success" : advisory.level === "moderate" ? "warning" : "danger"} dot>
+              {t("ทะเลหลีเป๊ะ", "Koh Lipe")}: {l(advisory.note)}
+            </Badge>
+          )}
+        </div>
       </div>
 
       {/* Zero-Error Exception Alert Panel */}

@@ -10,13 +10,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Phone,
   ShoppingBag,
   Ticket,
   User as UserIcon,
   X,
 } from "lucide-react";
-import { SUPPORT_PHONE } from "@/lib/catalog";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@/lib/catalog";
 import { User } from "@/lib/types";
 import { SeatooLogo } from "./brand-logo";
 import { useAuthModal, useCart, useT, useToast } from "./providers";
@@ -73,8 +74,8 @@ export function Header() {
 
   const navLinks = [
     { href: "/search", label: t("รถ & เรือ", "Transfers") },
+    { href: "/flights", label: t("ตารางบินสด", "Live Flights") },
     { href: "/destinations/koh-lipe", label: t("เกาะหลีเป๊ะ", "Koh Lipe") },
-    { href: "/experiences/private-longtail-4-islands", label: t("ทริป & กิจกรรม", "Experiences") },
     { href: "/journal", label: t("คู่มือ & บล็อก", "Journal") },
     { href: "/trips", label: t("ทริปของฉัน", "My Trips") },
   ];
@@ -306,17 +307,28 @@ export function Footer() {
                   {SUPPORT_PHONE}
                 </a>
               </li>
+              <li className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 text-[#25D366]" />
+                <a href={SUPPORT_WHATSAPP} target="_blank" rel="noreferrer" className="font-medium text-slate-800 hover:text-brand-800">
+                  WhatsApp Concierge
+                </a>
+              </li>
               <li className="text-xs text-slate-500">
                 {t("เปิดบริการทุกวัน 06:30 – 21:00 น.", "Daily 06:30 – 21:00 ICT")}
               </li>
               <li><Link href="/trips" className="hover:text-brand-800">{t("ตรวจสอบสถานะทริป", "Manage booking")}</Link></li>
+              <li className="flex gap-3 pt-1 text-xs">
+                <Link href="/terms" className="text-slate-500 hover:text-brand-800">{t("เงื่อนไขการใช้บริการ", "Terms")}</Link>
+                <span>·</span>
+                <Link href="/privacy" className="text-slate-500 hover:text-brand-800">{t("นโยบาย PDPA", "Privacy (PDPA)")}</Link>
+              </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} Seatoo Co., Ltd. All rights reserved.</p>
-          <p>{t("TAT License 34/02918 · ชำระเงินปลอดภัยด้วยมาตรฐานสากล", "TAT License 34/02918 · Secure payments")}</p>
+          <p>{t(`TAT License ${TAT_LICENSE} · ชำระเงินปลอดภัยด้วยมาตรฐานสากล`, `TAT License ${TAT_LICENSE} · Secure payments`)}</p>
         </div>
       </div>
     </footer>
@@ -397,12 +409,23 @@ export function AuthModal() {
 
           <Button
             block
-            onClick={() => {
+            onClick={async () => {
               if (phone.replace(/\D/g, "").length < 9) {
                 setErr(t("กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก", "Enter a 9–10 digit phone number"));
                 return;
               }
               setErr(null);
+              try {
+                const r = await fetch("/api/auth/send-otp", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ phone }),
+                });
+                const d = await r.json();
+                if (d?.mode === "live_sms") setOtp("");
+              } catch {
+                /* fallback to sandbox OTP */
+              }
               setStep("otp");
             }}
           >

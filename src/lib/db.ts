@@ -2,11 +2,14 @@ import fs from "fs";
 import path from "path";
 import { EXPERIENCES, STAYS, findExperience, findStay } from "./catalog";
 import { addDays, applyDiscount, inventoryKey, priceCart, scheduleFor, toMin, toTime } from "./engine";
+import { sendBookingEmail, sendSmsAlert } from "./notifications";
+import { syncTripToSupabase } from "./supabase-sync";
 import {
   Advisory,
   Cart,
   Database,
   LegStatus,
+  PassengerManifestEntry,
   SeaLevel,
   Split,
   Trip,
@@ -73,6 +76,8 @@ export function advisoryPreset(level: SeaLevel, reportedBy: string): Advisory {
 export interface BuildTripInput {
   cart: Cart;
   contact: { name: string; phone: string; email?: string };
+  passengers?: PassengerManifestEntry[];
+  pdpaAccepted?: boolean;
   userId: string;
   discountCode?: string;
   createdAt?: string;
@@ -195,6 +200,8 @@ export function buildTrip(input: BuildTripInput): { trip: Trip; splits: Split[] 
     createdAt,
     status: "pending_payment",
     contact,
+    passengers: input.passengers ?? cart.passengers,
+    pdpaAcceptedAt: input.pdpaAccepted ? createdAt : undefined,
     travelers: pax,
     destination: cart.search.to,
     date: cart.search.date,
@@ -361,6 +368,7 @@ export function createTrip(input: BuildTripInput) {
   db.trips.unshift(trip);
   db.splits.push(...splits);
   writeDb(db);
+  syncTripToSupabase(trip).catch(() => {});
   return { trip, splits };
 }
 
@@ -373,6 +381,16 @@ export function payTrip(tripCode: string, method: "promptpay" | "card") {
     const user = db.users.find((u) => u.id === trip.userId);
     if (user) user.points += Math.floor(trip.pricing.total / 100);
     writeDb(db);
+    syncTripToSupabase(trip).catch(() => {});
+    sendSmsAlert(
+      trip.contact.phone,
+      `Seatoo Confirmed: ${trip.code} (${trip.date}). View your 1-QR Boarding Pass at ${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}`
+    ).catch(() => {});
+    sendBookingEmail(
+      trip.contact.email,
+      `Seatoo E-Ticket Confirmed — ${trip.code}`,
+      `<h2>Booking Confirmed: ${trip.code}</h2><p>Hi ${trip.contact.name}, your Koh Lipe trip (${trip.date} – ${trip.returnDate}) is confirmed. Total paid: THB ${trip.pricing.total.toLocaleString()}.</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}">Open your 1-QR Boarding Pass</a></p>`
+    ).catch(() => {});
   }
   return trip;
 }

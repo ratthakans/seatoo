@@ -212,11 +212,18 @@ export interface CartRental {
   days: number;
 }
 
+export interface PassengerManifestEntry {
+  fullName: string;
+  idNumber: string;
+  nationality: "TH" | "INTL";
+}
+
 export interface Cart {
   search: CartSearch;
   transfer?: CartTransfer;
   stay?: { slug: string };
   dropoffResort?: string;
+  passengers?: PassengerManifestEntry[];
   experiences: CartExperience[];
   rentals: CartRental[];
   delayProtection: boolean;
@@ -230,6 +237,8 @@ export interface Trip {
   createdAt: string;
   status: TripStatus;
   contact: { name: string; phone: string; email?: string };
+  passengers?: PassengerManifestEntry[];
+  pdpaAcceptedAt?: string;
   travelers: number;
   destination: string;
   date: string;

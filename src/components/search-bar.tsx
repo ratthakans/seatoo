@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plane, Search, Users } from "lucide-react";
 import { DESTINATIONS, FLIGHTS, ORIGINS } from "@/lib/catalog";
 import { addDays } from "@/lib/engine";
+import { LiveFlightItem } from "@/lib/flights-api";
 import { useCart, useT } from "./providers";
 import { Button, Counter, cn } from "./ui";
 
@@ -20,12 +21,37 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
   const [pax, setPax] = useState(cart.search.pax);
   const [flightCode, setFlightCode] = useState(cart.search.flightCode ?? "FD3102");
   const [customTime, setCustomTime] = useState(cart.search.flightTime ?? "08:30");
+  const [liveFlights, setLiveFlights] = useState<{ code: string; arrive: string; label: string }[]>([]);
   const [paxOpen, setPaxOpen] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/flights?airport=HDY")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.arrivals) && d.arrivals.length > 0) {
+          const mapped = (d.arrivals as LiveFlightItem[])
+            .filter((f) => f.revisedTime !== "--:--")
+            .slice(0, 14)
+            .map((f) => ({
+              code: f.number,
+              arrive: f.revisedTime,
+              label: `${f.number} (${f.counterpartIata}) · ${f.revisedTime}`,
+            }));
+          if (mapped.length > 0) setLiveFlights(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const flightChoices =
+    liveFlights.length > 0
+      ? liveFlights
+      : FLIGHTS.map((f) => ({ code: f.code, arrive: f.arrive, label: `${f.code} · ${f.arrive}` }));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const isCustom = flightCode === "CUSTOM";
-    const fl = FLIGHTS.find((f) => f.code === flightCode);
+    const fl = flightChoices.find((f) => f.code === flightCode);
     const arriveTime = isCustom ? customTime : fl?.arrive ?? "08:05";
     const safeReturn = returnDate <= date ? addDays(date, 2) : returnDate;
     setCart((c) => ({
@@ -146,9 +172,9 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
                 onChange={(e) => setFlightCode(e.target.value)}
                 className="mt-0.5 w-full bg-transparent text-xs font-semibold text-neutral-900 focus:outline-none tabular"
               >
-                {FLIGHTS.map((f) => (
-                  <option key={f.code} value={f.code}>
-                    {f.code} · {f.arrive}
+                {flightChoices.map((f) => (
+                  <option key={`${f.code}-${f.arrive}`} value={f.code}>
+                    {f.label}
                   </option>
                 ))}
                 <option value="CUSTOM">{t("อื่นๆ (ระบุเวลาเอง)", "Other (custom time)")}</option>
