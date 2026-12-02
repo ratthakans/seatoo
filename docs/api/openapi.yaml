@@ -1762,8 +1762,13 @@ components:
       allOf:
         - $ref: "#/components/schemas/GuaranteeCase"
         - type: object
-          required: [booking]
+          required: [booking, next]
           properties:
+            next:
+              type: array
+              description: Statuses this case may move to (from `allowedNextStatuses()`), so clients don't duplicate the rules.
+              items:
+                $ref: "#/components/schemas/GuaranteeStatus"
             booking:
               oneOf:
                 - $ref: "#/components/schemas/OpsBooking"

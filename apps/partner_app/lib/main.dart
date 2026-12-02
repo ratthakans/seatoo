@@ -1,0 +1,39 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app_state.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+import 'ui.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = AppState()..restore();
+  runApp(SeatooPartnerApp(state: state));
+}
+
+class SeatooPartnerApp extends StatelessWidget {
+  const SeatooPartnerApp({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) => AppScope(
+        state: state,
+        child: MaterialApp(
+          title: 'SEATOO Partner',
+          debugShowCheckedModeBanner: false,
+          theme: seatooTheme(),
+          home: const _Root(),
+        ),
+      );
+}
+
+class _Root extends StatelessWidget {
+  const _Root();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    if (app.restoring) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return app.user == null ? const LoginScreen() : HomeScreen(user: app.user!);
+  }
+}
