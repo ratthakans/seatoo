@@ -425,8 +425,9 @@ class _AvailabilityCard extends StatelessWidget {
               '${e.flightCode} ลงจอด ${e.scheduledArrival} ช้ากว่าเวลาตัดรับ ${e.latestCutoff} ของเรือรอบสุดท้ายที่รับประกัน (${a.lastGuaranteedBoat}) เลือกไฟลท์ที่เร็วกว่าด้านบน',
             );
       return Card(
+        key: const Key('ineligible'),
         margin: EdgeInsets.zero,
-        color: const Color(0xFFFEF2F2),
+        color: SeaColors.danger.withValues(alpha: 0.06),
         child: ListTile(
           leading: const Icon(Icons.block, color: SeaColors.danger),
           title: Text(why),
@@ -436,7 +437,7 @@ class _AvailabilityCard extends StatelessWidget {
     if (a.seatsLeft <= 0) {
       return Card(
         margin: EdgeInsets.zero,
-        color: const Color(0xFFFEF2F2),
+        color: SeaColors.danger.withValues(alpha: 0.06),
         child: ListTile(
           leading: const Icon(Icons.event_busy, color: SeaColors.danger),
           title: Text(t('This flight is full on that date.', 'ไฟลท์นี้เต็มแล้วในวันนั้น')),
@@ -446,7 +447,7 @@ class _AvailabilityCard extends StatelessWidget {
     return Card(
       key: const Key('eligible'),
       margin: EdgeInsets.zero,
-      color: const Color(0xFFF0FDF4),
+      color: SeaColors.ok.withValues(alpha: 0.08),
       child: ListTile(
         leading: const Icon(Icons.check_circle, color: SeaColors.ok),
         title: Text(

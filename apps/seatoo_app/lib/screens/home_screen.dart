@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Text(app.thai ? 'EN' : 'ไทย', style: const TextStyle(color: Colors.white)),
           ),
           IconButton(
-            tooltip: app.user == null ? t('Sign in', 'เข้าสู่ระบบ') : t('Account', 'บัญชี'),
+            tooltip: app.user == null ? seaLabel('action.sign_in', thai: app.thai) : t('Account', 'บัญชี'),
             icon: Icon(app.user == null ? Icons.login : Icons.account_circle),
             onPressed: () async {
               if (app.user == null) {
@@ -113,10 +113,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   builder: (_) => AlertDialog(
                     title: Text(app.user!.phone),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('Close', 'ปิด'))),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: Text(seaLabel('action.close', thai: app.thai)),
+                      ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
-                        child: Text(t('Sign out', 'ออกจากระบบ')),
+                        child: Text(seaLabel('action.sign_out', thai: app.thai)),
                       ),
                     ],
                   ),
@@ -291,13 +294,9 @@ class _TripCard extends StatelessWidget {
   }
 }
 
-(String, Color) statusOf(GuestBooking b, AppState app) => switch (b.status) {
-  'pending_payment' => (app.t('Pay to confirm', 'รอชำระเงิน'), SeaColors.warn),
-  'confirmed' => (app.t('Confirmed', 'ยืนยันแล้ว'), SeaColors.ok),
-  'completed' => (app.t('Arrived', 'ถึงแล้ว'), SeaColors.sea),
-  'cancelled' => (
-    b.cancelReason == 'payment_timeout' ? app.t('Expired', 'หมดเวลาชำระ') : app.t('Cancelled', 'ยกเลิกแล้ว'),
-    SeaColors.danger,
-  ),
-  _ => (b.status, SeaColors.muted),
-};
+/// Status word + colour from the shared tokens (same as the website). An unpaid hold that timed out reads "Expired".
+(String, Color) statusOf(GuestBooking b, AppState app) {
+  final key = b.status == 'cancelled' && b.cancelReason == 'payment_timeout' ? 'expired' : b.status;
+  final label = seaLabel('booking.$key', thai: app.thai);
+  return (label == 'booking.$key' ? b.status : label, seaTone('booking', b.status));
+}

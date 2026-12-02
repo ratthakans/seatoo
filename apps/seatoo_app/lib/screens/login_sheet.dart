@@ -56,7 +56,8 @@ class _LoginSheetState extends State<_LoginSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppScope.of(context).t;
+    final app = AppScope.of(context);
+    final t = app.t;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
@@ -113,7 +114,7 @@ class _LoginSheetState extends State<_LoginSheet> {
               FilledButton(
                 key: const Key('login-go'),
                 onPressed: _busy ? null : _go,
-                child: Text(_sent ? t('Sign in', 'เข้าสู่ระบบ') : t('Send code', 'ส่งรหัส')),
+                child: Text(seaLabel(_sent ? 'action.sign_in' : 'action.send_code', thai: app.thai)),
               ),
             ],
           ),

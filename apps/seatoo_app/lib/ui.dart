@@ -1,34 +1,39 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-class SeaColors {
-  static const navy = Color(0xFF0A2E5C);
-  static const sea = Color(0xFF0E7490);
-  static const sand = Color(0xFFFFF7ED);
-  static const coral = Color(0xFFF97360);
-  static const ok = Color(0xFF15803D);
-  static const warn = Color(0xFFB45309);
-  static const danger = Color(0xFFB91C1C);
-  static const muted = Color(0xFF64748B);
-}
+import 'package:seatoo_tokens/seatoo_tokens.dart';
+
+// Colours, radius, spacing, status words and error text come from the shared design tokens (same as the website).
+export 'package:seatoo_tokens/seatoo_tokens.dart';
 
 ThemeData seaTheme() => ThemeData(
   useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: SeaColors.sea, primary: SeaColors.navy, secondary: SeaColors.coral),
-  scaffoldBackgroundColor: const Color(0xFFF6F8FB),
-  appBarTheme: const AppBarTheme(backgroundColor: SeaColors.navy, foregroundColor: Colors.white),
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: SeaColors.sea,
+    primary: SeaColors.navy,
+    secondary: SeaColors.coral,
+    surface: SeaColors.surface,
+    error: SeaColors.danger,
+  ),
+  scaffoldBackgroundColor: SeaColors.background,
+  appBarTheme: const AppBarTheme(backgroundColor: SeaColors.navy, foregroundColor: SeaColors.surface),
   cardTheme: const CardThemeData(
-    color: Colors.white,
+    color: SeaColors.surface,
     elevation: 0,
-    margin: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    margin: EdgeInsets.symmetric(horizontal: SeaSpace.lg, vertical: 6),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md))),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size(64, 50),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md))),
       textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
     ),
   ),
-  inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
+  inputDecorationTheme: const InputDecorationTheme(
+    border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(SeaRadius.sm))),
+    isDense: true,
+  ),
 );
 
 String bangkokToday([DateTime? now]) =>
@@ -59,7 +64,10 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(SeaRadius.pill),
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -70,7 +70,6 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final t = app.t;
     final v = _view;
     return Scaffold(
       appBar: AppBar(title: Text(widget.code)),
@@ -83,7 +82,10 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   Center(child: _error == null ? const CircularProgressIndicator() : Text(errorText(_error!, app))),
                   if (_error != null)
                     Center(
-                      child: TextButton(onPressed: _load, child: Text(t('Try again', 'ลองใหม่'))),
+                      child: TextButton(
+                        onPressed: _load,
+                        child: Text(seaLabel('action.retry', thai: app.thai)),
+                      ),
                     ),
                 ],
               )
@@ -117,7 +119,8 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Pill(label, color: color == SeaColors.ok ? const Color(0xFF86EFAC) : color),
+          // Lighten the tone so it reads on the navy header.
+          Pill(label, color: Color.lerp(color, SeaColors.surface, 0.45)!),
           const SizedBox(height: 8),
           Text(
             '${prettyDate(view.effectiveDate, thai: app.thai)} · ${app.t('boat', 'เรือ')} ${view.effectiveBoat}',
@@ -166,7 +169,7 @@ class _PayCard extends StatelessWidget {
               key: const Key('pay'),
               onPressed: onPay,
               icon: const Icon(Icons.lock),
-              label: Text(t('Pay securely (card / PromptPay)', 'ชำระเงินอย่างปลอดภัย (บัตร / PromptPay)')),
+              label: Text('${seaLabel('action.pay', thai: app.thai)} · ${t('card / PromptPay', 'บัตร / PromptPay')}'),
             ),
             const SizedBox(height: 6),
             Text(
@@ -242,10 +245,22 @@ class _GuaranteeCard extends StatelessWidget {
       _ => t('Your trip is on track.', 'ทริปของคุณเป็นไปตามแผน'),
     };
     return Card(
-      color: const Color(0xFFECFEFF),
+      key: const Key('guarantee'),
+      color: SeaColors.seaLight,
       child: ListTile(
         leading: const Icon(Icons.verified_user, color: SeaColors.sea),
-        title: Text('Seamless Arrival Guarantee', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Row(
+          children: [
+            const Flexible(
+              child: Text('Seamless Arrival Guarantee', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            if (seaLabel('guarantee.${g.status}', thai: app.thai) case final word
+                when word != 'guarantee.${g.status}') ...[
+              const SizedBox(width: SeaSpace.sm),
+              Pill(word, color: seaTone('guarantee', g.status)),
+            ],
+          ],
+        ),
         subtitle: Text(text),
       ),
     );
@@ -298,7 +313,11 @@ class _Timeline extends StatelessWidget {
                   child: Icon(ci[point] != null ? Icons.check : icon, size: 20),
                 ),
                 title: Text(title, style: TextStyle(fontWeight: ci[point] != null ? FontWeight.w700 : FontWeight.w500)),
-                subtitle: Text(ci[point] != null ? '${hhmm(ci[point]!.at)} · ${ci[point]!.by}' : sub),
+                subtitle: Text(
+                  ci[point] != null
+                      ? '${seaLabel('checkin.${point.name}', thai: app.thai)} ${hhmm(ci[point]!.at)} · ${ci[point]!.by}'
+                      : sub,
+                ),
               ),
           ],
         ),
