@@ -31,7 +31,7 @@ export function ShopPortal({
         icon={<ShieldAlert className="h-6 w-6" />}
         title={t("พอร์ทัลร้านดำน้ำ & เช่าอุปกรณ์", "Dive Shop & Gear Rental Portal")}
         body={t("เข้าสู่ระบบด้วยบัญชีร้านดำน้ำ (074-750-8880) เพื่อจัดเตรียมถุงอุปกรณ์ซีลฆ่าเชื้อและจัดการสต็อก", "Sign in with a dive shop account to manage sanitised gear packing and inventory.")}
-        action={<Button onClick={() => openAuth("/partner/shop")}>{t("เข้าสู่ระบบร้านดำน้ำ", "Dive shop sign in")}</Button>}
+        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบร้านดำน้ำ", "Dive shop sign in")}</Button>}
       />
     );
   }

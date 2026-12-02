@@ -28,7 +28,7 @@ export function BrandPortal({
         icon={<ShieldAlert className="h-6 w-6" />}
         title={t("พอร์ทัลแบรนด์แฟชั่น & อุปกรณ์ Try-on", "Lifestyle Brand Try-On Portal")}
         body={t("เข้าสู่ระบบด้วยบัญชีแบรนด์พาร์ทเนอร์ (082-333-4444) เพื่อติดตามยอดลองสินค้าที่รีสอร์ทและคิวจัดส่งกลับบ้าน", "Sign in with a brand account to track resort try-on conversions and home deliveries.")}
-        action={<Button onClick={() => openAuth("/partner/brand")}>{t("เข้าสู่ระบบแบรนด์", "Brand sign in")}</Button>}
+        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบแบรนด์", "Brand sign in")}</Button>}
       />
     );
   }

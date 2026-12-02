@@ -18,27 +18,47 @@ import { Advisory, Payout, SeaLevel, Trip, User } from "@seatoo/domain/types";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, EmptyState, Input, Modal, Tabs } from "@/components/shared/ui";
 import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow } from "@/components/dashboard/ops-guarantee";
+import { bangkokToday } from "@/components/dashboard/guarantee-cases";
+import { LateRefundsPanel, LeadsPanel } from "@/components/dashboard/views/admin-panels";
+import { useOpsBookings } from "@/components/dashboard/views/ops-bookings";
 
 export function AdminConsole({
   user,
   initialTrips,
   initialPayouts,
   initialAdvisory,
-  conciergeBookings = [],
 }: {
   user: User | null;
   initialTrips: Trip[];
   initialPayouts: Payout[];
   initialAdvisory?: Advisory;
-  /** Confirmed concierge bookings for the force-majeure picker (from the server component). */
-  conciergeBookings?: FmBookingRow[];
 }) {
   const router = useRouter();
   const { lang, t, l } = useT();
   const { openAuth } = useAuthModal();
   const toast = useToast();
 
-  const [tab, setTab] = useState<"guarantee" | "delays" | "overview" | "bookings" | "dispatch" | "advisory" | "payouts">("guarantee");
+  const [tab, setTab] = useState<"guarantee" | "refunds" | "leads" | "delays" | "overview" | "bookings" | "dispatch" | "advisory" | "payouts">("guarantee");
+
+  // D-3 (c): concierge bookings come from GET /api/v1/ops/bookings (all statuses), not readDb().
+  const isAdmin = user?.role === "admin";
+  const ops = useOpsBookings({}, isAdmin);
+  const lateRefunds = ops.summary?.lateRefunds ?? 0;
+  /** Force-majeure picker: confirmed bookings travelling today or later (after any rebooking). */
+  const conciergeBookings: FmBookingRow[] = useMemo(() => {
+    const from = bangkokToday();
+    return (ops.rows ?? [])
+      .filter((r) => r.booking.status === "confirmed" && r.trip.date >= from)
+      .map((r) => ({
+        code: r.booking.code,
+        guest: r.booking.contact.name,
+        pax: r.booking.quote.pax,
+        date: r.trip.date,
+        flight: `${r.booking.flight.code} ${r.booking.flight.scheduledArrival}`,
+        boat: r.trip.boat,
+        guarantee: r.trip.guarantee?.status ?? null,
+      }));
+  }, [ops.rows]);
   const [casesRefresh, setCasesRefresh] = useState(0);
   const [trips, setTrips] = useState(initialTrips);
   const [payouts, setPayouts] = useState(initialPayouts);
@@ -85,7 +105,7 @@ export function AdminConsole({
         icon={<ShieldAlert className="h-6 w-6" />}
         title="Seatoo Operations Console"
         body={t("เข้าสู่ระบบด้วยบัญชีผู้ดูแลเพื่อจัดการการจอง การจ่ายงาน และรายได้", "Sign in with an Operations account to manage bookings, dispatch and payouts.")}
-        action={<Button onClick={() => openAuth("/admin")}>{t("เข้าสู่ระบบ Operations", "Operations sign in")}</Button>}
+        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบ Operations", "Operations sign in")}</Button>}
       />
     );
   }
@@ -142,11 +162,21 @@ export function AdminConsole({
         return;
       }
       const d = await res.json();
+      // P-15: only live AeroDataBox data can say "on time". Anything else (simulated / error) = no verdict.
+      if (d.source !== "aerodatabox-live") {
+        toast(
+          "error",
+          t(
+            "ไม่มีข้อมูลไฟลต์สด (AeroDataBox) ตอนนี้ — ยังยืนยันไม่ได้ว่าไฟลต์ตรงเวลา กรุณาเช็กกับสนามบินโดยตรง",
+            "Live flight data (AeroDataBox) is unavailable right now — can't confirm flights are on time. Check with the airport directly."
+          )
+        );
+        router.refresh();
+        return;
+      }
       if (d.guaranteeCasesOpened?.length > 0) {
         setCasesRefresh((n) => n + 1);
         toast("info", t(`เปิดเคสการันตีใหม่ ${d.guaranteeCasesOpened.length} เคส`, `Opened ${d.guaranteeCasesOpened.length} new guarantee case(s)`));
-      } else if (d.source && d.source !== "aerodatabox-live") {
-        toast("info", t("ไม่มีข้อมูลสดจาก AeroDataBox — ไม่บันทึก delay log", "No live AeroDataBox data — delay log not updated"));
       }
       if (d.flagged?.length > 0) {
         toast("info", t(`ตรวจพบไฟลต์ดีเลย์ ${d.flagged.length} บุ๊กกิ้ง — แจ้งเตือนพาร์ทเนอร์แล้ว`, `Detected ${d.flagged.length} delayed flight(s) — partners notified`));
@@ -240,11 +270,24 @@ export function AdminConsole({
         </div>
       )}
 
+      {lateRefunds > 0 && (
+        <button
+          type="button"
+          onClick={() => setTab("refunds")}
+          className="flex w-full items-center gap-2 rounded-2xl border border-red-300 bg-red-50 p-4 text-left text-sm font-bold text-red-900 hover:bg-red-100"
+        >
+          <AlertTriangle className="h-4 w-4 text-red-600" />
+          {t(`มี ${lateRefunds} การจองที่ต้องคืนเงิน (จ่ายหลังหมดเวลาจอง)`, `${lateRefunds} booking(s) need a refund (paid after the hold expired)`)}
+        </button>
+      )}
+
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
           { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
+          { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
+          { value: "leads", label: t("รีสอร์ตที่สนใจ", "Resort leads") },
           { value: "delays", label: t("บันทึกดีเลย์", "Delay log") },
           { value: "overview", label: t("ภาพรวม", "Overview") },
           { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: trips.length },
@@ -261,11 +304,16 @@ export function AdminConsole({
             bookings={conciergeBookings}
             onOpened={() => {
               setCasesRefresh((n) => n + 1);
+              ops.reload();
               router.refresh();
             }}
           />
         </div>
       )}
+
+      {tab === "refunds" && <LateRefundsPanel rows={ops.rows} error={ops.error} loading={ops.loading} onReload={ops.reload} />}
+
+      {tab === "leads" && <LeadsPanel />}
 
       {tab === "delays" && <DelayLogPanel />}
 

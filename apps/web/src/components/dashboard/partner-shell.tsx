@@ -9,6 +9,7 @@ import {
   Bus,
   Globe,
   Grid,
+  Ticket,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -24,38 +25,45 @@ import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { AuthModal } from "@/components/shared/shell";
 import { Avatar, Button, cn } from "@/components/shared/ui";
 
+/** Every role lands on the one dashboard (D-1). Kept for callers that still map role → home. */
 export const ROLE_HOME: Record<UserRole, string> = {
-  traveler: "/trips",
-  driver: "/partner/driver",
-  pier: "/partner/pier",
-  captain: "/partner/captain",
-  shop: "/partner/shop",
-  resort: "/partner/resort",
-  brand: "/partner/brand",
-  admin: "/admin",
+  traveler: "/dashboard",
+  driver: "/dashboard",
+  pier: "/dashboard",
+  captain: "/dashboard",
+  shop: "/dashboard",
+  resort: "/dashboard",
+  brand: "/dashboard",
+  admin: "/dashboard",
 };
 
-const PORTAL_NAV = [
-  { href: "/admin", role: "admin" as const, dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" } },
-  { href: "/partner", role: "hub" as const, dot: "bg-brand-600", icon: Grid, label: { th: "ศูนย์รวมพาร์ทเนอร์", en: "Partner Hub" } },
-  { href: "/partner/driver", role: "driver" as const, dot: "bg-sky-600", icon: Bus, label: { th: "คนขับรถรับส่ง", en: "Transfer Drivers" } },
-  { href: "/partner/pier", role: "pier" as const, dot: "bg-brand-700", icon: QrCode, label: { th: "ท่าเรือปากบารา", en: "Pak Bara Pier" } },
-  { href: "/partner/captain", role: "captain" as const, dot: "bg-emerald-600", icon: Ship, label: { th: "กัปตันเรือ", en: "Boat Captains" } },
-  { href: "/partner/shop", role: "shop" as const, dot: "bg-teal-600", icon: Package, label: { th: "ร้านดำน้ำ & อุปกรณ์", en: "Dive Shop" } },
-  { href: "/partner/resort", role: "resort" as const, dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ทหน้าหาด", en: "Beachfront Resort" } },
-  { href: "/partner/brand", role: "brand" as const, dot: "bg-indigo-600", icon: Shirt, label: { th: "แบรนด์ Try-on", en: "Try-On Brand" } },
+/** A role view of /dashboard. Admin can open any of them with `?view=` for support. */
+export type DashboardView = UserRole;
+
+const VIEW_NAV: { view: DashboardView; dot: string; icon: typeof Grid; label: { th: string; en: string }; adminSwitch: boolean }[] = [
+  { view: "admin", dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" }, adminSwitch: true },
+  { view: "pier", dot: "bg-brand-700", icon: QrCode, label: { th: "SEATOO Host (ท่าเรือ)", en: "SEATOO Host (pier)" }, adminSwitch: true },
+  { view: "resort", dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ต", en: "Resort" }, adminSwitch: true },
+  { view: "traveler", dot: "bg-brand-600", icon: Ticket, label: { th: "การจองของฉัน (แขก)", en: "My bookings (guest)" }, adminSwitch: true },
+  { view: "driver", dot: "bg-sky-600", icon: Bus, label: { th: "คนขับรถ (เดิม)", en: "Driver (legacy)" }, adminSwitch: true },
+  { view: "captain", dot: "bg-emerald-600", icon: Ship, label: { th: "กัปตันเรือ (เดิม)", en: "Captain (legacy)" }, adminSwitch: false },
+  { view: "shop", dot: "bg-teal-600", icon: Package, label: { th: "ร้านดำน้ำ (เดิม)", en: "Dive shop (legacy)" }, adminSwitch: false },
+  { view: "brand", dot: "bg-indigo-600", icon: Shirt, label: { th: "แบรนด์ (เดิม)", en: "Brand (legacy)" }, adminSwitch: false },
 ];
 
 export function PartnerShell({
   user,
   portalTitle,
   portalSubtitle,
+  activeView,
   children,
 }: {
   user: User | null;
   portalTitle: string;
   portalSubtitle: string;
   accentClass?: string;
+  /** Which role view of /dashboard is showing (drives the sidebar highlight). */
+  activeView?: DashboardView;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -66,24 +74,25 @@ export function PartnerShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/v1/auth/logout", { method: "POST" });
     toast("info", t("ออกจากระบบแล้ว", "Signed out"));
     router.refresh();
   }
 
-  // Show all workspaces to admin or on hub; for a specific signed-in partner, show their workspace + hub
-  const visibleNav =
-    !user || user.role === "admin" || user.role === "traveler"
-      ? PORTAL_NAV
-      : PORTAL_NAV.filter((p) => p.role === user.role || p.role === "hub");
+  // Admin can open every current role view for support; everyone else sees only their own dashboard.
+  const visibleNav = !user
+    ? []
+    : user.role === "admin"
+      ? VIEW_NAV.filter((v) => v.adminSwitch).map((v) => ({ ...v, href: v.view === "admin" ? "/dashboard" : `/dashboard?view=${v.view}` }))
+      : VIEW_NAV.filter((v) => v.view === user.role).map((v) => ({ ...v, href: "/dashboard" }));
 
-  const activeNav = PORTAL_NAV.find((p) => p.href === pathname);
+  const activeNav = VIEW_NAV.find((v) => v.view === activeView);
 
   const SidebarContent = (
     <div className="flex h-full flex-col bg-white">
       {/* Brand header */}
       <div className="flex h-16 items-center justify-between border-b border-neutral-200/80 px-5">
-        <Link href="/partner" className="transition hover:opacity-90">
+        <Link href="/dashboard" className="transition hover:opacity-90">
           <SeatooLogo variant="dark" size="sm" showOpsBadge />
         </Link>
         <button
@@ -104,10 +113,10 @@ export function PartnerShell({
         <nav className="space-y-0.5">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = item.view === activeView;
             return (
               <Link
-                key={item.href}
+                key={item.view}
                 href={item.href}
                 onClick={() => setDrawerOpen(false)}
                 className={cn(
