@@ -40,6 +40,8 @@ dependencies:
   intl: ^0.20.3
   seatoo_api:
     path: ../../packages/seatoo_api
+  seatoo_tokens:
+    path: ../../packages/design-tokens/dart
 
 dev_dependencies:
   flutter_test:

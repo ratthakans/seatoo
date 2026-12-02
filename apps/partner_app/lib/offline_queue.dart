@@ -45,7 +45,9 @@ class OfflineQueue extends ChangeNotifier {
         final p = PendingCheckIn.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
         if (p != null) _items[p.key] = p;
       }
-    } catch (_) {/* corrupt or unavailable prefs: start empty */}
+    } catch (_) {
+      /* corrupt or unavailable prefs: start empty */
+    }
     _timer ??= Timer.periodic(const Duration(seconds: 20), (_) => flush());
     notifyListeners();
   }

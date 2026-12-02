@@ -62,7 +62,9 @@ export function useCart() {
   return ctx;
 }
 
-/* ---------------- Auth modal ---------------- */
+/* ---------------- Sign in ----------------
+ * Sign-in lives on the website's /login page (S-3). `openAuth(next)` navigates there;
+ * the old modal state is kept only so existing call sites keep compiling. */
 const AuthContext = createContext<{ open: boolean; openAuth: (next?: string) => void; closeAuth: () => void; next?: string }>({
   open: false,
   openAuth: () => {},
@@ -120,7 +122,7 @@ export function Providers({ children, initialLang }: { children: React.ReactNode
       setLangState(next);
       router.refresh();
     },
-    [router]
+    [router],
   );
 
   const langValue = useMemo<LangCtx>(
@@ -130,7 +132,7 @@ export function Providers({ children, initialLang }: { children: React.ReactNode
       l: (text) => (text ? (lang === "en" ? text.en : text.th) : ""),
       setLang,
     }),
-    [lang, setLang]
+    [lang, setLang],
   );
 
   const pushToast = useCallback((kind: ToastKind, title: string, body?: string) => {
@@ -150,8 +152,10 @@ export function Providers({ children, initialLang }: { children: React.ReactNode
               open: authOpen,
               next: authNext,
               openAuth: (n) => {
+                const here = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
                 setAuthNext(n);
-                setAuthOpen(true);
+                setAuthOpen(false);
+                router.push(`/login?next=${encodeURIComponent(n || here)}`);
               },
               closeAuth: () => setAuthOpen(false),
             }}
@@ -174,7 +178,11 @@ export function Providers({ children, initialLang }: { children: React.ReactNode
                     <p className="text-sm font-semibold text-slate-900">{t.title}</p>
                     {t.body && <p className="mt-0.5 text-sm text-slate-600">{t.body}</p>}
                   </div>
-                  <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} className="text-slate-400 hover:text-slate-600" aria-label="close">
+                  <button
+                    onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
+                    className="text-slate-400 hover:text-slate-600"
+                    aria-label="close"
+                  >
                     <X className="h-4 w-4" />
                   </button>
                 </div>

@@ -27,18 +27,18 @@ class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
 
   List<_Tab> _tabs(User u) => switch (u.role) {
-        UserRole.pier => const [
-            _Tab('วันนี้', Icons.directions_boat, HostTodayScreen()),
-            _Tab('เคส Guarantee', Icons.support_agent, CasesScreen()),
-          ],
-        UserRole.admin => const [
-            _Tab('วันนี้', Icons.directions_boat, HostTodayScreen()),
-            _Tab('เคส Guarantee', Icons.support_agent, CasesScreen()),
-            _Tab('รีสอร์ต', Icons.hotel, ResortScreen(adminPicker: true)),
-          ],
-        UserRole.resort => const [_Tab('แขกที่กำลังมา', Icons.hotel, ResortScreen())],
-        _ => const [_Tab('งานวันนี้', Icons.local_taxi, _DriverSoon())],
-      };
+    UserRole.pier => const [
+      _Tab('วันนี้', Icons.directions_boat, HostTodayScreen()),
+      _Tab('เคส Guarantee', Icons.support_agent, CasesScreen()),
+    ],
+    UserRole.admin => const [
+      _Tab('วันนี้', Icons.directions_boat, HostTodayScreen()),
+      _Tab('เคส Guarantee', Icons.support_agent, CasesScreen()),
+      _Tab('รีสอร์ต', Icons.hotel, ResortScreen(adminPicker: true)),
+    ],
+    UserRole.resort => const [_Tab('แขกที่กำลังมา', Icons.hotel, ResortScreen())],
+    _ => const [_Tab('งานวันนี้', Icons.local_taxi, _DriverSoon())],
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -48,15 +48,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final pending = app.queue.items.length;
     return Scaffold(
       appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tabs[i].label),
-          Text(widget.user.name, style: const TextStyle(fontSize: 12, color: Colors.white70)),
-        ]),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tabs[i].label),
+            Text(widget.user.name, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+          ],
+        ),
         actions: [
           if (pending > 0)
             Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: Center(child: Pill('รอส่ง $pending', color: SeatooColors.coral, icon: Icons.cloud_off)),
+              child: Center(
+                child: Pill('รอส่ง $pending', color: SeatooColors.coral, icon: Icons.cloud_off),
+              ),
             ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.account_circle),
@@ -86,7 +91,7 @@ class _DriverSoon extends StatelessWidget {
   const _DriverSoon();
   @override
   Widget build(BuildContext context) => const MessageView(
-        icon: Icons.construction,
-        text: 'หน้างานสำหรับคนขับกำลังทำอยู่\nระหว่างนี้ใช้ seatoo.co/dashboard ได้',
-      );
+    icon: Icons.construction,
+    text: 'หน้างานสำหรับคนขับกำลังทำอยู่\nระหว่างนี้ใช้ seatoo.co/dashboard ได้',
+  );
 }

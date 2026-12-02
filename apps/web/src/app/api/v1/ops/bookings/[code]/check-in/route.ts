@@ -17,7 +17,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   if (!CHECK_IN_POINTS.includes(point)) return NextResponse.json({ error: "invalid_point" }, { status: 400 });
   try {
     const r = checkInBooking(code, point, user.name);
-    return NextResponse.json({ booking: opsCaseBooking(r.booking, user.role === "admin" ? "admin" : "pier"), alreadyCheckedIn: r.alreadyCheckedIn });
+    return NextResponse.json({
+      booking: opsCaseBooking(r.booking, user.role === "admin" ? "admin" : "pier"),
+      alreadyCheckedIn: r.alreadyCheckedIn,
+    });
   } catch (e) {
     return apiError(e);
   }

@@ -68,9 +68,7 @@ export function HomeFaq() {
               <span className="text-sm font-semibold text-slate-900 sm:text-base">{l(item.q)}</span>
               <ChevronDown className={cn("h-5 w-5 shrink-0 text-slate-400 transition", open && "rotate-180")} />
             </button>
-            {open && (
-              <div className="px-5 pb-4 text-sm leading-relaxed text-slate-600">{l(item.a)}</div>
-            )}
+            {open && <div className="px-5 pb-4 text-sm leading-relaxed text-slate-600">{l(item.a)}</div>}
           </div>
         );
       })}

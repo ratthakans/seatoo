@@ -83,13 +83,13 @@ export function BookingTicket({ code }: { code: string }) {
 
         <dl className="space-y-2 px-5 py-4 text-sm">
           <Row label={t("วันเดินทางไป", "Arrival")} value={fmtDate(b.date, lang, { weekday: true, year: true })} />
-          <Row label={t("วันเดินทางกลับ", "Return")} value={`${fmtDate(b.returnDate, lang, { weekday: true, year: true })}${b.returnBoat ? ` · ${b.returnBoat}` : ""}`} />
+          <Row
+            label={t("วันเดินทางกลับ", "Return")}
+            value={`${fmtDate(b.returnDate, lang, { weekday: true, year: true })}${b.returnBoat ? ` · ${b.returnBoat}` : ""}`}
+          />
           <Row label={t("ผู้ติดต่อ", "Contact")} value={b.contact.name} />
           <Row label={t("ยอดชำระ", "Total")} value={thb(b.quote.total)} />
-          <Row
-            label={t("ค่าอุทยานฯ ชำระที่ท่าเรือ", "Park fee, paid on site")}
-            value={thb(b.quote.parkFeeDueOnSite)}
-          />
+          <Row label={t("ค่าอุทยานฯ ชำระที่ท่าเรือ", "Park fee, paid on site")} value={thb(b.quote.parkFeeDueOnSite)} />
         </dl>
       </Card>
 
@@ -98,10 +98,7 @@ export function BookingTicket({ code }: { code: string }) {
           <div>
             <h2 className="text-lg font-bold text-slate-900">{t("ชำระเงินเพื่อยืนยันการจอง", "Pay to confirm your booking")}</h2>
             <p className="mt-1 text-xs text-slate-500">
-              {t(
-                "ถ้าคุณเพิ่งชำระเงิน อาจใช้เวลาสักครู่ในการยืนยัน",
-                "If you've just paid, confirmation can take a moment."
-              )}{" "}
+              {t("ถ้าคุณเพิ่งชำระเงิน อาจใช้เวลาสักครู่ในการยืนยัน", "If you've just paid, confirmation can take a moment.")}{" "}
               <button type="button" onClick={load} className="font-medium text-brand-800 underline">
                 {t("รีเฟรช", "Refresh")}
               </button>
@@ -141,7 +138,7 @@ export function BookingTicket({ code }: { code: string }) {
         <p className="text-xs text-slate-500">
           {t(
             `ไม่รวมค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา ${thb(b.quote.parkFeeDueOnSite)} สำหรับการจองนี้ ชำระเองที่ท่าเรือ`,
-            `Not included: Tarutao National Park fee, ${thb(b.quote.parkFeeDueOnSite)} for this booking, paid on site.`
+            `Not included: Tarutao National Park fee, ${thb(b.quote.parkFeeDueOnSite)} for this booking, paid on site.`,
           )}
         </p>
       </Card>
@@ -161,23 +158,26 @@ function GuaranteeStatusCard({ g }: { g: GuestGuarantee }) {
     on_track: t("เที่ยวบินของคุณเป็นไปตามกำหนด", "Your flight is on track."),
     at_risk: t(
       "เที่ยวบินของคุณอาจล่าช้า ทีมงานกำลังติดตามและจะแจ้งคุณทาง WhatsApp",
-      "Your flight may be delayed. Our team is watching it and will update you on WhatsApp."
+      "Your flight may be delayed. Our team is watching it and will update you on WhatsApp.",
     ),
     rebooked: t(
       `เราเลื่อนรอบเรือให้คุณแล้ว: ${g.newBoat ?? ""}${g.newBoatDate ? ` วันที่ ${g.newBoatDate}` : ""}`,
-      `We've moved you to the ${g.newBoat ?? ""} boat${g.newBoatDate ? ` on ${g.newBoatDate}` : ""}.`
+      `We've moved you to the ${g.newBoat ?? ""} boat${g.newBoatDate ? ` on ${g.newBoatDate}` : ""}.`,
     ),
     overnight_provided: t(
       `เราจัดที่พักใกล้ท่าเรือให้ 1 คืน${g.overnight ? ` ที่ ${g.overnight}` : ""} และเรือรอบเช้า${g.newBoat ? ` ${g.newBoat}` : ""}${g.newBoatDate ? ` วันที่ ${g.newBoatDate}` : ""}`,
-      `We've arranged one night near the pier${g.overnight ? ` at ${g.overnight}` : ""} and the morning boat${g.newBoat ? ` at ${g.newBoat}` : ""}${g.newBoatDate ? ` on ${g.newBoatDate}` : ""}.`
+      `We've arranged one night near the pier${g.overnight ? ` at ${g.overnight}` : ""} and the morning boat${g.newBoat ? ` at ${g.newBoat}` : ""}${g.newBoatDate ? ` on ${g.newBoatDate}` : ""}.`,
     ),
     force_majeure: t(
       "มีประกาศงดเดินเรือ เราจะเลื่อนรอบรถ–เรือให้โดยไม่มีค่าใช้จ่าย ค่าที่พักผู้เดินทางชำระเอง ทีมงานจะติดต่อคุณ",
-      "Boats are suspended by the authorities. We'll rebook your van and boat for free; accommodation is paid by guests. Our team will contact you."
+      "Boats are suspended by the authorities. We'll rebook your van and boat for free; accommodation is paid by guests. Our team will contact you.",
     ),
     resolved: t("เรื่องนี้ได้รับการดูแลเรียบร้อยแล้ว", "This has been resolved."),
   };
-  const tone = g.status === "at_risk" || g.status === "force_majeure" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900";
+  const tone =
+    g.status === "at_risk" || g.status === "force_majeure"
+      ? "border-amber-200 bg-amber-50 text-amber-900"
+      : "border-emerald-200 bg-emerald-50 text-emerald-900";
   return (
     <div className={`rounded-2xl border p-4 text-sm ${tone}`}>
       <p className="font-semibold">Seamless Arrival Guarantee</p>

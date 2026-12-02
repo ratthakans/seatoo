@@ -20,7 +20,11 @@ export async function POST(req: NextRequest) {
   db.trips.forEach((trip) => {
     if (trip.destination !== adv.destination || trip.status === "cancelled" || trip.status === "completed") return;
     if (trip.date > t && trip.date > new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)) return;
-    trip.events.push({ at: adv.updatedAt, kind: level === "calm" ? "info" : "warning", text: { th: `ประกาศสภาพทะเล: ${adv.note.th}`, en: `Sea update: ${adv.note.en}` } });
+    trip.events.push({
+      at: adv.updatedAt,
+      kind: level === "calm" ? "info" : "warning",
+      text: { th: `ประกาศสภาพทะเล: ${adv.note.th}`, en: `Sea update: ${adv.note.en}` },
+    });
   });
   writeDb(db);
   return NextResponse.json({ advisory: adv });

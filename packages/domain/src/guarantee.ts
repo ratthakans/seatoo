@@ -11,13 +11,7 @@ import { CUTOFF_CONFIG, hardDeadline } from "./concierge";
 
 export const OVERNIGHT_CAP_PER_ROOM = 1500;
 
-export type GuaranteeStatus =
-  | "on_track"
-  | "at_risk"
-  | "rebooked"
-  | "overnight_provided"
-  | "force_majeure"
-  | "resolved";
+export type GuaranteeStatus = "on_track" | "at_risk" | "rebooked" | "overnight_provided" | "force_majeure" | "resolved";
 
 export type GuaranteeCause = "flight_delay" | "force_majeure";
 

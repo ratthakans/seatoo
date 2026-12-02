@@ -1,6 +1,8 @@
 # PM Backlog
 
-สถานะ: `todo` · `doing` · `review` · `done` · เจ้าของ: `PM` · `website-dev` · `client-dev` · `partner-dev`
+สถานะ: `todo` · `doing` · `review` · `done` · เจ้าของ: `PM` · `website-dev` · `seatoo-app-dev` · `partner-app-dev` · `backoffice-dev`
+
+> ตั้งแต่ Phase 6 (ปรับเป็น 4 product): ตั๋ว `client-dev` เดิม → Website (`website-dev`) หรือ SEATOO App (`seatoo-app-dev`) · `partner-dev` / `dashboard-dev` เดิม → Backoffice (`backoffice-dev`) · เกณฑ์เสร็จทุกตั๋ว = `npm run ci:<product>` เขียว
 
 ## Phase 0 — โครงสร้าง (done)
 | # | งาน | เจ้าของ | สถานะ |
@@ -115,3 +117,16 @@
 | # | งาน | สถานะ |
 |---|---|---|
 | X-1 | ลบ stays / experiences / destinations / search / split / captain / shop / brand portal + catalog ที่ไม่ใช้ | todo |
+
+## Phase 6 — ปรับเป็น PM + 4 product + CI เดียวกัน (`docs/PLAN-4-products.md`) — branch `feat/4-products`
+| # | งาน | เจ้าของ | เสร็จเมื่อ | สถานะ |
+|---|---|---|---|---|
+| S-1 | ย้ายโฟลเดอร์: `(dashboard)`→`(backoffice)`, `components/dashboard`→`backoffice`, `apps/client_app`→`apps/seatoo_app`, เพิ่ม `(account)` + `components/account`; CLAUDE.md, agents 4 ตัว | PM | typecheck + build ผ่าน, URL เดิมไม่เปลี่ยน | done |
+| S-2 | CI: `scripts/ci.sh` 6 ขั้น, `ci:*` scripts, `.github/workflows/{ci,product}.yml`, eslint (รวมกฎห้าม import ข้าม product) / prettier / vitest / Playwright, format ทั้ง repo, test ของ domain + accounts + API smoke | PM | `ci:platform` เขียวบนเครื่อง · workflow เขียวบน PR | doing — รอ PR |
+| S-3 | Login เดียว: ลบ `/api/auth/*`, shell ใช้ `/api/v1`, `openAuth()` → `/login`, `LoginForm` (ไม่กรอก OTP ให้), `/api/v1/ops/staff`, `PATCH /api/v1/partner-leads/{id}` + OpenAPI | PM | smoke platform ผ่าน | done |
+| S-4 | `packages/design-tokens`: `tokens.json` + `strings.json` → TS / CSS / Dart (`seatoo_tokens`), ใช้สีเว็บเป็นหลัก | PM | `--check` ผ่าน, test TS + Dart ผ่าน | done |
+| W-3 | `/login` (ปรับจาก scaffold), `/register` (แขก), `/register/partner` (ฟอร์มรีสอร์ต → partner-leads), `/account` (ทริปของฉัน ย้ายจาก traveler-view), ใช้ token + strings, vitest + Playwright smoke | website-dev | `ci:website` เขียว | todo |
+| B-1 | Backoffice เฉพาะ partner/ops: เอา view แขกออก (แขก → `/account`), หน้าอนุมัติ lead + สร้างบัญชี Host/คนขับ, สถานะใช้ token + strings, vitest + Playwright smoke | backoffice-dev | `ci:backoffice` เขียว | todo |
+| A-4 | SEATOO App ใช้ `seatoo_tokens` (สี + คำ + error) แทนของในแอป, flow tests `test/flows/` (หาการจอง, จอง, ตั๋ว) | seatoo-app-dev | `ci:seatoo-app` เขียว | todo |
+| P-25 | Partner App ใช้ `seatoo_tokens` แทน `SeatooColors` / label ในแอป, flow tests `test/flows/` (login, check-in + offline, เคส) | partner-app-dev | `ci:partner-app` เขียว | todo |
+| S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | todo |

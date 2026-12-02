@@ -26,7 +26,7 @@ export default async function GuaranteePage() {
       title: t("1. เที่ยวบินของคุณเข้าเงื่อนไข", "1. Your flight is eligible"),
       body: t(
         `การจองระบุเที่ยวบินขาเข้าสนามบินหาดใหญ่ (HDY) ที่ลงจอดตามตารางไม่เกินเวลาตัดรับ (Connection Cutoff) ที่แสดงตอนจอง เช่น เรือรอบ ${PRODUCT.exampleBoat} เวลาตัดรับคือ ${PRODUCT.exampleCutoff} ระบบจะบอกตั้งแต่ตอนจองว่าเที่ยวบินของคุณเข้าเงื่อนไขหรือไม่`,
-        `Your booking names an inbound flight to Hat Yai (HDY) that is scheduled to land by the connection cutoff shown at booking — for example, ${PRODUCT.exampleCutoff} for the ${PRODUCT.exampleBoat} boat. We tell you at booking whether your flight is eligible.`
+        `Your booking names an inbound flight to Hat Yai (HDY) that is scheduled to land by the connection cutoff shown at booking — for example, ${PRODUCT.exampleCutoff} for the ${PRODUCT.exampleBoat} boat. We tell you at booking whether your flight is eligible.`,
       ),
     },
     {
@@ -34,7 +34,7 @@ export default async function GuaranteePage() {
       title: t("2. ล่าช้าจนตกเรือ → รอบถัดไปฟรี", "2. Delayed and miss the boat → next van and boat, free"),
       body: t(
         "ถ้าเที่ยวบินนั้นล่าช้าจนไม่ทันเรือรอบที่จองไว้ เราย้ายคุณไปรถ–เรือรอบถัดไปที่มีที่นั่ง โดยไม่มีค่าใช้จ่ายเพิ่ม",
-        "If that flight is delayed and you can't make the boat you booked, we move you to the next van and boat with seats, at no extra cost."
+        "If that flight is delayed and you can't make the boat you booked, we move you to the next van and boat with seats, at no extra cost.",
       ),
     },
     {
@@ -42,7 +42,7 @@ export default async function GuaranteePage() {
       title: t("3. ไม่มีรอบในวันเดียวกัน → เรือเช้า + ที่พัก 1 คืน", "3. No more boats that day → morning boat + one night"),
       body: t(
         `ถ้าไม่มีรอบในวันเดียวกันแล้ว เราจัดเรือรอบเช้าวันถัดไป พร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (วงเงินไม่เกิน ${cap} ต่อห้อง) โดยไม่มีค่าใช้จ่ายเพิ่ม`,
-        `If there are no more boats that day, we book you on the next-morning boat and put you up for one night at a partner stay near the pier (up to ${cap} per room), at no extra cost.`
+        `If there are no more boats that day, we book you on the next-morning boat and put you up for one night at a partner stay near the pier (up to ${cap} per room), at no extra cost.`,
       ),
     },
   ];
@@ -60,7 +60,7 @@ export default async function GuaranteePage() {
         title={t("เครื่องดีเลย์จนตกเรือ เราพาคุณไปถึงเกาะ", "If a delay makes you miss the boat, we still get you to the island")}
         lead={t(
           "สรุปแบบเข้าใจง่ายว่าการรับประกันครอบคลุมอะไร และไม่ครอบคลุมอะไร ข้อความฉบับเต็มอยู่ในเงื่อนไขการให้บริการ",
-          "A plain-language summary of what the guarantee covers and what it doesn't. The full wording is in our Terms."
+          "A plain-language summary of what the guarantee covers and what it doesn't. The full wording is in our Terms.",
         )}
       >
         <CtaLink href="/terms" variant="ghost">
@@ -96,7 +96,7 @@ export default async function GuaranteePage() {
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 {t(
                   "เราจัดหาการเดินทางและที่พักทดแทนให้ (In-kind Service) ซึ่งรวมอยู่ในราคาแล้ว",
-                  "We arrange replacement transport and accommodation for you (an in-kind service), already included in the price."
+                  "We arrange replacement transport and accommodation for you (an in-kind service), already included in the price.",
                 )}
               </li>
               <li className="flex gap-3">
@@ -128,13 +128,11 @@ export default async function GuaranteePage() {
             <CloudLightning className="h-4 w-4" />
             <span>{t("เหตุสุดวิสัย", "Force majeure")}</span>
           </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
-            {t("ถ้าประกาศงดเดินเรือ", "If sailings are suspended")}
-          </h2>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">{t("ถ้าประกาศงดเดินเรือ", "If sailings are suspended")}</h2>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-neutral-700">
             {t(
               "หากกรมเจ้าท่าหรือหน่วยงานราชการประกาศงดเดินเรือเนื่องจากคลื่นลมแรง พายุ หรือเหตุสุดวิสัยอื่น SEATOO Host จะเลื่อนรอบรถ–เรือให้โดยไม่คิดค่าบริการเพิ่ม และช่วยจัดหาที่พักในราคาพาร์ทเนอร์ แต่ผู้เดินทางเป็นผู้ชำระค่าที่พักเอง",
-              "If the Marine Department or another authority suspends sailings because of strong wind, storms or other force majeure, your SEATOO Host will rebook your van and boat at no extra charge and help you find a room at partner rates — but you pay for that accommodation yourself."
+              "If the Marine Department or another authority suspends sailings because of strong wind, storms or other force majeure, your SEATOO Host will rebook your van and boat at no extra charge and help you find a room at partner rates — but you pay for that accommodation yourself.",
             )}
           </p>
         </div>

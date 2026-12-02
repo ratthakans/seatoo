@@ -57,7 +57,10 @@ export interface PayResult {
 }
 
 export class ApiError extends Error {
-  constructor(public code: string, public status: number) {
+  constructor(
+    public code: string,
+    public status: number,
+  ) {
     super(code);
   }
 }
@@ -82,7 +85,8 @@ export const conciergeApi = {
     call<GuestQuote>(`/api/v1/quote?pax=${pax}${resort ? `&resort=${encodeURIComponent(resort)}` : ""}`),
   createBooking: (body: CreateBookingBody) =>
     call<{ booking: GuestBooking }>("/api/v1/bookings", { method: "POST", body: JSON.stringify(body) }),
-  booking: (code: string) => call<{ booking: GuestBooking; guarantee: GuestGuarantee | null }>(`/api/v1/bookings/${encodeURIComponent(code)}`),
+  booking: (code: string) =>
+    call<{ booking: GuestBooking; guarantee: GuestGuarantee | null }>(`/api/v1/bookings/${encodeURIComponent(code)}`),
   pay: (code: string, body: { method: "card"; cardToken?: string } | { method: "promptpay" }) =>
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
 };
@@ -101,7 +105,10 @@ export function errorText(code: string, t: (th: string, en: string) => string): 
     case "invalid_contact":
       return t("กรุณากรอกชื่อและเบอร์โทรผู้ติดต่อให้ครบ", "Please enter a contact name and a valid phone number.");
     case "invalid_passengers":
-      return t("กรุณากรอกชื่อ เลขพาสปอร์ต/บัตรประชาชน และสัญชาติของผู้เดินทางทุกคน", "Please fill in every traveller's name, passport/ID number and nationality.");
+      return t(
+        "กรุณากรอกชื่อ เลขพาสปอร์ต/บัตรประชาชน และสัญชาติของผู้เดินทางทุกคน",
+        "Please fill in every traveller's name, passport/ID number and nationality.",
+      );
     case "unknown_flight":
       return t("ไม่พบเที่ยวบินนี้ในตารางเที่ยวบินเช้าที่ลงหาดใหญ่", "We couldn't find this flight among the morning arrivals at Hat Yai.");
     case "lands_after_cutoff":

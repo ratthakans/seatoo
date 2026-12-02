@@ -79,7 +79,7 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(
-                typeof window !== "undefined" ? window.location.href : `https://seatoo.co/split/${split.id}`
+                typeof window !== "undefined" ? window.location.href : `https://seatoo.co/split/${split.id}`,
               )}`}
               target="_blank"
               rel="noreferrer"
@@ -91,7 +91,7 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
               href={`https://wa.me/?text=${encodeURIComponent(
                 `Join our Koh Lipe boat charter (${thb(split.perPerson)}/person): ${
                   typeof window !== "undefined" ? window.location.href : `https://seatoo.co/split/${split.id}`
-                }`
+                }`,
               )}`}
               target="_blank"
               rel="noreferrer"
@@ -111,9 +111,15 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
         </div>
         <h1 className="mt-3 text-xl font-bold sm:text-2xl">{experience ? l(experience.title) : split.experienceSlug}</h1>
         <div className="mt-2 flex flex-wrap gap-4 text-xs text-brand-100">
-          <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {fmtDate(split.date, lang)}</span>
-          <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {split.time}</span>
-          <span>{t("สร้างโดย", "Organized by")} {split.organizer}</span>
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="h-3.5 w-3.5" /> {fmtDate(split.date, lang)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" /> {split.time}
+          </span>
+          <span>
+            {t("สร้างโดย", "Organized by")} {split.organizer}
+          </span>
         </div>
       </div>
 
@@ -125,7 +131,9 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
           </div>
           <div className="text-right">
             <p className="text-xs font-semibold text-brand-700">{t(`หาร ${split.slots} คน`, `Split ${split.slots} ways`)}</p>
-            <p className="text-2xl font-bold text-slate-900 tabular">{thb(split.perPerson)} <span className="text-xs font-normal text-slate-500">/{t("คน", "ea")}</span></p>
+            <p className="text-2xl font-bold text-slate-900 tabular">
+              {thb(split.perPerson)} <span className="text-xs font-normal text-slate-500">/{t("คน", "ea")}</span>
+            </p>
           </div>
         </div>
 
@@ -150,7 +158,9 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
                 </div>
               </div>
               {p.paid ? (
-                <Badge tone="success"><CheckCircle2 className="h-3.5 w-3.5" /> {t("จ่ายแล้ว", "Paid")}</Badge>
+                <Badge tone="success">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {t("จ่ายแล้ว", "Paid")}
+                </Badge>
               ) : (
                 <Button size="sm" variant="accent" loading={busy === p.id} onClick={() => payExisting(p.id)}>
                   <QrCode className="h-3.5 w-3.5" />
@@ -165,7 +175,10 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
           <form onSubmit={joinAndPay} className="rounded-xl border border-dashed border-brand-300 bg-brand-50/40 p-4 space-y-3">
             <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <UserPlus className="h-4 w-4 text-brand-700" />
-              {t(`ว่างอีก ${openSlots} ที่ — เข้าร่วมและจ่ายส่วนของคุณ`, `${openSlots} open spot${openSlots > 1 ? "s" : ""} — join & pay your share`)}
+              {t(
+                `ว่างอีก ${openSlots} ที่ — เข้าร่วมและจ่ายส่วนของคุณ`,
+                `${openSlots} open spot${openSlots > 1 ? "s" : ""} — join & pay your share`,
+              )}
             </p>
             <div className="grid gap-2.5 sm:grid-cols-2">
               <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder={t("ชื่อของคุณ *", "Your name *")} />
@@ -180,7 +193,7 @@ export function SplitClient({ initialSplit, experience }: { initialSplit: Split;
         <div className="rounded-xl bg-[#f8f6f1] border border-[#e7e2d8] p-3.5 text-xs text-neutral-600">
           {t(
             "กติกาการหารค่าเรือ: เพื่อนทุกคนควรชำระส่วนของตัวเองให้ครบก่อนออกเดินทางอย่างน้อย 24 ชม. หากไม่ครบสามารถจ่ายส่วนต่างหรือเปลี่ยนเป็นทริปจอยได้โดยไม่มีค่าปรับ",
-            "Split policy: All shares should be settled at least 24 hours before departure. Unfilled spots can be covered by the organizer or switched to a shared trip free of charge."
+            "Split policy: All shares should be settled at least 24 hours before departure. Unfilled spots can be covered by the organizer or switched to a shared trip free of charge.",
           )}
         </div>
 

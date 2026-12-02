@@ -31,7 +31,9 @@ export function StayDetail({ stay }: { stay: Stay }) {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <MapPin className="h-4 w-4 text-brand-700" />
-            <span>{l(stay.beach)} · {t("เกาะหลีเป๊ะ", "Koh Lipe")}</span>
+            <span>
+              {l(stay.beach)} · {t("เกาะหลีเป๊ะ", "Koh Lipe")}
+            </span>
             <span>·</span>
             <Rating value={stay.rating} reviews={stay.reviews} />
           </div>
@@ -89,7 +91,10 @@ export function StayDetail({ stay }: { stay: Stay }) {
         <Card className="p-4 text-sm">
           <p className="font-semibold text-slate-900">{t("จองห้องกับรีสอร์ทไว้แล้ว?", "Already booked your room?")}</p>
           <p className="mt-1 text-xs text-slate-500">
-            {t("จองเฉพาะรถรับส่งและเรือส่งตรงถึงหน้าหาดของรีสอร์ทนี้ได้", "Add airport van, speedboat and beachfront longtail directly to this resort.")}
+            {t(
+              "จองเฉพาะรถรับส่งและเรือส่งตรงถึงหน้าหาดของรีสอร์ทนี้ได้",
+              "Add airport van, speedboat and beachfront longtail directly to this resort.",
+            )}
           </p>
           <Link href={`/r/${stay.slug}`} className="mt-2.5 inline-block text-xs font-semibold text-brand-700 hover:underline">
             {t("จองเฉพาะรถและเรือถึงหน้ารีสอร์ท →", "Book transfers to this resort →")}
@@ -101,7 +106,9 @@ export function StayDetail({ stay }: { stay: Stay }) {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 py-3 shadow-pop backdrop-blur-md lg:hidden">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] text-neutral-500">{nights} {t("คืน", "nights")}</p>
+            <p className="text-[11px] text-neutral-500">
+              {nights} {t("คืน", "nights")}
+            </p>
             <p className="text-lg font-bold text-neutral-900 tabular">{thb(total)}</p>
           </div>
           <Button variant="accent" onClick={() => addStay(true)}>

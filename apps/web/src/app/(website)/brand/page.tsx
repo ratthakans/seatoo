@@ -1,10 +1,5 @@
 import { SiteShell } from "@/components/shared/shell";
-import {
-  F3MarkAndaman,
-  F3MarkEditorial,
-  F3MarkLagoon,
-  F3Wordmark,
-} from "@/components/shared/f3-logo-variants";
+import { F3MarkAndaman, F3MarkEditorial, F3MarkLagoon, F3Wordmark } from "@/components/shared/f3-logo-variants";
 import { Card } from "@/components/shared/ui";
 
 const OPTIONS = [
@@ -57,9 +52,7 @@ export default function BrandLogoShowcasePage() {
     <SiteShell>
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 space-y-10">
         <div className="max-w-2xl space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">
-            SEATOO BRAND IDENTITY · F3 EVOLUTION
-          </p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">SEATOO BRAND IDENTITY · F3 EVOLUTION</p>
           <h1 className="text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl">
             ตัวเลือกโลโก้ F3 (กระเบนราหู + ดวงอาทิตย์ + เกลียวคลื่นทะเล)
           </h1>
@@ -76,9 +69,7 @@ export default function BrandLogoShowcasePage() {
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e7e2d8] bg-[#f8f6f1] px-6 py-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-brand-900 px-2.5 py-0.5 text-xs font-bold text-white">
-                        {opt.id}
-                      </span>
+                      <span className="rounded-full bg-brand-900 px-2.5 py-0.5 text-xs font-bold text-white">{opt.id}</span>
                       <h2 className="text-lg font-bold text-neutral-900">{opt.name}</h2>
                     </div>
                     <p className="mt-0.5 text-xs text-neutral-600">{opt.subtitle}</p>
@@ -87,7 +78,10 @@ export default function BrandLogoShowcasePage() {
                   {/* Color Swatches */}
                   <div className="flex flex-wrap items-center gap-2">
                     {opt.swatches.map((sw) => (
-                      <div key={sw.hex} className="flex items-center gap-1.5 rounded-full border border-[#e7e2d8] bg-white px-2.5 py-1 text-[11px]">
+                      <div
+                        key={sw.hex}
+                        className="flex items-center gap-1.5 rounded-full border border-[#e7e2d8] bg-white px-2.5 py-1 text-[11px]"
+                      >
                         <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: sw.hex }} />
                         <span className="font-mono font-semibold text-neutral-700">{sw.hex}</span>
                       </div>
@@ -125,9 +119,7 @@ export default function BrandLogoShowcasePage() {
                       <Mark surface="dark" className="h-16 w-16" />
                       <F3Wordmark colorClass="text-white" sizeClass="text-4xl" />
                     </div>
-                    <p className="text-xs text-white/70">
-                      ตัวอย่างบน Boarding Pass / Hero / App Splash Screen
-                    </p>
+                    <p className="text-xs text-white/70">ตัวอย่างบน Boarding Pass / Hero / App Splash Screen</p>
                   </div>
                 </div>
               </Card>

@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+
+/** API smoke (PM): the /api/v1 contract every product relies on. */
+async function signIn(request: import("@playwright/test").APIRequestContext, phone: string) {
+  await request.post("/api/v1/auth/otp", { data: { phone } });
+  const r = await request.post("/api/v1/auth/verify", { data: { phone, otp: "123456", client: "app" } });
+  expect(r.ok()).toBeTruthy();
+  return (await r.json()) as { token: string; user: { role: string } };
+}
+
+test("eligibility: 13:30 boat has a 09:15 cutoff", async ({ request }) => {
+  const r = await request.get("/api/v1/eligibility");
+  expect(r.ok()).toBeTruthy();
+  const body = await r.json();
+  expect(body.flights.length).toBeGreaterThan(0);
+  expect(JSON.stringify(body.flights)).toContain('"cutoff":"09:15"');
+});
+
+test("guest sign-in creates an account and /me works with Bearer", async ({ request }) => {
+  const { token, user } = await signIn(request, "0861234567");
+  expect(user.role).toBe("traveler");
+  const me = await request.get("/api/v1/me", { headers: { Authorization: `Bearer ${token}` } });
+  expect(me.ok()).toBeTruthy();
+});
+
+test("legacy /api/auth is gone", async ({ request }) => {
+  expect((await request.get("/api/auth/me")).status()).toBe(404);
+});
+
+test("ops creates a Host who can then sign in as pier", async ({ request }) => {
+  const admin = await signIn(request, "0800000000");
+  const headers = { Authorization: `Bearer ${admin.token}` };
+  const r = await request.post("/api/v1/ops/staff", { headers, data: { phone: "0871112222", name: "Smoke Host", role: "pier" } });
+  expect(r.ok()).toBeTruthy();
+  const host = await signIn(request, "0871112222");
+  expect(host.user.role).toBe("pier");
+  expect((await request.get("/api/v1/ops/staff", { headers: { Authorization: `Bearer ${host.token}` } })).status()).toBe(403);
+});

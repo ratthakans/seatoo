@@ -84,7 +84,8 @@ class SeatooApi {
 
   /// Verifies the OTP and stores the returned token on this client.
   Future<Session> verifyOtp(String phone, String otp) async {
-    final s = Session.fromJson(await _send('POST', '/auth/verify', body: {'phone': phone, 'otp': otp, 'client': 'app'}));
+    final s =
+        Session.fromJson(await _send('POST', '/auth/verify', body: {'phone': phone, 'otp': otp, 'client': 'app'}));
     token = s.token;
     return s;
   }
@@ -107,7 +108,8 @@ class SeatooApi {
 
   /// Idempotent: safe to retry after a network failure.
   Future<CheckInResult> checkIn(String bookingCode, CheckInPoint point) async {
-    final j = await _send('POST', '/ops/bookings/${Uri.encodeComponent(bookingCode)}/check-in', body: {'point': point.name});
+    final j =
+        await _send('POST', '/ops/bookings/${Uri.encodeComponent(bookingCode)}/check-in', body: {'point': point.name});
     return CheckInResult(OpsBooking.fromJson(j['booking'] as Json? ?? const {}), j['alreadyCheckedIn'] == true);
   }
 
@@ -141,7 +143,8 @@ class SeatooApi {
       if (note != null && note.isNotEmpty) 'note': note,
       if (newBoat != null) 'newBoat': newBoat,
       if (newBoatDate != null) 'newBoatDate': newBoatDate,
-      if (overnightPartner != null) 'overnight': {'partnerName': overnightPartner, 'rooms': rooms ?? 1, 'costPerRoom': costPerRoom ?? 0},
+      if (overnightPartner != null)
+        'overnight': {'partnerName': overnightPartner, 'rooms': rooms ?? 1, 'costPerRoom': costPerRoom ?? 0},
     });
     final c = Map<String, dynamic>.from(j['case'] as Map? ?? const {});
     c['next'] = j['next'];
@@ -162,7 +165,10 @@ extension GuestApi on SeatooApi {
     final j = await _send('GET', '/me');
     return Me(
       User.fromJson(j['user'] as Json? ?? const {}),
-      (j['bookings'] as List? ?? const []).whereType<Map>().map((e) => GuestBooking.fromJson(Map<String, dynamic>.from(e))).toList(),
+      (j['bookings'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => GuestBooking.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
     );
   }
 
@@ -228,7 +234,8 @@ extension GuestApi on SeatooApi {
       'method': method,
       if (cardToken != null) 'cardToken': cardToken,
     });
-    return PayResult(_str(j['status']) ?? 'unknown', _str(j['authorizeUri']), _str(j['qrImageUrl']), _str(j['failureMessage']));
+    return PayResult(
+        _str(j['status']) ?? 'unknown', _str(j['authorizeUri']), _str(j['qrImageUrl']), _str(j['failureMessage']));
   }
 
   /// Web page where the guest can pay / see the ticket (used for card payment via Omise.js).

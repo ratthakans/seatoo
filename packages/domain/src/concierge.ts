@@ -60,7 +60,7 @@ export interface ConciergeQuote {
 export function quoteConcierge(
   pax: number,
   source: BookingSource,
-  passengers?: Pick<PassengerManifestEntry, "nationality">[]
+  passengers?: Pick<PassengerManifestEntry, "nationality">[],
 ): ConciergeQuote {
   const n = Math.max(1, Math.min(CONCIERGE.maxPaxPerBooking, Math.floor(pax)));
   const total = CONCIERGE.pricePerPerson * n;

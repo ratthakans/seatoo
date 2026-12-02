@@ -12,7 +12,12 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ code: stri
   return NextResponse.json({
     booking: publicBooking(booking),
     guarantee: guarantee
-      ? { status: guarantee.status, newBoat: guarantee.newBoat, newBoatDate: guarantee.newBoatDate, overnight: guarantee.overnight?.partnerName }
+      ? {
+          status: guarantee.status,
+          newBoat: guarantee.newBoat,
+          newBoatDate: guarantee.newBoatDate,
+          overnight: guarantee.overnight?.partnerName,
+        }
       : null,
   });
 }

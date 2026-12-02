@@ -58,28 +58,39 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: SeatooColors.navy,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('SEATOO', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 4)),
-                const Text('Partner', style: TextStyle(color: Colors.white70, fontSize: 18)),
-                const SizedBox(height: 8),
-                const Text('สำหรับ SEATOO Host · คนขับ · รีสอร์ตพาร์ทเนอร์', style: TextStyle(color: Colors.white60)),
-                const SizedBox(height: 32),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    backgroundColor: SeatooColors.navy,
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'SEATOO',
+                style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 4),
+              ),
+              const Text('Partner', style: TextStyle(color: Colors.white70, fontSize: 18)),
+              const SizedBox(height: 8),
+              const Text('สำหรับ SEATOO Host · คนขับ · รีสอร์ตพาร์ทเนอร์', style: TextStyle(color: Colors.white60)),
+              const SizedBox(height: 32),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       TextField(
                         key: const Key('phone'),
                         controller: _phone,
                         enabled: !_otpSent && !_busy,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'เบอร์โทรศัพท์', hintText: '08x-xxx-xxxx', prefixIcon: Icon(Icons.phone)),
+                        decoration: const InputDecoration(
+                          labelText: 'เบอร์โทรศัพท์',
+                          hintText: '08x-xxx-xxxx',
+                          prefixIcon: Icon(Icons.phone),
+                        ),
                       ),
                       if (_otpSent) ...[
                         const SizedBox(height: 12),
@@ -107,26 +118,38 @@ class _LoginScreenState extends State<LoginScreen> {
                         key: const Key('submit'),
                         onPressed: _busy ? null : (_otpSent ? _verify : _requestOtp),
                         child: _busy
-                            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
                             : Text(_otpSent ? 'เข้าสู่ระบบ' : 'ขอรหัส OTP'),
                       ),
                       if (_otpSent)
                         TextButton(
-                          onPressed: _busy ? null : () => setState(() {
-                            _otpSent = false;
-                            _otp.clear();
-                            _error = null;
-                          }),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                  _otpSent = false;
+                                  _otp.clear();
+                                  _error = null;
+                                }),
                           child: const Text('เปลี่ยนเบอร์'),
                         ),
-                    ]),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(apiBaseUrl, textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11)),
-              ]),
-            ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                apiBaseUrl,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white38, fontSize: 11),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

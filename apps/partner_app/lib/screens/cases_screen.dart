@@ -41,7 +41,8 @@ class _CasesScreenState extends State<CasesScreen> {
     }
   }
 
-  static int _rank(String s) => const ['at_risk', 'force_majeure', 'rebooked', 'overnight_provided', 'on_track', 'resolved'].indexOf(s);
+  static int _rank(String s) =>
+      const ['at_risk', 'force_majeure', 'rebooked', 'overnight_provided', 'on_track', 'resolved'].indexOf(s);
 
   Future<void> _act(GuaranteeCase c, String status) async {
     final result = await showModalBottomSheet<GuaranteeCase>(
@@ -58,36 +59,42 @@ class _CasesScreenState extends State<CasesScreen> {
   @override
   Widget build(BuildContext context) {
     final cases = _cases;
-    return Column(children: [
-      Material(
-        color: Colors.white,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: false, label: Text('เปิดอยู่')), ButtonSegment(value: true, label: Text('ทั้งหมด'))],
-            selected: {_all},
-            onSelectionChanged: (s) {
-              setState(() => _all = s.first);
-              _load();
-            },
+    return Column(
+      children: [
+        Material(
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('เปิดอยู่')),
+                ButtonSegment(value: true, label: Text('ทั้งหมด')),
+              ],
+              selected: {_all},
+              onSelectionChanged: (s) {
+                setState(() => _all = s.first);
+                _load();
+              },
+            ),
           ),
         ),
-      ),
-      Expanded(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: cases == null
-              ? (_error != null
-                  ? MessageView(icon: Icons.cloud_off, text: errorText(_error!), onRetry: _load)
-                  : const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลด…'))
-              : cases.isEmpty
-                  ? const MessageView(icon: Icons.verified, text: 'ไม่มีเคสค้าง — ทุกคนทันเรือ')
-                  : ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-                      for (final c in cases) _CaseCard(guaranteeCase: c, onAction: (s) => _act(c, s)),
-                    ]),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: cases == null
+                ? (_error != null
+                      ? MessageView(icon: Icons.cloud_off, text: errorText(_error!), onRetry: _load)
+                      : const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลด…'))
+                : cases.isEmpty
+                ? const MessageView(icon: Icons.verified, text: 'ไม่มีเคสค้าง — ทุกคนทันเรือ')
+                : ListView(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    children: [for (final c in cases) _CaseCard(guaranteeCase: c, onAction: (s) => _act(c, s))],
+                  ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -106,45 +113,74 @@ class _CaseCard extends StatelessWidget {
       color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(c.bookingCode, style: const TextStyle(fontWeight: FontWeight.w800, color: SeatooColors.navy)),
-            const SizedBox(width: 8),
-            Pill(statusLabel(c.status), color: statusColor(c.status)),
-            if (c.status != 'force_majeure') ...[
-              const SizedBox(width: 6),
-              Pill(fm ? 'งดเดินเรือ' : 'ไฟลท์ดีเลย์', icon: fm ? Icons.thunderstorm : Icons.flight, color: fm ? SeatooColors.warn : SeatooColors.muted),
-            ],
-          ]),
-          const SizedBox(height: 6),
-          if (b != null) Text('${b.contactName} · ${b.pax} ท่าน · โทร ${b.contactPhone}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-          Text(
-            '${c.flightCode} ลง ${c.scheduledArrival}${c.revisedArrival != null ? ' → ${c.revisedArrival}' : ''} · เรือเดิม ${c.originalBoat}'
-            '${c.newBoat != null ? ' · เรือใหม่ ${c.newBoat} ${c.newBoatDate != null ? thaiDate(c.newBoatDate!) : ''}' : ''}',
-            style: const TextStyle(color: SeatooColors.muted, fontSize: 13),
-          ),
-          if (c.overnight != null)
-            Text('ที่พัก: ${c.overnight!.partnerName} ×${c.overnight!.rooms} ห้อง', style: const TextStyle(fontSize: 13)),
-          if (fm) const Text('งดเดินเรือ: เลื่อนรอบให้ฟรี · แขกชำระค่าที่พักเอง', style: TextStyle(fontSize: 12, color: SeatooColors.warn)),
-          if (c.lastNote != null) Text('บันทึกล่าสุด: ${c.lastNote}', style: const TextStyle(fontSize: 12, color: SeatooColors.muted)),
-          if (c.next.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final s in c.next)
-                FilledButton.tonal(
-                  key: Key('action-${c.id}-$s'),
-                  onPressed: () => onAction(s),
-                  child: Text(_actionLabel(s)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  c.bookingCode,
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: SeatooColors.navy),
                 ),
-            ]),
+                const SizedBox(width: 8),
+                Pill(statusLabel(c.status), color: statusColor(c.status)),
+                if (c.status != 'force_majeure') ...[
+                  const SizedBox(width: 6),
+                  Pill(
+                    fm ? 'งดเดินเรือ' : 'ไฟลท์ดีเลย์',
+                    icon: fm ? Icons.thunderstorm : Icons.flight,
+                    color: fm ? SeatooColors.warn : SeatooColors.muted,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (b != null)
+              Text(
+                '${b.contactName} · ${b.pax} ท่าน · โทร ${b.contactPhone}',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            Text(
+              '${c.flightCode} ลง ${c.scheduledArrival}${c.revisedArrival != null ? ' → ${c.revisedArrival}' : ''} · เรือเดิม ${c.originalBoat}'
+              '${c.newBoat != null ? ' · เรือใหม่ ${c.newBoat} ${c.newBoatDate != null ? thaiDate(c.newBoatDate!) : ''}' : ''}',
+              style: const TextStyle(color: SeatooColors.muted, fontSize: 13),
+            ),
+            if (c.overnight != null)
+              Text(
+                'ที่พัก: ${c.overnight!.partnerName} ×${c.overnight!.rooms} ห้อง',
+                style: const TextStyle(fontSize: 13),
+              ),
+            if (fm)
+              const Text(
+                'งดเดินเรือ: เลื่อนรอบให้ฟรี · แขกชำระค่าที่พักเอง',
+                style: TextStyle(fontSize: 12, color: SeatooColors.warn),
+              ),
+            if (c.lastNote != null)
+              Text('บันทึกล่าสุด: ${c.lastNote}', style: const TextStyle(fontSize: 12, color: SeatooColors.muted)),
+            if (c.next.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in c.next)
+                    FilledButton.tonal(
+                      key: Key('action-${c.id}-$s'),
+                      onPressed: () => onAction(s),
+                      child: Text(_actionLabel(s)),
+                    ),
+                ],
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
 }
 
-String _actionLabel(String s) => const {
+String _actionLabel(String s) =>
+    const {
       'on_track': 'ทันเรือแล้ว',
       'at_risk': 'เสี่ยงตกเรือ',
       'rebooked': 'เลื่อนรอบเรือ',
@@ -214,68 +250,99 @@ class _ActionSheetState extends State<_ActionSheet> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text('${widget.guaranteeCase.bookingCode} → ${_actionLabel(widget.status)}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              if (_needsBoat) ...[
-                const Text('รอบเรือใหม่'),
-                const SizedBox(height: 6),
-                Wrap(spacing: 8, children: [
-                  for (final b in _boats) ChoiceChip(label: Text(b), selected: _boat == b, onSelected: (_) => setState(() => _boat = b)),
-                ]),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.event),
-                  label: Text('วันที่ ${thaiDate(_boatDate)}'),
-                  onPressed: () async {
-                    final now = DateTime.parse('${bangkokToday()}T00:00:00');
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime.tryParse('${_boatDate}T00:00:00') ?? now,
-                      firstDate: now.subtract(const Duration(days: 1)),
-                      lastDate: now.add(const Duration(days: 60)),
+    padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+    child: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${widget.guaranteeCase.bookingCode} → ${_actionLabel(widget.status)}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            if (_needsBoat) ...[
+              const Text('รอบเรือใหม่'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final b in _boats)
+                    ChoiceChip(label: Text(b), selected: _boat == b, onSelected: (_) => setState(() => _boat = b)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.event),
+                label: Text('วันที่ ${thaiDate(_boatDate)}'),
+                onPressed: () async {
+                  final now = DateTime.parse('${bangkokToday()}T00:00:00');
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime.tryParse('${_boatDate}T00:00:00') ?? now,
+                    firstDate: now.subtract(const Duration(days: 1)),
+                    lastDate: now.add(const Duration(days: 60)),
+                  );
+                  if (picked != null) {
+                    setState(
+                      () => _boatDate =
+                          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}',
                     );
-                    if (picked != null) {
-                      setState(() => _boatDate =
-                          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
-                    }
-                  },
-                ),
-              ],
-              if (_needsOvernight) ...[
-                const SizedBox(height: 12),
-                TextField(controller: _partner, decoration: const InputDecoration(labelText: 'ชื่อที่พักใกล้ท่าเรือ')),
-                Row(children: [
-                  Expanded(child: TextField(controller: _rooms, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'จำนวนห้อง'))),
+                  }
+                },
+              ),
+            ],
+            if (_needsOvernight) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _partner,
+                decoration: const InputDecoration(labelText: 'ชื่อที่พักใกล้ท่าเรือ'),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _rooms,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'จำนวนห้อง'),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: TextField(
                       controller: _cost,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: 'ราคาต่อห้อง (฿)', helperText: _seatooPays ? 'SEATOO จ่าย · ไม่เกิน ฿1,500' : 'แขกชำระเอง'),
+                      decoration: InputDecoration(
+                        labelText: 'ราคาต่อห้อง (฿)',
+                        helperText: _seatooPays ? 'SEATOO จ่าย · ไม่เกิน ฿1,500' : 'แขกชำระเอง',
+                      ),
                     ),
                   ),
-                ]),
-              ],
-              const SizedBox(height: 12),
-              TextField(controller: _note, decoration: const InputDecoration(labelText: 'บันทึก (ไม่บังคับ)')),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(_error!, style: const TextStyle(color: SeatooColors.danger)),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('confirm-action'),
-                onPressed: _busy ? null : _submit,
-                child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('ยืนยัน'),
+                ],
               ),
-            ]),
-          ),
+            ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _note,
+              decoration: const InputDecoration(labelText: 'บันทึก (ไม่บังคับ)'),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: const TextStyle(color: SeatooColors.danger)),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('confirm-action'),
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('ยืนยัน'),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

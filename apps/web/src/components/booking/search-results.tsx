@@ -44,16 +44,16 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
     return list;
   }, [options, onlyAvailable, sort, pax]);
 
-  function totalFor(opt: TransferOption) {
+  function totalFor(_opt: TransferOption) {
     const boat = PRICING.boatPerPerson * pax;
     const van =
       from === "pakbara"
         ? 0
         : vanType === "hongmove-mpv"
-        ? PRICING.hongmoveMpv
-        : vanType === "hongmove-ev" || vanType === "private"
-        ? PRICING.hongmoveEv
-        : PRICING.vanJoinPerPerson * pax;
+          ? PRICING.hongmoveMpv
+          : vanType === "hongmove-ev" || vanType === "private"
+            ? PRICING.hongmoveEv
+            : PRICING.vanJoinPerPerson * pax;
     return boat + van;
   }
 
@@ -66,7 +66,7 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
     toast(
       "success",
       t(`เลือกเที่ยวเรือ ${opt.slotTime} น. แล้ว`, `Selected ${opt.slotTime} sailing`),
-      t("ดำเนินการต่อเพื่อเลือกบริการเสริมหรือชำระเงิน", "Continue to add stays, experiences or checkout")
+      t("ดำเนินการต่อเพื่อเลือกบริการเสริมหรือชำระเงิน", "Continue to add stays, experiences or checkout"),
     );
     router.push("/checkout");
   }
@@ -76,11 +76,17 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
       <div className="flex flex-col justify-between gap-4 border-b border-[#e7e2d8] pb-5 sm:flex-row sm:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-500">
-            <span>{originLabel} → {t("เกาะหลีเป๊ะ", "Koh Lipe")}</span>
+            <span>
+              {originLabel} → {t("เกาะหลีเป๊ะ", "Koh Lipe")}
+            </span>
             <span>·</span>
-            <span>{fmtDate(date, lang)} – {fmtDate(returnDate, lang)}</span>
+            <span>
+              {fmtDate(date, lang)} – {fmtDate(returnDate, lang)}
+            </span>
             <span>·</span>
-            <span>{pax} {t("ท่าน", pax > 1 ? "guests" : "guest")}</span>
+            <span>
+              {pax} {t("ท่าน", pax > 1 ? "guests" : "guest")}
+            </span>
             {flightCode && (
               <>
                 <span>·</span>
@@ -136,17 +142,17 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
               {vanType === "join"
                 ? t(
                     "กำลังเลือก: Shared VIP (เริ่ม ฿1,900/ท่าน · กระเป๋าใหญ่ 1 ใบ/ท่าน) · เลือกรอบเรือขากลับได้ในขั้นถัดไป (09:30 / 11:30 / 13:30)",
-                    "Selected: Shared VIP (from ฿1,900/pax · 1 large bag/pax) · Return boat time (09:30 / 11:30 / 13:30) synced at checkout"
+                    "Selected: Shared VIP (from ฿1,900/pax · 1 large bag/pax) · Return boat time (09:30 / 11:30 / 13:30) synced at checkout",
                   )
                 : vanType === "hongmove-mpv"
-                ? t(
-                    "กำลังเลือก: Hong Move 100% EV MPV (BYD M6 · 4–7 ท่าน · ใส่กระเป๋า 28\" ได้ 5–6 ใบ) · สลับเป็น Shared VIP เริ่ม ฿1,900/ท่าน",
-                    "Selected: Hong Move 100% EV MPV (BYD M6 · 4–7 pax · fits 5–6 large 28\" bags) · Switch to Shared VIP from ฿1,900/pax"
-                  )
-                : t(
-                    "กำลังเลือก: Hong Move 100% EV ส่วนตัว (BYD Atto 3 · 1–3 ท่าน · ใส่กระเป๋า 28\" ได้ 2–3 ใบ) · สลับเป็น Shared VIP เริ่ม ฿1,900/ท่าน",
-                    "Selected: Private Hong Move 100% EV (BYD Atto 3 · 1–3 pax · fits 2–3 large 28\" bags) · Switch to Shared VIP from ฿1,900/pax"
-                  )}
+                  ? t(
+                      'กำลังเลือก: Hong Move 100% EV MPV (BYD M6 · 4–7 ท่าน · ใส่กระเป๋า 28" ได้ 5–6 ใบ) · สลับเป็น Shared VIP เริ่ม ฿1,900/ท่าน',
+                      'Selected: Hong Move 100% EV MPV (BYD M6 · 4–7 pax · fits 5–6 large 28" bags) · Switch to Shared VIP from ฿1,900/pax',
+                    )
+                  : t(
+                      'กำลังเลือก: Hong Move 100% EV ส่วนตัว (BYD Atto 3 · 1–3 ท่าน · ใส่กระเป๋า 28" ได้ 2–3 ใบ) · สลับเป็น Shared VIP เริ่ม ฿1,900/ท่าน',
+                      'Selected: Private Hong Move 100% EV (BYD Atto 3 · 1–3 pax · fits 2–3 large 28" bags) · Switch to Shared VIP from ฿1,900/pax',
+                    )}
             </span>
             {vanType !== "join" && (
               <button
@@ -206,9 +212,7 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
         ) : (
           filtered.map((opt) => {
             const total = totalFor(opt);
-            const selected =
-              cart.transfer?.slotTime === opt.slotTime &&
-              cart.transfer?.operatorId === opt.operator.id;
+            const selected = cart.transfer?.slotTime === opt.slotTime && cart.transfer?.operatorId === opt.operator.id;
             const disabled = opt.status === "unreachable" || opt.seatsLeft < pax;
             const arrivalTide = getTideAt(date, opt.schedule.beachArrive, "hdy-lipe");
 
@@ -218,7 +222,7 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
                 className={cn(
                   "p-5 sm:p-6 transition hover:border-neutral-300",
                   selected && "border-brand-800 ring-1 ring-brand-800",
-                  disabled && "opacity-55"
+                  disabled && "opacity-55",
                 )}
               >
                 <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
@@ -228,30 +232,21 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-neutral-900">{opt.operator.name}</span>
                         <span className="text-xs text-neutral-500">· {l(opt.operator.vessel)}</span>
-                        {opt.status === "recommended" && (
-                          <Badge tone="brand">{t("เวลาพอดีที่สุด", "Best match")}</Badge>
-                        )}
+                        {opt.status === "recommended" && <Badge tone="brand">{t("เวลาพอดีที่สุด", "Best match")}</Badge>}
                         {opt.status === "tight" && (
                           <Badge tone="warning">{t(`ต่อเรือ ${opt.schedule.bufferMin} นาที`, `${opt.schedule.bufferMin}m transfer`)}</Badge>
                         )}
-                        {opt.status === "unreachable" && (
-                          <Badge tone="danger">{t("ไม่ทันเที่ยวบิน", "Misses flight")}</Badge>
-                        )}
+                        {opt.status === "unreachable" && <Badge tone="danger">{t("ไม่ทันเที่ยวบิน", "Misses flight")}</Badge>}
                         <Badge tone={arrivalTide.level === "high" || arrivalTide.level === "mid" ? "success" : "warning"}>
                           <Waves className="h-3 w-3" />
                           {arrivalTide.level === "high"
                             ? t(`น้ำขึ้น ${arrivalTide.height.toFixed(1)}ม. เทียบหาดสบาย`, `High tide ${arrivalTide.height.toFixed(1)}m`)
                             : arrivalTide.level === "mid"
-                            ? t(`น้ำกลาง ${arrivalTide.height.toFixed(1)}ม.`, `Mid tide ${arrivalTide.height.toFixed(1)}m`)
-                            : t(`น้ำลง ${arrivalTide.height.toFixed(1)}ม. น้ำตื้น`, `Low tide ${arrivalTide.height.toFixed(1)}m`)}
+                              ? t(`น้ำกลาง ${arrivalTide.height.toFixed(1)}ม.`, `Mid tide ${arrivalTide.height.toFixed(1)}m`)
+                              : t(`น้ำลง ${arrivalTide.height.toFixed(1)}ม. น้ำตื้น`, `Low tide ${arrivalTide.height.toFixed(1)}m`)}
                         </Badge>
                       </div>
-                      <span
-                        className={cn(
-                          "text-xs font-semibold tabular",
-                          opt.seatsLeft <= 10 ? "text-coral-600" : "text-neutral-500"
-                        )}
-                      >
+                      <span className={cn("text-xs font-semibold tabular", opt.seatsLeft <= 10 ? "text-coral-600" : "text-neutral-500")}>
                         {t(`ว่าง ${opt.seatsLeft}/${opt.operator.capacity} ที่นั่ง`, `${opt.seatsLeft}/${opt.operator.capacity} seats left`)}
                       </span>
                     </div>
@@ -270,8 +265,8 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
                               {vanType === "hongmove-mpv"
                                 ? "Hong Move EV MPV · 1h45m"
                                 : vanType === "hongmove-ev" || vanType === "private"
-                                ? "Hong Move 100% EV · 1h45m"
-                                : t("Hong Move × VIP · 1h45m", "Hong Move × VIP · 1h45m")}
+                                  ? "Hong Move 100% EV · 1h45m"
+                                  : t("Hong Move × VIP · 1h45m", "Hong Move × VIP · 1h45m")}
                             </span>
                             <div className="mt-1 flex w-full items-center">
                               <span className="h-2 w-2 rounded-full border-2 border-brand-800 bg-white" />
@@ -308,9 +303,7 @@ export function SearchResults({ from, to, date, returnDate, pax, flightCode, fli
                   {/* Right: Price & CTA */}
                   <div className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 lg:w-52 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                     <div className="lg:text-right">
-                      <p className="text-[11px] text-neutral-500">
-                        {t(`ไป-กลับ · ${pax} ท่าน`, `Round trip · ${pax} pax`)}
-                      </p>
+                      <p className="text-[11px] text-neutral-500">{t(`ไป-กลับ · ${pax} ท่าน`, `Round trip · ${pax} pax`)}</p>
                       <p className="text-2xl font-bold tracking-tight text-neutral-900 tabular">{thb(total)}</p>
                       <p className="text-[11px] text-neutral-400 tabular">
                         {thb(Math.round(total / pax))}/{t("ท่าน", "pax")}

@@ -7,3 +7,10 @@ out
 .env*.local
 **/data/*.json
 *.tsbuildinfo
+
+# Dart/Flutter build output (packages)
+packages/**/build/
+packages/**/.dart_tool/
+# Playwright
+test-results/
+playwright-report/

@@ -22,11 +22,7 @@ export async function GET(req: NextRequest) {
   const db = readDb();
   const t = today();
   const activeWithFlight = db.trips.filter(
-    (tr) =>
-      tr.status !== "cancelled" &&
-      tr.status !== "completed" &&
-      tr.flight?.code &&
-      tr.date >= t
+    (tr) => tr.status !== "cancelled" && tr.status !== "completed" && tr.flight?.code && tr.date >= t,
   );
 
   let board;
@@ -42,9 +38,7 @@ export async function GET(req: NextRequest) {
     for (const f of board.arrivals) guaranteeCasesOpened.push(...recordArrival(f, "aerodatabox-live").opened);
   }
 
-  const arrivalMap = new Map(
-    board.arrivals.map((f) => [f.number.replace(/\s+/g, "").toUpperCase(), f])
-  );
+  const arrivalMap = new Map(board.arrivals.map((f) => [f.number.replace(/\s+/g, "").toUpperCase(), f]));
 
   const flagged: { tripCode: string; flightCode: string; status: string; revisedTime?: string }[] = [];
   let changed = false;
@@ -84,7 +78,7 @@ export async function GET(req: NextRequest) {
       // Fire-and-forget SMS alert if ThaiBulkSMS is configured
       sendSmsAlert(
         trip.contact.phone,
-        `Seatoo Alert: Flight ${live.number} status is ${live.status}${timeNote}. We have notified your Hong Move EV driver and Pak Bara Pier desk for booking ${trip.code}.`
+        `Seatoo Alert: Flight ${live.number} status is ${live.status}${timeNote}. We have notified your Hong Move EV driver and Pak Bara Pier desk for booking ${trip.code}.`,
       ).catch(() => {});
     }
   }

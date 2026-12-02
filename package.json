@@ -9,6 +9,24 @@
     "dev": "npm run dev -w @seatoo/web",
     "build": "npm run build -w @seatoo/web",
     "start": "npm run start -w @seatoo/web",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "tokens": "npm run generate -w @seatoo/design-tokens",
+    "api:types": "openapi-typescript docs/api/openapi.yaml -o apps/web/src/lib/api-types.ts",
+    "format": "prettier --write apps/web/src apps/web/e2e packages/*/src && dart format packages/seatoo_api/lib packages/seatoo_api/test packages/design-tokens/dart apps/seatoo_app/lib apps/seatoo_app/test apps/partner_app/lib apps/partner_app/test",
+    "ci:website": "scripts/ci.sh website",
+    "ci:backoffice": "scripts/ci.sh backoffice",
+    "ci:seatoo-app": "scripts/ci.sh seatoo-app",
+    "ci:partner-app": "scripts/ci.sh partner-app",
+    "ci:platform": "scripts/ci.sh platform"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "^1.65.2",
+    "@redocly/cli": "^1.34.24",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.1",
+    "vitest": "^3.2.7"
   }
 }

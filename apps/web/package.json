@@ -16,7 +16,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "@seatoo/domain": "*",
-    "@seatoo/server": "*"
+    "@seatoo/server": "*",
+    "@seatoo/design-tokens": "*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",

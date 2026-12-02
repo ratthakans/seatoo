@@ -18,7 +18,10 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    conciergeApi.eligibleFlights().then(setList).catch(() => setList(null));
+    conciergeApi
+      .eligibleFlights()
+      .then(setList)
+      .catch(() => setList(null));
   }, []);
 
   useEffect(() => {
@@ -49,7 +52,12 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
       <Card className="space-y-4 p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("เลขเที่ยวบินที่ลงหาดใหญ่", "Flight number into Hat Yai")}>
-            <Input value={flight} onChange={(e) => setFlight(e.target.value.toUpperCase().slice(0, 8))} placeholder="FD3102" autoComplete="off" />
+            <Input
+              value={flight}
+              onChange={(e) => setFlight(e.target.value.toUpperCase().slice(0, 8))}
+              placeholder="FD3102"
+              autoComplete="off"
+            />
           </Field>
           <Field label={t("วันที่", "Date")}>
             <Input type="date" min={defaultDate} value={date} onChange={(e) => setDate(e.target.value)} />
@@ -71,7 +79,7 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
             <p className="text-xs text-slate-500">
               {t(
                 `ต้องลงจอดตามตารางไม่เกิน ${list.flights.find((f) => f.eligibility.latestCutoff)?.eligibility.latestCutoff ?? ""} เพื่อทันเรือรอบสุดท้ายที่เรารับประกัน (${list.config.lastGuaranteedBoat})`,
-                `Must be scheduled to land by ${list.flights.find((f) => f.eligibility.latestCutoff)?.eligibility.latestCutoff ?? ""} to make the last boat we guarantee (${list.config.lastGuaranteedBoat}).`
+                `Must be scheduled to land by ${list.flights.find((f) => f.eligibility.latestCutoff)?.eligibility.latestCutoff ?? ""} to make the last boat we guarantee (${list.config.lastGuaranteedBoat}).`,
               )}
             </p>
           </div>

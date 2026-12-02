@@ -25,7 +25,14 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const name = String(body.name || "").trim();
     if (!name) return NextResponse.json({ error: "missing_name" }, { status: 400 });
     if (split.participants.length >= split.slots) return NextResponse.json({ error: "full" }, { status: 400 });
-    split.participants.push({ id: `p${Date.now()}`, name, phone: body.phone || undefined, amount: split.perPerson, paid: true, paidAt: at });
+    split.participants.push({
+      id: `p${Date.now()}`,
+      name,
+      phone: body.phone || undefined,
+      amount: split.perPerson,
+      paid: true,
+      paidAt: at,
+    });
   }
 
   const trip = db.trips.find((t) => t.code === split.tripCode);

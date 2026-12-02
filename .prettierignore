@@ -1,0 +1,8 @@
+node_modules
+.next
+build
+**/data
+*.dart
+packages/design-tokens/src/index.ts
+packages/design-tokens/src/tokens.css
+apps/web/src/lib/api-types.ts

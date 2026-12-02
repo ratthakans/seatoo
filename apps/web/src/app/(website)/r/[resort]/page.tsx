@@ -40,7 +40,7 @@ export default async function ResortGuestPage(props: { params: Promise<{ resort:
           <p className="mt-1 text-sm text-brand-100">
             {t(
               `รถตู้ + สปีดโบ๊ท + เรือหางยาว ไป–กลับ ${thb(CONCIERGE.pricePerPerson)} ต่อท่าน`,
-              `Van + speedboat + longtail, round trip, ${thb(CONCIERGE.pricePerPerson)} per person`
+              `Van + speedboat + longtail, round trip, ${thb(CONCIERGE.pricePerPerson)} per person`,
             )}
           </p>
         </div>

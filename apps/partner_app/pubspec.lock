@@ -436,6 +436,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  seatoo_tokens:
+    dependency: "direct main"
+    description:
+      path: "../../packages/design-tokens/dart"
+      relative: true
+    source: path
+    version: "0.1.0"
   shared_preferences:
     dependency: "direct main"
     description:

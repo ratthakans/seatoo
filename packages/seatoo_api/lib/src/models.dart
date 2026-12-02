@@ -13,8 +13,7 @@ List<Json> _l(Json j, String k) =>
 
 enum UserRole { traveler, driver, pier, captain, shop, resort, brand, admin, unknown }
 
-UserRole parseRole(String? v) =>
-    UserRole.values.firstWhere((r) => r.name == v, orElse: () => UserRole.unknown);
+UserRole parseRole(String? v) => UserRole.values.firstWhere((r) => r.name == v, orElse: () => UserRole.unknown);
 
 class User {
   final String id;
@@ -34,7 +33,8 @@ class User {
       );
 
   /// Roles that use the SEATOO Partner app.
-  bool get isPartner => role == UserRole.pier || role == UserRole.resort || role == UserRole.admin || role == UserRole.driver;
+  bool get isPartner =>
+      role == UserRole.pier || role == UserRole.resort || role == UserRole.admin || role == UserRole.driver;
 }
 
 class Session {
@@ -52,6 +52,7 @@ class Session {
 
 class Passenger {
   final String fullName;
+
   /// Masked (••••1234) everywhere except the manifest.
   final String idNumber;
   final String nationality; // TH | INTL
@@ -66,7 +67,8 @@ class CheckInMark {
   final DateTime at;
   final String by;
   const CheckInMark(this.at, this.by);
-  factory CheckInMark.fromJson(Json j) => CheckInMark(DateTime.tryParse(_s(j, 'at'))?.toLocal() ?? DateTime.now(), _s(j, 'by'));
+  factory CheckInMark.fromJson(Json j) =>
+      CheckInMark(DateTime.tryParse(_s(j, 'at'))?.toLocal() ?? DateTime.now(), _s(j, 'by'));
 }
 
 /// Booking as returned by ops endpoints (IDs masked).
@@ -168,8 +170,8 @@ class OpsBookingRow {
   final OpsBooking booking;
   final EffectiveTrip trip;
   const OpsBookingRow(this.booking, this.trip);
-  factory OpsBookingRow.fromJson(Json j) =>
-      OpsBookingRow(OpsBooking.fromJson(_o(j, 'booking') ?? const {}), EffectiveTrip.fromJson(_o(j, 'trip') ?? const {}));
+  factory OpsBookingRow.fromJson(Json j) => OpsBookingRow(
+      OpsBooking.fromJson(_o(j, 'booking') ?? const {}), EffectiveTrip.fromJson(_o(j, 'trip') ?? const {}));
 }
 
 class OpsBookingsPage {
@@ -220,6 +222,7 @@ class GuaranteeCase {
   final double costAbsorbed;
   final String? lastNote;
   final DateTime updatedAt;
+
   /// Statuses this case may move to — decided by the server.
   final List<String> next;
   final OpsBooking? booking;
@@ -273,6 +276,7 @@ class ManifestRow {
   final String boatDate;
   final String boat;
   final String fullName;
+
   /// FULL passport / ID number — only shown on the manifest screen.
   final String idNumber;
   final String nationality;

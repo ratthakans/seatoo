@@ -17,7 +17,11 @@ export async function POST(req: NextRequest) {
       leg.partnerId = body.partnerId;
       leg.status = "assigned";
       leg.updatedAt = at;
-      trip.events.push({ at, kind: "info", text: { th: `${leg.title.th} — มอบหมายผู้ให้บริการใหม่`, en: `${leg.title.en} — new provider assigned` } });
+      trip.events.push({
+        at,
+        kind: "info",
+        text: { th: `${leg.title.th} — มอบหมายผู้ให้บริการใหม่`, en: `${leg.title.en} — new provider assigned` },
+      });
       writeDb(db);
       return NextResponse.json({ trip });
     }
@@ -27,7 +31,11 @@ export async function POST(req: NextRequest) {
       const trip = db.trips.find((t) => t.code === body.tripCode);
       if (!trip) return NextResponse.json({ error: "not_found" }, { status: 404 });
       trip.status = "cancelled";
-      trip.events.push({ at, kind: "warning", text: { th: "ทีมงานยกเลิกการจองและดำเนินการคืนเงิน", en: "Cancelled by Seatoo Ops, refund issued" } });
+      trip.events.push({
+        at,
+        kind: "warning",
+        text: { th: "ทีมงานยกเลิกการจองและดำเนินการคืนเงิน", en: "Cancelled by Seatoo Ops, refund issued" },
+      });
       writeDb(db);
       return NextResponse.json({ trip });
     }

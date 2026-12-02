@@ -1,12 +1,4 @@
-import {
-  BOAT_SLOTS,
-  DISCOUNT_CODES,
-  OPERATORS,
-  PRICING,
-  findExperience,
-  findRental,
-  findStay,
-} from "./catalog";
+import { BOAT_SLOTS, DISCOUNT_CODES, OPERATORS, PRICING, findExperience, findRental, findStay } from "./catalog";
 import { Cart, PricingLine, TransferOption, TransferSchedule, TripPricing } from "./types";
 
 export function toMin(t: string) {
@@ -56,12 +48,7 @@ export function inventoryKey(date: string, time: string, operatorId: string) {
   return `${date}|${time}|${operatorId}`;
 }
 
-export function transferOptions(
-  from: string,
-  date: string,
-  readyTime: string,
-  inventory: Record<string, number>
-): TransferOption[] {
+export function transferOptions(from: string, date: string, readyTime: string, inventory: Record<string, number>): TransferOption[] {
   return BOAT_SLOTS.map((slot) => {
     const operator = OPERATORS.find((o) => o.id === slot.operatorId)!;
     const schedule = scheduleFor(from, readyTime, slot.time);
@@ -115,7 +102,12 @@ export function priceCart(cart: Cart): TripPricing {
         });
       }
     }
-    lines.push({ key: "boat", label: { th: `สปีดโบ๊ท + เรือส่งหน้าหาด ไป-กลับ × ${pax}`, en: `Speedboat + beach longtail, round trip × ${pax}` }, amount: PRICING.boatPerPerson * pax, cost: PRICING.boatCostPerPerson * pax });
+    lines.push({
+      key: "boat",
+      label: { th: `สปีดโบ๊ท + เรือส่งหน้าหาด ไป-กลับ × ${pax}`, en: `Speedboat + beach longtail, round trip × ${pax}` },
+      amount: PRICING.boatPerPerson * pax,
+      cost: PRICING.boatCostPerPerson * pax,
+    });
 
     // Pre-cleared Tarutao National Park + Pak Bara Pier pass-through fees (0% markup)
     const paxList = cart.passengers && cart.passengers.length > 0 ? cart.passengers.slice(0, pax) : [];
@@ -141,7 +133,10 @@ export function priceCart(cart: Cart): TripPricing {
       const rooms = Math.ceil(pax / 2);
       lines.push({
         key: "stay",
-        label: { th: `${stay.name} · ${rooms} ห้อง × ${nights} คืน`, en: `${stay.name} · ${rooms} room × ${nights} night${nights > 1 ? "s" : ""}` },
+        label: {
+          th: `${stay.name} · ${rooms} ห้อง × ${nights} คืน`,
+          en: `${stay.name} · ${rooms} room × ${nights} night${nights > 1 ? "s" : ""}`,
+        },
         amount: stay.pricePerNight * rooms * nights,
         cost: stay.costPerNight * rooms * nights,
       });
@@ -172,7 +167,12 @@ export function priceCart(cart: Cart): TripPricing {
   }
 
   if (cart.delayProtection && cart.transfer) {
-    lines.push({ key: "protect", label: { th: "ประกันเลื่อนรอบเรือ", en: "Flight delay protection" }, amount: PRICING.delayProtection, cost: PRICING.delayProtectionCost });
+    lines.push({
+      key: "protect",
+      label: { th: "ประกันเลื่อนรอบเรือ", en: "Flight delay protection" },
+      amount: PRICING.delayProtection,
+      cost: PRICING.delayProtectionCost,
+    });
   }
 
   const subtotal = lines.reduce((s, l) => s + l.amount, 0);

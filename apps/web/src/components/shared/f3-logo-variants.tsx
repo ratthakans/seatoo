@@ -5,8 +5,7 @@ const MANTA_PATH =
   "M 56.5 23.5 C 58.2 20.6, 61.5 19.8, 61.8 21.6 C 61.9 23.6, 60.4 25.4, 62.6 27.6 C 64.8 29.8, 66.8 28.4, 68.7 28.6 C 70.5 28.8, 69.8 32.1, 66.9 33.8 C 72.5 45.2, 76.2 59.5, 71.2 74.5 C 62.4 64.2, 51.8 57.6, 40.8 59.2 C 33.4 66.4, 24.8 73.6, 13.5 79.8 C 21.6 71.2, 28.8 63.2, 34.4 54.4 C 33.2 42.6, 26.2 31.8, 14.2 24.4 C 29.6 19.2, 44.8 21.8, 56.5 23.5 Z";
 
 // Subtle 3D banking underside crescent (preserves silhouette integrity)
-const MANTA_BELLY_GLINT =
-  "M 41.5 57.5 C 50.2 53.2, 58.2 46.2, 63.8 37.8 C 59.4 47.6, 51.5 55.2, 41.5 57.5 Z";
+const MANTA_BELLY_GLINT = "M 41.5 57.5 C 50.2 53.2, 58.2 46.2, 63.8 37.8 C 59.4 47.6, 51.5 55.2, 41.5 57.5 Z";
 
 // Tapered calligraphic Andaman ocean wave ribbon
 const OCEAN_WAVE_PRIMARY =
@@ -18,13 +17,7 @@ const OCEAN_WAVE_SECONDARY =
 /**
  * F3-1: Andaman Turquoise & Sunset Coral
  */
-export function F3MarkAndaman({
-  className = "h-16 w-16",
-  surface = "light",
-}: {
-  className?: string;
-  surface?: "light" | "dark" | "bare";
-}) {
+export function F3MarkAndaman({ className = "h-16 w-16", surface = "light" }: { className?: string; surface?: "light" | "dark" | "bare" }) {
   const isDark = surface === "dark";
   return (
     <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
@@ -115,13 +108,7 @@ export function F3MarkEditorial({
 /**
  * F3-3: Deep Lagoon Reef & Pearl
  */
-export function F3MarkLagoon({
-  className = "h-16 w-16",
-  surface = "dark",
-}: {
-  className?: string;
-  surface?: "light" | "dark" | "bare";
-}) {
+export function F3MarkLagoon({ className = "h-16 w-16", surface = "dark" }: { className?: string; surface?: "light" | "dark" | "bare" }) {
   const isDark = surface === "dark";
   return (
     <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
@@ -168,16 +155,6 @@ export function F3MarkLagoon({
   );
 }
 
-export function F3Wordmark({
-  colorClass = "text-[#063349]",
-  sizeClass = "text-3xl",
-}: {
-  colorClass?: string;
-  sizeClass?: string;
-}) {
-  return (
-    <span className={`font-extrabold tracking-[-0.045em] select-none ${colorClass} ${sizeClass}`}>
-      seatoo
-    </span>
-  );
+export function F3Wordmark({ colorClass = "text-[#063349]", sizeClass = "text-3xl" }: { colorClass?: string; sizeClass?: string }) {
+  return <span className={`font-extrabold tracking-[-0.045em] select-none ${colorClass} ${sizeClass}`}>seatoo</span>;
 }

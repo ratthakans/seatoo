@@ -17,5 +17,8 @@ export async function GET(req: NextRequest) {
     status: req.nextUrl.searchParams.get("status") || undefined,
   }).map((r) => ({ booking: opsCaseBooking(r.booking, role), trip: r.trip }));
   const lateRefunds = role === "admin" ? rows.filter((r) => r.booking.payment?.lateRefundRequired).length : 0;
-  return NextResponse.json({ rows, summary: { bookings: rows.length, pax: rows.reduce((s, r) => s + r.booking.quote.pax, 0), lateRefunds } });
+  return NextResponse.json({
+    rows,
+    summary: { bookings: rows.length, pax: rows.reduce((s, r) => s + r.booking.quote.pax, 0), lateRefunds },
+  });
 }

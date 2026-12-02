@@ -1,13 +1,4 @@
-import {
-  BoatOperator,
-  Destination,
-  Experience,
-  Flight,
-  Partner,
-  RentalItem,
-  Stay,
-  TryOnItem,
-} from "./types";
+import { BoatOperator, Destination, Experience, Flight, Partner, RentalItem, Stay, TryOnItem } from "./types";
 
 export const ORIGINS = [
   { id: "hdy", name: { th: "สนามบินหาดใหญ่ (HDY)", en: "Hat Yai Airport (HDY)" }, short: "HDY" },
@@ -126,8 +117,18 @@ export const RETURN_FLIGHTS: { code: string; airline: string; departHdy: string;
 ];
 
 export const OPERATORS: BoatOperator[] = [
-  { id: "andaman-express", name: "Andaman Express", vessel: { th: "สปีดโบ๊ท 3 เครื่องยนต์ 45 ที่นั่ง", en: "Triple-engine speedboat · 45 seats" }, capacity: 45 },
-  { id: "satun-sea-line", name: "Satun Sea Line", vessel: { th: "สปีดโบ๊ทปรับอากาศ 38 ที่นั่ง", en: "Air-conditioned speedboat · 38 seats" }, capacity: 38 },
+  {
+    id: "andaman-express",
+    name: "Andaman Express",
+    vessel: { th: "สปีดโบ๊ท 3 เครื่องยนต์ 45 ที่นั่ง", en: "Triple-engine speedboat · 45 seats" },
+    capacity: 45,
+  },
+  {
+    id: "satun-sea-line",
+    name: "Satun Sea Line",
+    vessel: { th: "สปีดโบ๊ทปรับอากาศ 38 ที่นั่ง", en: "Air-conditioned speedboat · 38 seats" },
+    capacity: 38,
+  },
 ];
 
 export const BOAT_SLOTS: { time: string; operatorId: string }[] = [
@@ -139,41 +140,166 @@ export const BOAT_SLOTS: { time: string; operatorId: string }[] = [
 ];
 
 export const PARTNERS: Partner[] = [
-  { id: "drv-ek", name: "เอกชัย สุขสม (Hong Move EV)", role: "driver", phone: "081-990-2145", vehicle: "Hong Move 100% EV · BYD Atto 3 · ฮฉ 4821 สงขลา", rating: 4.97, bankAccount: "KBank •••• 2145" },
-  { id: "drv-boy", name: "ธีรพงษ์ แก้วมณี (Hong Move EV)", role: "driver", phone: "084-512-0933", vehicle: "Hong Move EV MPV · BYD M6 VIP · กข 7719 สงขลา", rating: 4.94, bankAccount: "SCB •••• 0933" },
-  { id: "pier-mind", name: "ทีม Seatoo ปากบารา", role: "pier", phone: "074-882-190", vehicle: "Pak Bara Pier Fast-Track Desk", rating: 5, bankAccount: "-" },
   {
-    id: "cap-mad", name: "บังหมัด สาและ", role: "captain", phone: "089-462-8810", vehicle: "Longtail · Seatoo 04", rating: 4.98,
-    handle: "@bangmad.lipe", followers: "48.2K",
-    bio: { th: "คนหลีเป๊ะแท้ ออกเรือมา 12 ปี รู้จุดปะการังที่คนน้อยในแต่ละช่วงน้ำ", en: "Born on Lipe, 12 years at the helm. Knows the quiet reef spots for every tide." },
+    id: "drv-ek",
+    name: "เอกชัย สุขสม (Hong Move EV)",
+    role: "driver",
+    phone: "081-990-2145",
+    vehicle: "Hong Move 100% EV · BYD Atto 3 · ฮฉ 4821 สงขลา",
+    rating: 4.97,
+    bankAccount: "KBank •••• 2145",
+  },
+  {
+    id: "drv-boy",
+    name: "ธีรพงษ์ แก้วมณี (Hong Move EV)",
+    role: "driver",
+    phone: "084-512-0933",
+    vehicle: "Hong Move EV MPV · BYD M6 VIP · กข 7719 สงขลา",
+    rating: 4.94,
+    bankAccount: "SCB •••• 0933",
+  },
+  {
+    id: "pier-mind",
+    name: "ทีม Seatoo ปากบารา",
+    role: "pier",
+    phone: "074-882-190",
+    vehicle: "Pak Bara Pier Fast-Track Desk",
+    rating: 5,
+    bankAccount: "-",
+  },
+  {
+    id: "cap-mad",
+    name: "บังหมัด สาและ",
+    role: "captain",
+    phone: "089-462-8810",
+    vehicle: "Longtail · Seatoo 04",
+    rating: 4.98,
+    handle: "@bangmad.lipe",
+    followers: "48.2K",
+    bio: {
+      th: "คนหลีเป๊ะแท้ ออกเรือมา 12 ปี รู้จุดปะการังที่คนน้อยในแต่ละช่วงน้ำ",
+      en: "Born on Lipe, 12 years at the helm. Knows the quiet reef spots for every tide.",
+    },
     bankAccount: "KTB •••• 8810",
   },
   {
-    id: "cap-yuso", name: "ยูโซ๊ะ หลังจิ", role: "captain", phone: "087-331-5520", vehicle: "Longtail · Seatoo 07", rating: 4.92,
-    bio: { th: "กัปตันเรือหางยาวประจำหาดซันไรส์ เชี่ยวชาญการรับส่งจากโป๊ะถึงหน้าหาด", en: "Sunrise Beach longtail captain specialising in pontoon-to-beach transfers." },
+    id: "cap-yuso",
+    name: "ยูโซ๊ะ หลังจิ",
+    role: "captain",
+    phone: "087-331-5520",
+    vehicle: "Longtail · Seatoo 07",
+    rating: 4.92,
+    bio: {
+      th: "กัปตันเรือหางยาวประจำหาดซันไรส์ เชี่ยวชาญการรับส่งจากโป๊ะถึงหน้าหาด",
+      en: "Sunrise Beach longtail captain specialising in pontoon-to-beach transfers.",
+    },
     bankAccount: "GSB •••• 5520",
   },
   {
-    id: "cap-nina", name: "นีน่า วงศ์สมุทร", role: "dive-shop", phone: "086-951-3342", vehicle: "Freedive boat · Lipe Deep", rating: 4.96,
-    handle: "@nina.freedive", followers: "62.5K",
+    id: "cap-nina",
+    name: "นีน่า วงศ์สมุทร",
+    role: "dive-shop",
+    phone: "086-951-3342",
+    vehicle: "Freedive boat · Lipe Deep",
+    rating: 4.96,
+    handle: "@nina.freedive",
+    followers: "62.5K",
     bio: { th: "ครูสอน Freedive SSI พามือใหม่ดำน้ำตัวเปล่าอย่างปลอดภัย", en: "SSI freediving instructor who takes beginners down safely." },
     bankAccount: "BBL •••• 3342",
   },
   {
-    id: "cap-ton", name: "ต้น ทะเลใส", role: "captain", phone: "081-774-9201", vehicle: "Catamaran · Andaman Breeze 42ft", rating: 4.94,
-    handle: "@lipe.sailing", followers: "29.1K",
+    id: "cap-ton",
+    name: "ต้น ทะเลใส",
+    role: "captain",
+    phone: "081-774-9201",
+    vehicle: "Catamaran · Andaman Breeze 42ft",
+    rating: 4.94,
+    handle: "@lipe.sailing",
+    followers: "29.1K",
     bio: { th: "กัปตันเรือคาตามารัน ล่องชมพระอาทิตย์ตกรอบเกาะอาดัง", en: "Catamaran skipper running sunset sails around Koh Adang." },
     bankAccount: "KBank •••• 9201",
   },
-  { id: "res-idyllic", name: "Idyllic Concept Resort", role: "resort", phone: "074-750-399", vehicle: "Sunrise Beach", rating: 4.9, bankAccount: "SCB •••• 0399" },
-  { id: "res-castaway", name: "Castaway Resort", role: "resort", phone: "074-750-111", vehicle: "Sunrise Beach", rating: 4.8, bankAccount: "KBank •••• 0111" },
-  { id: "res-akira", name: "Akira Lipe Resort", role: "resort", phone: "074-750-222", vehicle: "Pattaya Beach", rating: 4.8, bankAccount: "BBL •••• 0222" },
-  { id: "res-mali", name: "Mali Resort", role: "resort", phone: "074-750-333", vehicle: "Pattaya Beach", rating: 4.9, bankAccount: "KTB •••• 0333" },
-  { id: "res-irene", name: "Irene Resort Koh Lipe", role: "resort", phone: "074-750-444", vehicle: "Sunrise Beach", rating: 4.95, bankAccount: "KBank •••• 0444" },
-  { id: "res-tenmoons", name: "Ten Moons Lipe Resort", role: "resort", phone: "074-750-555", vehicle: "Sunrise Beach", rating: 4.9, bankAccount: "SCB •••• 0555" },
-  { id: "res-serendipity", name: "Serendipity Beach Resort", role: "resort", phone: "074-750-666", vehicle: "Sunrise Beach", rating: 4.92, bankAccount: "BBL •••• 0666" },
-  { id: "res-bulow", name: "Bulow Casa Grand View", role: "resort", phone: "074-750-777", vehicle: "Pattaya Beach", rating: 4.86, bankAccount: "KTB •••• 0777" },
-  { id: "shop-blue", name: "Lipe Blue Dive Shop", role: "dive-shop", phone: "074-750-888", vehicle: "Sunrise Beach", rating: 4.9, bankAccount: "KBank •••• 0888" },
+  {
+    id: "res-idyllic",
+    name: "Idyllic Concept Resort",
+    role: "resort",
+    phone: "074-750-399",
+    vehicle: "Sunrise Beach",
+    rating: 4.9,
+    bankAccount: "SCB •••• 0399",
+  },
+  {
+    id: "res-castaway",
+    name: "Castaway Resort",
+    role: "resort",
+    phone: "074-750-111",
+    vehicle: "Sunrise Beach",
+    rating: 4.8,
+    bankAccount: "KBank •••• 0111",
+  },
+  {
+    id: "res-akira",
+    name: "Akira Lipe Resort",
+    role: "resort",
+    phone: "074-750-222",
+    vehicle: "Pattaya Beach",
+    rating: 4.8,
+    bankAccount: "BBL •••• 0222",
+  },
+  {
+    id: "res-mali",
+    name: "Mali Resort",
+    role: "resort",
+    phone: "074-750-333",
+    vehicle: "Pattaya Beach",
+    rating: 4.9,
+    bankAccount: "KTB •••• 0333",
+  },
+  {
+    id: "res-irene",
+    name: "Irene Resort Koh Lipe",
+    role: "resort",
+    phone: "074-750-444",
+    vehicle: "Sunrise Beach",
+    rating: 4.95,
+    bankAccount: "KBank •••• 0444",
+  },
+  {
+    id: "res-tenmoons",
+    name: "Ten Moons Lipe Resort",
+    role: "resort",
+    phone: "074-750-555",
+    vehicle: "Sunrise Beach",
+    rating: 4.9,
+    bankAccount: "SCB •••• 0555",
+  },
+  {
+    id: "res-serendipity",
+    name: "Serendipity Beach Resort",
+    role: "resort",
+    phone: "074-750-666",
+    vehicle: "Sunrise Beach",
+    rating: 4.92,
+    bankAccount: "BBL •••• 0666",
+  },
+  {
+    id: "res-bulow",
+    name: "Bulow Casa Grand View",
+    role: "resort",
+    phone: "074-750-777",
+    vehicle: "Pattaya Beach",
+    rating: 4.86,
+    bankAccount: "KTB •••• 0777",
+  },
+  {
+    id: "shop-blue",
+    name: "Lipe Blue Dive Shop",
+    role: "dive-shop",
+    phone: "074-750-888",
+    vehicle: "Sunrise Beach",
+    rating: 4.9,
+    bankAccount: "KBank •••• 0888",
+  },
 ];
 
 export const EXPERIENCES: Experience[] = [
@@ -182,7 +308,10 @@ export const EXPERIENCES: Experience[] = [
     destination: "koh-lipe",
     type: "longtail",
     title: { th: "เหมาเรือหางยาวส่วนตัว ดำน้ำ 4 เกาะ (โซนใน)", en: "Private Longtail: Inner Reef 4 Islands" },
-    summary: { th: "ร่องน้ำจาบัง เกาะหินงาม เกาะยาง เกาะราวี รับ-ส่งหน้าหาดที่พัก", en: "Jabang Channel, Hin Ngam, Koh Yang and Rawi with beach pickup" },
+    summary: {
+      th: "ร่องน้ำจาบัง เกาะหินงาม เกาะยาง เกาะราวี รับ-ส่งหน้าหาดที่พัก",
+      en: "Jabang Channel, Hin Ngam, Koh Yang and Rawi with beach pickup",
+    },
     description: {
       th: "ออกเรือส่วนตัวกับกัปตันท้องถิ่น ไปตามจังหวะน้ำเพื่อหลบกรุ๊ปใหญ่ แวะดำน้ำ 4 จุดและพักกินข้าวบนหาดเกาะราวี กัปตันช่วยถ่ายรูปใต้น้ำให้ตลอดทริป",
       en: "Head out privately with a local captain who times the tides to avoid big groups. Four snorkel stops and lunch on Rawi beach, with underwater photos taken for you.",
@@ -345,7 +474,10 @@ export const EXPERIENCES: Experience[] = [
     destination: "koh-lipe",
     type: "longtail",
     title: { th: "ขึ้นจุดชมวิวผาชะโด เกาะอาดัง + ดำน้ำหน้าหาด", en: "Koh Adang Chado Cliff Sunrise + Reef Snorkel" },
-    summary: { th: "ชมวิวเกาะหลีเป๊ะมุมสูงจากผาชะโด แล้วลงเล่นน้ำใสหน้าเกาะอาดัง", en: "Panoramic Koh Lipe views from Chado Cliff followed by calm morning snorkeling" },
+    summary: {
+      th: "ชมวิวเกาะหลีเป๊ะมุมสูงจากผาชะโด แล้วลงเล่นน้ำใสหน้าเกาะอาดัง",
+      en: "Panoramic Koh Lipe views from Chado Cliff followed by calm morning snorkeling",
+    },
     description: {
       th: "เรือหางยาวรับจากหน้าหาดตอนเช้าตรู่ ข้ามไปเกาะอาดังเพียง 10 นาที เดินขึ้นจุดชมวิวผาชะโด 3 ระดับ ก่อนลงมาดำน้ำแนวปะการังหน้าหน่วยอุทยานฯ",
       en: "Early morning 10-minute longtail hop across to Koh Adang. Hike up to Chado Cliff Viewpoint 3 for the iconic aerial view of Koh Lipe, then cool off over Adang's house reef.",
@@ -376,7 +508,10 @@ export const EXPERIENCES: Experience[] = [
     destination: "koh-lipe",
     type: "snorkel",
     title: { th: "พายคายัคใส & ชมแพลงก์ตอนเรืองแสงยามค่ำ", en: "Bioluminescent Plankton Night Kayak" },
-    summary: { th: "พายเรือคายัคใสใต้แสงดาว ชมแพลงก์ตอนเรืองแสงสีฟ้าหน้าเกาะอาดัง", en: "Paddle under the stars and swim with glowing blue bioluminescent plankton" },
+    summary: {
+      th: "พายเรือคายัคใสใต้แสงดาว ชมแพลงก์ตอนเรืองแสงสีฟ้าหน้าเกาะอาดัง",
+      en: "Paddle under the stars and swim with glowing blue bioluminescent plankton",
+    },
     description: {
       th: "กิจกรรมช่วงค่ำสุดโรแมนติก ไกด์ท้องถิ่นพาล่องเรือเล็กและพายคายัคใสไปยังอ่าวที่มืดสนิทเพื่อชมแพลงก์ตอนเรืองแสงสีฟ้าอย่างปลอดภัย",
       en: "An unforgettable evening on the water. Local guides take you to a dark sheltered bay off Koh Adang to paddle clear kayaks and watch the sea glow electric blue.",
@@ -407,7 +542,10 @@ export const EXPERIENCES: Experience[] = [
     destination: "koh-lipe",
     type: "freedive",
     title: { th: "Private Underwater Photo & Reels Session", en: "Private Underwater Photo & Reels Session" },
-    summary: { th: "ช่างภาพใต้น้ำมืออาชีพ + เรือส่วนตัว ได้รูปแต่งสี 20 รูป & คลิป 4K", en: "Dedicated underwater photographer + private boat, 20 edited photos & 4K Reels" },
+    summary: {
+      th: "ช่างภาพใต้น้ำมืออาชีพ + เรือส่วนตัว ได้รูปแต่งสี 20 รูป & คลิป 4K",
+      en: "Dedicated underwater photographer + private boat, 20 edited photos & 4K Reels",
+    },
     description: {
       th: "สำหรับคนที่อยากได้ภาพใต้น้ำระดับนิตยสาร ช่างภาพ Freediver ช่วยสอนโพสท่าใต้น้ำอย่างเป็นธรรมชาติ พร้อมส่งไฟล์ผ่านลิงก์ภายใน 24 ชม.",
       en: "Magazine-grade underwater photography with a freediving photographer who coaches natural poses and delivers edited photos & 4K Reels within 24 hours.",
@@ -502,7 +640,10 @@ export const STAYS: Stay[] = [
     destination: "koh-lipe",
     name: "Ten Moons Lipe Resort",
     beach: { th: "หาดซันไรส์", en: "Sunrise Beach" },
-    summary: { th: "วิลล่าสไตล์สเปนริมอ่าวส่วนตัว ปลายสุดหาดซันไรส์เงียบสงบ", en: "Intimate whitewashed villas tucked into the quiet southern tip of Sunrise Beach" },
+    summary: {
+      th: "วิลล่าสไตล์สเปนริมอ่าวส่วนตัว ปลายสุดหาดซันไรส์เงียบสงบ",
+      en: "Intimate whitewashed villas tucked into the quiet southern tip of Sunrise Beach",
+    },
     image: "/images/dest-koh-kood.jpg",
     pricePerNight: 5600,
     costPerNight: 4760,
@@ -582,7 +723,10 @@ export const STAYS: Stay[] = [
     destination: "koh-lipe",
     name: "Bulow Casa Grand View",
     beach: { th: "หาดพัทยา", en: "Pattaya Beach" },
-    summary: { th: "รีสอร์ทติดหาดพัทยาฝั่งทรายละเอียด ใกล้จุดชมพระอาทิตย์ตก", en: "Expansive beachfront retreat on the quiet white-sand stretch of Pattaya Beach" },
+    summary: {
+      th: "รีสอร์ทติดหาดพัทยาฝั่งทรายละเอียด ใกล้จุดชมพระอาทิตย์ตก",
+      en: "Expansive beachfront retreat on the quiet white-sand stretch of Pattaya Beach",
+    },
     image: "/images/dest-koh-lanta.jpg",
     pricePerNight: 4900,
     costPerNight: 4165,
@@ -650,8 +794,18 @@ export const RENTALS: RentalItem[] = [
 export const TRY_ON: TryOnItem[] = [
   { id: "linen-set", brand: "Salty Linen Co.", name: { th: "ชุดลินินรีสอร์ทแวร์", en: "Linen resort set" }, price: 1890 },
   { id: "pro-mask", brand: "DeepBlue Lab", name: { th: "หน้ากากฟรีไดฟ์ Low-Volume", en: "Low-volume freedive mask" }, price: 2490 },
-  { id: "polarized-shades", brand: "Andaman Optics", name: { th: "แว่นกันแดด Polarized ลอยน้ำได้", en: "Floating polarized sunglasses" }, price: 1650 },
-  { id: "coastal-tote", brand: "Salty Linen Co.", name: { th: "กระเป๋าผ้าใบกันน้ำ Coastal Tote", en: "Waterproof Coastal Canvas Tote" }, price: 1290 },
+  {
+    id: "polarized-shades",
+    brand: "Andaman Optics",
+    name: { th: "แว่นกันแดด Polarized ลอยน้ำได้", en: "Floating polarized sunglasses" },
+    price: 1650,
+  },
+  {
+    id: "coastal-tote",
+    brand: "Salty Linen Co.",
+    name: { th: "กระเป๋าผ้าใบกันน้ำ Coastal Tote", en: "Waterproof Coastal Canvas Tote" },
+    price: 1290,
+  },
 ];
 
 export const PRICING = {
@@ -672,11 +826,12 @@ export const PRICING = {
   delayProtectionCost: 50,
 };
 
-export const DISCOUNT_CODES: Record<string, { type: "percent" | "flat"; value: number; cap?: number; label: { th: string; en: string } }> = {
-  SEATOO10: { type: "percent", value: 10, cap: 1000, label: { th: "ลด 10% สูงสุด ฿1,000", en: "10% off, up to ฿1,000" } },
-  WELCOME200: { type: "flat", value: 200, label: { th: "ลด ฿200 สำหรับการจองครั้งแรก", en: "฿200 off your first trip" } },
-  HONGMOVE: { type: "flat", value: 300, label: { th: "ส่วนลดพิเศษรถไฟฟ้า Hong Move EV ฿300", en: "฿300 off Hong Move 100% EV transfer" } },
-};
+export const DISCOUNT_CODES: Record<string, { type: "percent" | "flat"; value: number; cap?: number; label: { th: string; en: string } }> =
+  {
+    SEATOO10: { type: "percent", value: 10, cap: 1000, label: { th: "ลด 10% สูงสุด ฿1,000", en: "10% off, up to ฿1,000" } },
+    WELCOME200: { type: "flat", value: 200, label: { th: "ลด ฿200 สำหรับการจองครั้งแรก", en: "฿200 off your first trip" } },
+    HONGMOVE: { type: "flat", value: 300, label: { th: "ส่วนลดพิเศษรถไฟฟ้า Hong Move EV ฿300", en: "฿300 off Hong Move 100% EV transfer" } },
+  };
 
 export const SUPPORT_PHONE = "02-114-7788";
 export const SUPPORT_WHATSAPP = "https://wa.me/6621147788";

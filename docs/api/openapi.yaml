@@ -970,6 +970,138 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/v1/partner-leads/{id}:
+    patch:
+      tags: [Ops]
+      operationId: updatePartnerLead
+      summary: Move a partner lead along; approving creates the resort's login
+      description: |
+        Roles: admin. `approved` needs `resortSlug` (lowercase, digits, `-`) and a phone (the lead's, or `phone` here);
+        it creates the account or upgrades it to role `resort`, and stores `userId` + `resortSlug` on the lead.
+        Error codes: `invalid_json`, `invalid_status`, `phone_required`, `invalid_phone`, `invalid_resort_slug` (400),
+        `unauthorized` (401), `forbidden` (403), `not_found` (404), `cannot_change_admin` (409).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/PartnerLeadStatus"
+                resortSlug:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        "200":
+          description: Updated lead.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lead]
+                properties:
+                  lead:
+                    $ref: "#/components/schemas/PartnerLead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/ops/staff:
+    get:
+      tags: [Ops]
+      operationId: listStaff
+      summary: Everyone with partner or staff access
+      description: |
+        Roles: admin. All users whose role is not `traveler`.
+        Error codes: `unauthorized` (401), `forbidden` (403).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Staff and partner accounts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [staff]
+                properties:
+                  staff:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Ops]
+      operationId: setStaffRole
+      summary: Create a Host / driver / resort account or change its role
+      description: |
+        Roles: admin. Creates the account if the phone is new. `traveler` removes partner access.
+        `admin` can never be granted or changed here. `resort` needs `resortSlug`.
+        Error codes: `invalid_json`, `invalid_phone`, `invalid_role`, `invalid_resort_slug` (400),
+        `unauthorized` (401), `forbidden` (403), `cannot_change_admin` (409).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, role]
+              properties:
+                phone:
+                  type: string
+                name:
+                  type: string
+                role:
+                  type: string
+                  enum: [pier, driver, resort, traveler]
+                resortSlug:
+                  type: string
+      responses:
+        "200":
+          description: The saved account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1948,8 +2080,20 @@ components:
         message:
           type: string
         status:
+          $ref: "#/components/schemas/PartnerLeadStatus"
+        resortSlug:
           type: string
-          enum: [new, contacted, closed]
+          description: Set when approved.
+        userId:
+          type: string
+          description: The resort's login account, set when approved.
+        updatedAt:
+          type: string
+          format: date-time
+
+    PartnerLeadStatus:
+      type: string
+      enum: [new, contacted, closed, approved, rejected]
 
     OmiseWebhookEvent:
       type: object

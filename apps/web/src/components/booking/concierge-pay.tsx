@@ -94,7 +94,11 @@ export function ConciergePay({ code, total, onPaid }: { code: string; total: num
           });
           body = { method: "card", cardToken };
         } catch (e) {
-          setError(e instanceof Error && e.message && !e.message.startsWith("omise_") ? e.message : t("ตรวจสอบบัตรไม่สำเร็จ กรุณาลองใหม่", "We couldn't verify the card. Please try again."));
+          setError(
+            e instanceof Error && e.message && !e.message.startsWith("omise_")
+              ? e.message
+              : t("ตรวจสอบบัตรไม่สำเร็จ กรุณาลองใหม่", "We couldn't verify the card. Please try again."),
+          );
           return;
         }
       }
@@ -168,17 +172,31 @@ export function ConciergePay({ code, total, onPaid }: { code: string; total: num
             </Field>
           </div>
           <Field label={t("วันหมดอายุ (ดด/ปป)", "Expiry (MM/YY)")}>
-            <Input inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" value={card.exp} onChange={(e) => setCard({ ...card, exp: e.target.value.slice(0, 7) })} />
+            <Input
+              inputMode="numeric"
+              autoComplete="cc-exp"
+              placeholder="MM/YY"
+              value={card.exp}
+              onChange={(e) => setCard({ ...card, exp: e.target.value.slice(0, 7) })}
+            />
           </Field>
           <Field label="CVC">
-            <Input inputMode="numeric" autoComplete="cc-csc" value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
+            <Input
+              inputMode="numeric"
+              autoComplete="cc-csc"
+              value={card.cvc}
+              onChange={(e) => setCard({ ...card, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+            />
           </Field>
         </div>
       )}
 
       {method === "card" && !OMISE_PUBLIC_KEY && (
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-          {t("โหมดทดสอบ: ยังไม่ได้ตั้งค่า Omise ระบบจะยืนยันการชำระเงินทันทีโดยไม่ตัดบัตร", "Test mode: Omise isn't configured, so the payment is confirmed without charging a card.")}
+          {t(
+            "โหมดทดสอบ: ยังไม่ได้ตั้งค่า Omise ระบบจะยืนยันการชำระเงินทันทีโดยไม่ตัดบัตร",
+            "Test mode: Omise isn't configured, so the payment is confirmed without charging a card.",
+          )}
         </p>
       )}
       {method === "promptpay" && (

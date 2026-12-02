@@ -129,7 +129,10 @@ export default async function DestinationPage(props: { params: Promise<{ slug: s
                       <Rating value={exp.rating} reviews={exp.reviews} className="text-xs" />
                       <h3 className="mt-1.5 text-sm font-semibold text-slate-900 group-hover:text-brand-800">{loc(exp.title, lang)}</h3>
                       <div className="mt-auto pt-3 text-sm font-bold text-slate-900 tabular">
-                        {thb(exp.price)} <span className="text-xs font-normal text-slate-500">/ {exp.priceUnit === "boat" ? t("ลำ", "boat") : t("ท่าน", "pax")}</span>
+                        {thb(exp.price)}{" "}
+                        <span className="text-xs font-normal text-slate-500">
+                          / {exp.priceUnit === "boat" ? t("ลำ", "boat") : t("ท่าน", "pax")}
+                        </span>
                       </div>
                     </div>
                   </Link>

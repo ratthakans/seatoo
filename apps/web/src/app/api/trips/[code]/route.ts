@@ -33,7 +33,11 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ code: str
         return NextResponse.json({ error: "cannot_cancel" }, { status: 400 });
       }
       trip.status = "cancelled";
-      trip.events.push({ at, kind: "warning", text: { th: "ยกเลิกการจองแล้ว เงินคืนภายใน 3–5 วันทำการ", en: "Booking cancelled. Refund in 3–5 business days." } });
+      trip.events.push({
+        at,
+        kind: "warning",
+        text: { th: "ยกเลิกการจองแล้ว เงินคืนภายใน 3–5 วันทำการ", en: "Booking cancelled. Refund in 3–5 business days." },
+      });
       break;
     case "report_delay": {
       trip.delayReported = true;
@@ -51,7 +55,11 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ code: str
     case "buy_tryon": {
       const id = String(body.itemId || "");
       if (id && !trip.purchasedTryOn.includes(id)) trip.purchasedTryOn.push(id);
-      trip.events.push({ at, kind: "success", text: { th: "สั่งซื้อสินค้าแล้ว จัดส่งถึงบ้านภายใน 3 วัน", en: "Item ordered, delivered home within 3 days" } });
+      trip.events.push({
+        at,
+        kind: "success",
+        text: { th: "สั่งซื้อสินค้าแล้ว จัดส่งถึงบ้านภายใน 3 วัน", en: "Item ordered, delivered home within 3 days" },
+      });
       break;
     }
     default:

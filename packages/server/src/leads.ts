@@ -61,7 +61,7 @@ export function createPartnerLead(input: LeadInput): PartnerLead | null {
   writeDb(db);
   pushLine(
     process.env.OPS_LINE_TO,
-    `[SEATOO Lead] ${lead.resort} (${lead.rooms ?? "?"} ห้อง) · ${lead.contact} · ${lead.email} · ${lead.intent.toUpperCase()}`
+    `[SEATOO Lead] ${lead.resort} (${lead.rooms ?? "?"} ห้อง) · ${lead.contact} · ${lead.email} · ${lead.intent.toUpperCase()}`,
   ).catch(() => {});
   return lead;
 }

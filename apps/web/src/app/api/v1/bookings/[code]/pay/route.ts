@@ -29,7 +29,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   const description = `SEATOO ${booking.code}`;
   const metadata = { bookingCode: booking.code };
   if (method === "card") {
-    if (!body?.cardToken || !/^tokn_[A-Za-z0-9_]+$/.test(body.cardToken)) return NextResponse.json({ error: "invalid_card_token" }, { status: 400 });
+    if (!body?.cardToken || !/^tokn_[A-Za-z0-9_]+$/.test(body.cardToken))
+      return NextResponse.json({ error: "invalid_card_token" }, { status: 400 });
     const r = await chargeCard({
       amountThb: booking.quote.total,
       cardToken: body.cardToken,

@@ -19,7 +19,7 @@ export default async function HomePage() {
       title: t("เราติดตามเที่ยวบินของคุณ", "We watch your flight"),
       desc: t(
         "ระบบติดตามเที่ยวบินขาเข้าหาดใหญ่ตั้งแต่ก่อนออกเดินทาง ถ้าล่าช้า เราจัดรอบใหม่ให้ก่อนคุณลงจอด",
-        "We track your inbound HDY flight from departure. If it slips, we re-plan your van and boat before you land."
+        "We track your inbound HDY flight from departure. If it slips, we re-plan your van and boat before you land.",
       ),
     },
     {
@@ -28,7 +28,7 @@ export default async function HomePage() {
       title: t("มีคนรับทุกจุดต่อ", "A Host at every hand-off"),
       desc: t(
         "SEATOO Host ดูแลคุณที่สนามบิน ท่าเรือปากบารา และตอนขึ้นเกาะ — ไม่ต้องหาเคาน์เตอร์หรือต่อคิวเอง",
-        "A SEATOO Host meets you at the airport, at Pak Bara pier and on arrival at Koh Lipe — no counters to find, no queues to work out."
+        "A SEATOO Host meets you at the airport, at Pak Bara pier and on arrival at Koh Lipe — no counters to find, no queues to work out.",
       ),
     },
     {
@@ -37,7 +37,7 @@ export default async function HomePage() {
       title: t("รีสอร์ตรู้ก่อนคุณถึง", "Your resort knows you're coming"),
       desc: t(
         `ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนถึง เราแจ้งฟร้อนท์รีสอร์ตแบบเรียลไทม์ ห้องพร้อม เครื่องดื่มต้อนรับพร้อม`,
-        `About ${PRODUCT.arrivalSyncMinutes} minutes out, we ping your resort's front desk in real time so they're ready when you walk in.`
+        `About ${PRODUCT.arrivalSyncMinutes} minutes out, we ping your resort's front desk in real time so they're ready when you walk in.`,
       ),
     },
     {
@@ -46,7 +46,7 @@ export default async function HomePage() {
       title: t("เครื่องดีเลย์ เราดูแลต่อ", "Delayed flight? We've got it"),
       desc: t(
         "เที่ยวบินที่เข้าเงื่อนไขล่าช้าจนตกเรือ เราเลื่อนรอบให้ฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักใกล้ท่าเรือ",
-        "If an eligible flight is delayed and you miss the boat, we rebook you free — or arrange the next-morning boat plus a night near the pier."
+        "If an eligible flight is delayed and you miss the boat, we rebook you free — or arrange the next-morning boat plus a night near the pier.",
       ),
     },
   ];
@@ -82,7 +82,7 @@ export default async function HomePage() {
             <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
               {t(
                 "รถ เรือ และคนดูแลตลอดทาง ในราคาเดียวไป–กลับ ติดตามเที่ยวบินสด มี SEATOO Host ทุกจุดต่อ และรับประกันการเดินทางถึงเกาะ",
-                "Van, boat and a person looking after you the whole way — one round-trip price. Live flight tracking, a SEATOO Host at every hand-off, and a guarantee that you get to the island."
+                "Van, boat and a person looking after you the whole way — one round-trip price. Live flight tracking, a SEATOO Host at every hand-off, and a guarantee that you get to the island.",
               )}
             </p>
 
@@ -116,23 +116,20 @@ export default async function HomePage() {
             stops={[
               {
                 label: t("สนามบินหาดใหญ่ (HDY)", "Hat Yai Airport (HDY)"),
-                sub: t(
-                  "SEATOO Host รอรับที่ขาเข้า พาขึ้นรถไปท่าเรือ",
-                  "Your SEATOO Host meets you in arrivals and walks you to the van."
-                ),
+                sub: t("SEATOO Host รอรับที่ขาเข้า พาขึ้นรถไปท่าเรือ", "Your SEATOO Host meets you in arrivals and walks you to the van."),
               },
               {
                 label: t("ท่าเรือปากบารา", "Pak Bara pier"),
                 sub: t(
                   "Host ต้อนรับที่ท่าเรือ จัดการเช็กอินเรือให้ ไม่ต้องต่อคิวเอง",
-                  "A Host welcomes you at the pier and handles boat check-in for you."
+                  "A Host welcomes you at the pier and handles boat check-in for you.",
                 ),
               },
               {
                 label: t("เกาะหลีเป๊ะ → รีสอร์ต", "Koh Lipe → your resort"),
                 sub: t(
                   "เราแจ้งรีสอร์ตล่วงหน้าก่อนคุณถึง และพากลับในขากลับอีกด้วย",
-                  "We alert your resort before you arrive — and bring you back on the return leg."
+                  "We alert your resort before you arrive — and bring you back on the return leg.",
                 ),
               },
             ]}
@@ -140,7 +137,7 @@ export default async function HomePage() {
           <p className="mt-6 text-sm text-neutral-600">
             {t(
               `รวมทุกอย่างแล้ว ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) ที่ชำระหน้างาน`,
-              `Everything is included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}).`
+              `Everything is included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}).`,
             )}
           </p>
         </div>
@@ -148,10 +145,7 @@ export default async function HomePage() {
 
       {/* Pillars */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <SectionHead
-          kicker={t("ทำไมต้อง SEATOO", "WHY SEATOO")}
-          title={t("การเดินทางที่ไม่ต้องลุ้น", "Island arrival, without the guesswork")}
-        />
+        <SectionHead kicker={t("ทำไมต้อง SEATOO", "WHY SEATOO")} title={t("การเดินทางที่ไม่ต้องลุ้น", "Island arrival, without the guesswork")} />
         <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2">
           {pillars.map((p) => {
             const Icon = p.icon;
@@ -185,7 +179,7 @@ export default async function HomePage() {
             <p className="text-sm leading-relaxed text-white/80">
               {t(
                 `สำหรับเที่ยวบินที่ลงจอดตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง (เช่น ${PRODUCT.exampleCutoff} สำหรับเรือ ${PRODUCT.exampleBoat}) เราเลื่อนรถ–เรือรอบถัดไปให้ฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (ไม่เกิน ฿${PRODUCT.overnightCapThb.toLocaleString()}/ห้อง)`,
-                `For flights scheduled to land by the connection cutoff shown at booking (e.g. ${PRODUCT.exampleCutoff} for the ${PRODUCT.exampleBoat} boat), we move you to the next van and boat free — or the next-morning boat plus one night at a partner stay near the pier (up to ฿${PRODUCT.overnightCapThb.toLocaleString()}/room).`
+                `For flights scheduled to land by the connection cutoff shown at booking (e.g. ${PRODUCT.exampleCutoff} for the ${PRODUCT.exampleBoat} boat), we move you to the next van and boat free — or the next-morning boat plus one night at a partner stay near the pier (up to ฿${PRODUCT.overnightCapThb.toLocaleString()}/room).`,
               )}
             </p>
           </div>
@@ -206,7 +200,7 @@ export default async function HomePage() {
             <p className="mt-3 text-sm leading-relaxed text-neutral-600">
               {t(
                 "SEATOO ขายผ่านรีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ มองหาลิงก์ SEATOO ในอีเมลยืนยันการจองห้องพักของคุณ ใส่เลขเที่ยวบิน แล้วเราจะบอกทันทีว่าเที่ยวบินเข้าเงื่อนไขหรือไม่",
-                "SEATOO is offered through partner resorts on Koh Lipe. Look for the SEATOO link in your hotel confirmation email, enter your flight number, and we'll tell you straight away whether it's eligible."
+                "SEATOO is offered through partner resorts on Koh Lipe. Look for the SEATOO link in your hotel confirmation email, enter your flight number, and we'll tell you straight away whether it's eligible.",
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -222,13 +216,11 @@ export default async function HomePage() {
 
           <div className="rounded-3xl bg-neutral-900 p-8 text-white">
             <Kicker className="text-brand-200">{t("สำหรับรีสอร์ต", "FOR RESORTS")}</Kicker>
-            <h3 className="mt-2 text-2xl font-bold tracking-tight">
-              {t("ให้แขกมาถึงแบบอารมณ์ดี", "Guests who arrive happy")}
-            </h3>
+            <h3 className="mt-2 text-2xl font-bold tracking-tight">{t("ให้แขกมาถึงแบบอารมณ์ดี", "Guests who arrive happy")}</h3>
             <p className="mt-3 text-sm leading-relaxed text-white/75">
               {t(
                 `รีสอร์ตบูติกบนเกาะหลีเป๊ะ: ฝังลิงก์ SEATOO ในอีเมลยืนยัน ไม่มีงานเพิ่มสำหรับทีม และได้คอมมิชชั่น ${PRODUCT.commissionPct}% ทุกการจอง`,
-                `Boutique resorts on Koh Lipe: add the SEATOO link to your confirmation email, no extra admin for your team, and earn ${PRODUCT.commissionPct}% commission on every booking.`
+                `Boutique resorts on Koh Lipe: add the SEATOO link to your confirmation email, no extra admin for your team, and earn ${PRODUCT.commissionPct}% commission on every booking.`,
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">

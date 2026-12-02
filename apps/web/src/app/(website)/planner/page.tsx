@@ -22,7 +22,7 @@ export default async function PlannerPage() {
           <p className="text-sm text-neutral-600">
             {t(
               "กรอกเลขเที่ยวบินที่ลงหาดใหญ่ (HDY) และวันที่ เพื่อดูว่าเข้าเงื่อนไข Seamless Arrival Guarantee และยังมีที่ว่างหรือไม่",
-              "Enter your flight into Hat Yai (HDY) and the date to see if it's covered by the Seamless Arrival Guarantee and whether seats are left."
+              "Enter your flight into Hat Yai (HDY) and the date to see if it's covered by the Seamless Arrival Guarantee and whether seats are left.",
             )}
           </p>
         </div>

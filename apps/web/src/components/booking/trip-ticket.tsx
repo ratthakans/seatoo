@@ -201,8 +201,8 @@ export function TripTicket({
     advisory?.level === "calm"
       ? "border-emerald-200 bg-emerald-50 text-emerald-900"
       : advisory?.level === "moderate"
-      ? "border-amber-200 bg-amber-50 text-amber-900"
-      : "border-red-200 bg-red-50 text-red-900";
+        ? "border-amber-200 bg-amber-50 text-amber-900"
+        : "border-red-200 bg-red-50 text-red-900";
 
   const tryOnItems = TRY_ON.filter((i) => trip.cart.tryOn.includes(i.id));
 
@@ -220,12 +220,7 @@ export function TripTicket({
               <p className="mt-0.5 text-xs opacity-85">{l(advisory.zones)}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={refresh}
-            className="rounded-lg p-1.5 hover:bg-black/5"
-            aria-label="refresh"
-          >
+          <button type="button" onClick={refresh} className="rounded-lg p-1.5 hover:bg-black/5" aria-label="refresh">
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
         </div>
@@ -243,12 +238,12 @@ export function TripTicket({
               {trip.status === "confirmed"
                 ? t("ยืนยันแล้ว", "Confirmed")
                 : trip.status === "in_progress"
-                ? t("กำลังเดินทาง", "In progress")
-                : trip.status === "completed"
-                ? t("เสร็จสิ้น", "Completed")
-                : trip.status === "cancelled"
-                ? t("ยกเลิกแล้ว", "Cancelled")
-                : t("รอชำระเงิน", "Pending")}
+                  ? t("กำลังเดินทาง", "In progress")
+                  : trip.status === "completed"
+                    ? t("เสร็จสิ้น", "Completed")
+                    : trip.status === "cancelled"
+                      ? t("ยกเลิกแล้ว", "Cancelled")
+                      : t("รอชำระเงิน", "Pending")}
             </Badge>
           </div>
 
@@ -277,8 +272,12 @@ export function TripTicket({
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-100">
-            <span>{trip.contact.name} · {trip.travelers} {t("ท่าน", "pax")}</span>
-            <span className="tabular">{fmtDate(trip.date, lang)} – {fmtDate(trip.returnDate, lang)}</span>
+            <span>
+              {trip.contact.name} · {trip.travelers} {t("ท่าน", "pax")}
+            </span>
+            <span className="tabular">
+              {fmtDate(trip.date, lang)} – {fmtDate(trip.returnDate, lang)}
+            </span>
           </div>
         </div>
 
@@ -299,7 +298,7 @@ export function TripTicket({
             <p className="text-sm text-slate-600">
               {t(
                 "รวมค่าเข้าท่าเรือ ค่าโป๊ะ และเรือส่งหน้าหาดแล้ว บันทึกภาพลงเครื่องไว้ใช้งานได้แม้ไม่มีสัญญาณ",
-                "Pier, pontoon and beachfront longtail included. Save a copy to use offline at sea."
+                "Pier, pontoon and beachfront longtail included. Save a copy to use offline at sea.",
               )}
             </p>
             <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
@@ -332,13 +331,18 @@ export function TripTicket({
               const partner = findPartner(leg.partnerId);
               const badge = LEG_BADGE[leg.status] ?? LEG_BADGE.assigned;
               return (
-                <div key={leg.id} className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center">
+                <div
+                  key={leg.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center"
+                >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-800 tabular">
                         <Clock className="h-3.5 w-3.5" /> {fmtDate(leg.date, lang)} · {leg.time}
                       </span>
-                      <Badge tone={badge.tone} dot>{lang === "en" ? badge.en : badge.th}</Badge>
+                      <Badge tone={badge.tone} dot>
+                        {lang === "en" ? badge.en : badge.th}
+                      </Badge>
                     </div>
                     <p className="text-sm font-semibold text-slate-900">{l(leg.title)}</p>
                     <p className="text-xs text-slate-500">{l(leg.location)}</p>
@@ -348,7 +352,10 @@ export function TripTicket({
                     <div className="text-xs sm:text-right">
                       <p className="font-semibold text-slate-800">{partner.name}</p>
                       <p className="text-slate-500">{partner.vehicle}</p>
-                      <a href={`tel:${partner.phone}`} className="mt-0.5 inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
+                      <a
+                        href={`tel:${partner.phone}`}
+                        className="mt-0.5 inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"
+                      >
                         <Phone className="h-3 w-3" /> {partner.phone}
                       </a>
                     </div>
@@ -374,7 +381,10 @@ export function TripTicket({
                 {t("คู่มือจุดนัดพบ & เตรียมตัววันเดินทาง", "Travel-day meeting points & arrival guide")}
               </p>
               <p className="text-xs text-neutral-500">
-                {t("ประตู 3 สนามบินหาดใหญ่ (Hong Move EV) · เคาน์เตอร์ปากบารา · ลงโป๊ะหน้าหาด", "HDY Gate 3 (Hong Move EV) · Pak Bara Desk · Beachfront pontoon")}
+                {t(
+                  "ประตู 3 สนามบินหาดใหญ่ (Hong Move EV) · เคาน์เตอร์ปากบารา · ลงโป๊ะหน้าหาด",
+                  "HDY Gate 3 (Hong Move EV) · Pak Bara Desk · Beachfront pontoon",
+                )}
               </p>
             </div>
           </div>
@@ -385,9 +395,14 @@ export function TripTicket({
           <div className="space-y-3 border-t border-[#e7e2d8] bg-[#f8f6f1]/60 px-5 py-4 text-xs text-neutral-700">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-bold text-neutral-900">1. {t("สนามบินหาดใหญ่ (HDY) — ประตู 3 ขาเข้า", "Hat Yai Airport (HDY) — Arrivals Gate 3")}</p>
+                <p className="font-bold text-neutral-900">
+                  1. {t("สนามบินหาดใหญ่ (HDY) — ประตู 3 ขาเข้า", "Hat Yai Airport (HDY) — Arrivals Gate 3")}
+                </p>
                 <p className="mt-0.5 text-neutral-600">
-                  {t("รับกระเป๋าแล้วเดินออกประตู 3 มองหาจุดรับรอง Hong Move 100% EV โชว์ QR นี้ให้คนขับสแกนแล้วออกเดินทางได้ทันที", "Exit Gate 3 after baggage claim and look for the Hong Move 100% EV bay. Show this QR to depart immediately.")}
+                  {t(
+                    "รับกระเป๋าแล้วเดินออกประตู 3 มองหาจุดรับรอง Hong Move 100% EV โชว์ QR นี้ให้คนขับสแกนแล้วออกเดินทางได้ทันที",
+                    "Exit Gate 3 after baggage claim and look for the Hong Move 100% EV bay. Show this QR to depart immediately.",
+                  )}
                 </p>
               </div>
               <a
@@ -401,9 +416,14 @@ export function TripTicket({
             </div>
             <div className="flex items-start justify-between gap-3 border-t border-[#e7e2d8] pt-3">
               <div>
-                <p className="font-bold text-neutral-900">2. {t("ท่าเรือปากบารา — เคาน์เตอร์ Seatoo Fast-Track", "Pak Bara Pier — Seatoo Fast-Track Desk")}</p>
+                <p className="font-bold text-neutral-900">
+                  2. {t("ท่าเรือปากบารา — เคาน์เตอร์ Seatoo Fast-Track", "Pak Bara Pier — Seatoo Fast-Track Desk")}
+                </p>
                 <p className="mt-0.5 text-neutral-600">
-                  {t("ไม่ต้องต่อแถวซื้อตั๋วหรือจ่ายค่าเข้าท่าเรือ/อุทยานฯ ทีมงานเตรียมบัตรคิวเรือให้แล้ว สแกน 1-QR แล้วเดินเข้าช่องทางด่วนได้เลย", "Skip the ticket and park-fee queues. Scan your 1-QR at our desk right by the pier gate to board.")}
+                  {t(
+                    "ไม่ต้องต่อแถวซื้อตั๋วหรือจ่ายค่าเข้าท่าเรือ/อุทยานฯ ทีมงานเตรียมบัตรคิวเรือให้แล้ว สแกน 1-QR แล้วเดินเข้าช่องทางด่วนได้เลย",
+                    "Skip the ticket and park-fee queues. Scan your 1-QR at our desk right by the pier gate to board.",
+                  )}
                 </p>
               </div>
               <a
@@ -418,7 +438,10 @@ export function TripTicket({
             <div className="border-t border-[#e7e2d8] pt-3">
               <p className="font-bold text-neutral-900">3. {t("โป๊ะกลางทะเล → หน้าหาดรีสอร์ท", "Floating Pontoon → Resort Beachfront")}</p>
               <p className="mt-0.5 text-neutral-600">
-                {t("แนะนำสวมรองเท้าแตะและกางเกงขาสั้น เพราะเรือหางยาวจะเทียบส่งลงหาดทรายหน้ารีสอร์ทโดยตรง กัปตันช่วยยกกระเป๋าและนำอุปกรณ์เช่ามาพร้อมเรือ", "Wear sandals or shorts — your longtail lands directly on the beach sand in front of your resort with your bags and rental gear.")}
+                {t(
+                  "แนะนำสวมรองเท้าแตะและกางเกงขาสั้น เพราะเรือหางยาวจะเทียบส่งลงหาดทรายหน้ารีสอร์ทโดยตรง กัปตันช่วยยกกระเป๋าและนำอุปกรณ์เช่ามาพร้อมเรือ",
+                  "Wear sandals or shorts — your longtail lands directly on the beach sand in front of your resort with your bags and rental gear.",
+                )}
               </p>
             </div>
           </div>
@@ -434,7 +457,11 @@ export function TripTicket({
               <div>
                 <p className="text-sm font-semibold text-slate-900">{t("ลิงก์หารค่าเรือกับเพื่อน", "Split boat payment link")}</p>
                 <p className="text-xs text-slate-600">
-                  {t(`จ่ายแล้ว ${sp.participants.filter((p) => p.paid).length}/${sp.slots} คน`, `${sp.participants.filter((p) => p.paid).length}/${sp.slots} paid`)} · {thb(sp.perPerson)}/{t("คน", "ea")}
+                  {t(
+                    `จ่ายแล้ว ${sp.participants.filter((p) => p.paid).length}/${sp.slots} คน`,
+                    `${sp.participants.filter((p) => p.paid).length}/${sp.slots} paid`,
+                  )}{" "}
+                  · {thb(sp.perPerson)}/{t("คน", "ea")}
                 </p>
               </div>
             </div>
@@ -456,12 +483,21 @@ export function TripTicket({
               <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5">
                 <div>
                   <p className="text-xs font-semibold text-brand-700">{item.brand}</p>
-                  <p className="text-sm font-medium text-slate-900">{l(item.name)} · <span className="tabular">{thb(item.price)}</span></p>
+                  <p className="text-sm font-medium text-slate-900">
+                    {l(item.name)} · <span className="tabular">{thb(item.price)}</span>
+                  </p>
                 </div>
                 {bought ? (
-                  <Badge tone="success"><CheckCircle2 className="h-3.5 w-3.5" /> {t("สั่งส่งกลับบ้านแล้ว", "Ordered for delivery")}</Badge>
+                  <Badge tone="success">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {t("สั่งส่งกลับบ้านแล้ว", "Ordered for delivery")}
+                  </Badge>
                 ) : (
-                  <Button size="sm" variant="outline" loading={busy === "buy_tryon"} onClick={() => patchTrip("buy_tryon", { itemId: item.id })}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={busy === "buy_tryon"}
+                    onClick={() => patchTrip("buy_tryon", { itemId: item.id })}
+                  >
                     {t("สั่งซื้อส่งกลับบ้าน", "Order for home delivery")}
                   </Button>
                 )}
@@ -476,15 +512,20 @@ export function TripTicket({
         <Card className="p-5 space-y-3">
           <h3 className="text-sm font-semibold text-slate-900">{t("อัปเดตล่าสุด", "Activity log")}</h3>
           <ul className="space-y-2.5 text-xs">
-            {[...trip.events].reverse().slice(0, 6).map((ev, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${ev.kind === "success" ? "bg-emerald-500" : ev.kind === "warning" ? "bg-amber-500" : "bg-brand-500"}`} />
-                <div>
-                  <p className="text-slate-800">{l(ev.text)}</p>
-                  <p className="text-slate-400">{fmtDateTime(ev.at, lang)}</p>
-                </div>
-              </li>
-            ))}
+            {[...trip.events]
+              .reverse()
+              .slice(0, 6)
+              .map((ev, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span
+                    className={`mt-1 h-2 w-2 shrink-0 rounded-full ${ev.kind === "success" ? "bg-emerald-500" : ev.kind === "warning" ? "bg-amber-500" : "bg-brand-500"}`}
+                  />
+                  <div>
+                    <p className="text-slate-800">{l(ev.text)}</p>
+                    <p className="text-slate-400">{fmtDateTime(ev.at, lang)}</p>
+                  </div>
+                </li>
+              ))}
           </ul>
         </Card>
 
@@ -514,7 +555,13 @@ export function TripTicket({
               {t("แชต WhatsApp (24/7 Concierge)", "WhatsApp Concierge (EN/TH)")}
             </a>
             {(trip.status === "confirmed" || trip.status === "pending_payment") && (
-              <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" loading={busy === "cancel"} onClick={() => patchTrip("cancel")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-red-600 hover:bg-red-50"
+                loading={busy === "cancel"}
+                onClick={() => patchTrip("cancel")}
+              >
                 <AlertTriangle className="h-4 w-4" />
                 {t("ยกเลิกการจอง", "Cancel booking")}
               </Button>
@@ -527,7 +574,10 @@ export function TripTicket({
       <Modal open={delayModal} onClose={() => setDelayModal(false)} title={t("แจ้งเที่ยวบินล่าช้า", "Report flight delay")} size="sm">
         <div className="space-y-4 pt-2">
           <p className="text-sm text-slate-600">
-            {t("ระบุเวลาเครื่องลงใหม่ ทีมงานจะจัดรอบรถตู้และสปีดโบ๊ทให้ใหม่โดยอัตโนมัติ", "Share your updated landing time and we'll automatically move you to the next van and boat.")}
+            {t(
+              "ระบุเวลาเครื่องลงใหม่ ทีมงานจะจัดรอบรถตู้และสปีดโบ๊ทให้ใหม่โดยอัตโนมัติ",
+              "Share your updated landing time and we'll automatically move you to the next van and boat.",
+            )}
           </p>
           <Input
             value={delayNote}

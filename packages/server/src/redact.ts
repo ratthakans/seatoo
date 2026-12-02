@@ -14,10 +14,7 @@ export function maskId(id: string) {
  * but ID numbers are masked and payment/internal money details are removed.
  */
 export function opsCaseBooking(b: ConciergeBooking, role: "pier" | "admin"): ConciergeBooking {
-  const quote =
-    role === "admin"
-      ? b.quote
-      : { ...b.quote, estimatedCost: 0, estimatedContribution: 0, resortCommission: 0 };
+  const quote = role === "admin" ? b.quote : { ...b.quote, estimatedCost: 0, estimatedContribution: 0, resortCommission: 0 };
   return {
     ...b,
     contact: { name: b.contact.name, phone: b.contact.phone, whatsapp: b.contact.whatsapp },

@@ -34,6 +34,8 @@ async function omise(path: string, init?: { method?: string; body?: Record<strin
     body: init?.body ? new URLSearchParams(init.body).toString() : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  // Omise payloads are loosely typed; callers narrow each field they read.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return { ok: res.ok, data } as { ok: boolean; data: Record<string, any> };
 }
 

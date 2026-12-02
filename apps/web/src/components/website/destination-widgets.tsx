@@ -98,11 +98,7 @@ export function RentalGrid({ items, disabledIds }: { items: RentalItem[]; disabl
                 </div>
                 <Button size="sm" variant={inCart > 0 ? "secondary" : "outline"} disabled={off} onClick={() => addRental(item)}>
                   <Plus className="h-3.5 w-3.5" />
-                  {off
-                    ? t("หมดชั่วคราว", "Unavailable")
-                    : inCart > 0
-                    ? `${t("เพิ่มแล้ว", "Added")} (${inCart})`
-                    : t("เพิ่มลงทริป", "Add")}
+                  {off ? t("หมดชั่วคราว", "Unavailable") : inCart > 0 ? `${t("เพิ่มแล้ว", "Added")} (${inCart})` : t("เพิ่มลงทริป", "Add")}
                 </Button>
               </div>
             </div>
@@ -135,9 +131,7 @@ export function StayFilterGrid({ stays }: { stays: Stay[] }) {
             onClick={() => setBeach(opt.id)}
             className={cn(
               "rounded-full px-4 py-1.5 text-xs font-semibold transition",
-              beach === opt.id
-                ? "bg-brand-900 text-white"
-                : "border border-[#e7e2d8] bg-white text-neutral-700 hover:bg-[#f8f6f1]"
+              beach === opt.id ? "bg-brand-900 text-white" : "border border-[#e7e2d8] bg-white text-neutral-700 hover:bg-[#f8f6f1]",
             )}
           >
             {opt.label}

@@ -18,7 +18,8 @@ import {
   User,
 } from "@seatoo/domain/types";
 
-const DB_DIR = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), "data");
+/** SEATOO_DB_DIR lets CI and smoke tests use a throwaway database. */
+const DB_DIR = process.env.SEATOO_DB_DIR || (process.env.VERCEL ? "/tmp" : path.join(process.cwd(), "data"));
 const DB_PATH = path.join(DB_DIR, "seatoo-db.json");
 
 export function today() {
@@ -60,7 +61,10 @@ export function advisoryPreset(level: SeaLevel, reportedBy: string): Advisory {
       level,
       wave: "1.0–1.4 m",
       wind: "14 kn",
-      note: { th: "คลื่นปานกลางช่วงบ่าย เรือออกตามเวลา ทริปดำน้ำย้ายไปฝั่งหลบลม", en: "Moderate afternoon swell. Boats on schedule; snorkel trips moved to sheltered side." },
+      note: {
+        th: "คลื่นปานกลางช่วงบ่าย เรือออกตามเวลา ทริปดำน้ำย้ายไปฝั่งหลบลม",
+        en: "Moderate afternoon swell. Boats on schedule; snorkel trips moved to sheltered side.",
+      },
       zones: { th: "อ่าวเรือใบ อ่าวแม่หม้าย หน้าเกาะอาดัง", en: "Sailboat Bay, Mae Mai Bay, Koh Adang front" },
     };
   return {
@@ -68,7 +72,10 @@ export function advisoryPreset(level: SeaLevel, reportedBy: string): Advisory {
     level,
     wave: "2.0+ m",
     wind: "22 kn",
-    note: { th: "งดเดินเรือชั่วคราวตามประกาศกรมเจ้าท่า ทีมงานกำลังเลื่อนรอบให้ทุกการจองโดยไม่มีค่าใช้จ่าย", en: "Sailings suspended by the Marine Department. We're rebooking every affected trip free of charge." },
+    note: {
+      th: "งดเดินเรือชั่วคราวตามประกาศกรมเจ้าท่า ทีมงานกำลังเลื่อนรอบให้ทุกการจองโดยไม่มีค่าใช้จ่าย",
+      en: "Sailings suspended by the Marine Department. We're rebooking every affected trip free of charge.",
+    },
     zones: { th: "งดกิจกรรมทางทะเล", en: "All sea activities paused" },
   };
 }
@@ -90,7 +97,8 @@ export function buildTrip(input: BuildTripInput): { trip: Trip; splits: Split[] 
   const pax = Math.max(1, cart.search.pax);
   const tripCode = code("SE");
   const stay = cart.stay ? findStay(cart.stay.slug) : cart.dropoffResort ? findStay(cart.dropoffResort) : undefined;
-  const beach = stay?.beach ?? (cart.dropoffResort ? { th: cart.dropoffResort, en: cart.dropoffResort } : { th: "หาดพัทยา", en: "Pattaya Beach" });
+  const beach =
+    stay?.beach ?? (cart.dropoffResort ? { th: cart.dropoffResort, en: cart.dropoffResort } : { th: "หาดพัทยา", en: "Pattaya Beach" });
 
   const pricing = applyDiscount(priceCart(cart), input.discountCode);
   const legs: TripLeg[] = [];
@@ -104,10 +112,16 @@ export function buildTrip(input: BuildTripInput): { trip: Trip; splits: Split[] 
       legs.push({
         id: "van",
         type: "van",
-        title: { th: cart.transfer.vanType === "private" ? "รถส่วนตัวไปท่าเรือปากบารา" : "รถตู้ VIP ไปท่าเรือปากบารา", en: cart.transfer.vanType === "private" ? "Private van to Pak Bara" : "VIP van to Pak Bara" },
+        title: {
+          th: cart.transfer.vanType === "private" ? "รถส่วนตัวไปท่าเรือปากบารา" : "รถตู้ VIP ไปท่าเรือปากบารา",
+          en: cart.transfer.vanType === "private" ? "Private van to Pak Bara" : "VIP van to Pak Bara",
+        },
         date: cart.search.date,
         time: schedule.vanPickup,
-        location: cart.search.from === "hdy" ? { th: "สนามบินหาดใหญ่ ประตู 3 ขาเข้า", en: "Hat Yai Airport, Arrivals Gate 3" } : { th: "จุดรับในตัวเมืองหาดใหญ่", en: "Hat Yai city pickup" },
+        location:
+          cart.search.from === "hdy"
+            ? { th: "สนามบินหาดใหญ่ ประตู 3 ขาเข้า", en: "Hat Yai Airport, Arrivals Gate 3" }
+            : { th: "จุดรับในตัวเมืองหาดใหญ่", en: "Hat Yai city pickup" },
         partnerId: input.driverId ?? "drv-ek",
         status: "assigned",
         payout: Math.round(vanCost / 2),
@@ -185,10 +199,17 @@ export function buildTrip(input: BuildTripInput): { trip: Trip; splits: Split[] 
       perPerson,
       organizer: contact.name,
       createdAt,
-      participants: [{ id: "p1", name: contact.name, phone: contact.phone, amount: perPerson, paid: true, paidAt: createdAt, organizer: true }],
+      participants: [
+        { id: "p1", name: contact.name, phone: contact.phone, amount: perPerson, paid: true, paidAt: createdAt, organizer: true },
+      ],
     });
     const credit = exp.price - perPerson;
-    pricing.lines.push({ key: `split:${exp.slug}`, label: { th: "ส่วนที่เพื่อนจ่ายผ่านลิงก์หารค่าเรือ", en: "Friends' share via split link" }, amount: -credit, cost: 0 });
+    pricing.lines.push({
+      key: `split:${exp.slug}`,
+      label: { th: "ส่วนที่เพื่อนจ่ายผ่านลิงก์หารค่าเรือ", en: "Friends' share via split link" },
+      amount: -credit,
+      cost: 0,
+    });
     pricing.subtotal -= credit;
     pricing.total -= credit;
     pricing.grossProfit -= credit;
@@ -230,20 +251,126 @@ function seed(): Database {
   const r = rng(42);
   const t = today();
   const users: User[] = [
-    { id: "u-traveler", phone: "0812345678", name: "ณัฐพล ทะเลงาม", email: "nattapol@example.com", role: "traveler", points: 1240, createdAt: addDays(t, -60) + "T09:00:00.000Z" },
-    { id: "u-driver", phone: "0819902145", name: "เอกชัย สุขสม", role: "driver", partnerId: "drv-ek", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
-    { id: "u-pier", phone: "0748821900", name: "มายด์ (ปากบารา Fast-Track)", role: "pier", partnerId: "pier-mind", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
-    { id: "u-captain", phone: "0873315520", name: "ยูโซ๊ะ หลังจิ", role: "captain", partnerId: "cap-yuso", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
-    { id: "u-captain2", phone: "0894628810", name: "บังหมัด สาและ", role: "captain", partnerId: "cap-mad", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
-    { id: "u-shop", phone: "0747508880", name: "Lipe Blue Dive Shop", role: "shop", partnerId: "shop-blue", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
-    { id: "u-resort", phone: "0747503990", name: "Idyllic Front Office", role: "resort", resortSlug: "idyllic-concept", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
-    { id: "u-brand", phone: "0823334444", name: "Salty Linen Co.", role: "brand", brandName: "Salty Linen Co.", points: 0, createdAt: addDays(t, -90) + "T09:00:00.000Z" },
+    {
+      id: "u-traveler",
+      phone: "0812345678",
+      name: "ณัฐพล ทะเลงาม",
+      email: "nattapol@example.com",
+      role: "traveler",
+      points: 1240,
+      createdAt: addDays(t, -60) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-driver",
+      phone: "0819902145",
+      name: "เอกชัย สุขสม",
+      role: "driver",
+      partnerId: "drv-ek",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-pier",
+      phone: "0748821900",
+      name: "มายด์ (ปากบารา Fast-Track)",
+      role: "pier",
+      partnerId: "pier-mind",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-captain",
+      phone: "0873315520",
+      name: "ยูโซ๊ะ หลังจิ",
+      role: "captain",
+      partnerId: "cap-yuso",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-captain2",
+      phone: "0894628810",
+      name: "บังหมัด สาและ",
+      role: "captain",
+      partnerId: "cap-mad",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-shop",
+      phone: "0747508880",
+      name: "Lipe Blue Dive Shop",
+      role: "shop",
+      partnerId: "shop-blue",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-resort",
+      phone: "0747503990",
+      name: "Idyllic Front Office",
+      role: "resort",
+      resortSlug: "idyllic-concept",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
+    {
+      id: "u-brand",
+      phone: "0823334444",
+      name: "Salty Linen Co.",
+      role: "brand",
+      brandName: "Salty Linen Co.",
+      points: 0,
+      createdAt: addDays(t, -90) + "T09:00:00.000Z",
+    },
     { id: "u-admin", phone: "0800000000", name: "Seatoo Ops", role: "admin", points: 0, createdAt: addDays(t, -120) + "T09:00:00.000Z" },
   ];
 
-  const names = ["ณัฐพล ทะเลงาม", "Emma Schneider", "ปภาวี ศรีสุข", "Liam O'Connor", "กันต์ธีร์ วัฒนา", "Sofia Rossi", "ชลธิชา บุญมา", "Kenji Tanaka", "ธนกร วงศ์ใหญ่", "Chloé Martin", "อรณิชา แสงทอง", "Noah Williams", "พีรพัฒน์ ใจดี", "Mia Johansson", "ศุภกร ทองดี", "Hannah Becker", "ภัทรา มณีวงศ์", "Lucas Dubois", "วรวุฒิ คงสุข", "Olivia Brown", "จิราพร พรหมมา", "Ethan Lee"];
-  const flights = [["FD3102", "08:05"], ["VZ320", "08:40"], ["DD500", "09:45"], ["SL704", "11:15"]];
-  const db: Database = { users, trips: [], splits: [], advisories: [advisoryPreset("calm", "ยูโซ๊ะ หลังจิ")], payouts: [], waitlist: [], rentalOff: [], inventory: {}, sessions: [], bookings: [], guaranteeCases: [], delayLog: [], partnerLeads: [] };
+  const names = [
+    "ณัฐพล ทะเลงาม",
+    "Emma Schneider",
+    "ปภาวี ศรีสุข",
+    "Liam O'Connor",
+    "กันต์ธีร์ วัฒนา",
+    "Sofia Rossi",
+    "ชลธิชา บุญมา",
+    "Kenji Tanaka",
+    "ธนกร วงศ์ใหญ่",
+    "Chloé Martin",
+    "อรณิชา แสงทอง",
+    "Noah Williams",
+    "พีรพัฒน์ ใจดี",
+    "Mia Johansson",
+    "ศุภกร ทองดี",
+    "Hannah Becker",
+    "ภัทรา มณีวงศ์",
+    "Lucas Dubois",
+    "วรวุฒิ คงสุข",
+    "Olivia Brown",
+    "จิราพร พรหมมา",
+    "Ethan Lee",
+  ];
+  const flights = [
+    ["FD3102", "08:05"],
+    ["VZ320", "08:40"],
+    ["DD500", "09:45"],
+    ["SL704", "11:15"],
+  ];
+  const db: Database = {
+    users,
+    trips: [],
+    splits: [],
+    advisories: [advisoryPreset("calm", "ยูโซ๊ะ หลังจิ")],
+    payouts: [],
+    waitlist: [],
+    rentalOff: [],
+    inventory: {},
+    sessions: [],
+    bookings: [],
+    guaranteeCases: [],
+    delayLog: [],
+    partnerLeads: [],
+  };
   db.advisories[0].updatedAt = `${t}T00:30:00.000Z`;
 
   const offsets = [-18, -15, -13, -11, -9, -8, -6, -5, -4, -3, -2, -1, 0, 0, 0, 1, 2, 3, 5, 6, 8, 10];
@@ -265,7 +392,10 @@ function seed(): Database {
       transfer: { slotTime: slot, operatorId: slotOperator, vanType: r() > 0.75 ? "private" : "join" },
       stay: withStay && !isResortLink ? { slug: stay.slug } : undefined,
       experiences: exps.map((e) => ({ slug: e.slug, date: addDays(date, 1), time: e.slots[0], split: false, splitSlots: 4 })),
-      rentals: r() > 0.35 ? [{ id: "snorkel-set", qty: pax, days: nights }, ...(r() > 0.55 ? [{ id: "action-cam", qty: 1, days: nights }] : [])] : [],
+      rentals:
+        r() > 0.35
+          ? [{ id: "snorkel-set", qty: pax, days: nights }, ...(r() > 0.55 ? [{ id: "action-cam", qty: 1, days: nights }] : [])]
+          : [],
       delayProtection: r() > 0.4,
       tryOn: r() > 0.5 ? ["linen-set", "pro-mask"] : r() > 0.3 ? ["linen-set"] : [],
       source: isResortLink ? { type: "resort", slug: i === 13 || i === 14 ? "idyllic-concept" : stay.slug } : undefined,
@@ -283,7 +413,8 @@ function seed(): Database {
     if (trip.cart.tryOn.includes("linen-set") && off < 0 && i % 2 === 0) {
       trip.purchasedTryOn.push("linen-set");
     }
-    db.inventory[inventoryKey(date, slot, cart.transfer!.operatorId)] = (db.inventory[inventoryKey(date, slot, cart.transfer!.operatorId)] ?? 0) + pax;
+    db.inventory[inventoryKey(date, slot, cart.transfer!.operatorId)] =
+      (db.inventory[inventoryKey(date, slot, cart.transfer!.operatorId)] ?? 0) + pax;
 
     // progress legs based on date
     trip.legs.forEach((leg) => {
@@ -291,7 +422,16 @@ function seed(): Database {
         leg.status = "completed";
         leg.updatedAt = `${leg.date}T10:00:00.000Z`;
         if (leg.payout > 0)
-          db.payouts.push({ id: code("PO", 6), partnerId: leg.partnerId, tripCode: trip.code, legId: leg.id, amount: leg.payout, status: leg.date < addDays(t, -2) ? "paid" : "pending", createdAt: `${leg.date}T12:00:00.000Z`, paidAt: leg.date < addDays(t, -2) ? `${addDays(leg.date, 1)}T12:00:00.000Z` : undefined });
+          db.payouts.push({
+            id: code("PO", 6),
+            partnerId: leg.partnerId,
+            tripCode: trip.code,
+            legId: leg.id,
+            amount: leg.payout,
+            status: leg.date < addDays(t, -2) ? "paid" : "pending",
+            createdAt: `${leg.date}T12:00:00.000Z`,
+            paidAt: leg.date < addDays(t, -2) ? `${addDays(leg.date, 1)}T12:00:00.000Z` : undefined,
+          });
       } else if (leg.date === t) {
         leg.status = i === 12 && leg.id === "van" ? "completed" : "accepted";
       } else if (off <= 3) {
@@ -307,7 +447,15 @@ function seed(): Database {
   const upDate = addDays(t, 14);
   const { trip: upTrip, splits } = buildTrip({
     cart: {
-      search: { from: "hdy", to: "koh-lipe", date: upDate, returnDate: addDays(upDate, 3), pax: 2, flightCode: "FD3102", flightTime: "08:05" },
+      search: {
+        from: "hdy",
+        to: "koh-lipe",
+        date: upDate,
+        returnDate: addDays(upDate, 3),
+        pax: 2,
+        flightCode: "FD3102",
+        flightTime: "08:05",
+      },
       transfer: { slotTime: "11:30", operatorId: "satun-sea-line", vanType: "join" },
       stay: { slug: "idyllic-concept" },
       experiences: [{ slug: "sunset-catamaran", date: addDays(upDate, 1), time: "15:30", split: true, splitSlots: 6 }],
@@ -323,7 +471,7 @@ function seed(): Database {
   splits[0].participants.push(
     { id: "p2", name: "พิมพ์ชนก", amount: splits[0].perPerson, paid: true, paidAt: `${addDays(t, -1)}T04:00:00.000Z` },
     { id: "p3", name: "James", amount: splits[0].perPerson, paid: true, paidAt: `${addDays(t, -1)}T05:00:00.000Z` },
-    { id: "p4", name: "เบลล์", amount: splits[0].perPerson, paid: false }
+    { id: "p4", name: "เบลล์", amount: splits[0].perPerson, paid: false },
   );
   db.trips.push(upTrip);
   db.splits.push(...splits);
@@ -394,12 +542,12 @@ export function payTrip(tripCode: string, method: "promptpay" | "card") {
     syncTripToSupabase(trip).catch(() => {});
     sendSmsAlert(
       trip.contact.phone,
-      `Seatoo Confirmed: ${trip.code} (${trip.date}). View your 1-QR Boarding Pass at ${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}`
+      `Seatoo Confirmed: ${trip.code} (${trip.date}). View your 1-QR Boarding Pass at ${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}`,
     ).catch(() => {});
     sendBookingEmail(
       trip.contact.email,
       `Seatoo E-Ticket Confirmed — ${trip.code}`,
-      `<h2>Booking Confirmed: ${trip.code}</h2><p>Hi ${trip.contact.name}, your Koh Lipe trip (${trip.date} – ${trip.returnDate}) is confirmed. Total paid: THB ${trip.pricing.total.toLocaleString()}.</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}">Open your 1-QR Boarding Pass</a></p>`
+      `<h2>Booking Confirmed: ${trip.code}</h2><p>Hi ${trip.contact.name}, your Koh Lipe trip (${trip.date} – ${trip.returnDate}) is confirmed. Total paid: THB ${trip.pricing.total.toLocaleString()}.</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}">Open your 1-QR Boarding Pass</a></p>`,
     ).catch(() => {});
   }
   return trip;
@@ -433,7 +581,10 @@ export function updateLeg(tripCode: string, legId: string, status: LegStatus, ac
     trip.events.push({
       at,
       kind: status === "declined" ? "warning" : "success",
-      text: { th: `${leg.title.th} — ${ev.th}${actor ? ` (${actor})` : ""}`, en: `${leg.title.en} — ${ev.en}${actor ? ` (${actor})` : ""}` },
+      text: {
+        th: `${leg.title.th} — ${ev.th}${actor ? ` (${actor})` : ""}`,
+        en: `${leg.title.en} — ${ev.en}${actor ? ` (${actor})` : ""}`,
+      },
     });
   }
   if (status === "completed" && leg.payout > 0 && !db.payouts.some((p) => p.tripCode === tripCode && p.legId === legId)) {

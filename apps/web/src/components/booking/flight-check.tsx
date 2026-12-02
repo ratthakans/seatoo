@@ -17,21 +17,24 @@ export function EligibilityResult({ result, list }: { result: FlightAvailability
         <p className="flex items-center gap-2 font-semibold">
           <XCircle className="h-4 w-4 shrink-0" />
           {e.reason === "unknown_flight"
-            ? t(`ไม่พบเที่ยวบิน ${e.flightCode} ในตารางเที่ยวบินเช้าที่ลงหาดใหญ่`, `We couldn't find ${e.flightCode} among morning arrivals at Hat Yai`)
+            ? t(
+                `ไม่พบเที่ยวบิน ${e.flightCode} ในตารางเที่ยวบินเช้าที่ลงหาดใหญ่`,
+                `We couldn't find ${e.flightCode} among morning arrivals at Hat Yai`,
+              )
             : t(`${e.flightCode} ยังไม่เข้าเงื่อนไข`, `${e.flightCode} isn't eligible`)}
         </p>
         {e.reason === "lands_after_cutoff" ? (
           <p>
             {t(
               `เที่ยวบินนี้ลงจอดตามตารางเวลา ${e.scheduledArrival} ซึ่งหลังเวลาตัดรับ ${e.latestCutoff} ของเรือรอบสุดท้ายที่เรารับประกัน${lastBoat ? ` (${lastBoat} จากปากบารา)` : ""} เราจึงไม่สามารถรับประกันการต่อเรือได้ในวันเดียวกัน`,
-              `It is scheduled to land at ${e.scheduledArrival}, after the ${e.latestCutoff} cutoff for the last boat we guarantee${lastBoat ? ` (${lastBoat} from Pak Bara)` : ""}, so we can't guarantee a same-day connection.`
+              `It is scheduled to land at ${e.scheduledArrival}, after the ${e.latestCutoff} cutoff for the last boat we guarantee${lastBoat ? ` (${lastBoat} from Pak Bara)` : ""}, so we can't guarantee a same-day connection.`,
             )}
           </p>
         ) : (
           <p>
             {t(
               "ตรวจสอบรหัสเที่ยวบินอีกครั้ง หรือเลือกเที่ยวบินเช้าจากรายการด้านล่าง",
-              "Check the flight number, or pick one of the morning flights below."
+              "Check the flight number, or pick one of the morning flights below.",
             )}
           </p>
         )}
@@ -49,7 +52,7 @@ export function EligibilityResult({ result, list }: { result: FlightAvailability
         <p className="mt-1">
           {t(
             "เรารับแขกจำนวนจำกัดต่อเที่ยวบินเพื่อให้ดูแลได้ทั่วถึงหากเที่ยวบินล่าช้า ลองเลือกเที่ยวบินอื่นหรือวันอื่น",
-            "We take a small number of guests per flight so we can look after everyone if it's delayed. Try another flight or date."
+            "We take a small number of guests per flight so we can look after everyone if it's delayed. Try another flight or date.",
           )}
         </p>
       </div>
@@ -69,7 +72,10 @@ export function EligibilityResult({ result, list }: { result: FlightAvailability
       </dl>
       <p className="text-xs">
         {result.seatsLeft <= 2
-          ? t(`เหลือเพียง ${result.seatsLeft} ที่สำหรับเที่ยวบินนี้ในวันที่เลือก`, `Only ${result.seatsLeft} seat${result.seatsLeft === 1 ? "" : "s"} left on this flight for the date`)
+          ? t(
+              `เหลือเพียง ${result.seatsLeft} ที่สำหรับเที่ยวบินนี้ในวันที่เลือก`,
+              `Only ${result.seatsLeft} seat${result.seatsLeft === 1 ? "" : "s"} left on this flight for the date`,
+            )
           : t(`เหลือ ${result.seatsLeft} ที่สำหรับเที่ยวบินนี้ในวันที่เลือก`, `${result.seatsLeft} seats left on this flight for the date`)}
       </p>
     </div>
@@ -118,14 +124,10 @@ export function FlightList({
             {eligibility.eligible ? (
               <span className="shrink-0 text-right text-xs font-semibold text-emerald-700">
                 {t("เข้าเงื่อนไข", "Eligible")}
-                <span className="block font-normal text-slate-500">
-                  {t(`เรือ ${eligibility.boat}`, `${eligibility.boat} boat`)}
-                </span>
+                <span className="block font-normal text-slate-500">{t(`เรือ ${eligibility.boat}`, `${eligibility.boat} boat`)}</span>
               </span>
             ) : (
-              <span className="shrink-0 text-right text-xs font-semibold text-slate-400">
-                {t("ลงหลังเวลาตัดรับ", "Lands after cutoff")}
-              </span>
+              <span className="shrink-0 text-right text-xs font-semibold text-slate-400">{t("ลงหลังเวลาตัดรับ", "Lands after cutoff")}</span>
             )}
           </>
         );
@@ -137,7 +139,7 @@ export function FlightList({
                 onClick={() => onPick(flight.code)}
                 className={cn(
                   "flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50",
-                  selected === flight.code && "bg-brand-50"
+                  selected === flight.code && "bg-brand-50",
                 )}
               >
                 {content}

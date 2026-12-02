@@ -76,7 +76,9 @@ export function ExperienceDetail({ exp, captain }: { exp: Experience; captain?: 
           <h2 className="text-base font-semibold text-slate-900">{t("สิ่งที่รวมอยู่ในแพ็กเกจ", "What's included")}</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {exp.includes.map((inc, i) => (
-              <Badge key={i} tone="neutral">{l(inc)}</Badge>
+              <Badge key={i} tone="neutral">
+                {l(inc)}
+              </Badge>
             ))}
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-sm text-slate-600">
@@ -148,7 +150,9 @@ export function ExperienceDetail({ exp, captain }: { exp: Experience; captain?: 
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-slate-900">{t("หารค่าเรือกับเพื่อน", "Split boat with friends")}</p>
-                  <p className="text-xs text-slate-500">{t("จ่ายเฉพาะส่วนของคุณแล้วส่งลิงก์ให้เพื่อน", "Pay your share now and send friends a link")}</p>
+                  <p className="text-xs text-slate-500">
+                    {t("จ่ายเฉพาะส่วนของคุณแล้วส่งลิงก์ให้เพื่อน", "Pay your share now and send friends a link")}
+                  </p>
                 </div>
                 <Switch checked={split} onChange={setSplit} label="Split boat" />
               </div>
@@ -163,10 +167,14 @@ export function ExperienceDetail({ exp, captain }: { exp: Experience; captain?: 
                       className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold"
                     >
                       {Array.from({ length: exp.maxGuests - 1 }, (_, i) => i + 2).map((n) => (
-                        <option key={n} value={n}>{n} {t("คน", "people")}</option>
+                        <option key={n} value={n}>
+                          {n} {t("คน", "people")}
+                        </option>
                       ))}
                     </select>
-                    <span className="font-bold text-brand-800 tabular">{thb(perPerson)}/{t("คน", "ea")}</span>
+                    <span className="font-bold text-brand-800 tabular">
+                      {thb(perPerson)}/{t("คน", "ea")}
+                    </span>
                   </div>
                 </div>
               )}
@@ -196,9 +204,7 @@ export function ExperienceDetail({ exp, captain }: { exp: Experience; captain?: 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 py-3 shadow-pop backdrop-blur-md lg:hidden">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] text-neutral-500">
-              {split && exp.splittable ? t("ยอดของคุณ", "Your share") : t("รวม", "Total")}
-            </p>
+            <p className="text-[11px] text-neutral-500">{split && exp.splittable ? t("ยอดของคุณ", "Your share") : t("รวม", "Total")}</p>
             <p className="text-lg font-bold text-neutral-900 tabular">{thb(dueNow)}</p>
           </div>
           <Button variant="accent" onClick={() => add(true)}>

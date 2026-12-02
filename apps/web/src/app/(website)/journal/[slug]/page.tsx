@@ -35,12 +35,8 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
               <Clock className="h-3.5 w-3.5" /> {article.readMin} {t("นาทีในการอ่าน", "min read")}
             </span>
           </div>
-          <h1 className="text-3xl font-bold leading-tight tracking-[-0.025em] text-neutral-900 sm:text-4xl">
-            {loc(article.title, lang)}
-          </h1>
-          <p className="text-base leading-relaxed text-neutral-600 sm:text-lg">
-            {loc(article.excerpt, lang)}
-          </p>
+          <h1 className="text-3xl font-bold leading-tight tracking-[-0.025em] text-neutral-900 sm:text-4xl">{loc(article.title, lang)}</h1>
+          <p className="text-base leading-relaxed text-neutral-600 sm:text-lg">{loc(article.excerpt, lang)}</p>
           <div className="pt-1 text-xs text-neutral-400">
             {article.author} · {fmtDate(article.publishedAt, lang, { year: true })}
           </div>
@@ -54,9 +50,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
         <div className="mt-10 space-y-8">
           {article.sections.map((sec, idx) => (
             <section key={idx} className="space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-neutral-900">
-                {loc(sec.heading, lang)}
-              </h2>
+              <h2 className="text-xl font-bold tracking-tight text-neutral-900">{loc(sec.heading, lang)}</h2>
               <p className="text-base leading-[1.8] text-neutral-700">{loc(sec.body, lang)}</p>
             </section>
           ))}
@@ -73,9 +67,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                 <p className="text-sm text-neutral-600">{loc(article.embed.subtitle, lang)}</p>
               </div>
               <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                {article.embed.priceHint && (
-                  <span className="text-lg font-bold text-neutral-900 tabular">{article.embed.priceHint}</span>
-                )}
+                {article.embed.priceHint && <span className="text-lg font-bold text-neutral-900 tabular">{article.embed.priceHint}</span>}
                 <Button href={article.embed.target} variant="accent" className="rounded-full">
                   {loc(article.embed.cta, lang)}
                   <ArrowRight className="h-4 w-4" />
@@ -89,9 +81,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
       {/* Related Stories */}
       <section className="border-t border-[#e7e2d8] bg-[#f8f6f1] py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="mb-8 text-2xl font-bold tracking-tight text-neutral-900">
-            {t("บทความที่น่าสนใจต่อ", "Continue reading")}
-          </h2>
+          <h2 className="mb-8 text-2xl font-bold tracking-tight text-neutral-900">{t("บทความที่น่าสนใจต่อ", "Continue reading")}</h2>
           <div className="grid gap-6 sm:grid-cols-3">
             {related.map((r) => (
               <Link key={r.slug} href={`/journal/${r.slug}`} className="group block">
@@ -101,7 +91,9 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                 <h3 className="mt-3 text-base font-semibold leading-snug text-neutral-900 group-hover:text-brand-700">
                   {loc(r.title, lang)}
                 </h3>
-                <p className="mt-1 text-xs text-neutral-500">{r.readMin} {t("นาที", "min read")}</p>
+                <p className="mt-1 text-xs text-neutral-500">
+                  {r.readMin} {t("นาที", "min read")}
+                </p>
               </Link>
             ))}
           </div>

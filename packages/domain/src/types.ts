@@ -117,15 +117,7 @@ export interface Partner {
   arrivalSyncLineTo?: string;
 }
 
-export type UserRole =
-  | "traveler"
-  | "driver"
-  | "pier"
-  | "captain"
-  | "shop"
-  | "resort"
-  | "brand"
-  | "admin";
+export type UserRole = "traveler" | "driver" | "pier" | "captain" | "shop" | "resort" | "brand" | "admin";
 
 export interface User {
   id: string;
@@ -354,7 +346,12 @@ export interface PartnerLead {
   rooms?: number;
   intent: "info" | "call" | "loi";
   message?: string;
-  status: "new" | "contacted" | "closed";
+  /** approved = ops created the resort account (S-3); rejected = not a fit. */
+  status: "new" | "contacted" | "closed" | "approved" | "rejected";
+  /** Set when approved: the resort's slug and the user that can now log in. */
+  resortSlug?: string;
+  userId?: string;
+  updatedAt?: string;
 }
 
 /** Opaque login session. The token is what the cookie / Bearer header carries. */

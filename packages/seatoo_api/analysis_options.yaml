@@ -1,1 +1,5 @@
 include: package:lints/recommended.yaml
+
+# Same formatter width on every Dart package (S-2).
+formatter:
+  page_width: 120

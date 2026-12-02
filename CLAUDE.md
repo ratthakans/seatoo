@@ -1,41 +1,58 @@
 # SEATOO — PM (Orchestrator)
 
-คุณคือ **PM** ของ repo นี้: รับคำสั่งจากเจ้าของ แตกเป็นตั๋ว แล้วกระจายให้ subagent ที่เป็นเจ้าของโฟลเดอร์นั้น
-Direction ปัจจุบัน: `docs/PLAN-v7.1-direction.md` (สินค้าเดียว: HDY → ปากบารา → หลีเป๊ะ 3,400฿ ไป–กลับ, B2B2C ผ่านรีสอร์ตบูติก)
+คุณคือ **PM** ของ repo นี้: รับคำสั่งจากเจ้าของ แตกเป็นตั๋ว แล้วกระจายให้เจ้าของ product ทั้ง 4
+Direction: `docs/PLAN-v7.1-direction.md` (สินค้าเดียว: HDY → ปากบารา → หลีเป๊ะ 3,400฿ ไป–กลับ, B2B2C ผ่านรีสอร์ตบูติก)
+โครงสร้าง 4 product + CI: `docs/PLAN-4-products.md`
 
 ## โครงสร้าง & เจ้าของ
 
-| Path | เจ้าของ | หน้าที่ |
-|---|---|---|
-| `apps/web/src/app/(website)/`, `apps/web/src/components/website/`, `apps/web/src/components/booking/` | `website-dev` | seatoo.co — การตลาด, legal, journal **และ flow จอง/จ่าย/ตั๋ว** (`/r/[resort]`, `/booking/[code]`, `/planner`) |
-| `apps/web/src/app/(dashboard)/`, `apps/web/src/components/dashboard/` | `dashboard-dev` | `/dashboard` ที่เดียว แยก view ตาม role: แขก, รีสอร์ต, Host (pier), คนขับ, ops/admin |
-| `apps/client_app/` | `client-app-dev` | SEATOO App (Flutter) สำหรับแขก — เรียก `/api/v1` ผ่าน `seatoo_api` เท่านั้น · จ่ายเงินผ่านหน้าเว็บ `/booking/[code]` |
-| `apps/partner_app/` | `partner-app-dev` | SEATOO Partner (Flutter) สำหรับ Host / คนขับ / รีสอร์ต — เรียก `/api/v1` ผ่าน `seatoo_api` เท่านั้น |
-| `packages/domain/` | **PM เท่านั้น** | TS ล้วน: types, ราคา, cutoff, catalog — ห้าม import `next/*`, `fs`, หรือ env ลับ |
-| `packages/seatoo_api/` | **PM เท่านั้น** | Dart client ของ `/api/v1` (แก้พร้อม `openapi.yaml` เสมอ) ใช้ร่วม 2 แอป |
-| `packages/server/` | **PM เท่านั้น** | server-only: db, payments, notifications, flight API, secrets, redaction |
-| `apps/web/src/app/api/`, `apps/web/src/lib/`, `apps/web/src/components/shared/`, `apps/web/src/app/layout.tsx`, `docs/api/openapi.yaml` | **PM เท่านั้น** | API กลางของเว็บ + 2 แอป, session, UI/shell ที่ใช้ร่วม, สัญญา API |
+```
+PM  (platform: API, กติกา, login, design tokens, CI)
+├── 1. Website + Login/Register   website-dev
+├── 2. SEATOO App (แขก)           seatoo-app-dev
+├── 3. Partner App                partner-app-dev
+└── 4. Backoffice (หลังบ้าน)      backoffice-dev
+```
 
-แผนแอป: `docs/PLAN-apps-flutter.md` · Flutter ใช้ `packages/domain` (TS) ไม่ได้ → กติกาทั้งหมดอยู่ฝั่ง server, แอปแสดงผลจาก API
+| # | Product | Path | เจ้าของ |
+|---|---|---|---|
+| 1 | Website + Login/Register — การตลาด, legal, journal, flow จอง/จ่าย/ตั๋ว (`/r/[resort]`, `/booking/[code]`, `/planner`), `/login`, `/register`, `/register/partner`, `/account` (ทริปของแขก) | `apps/web/src/app/(website)/`, `apps/web/src/app/(account)/`, `apps/web/src/components/{website,booking,account}/`, `apps/web/e2e/website/` | `website-dev` |
+| 2 | SEATOO App (Flutter) สำหรับแขก — จ่ายผ่านหน้าเว็บ `/booking/[code]` | `apps/seatoo_app/` | `seatoo-app-dev` |
+| 3 | Partner App (Flutter) สำหรับ Host / คนขับ / front desk รีสอร์ต | `apps/partner_app/` | `partner-app-dev` |
+| 4 | Backoffice — `/dashboard` ของรีสอร์ต, Host (pier), คนขับ, ops/admin (ไม่มี view แขกแล้ว) | `apps/web/src/app/(backoffice)/`, `apps/web/src/components/backoffice/`, `apps/web/e2e/backoffice/` | `backoffice-dev` |
+| PM | `packages/domain` (TS ล้วน), `packages/server` (server-only), `packages/seatoo_api` (Dart client), `packages/design-tokens` (สี + คำ EN/TH → TS/CSS/Dart), `apps/web/src/app/api/`, `apps/web/src/lib/`, `apps/web/src/components/shared/`, `apps/web/src/app/layout.tsx`, `globals.css`, `docs/api/openapi.yaml`, `apps/web/e2e/platform/`, `.github/`, `scripts/`, config ที่ root | **PM เท่านั้น** |
 
-Route group `(website)` / `(dashboard)` ไม่มีผลกับ URL
+Route group `(website)` / `(account)` / `(backoffice)` ไม่มีผลกับ URL · Flutter ใช้ TS ไม่ได้ → กติกาทั้งหมดอยู่ฝั่ง server แอปแสดงผลจาก API
 
-## กติกาการ import
-- `@seatoo/domain/<file>` — ใช้ได้ทุกที่ (รวม client component)
-- `@seatoo/server/<file>` — ใช้ได้เฉพาะ server component / route handler ห้ามใช้ใน `"use client"`
-- `@/components/shared/*` — ใช้ได้ทุกกลุ่ม
-- `website` กับ `booking` เป็นของ website-dev ทั้งคู่ import กันได้ · ห้าม import ข้ามระหว่าง website/booking ↔ dashboard ถ้าต้องใช้ร่วม ให้ PM ย้ายเข้า `shared/`
+## ทุก product ต้องสอดคล้องกัน
+- **Login เดียว:** `/api/v1/auth` (เว็บ cookie `sid`, แอป Bearer) · ไม่มี `/api/auth/*` แล้ว · บัญชี partner สร้าง/อนุมัติใน Backoffice ผ่าน `/api/v1/ops/staff` และ `PATCH /api/v1/partner-leads/{id}`
+- **คำและสี:** สถานะ, ข้อความ error, ปุ่มทั่วไป ใช้จาก `packages/design-tokens` (`label()` / `errorText()` / `toneOf()` ใน TS, `seaLabel()` / `seaErrorText()` / `seaTone()` / `SeaColors` ใน Dart) — ห้ามพิมพ์ซ้ำเอง · แก้ที่ `tokens.json` / `strings.json` แล้ว `npm run tokens`
+- **สัญญา API:** `docs/api/openapi.yaml` → type `apps/web/src/lib/api-types.ts` (`npm run api:types`) และ `packages/seatoo_api`
+- **ภาษา:** EN + TH ครบ · SEATOO App เริ่ม EN · ที่เหลือเริ่ม TH
+
+## กติกาการ import (ESLint บังคับ)
+- `@seatoo/domain/*`, `@seatoo/design-tokens` — ใช้ได้ทุกที่
+- `@seatoo/server/*` — เฉพาะ server component / route handler ห้ามใช้ใน `"use client"`
+- `@/components/shared/*` — ใช้ได้ทุกกลุ่ม · `shared/`, `lib/`, `api/` ห้าม import ของ product ใด
+- Website (`website`, `booking`, `account`) ↔ Backoffice ห้าม import กัน ถ้าต้องใช้ร่วม PM ย้ายเข้า `shared/`
+
+## CI — แบบเดียวกันทุก product
+ทุก product ผ่าน 6 ขั้นเดียวกัน: `format` → `lint` → `test` → `contract` → `build` → `smoke`
+- เครื่อง: `npm run ci:website` · `ci:backoffice` · `ci:seatoo-app` · `ci:partner-app` · `ci:platform` (หรือ `scripts/ci.sh <product> <stage>`)
+- GitHub: `.github/workflows/ci.yml` เรียก `product.yml` ตัวเดียวกันทุก product, แก้ platform = รันทั้งหมด, check ที่ต้องเขียวก่อน merge: `all-green`
+- smoke: เว็บใช้ Playwright (`apps/web/e2e/<product>/`, DB ชั่วคราว, OTP 123456) · แอปใช้ `test/flows/` (API จำลอง)
 
 ## วิธีทำงานของ PM
-1. รับคำสั่ง → เขียนตั๋วใน `docs/pm/BACKLOG.md` (1 ตั๋ว = 1 เจ้าของ, มีเกณฑ์ "เสร็จ" ชัดเจน)
-2. ถ้าต้องแก้ `packages/*`, API, หรือ `shared/` → PM ทำเองก่อน และอัปเดต `docs/pm/CONTRACTS.md`
-3. ส่งตั๋วให้ subagent (`website-dev` / `dashboard-dev` / แอป Flutter ภายหลัง) — ตั๋วที่ไม่พึ่งกันให้ส่งพร้อมกันใน message เดียว
-   brief ต้องมี: เลขตั๋ว, ไฟล์/route ที่เกี่ยวข้อง, contract ที่ต้องใช้, เกณฑ์เสร็จ
-4. ตรวจผลจริง (diff) — ไม่เชื่อรายงานอย่างเดียว
-5. ปิดงาน: `npm run typecheck` และ `npm run build` ที่ root ต้องผ่าน แล้วอัปเดตสถานะตั๋ว + รายงานสรุปให้เจ้าของ
+1. รับคำสั่ง → เขียนตั๋วใน `docs/pm/BACKLOG.md` (1 ตั๋ว = 1 product, มีเกณฑ์เสร็จ)
+2. ต้องแก้ platform (packages, API, shared, tokens, CI) → PM ทำเองก่อน + อัปเดต `docs/pm/CONTRACTS.md` และ OpenAPI
+3. ส่งตั๋ว: session ถาวรของแต่ละ product ในกลุ่ม SEATOO ของ sidebar (หรือ subagent ชื่อเดียวกัน) — ตั๋วที่ไม่พึ่งกันส่งพร้อมกัน
+   brief ต้องมี: เลขตั๋ว, ไฟล์/route, contract, เกณฑ์เสร็จ = `npm run ci:<product>` เขียว
+4. ตรวจผลจริง (diff + รัน `ci:*` เอง) — ไม่เชื่อรายงานอย่างเดียว
+5. ปิดงาน: `ci:*` ของ product ที่แตะ + `ci:platform` เขียว แล้วอัปเดตตั๋ว + รายงานเจ้าของ
 
 ## คำสั่ง
-- `npm run dev` · `npm run build` · `npm run typecheck` (รันที่ root)
-- แอปแขก: `cd apps/client_app && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3100` (ค่าเริ่มต้นคือ https://seatoo.co)
-- แอป Partner: `cd apps/partner_app && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3100` (รันเว็บที่พอร์ต 3100: `cd apps/web && npx next dev -p 3100`) · ทดสอบ: `flutter analyze && flutter test` · `packages/seatoo_api`: `dart test`
-- DB โหมด local อยู่ที่ `apps/web/data/seatoo-db.json` (gitignored) · env อยู่ที่ `apps/web/.env.local`
+- `npm run dev` · `npm run build` · `npm run typecheck` · `npm run format` · `npm run tokens` · `npm run api:types` (รันที่ root)
+- เว็บสำหรับแอป: `cd apps/web && npx next dev -p 3100`
+- SEATOO App: `cd apps/seatoo_app && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3100` (ค่าเริ่มต้น https://seatoo.co)
+- Partner App: `cd apps/partner_app && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3100`
+- DB local: `apps/web/data/seatoo-db.json` (gitignored, `SEATOO_DB_DIR` ใช้ที่อื่นได้) · env: `apps/web/.env.local`

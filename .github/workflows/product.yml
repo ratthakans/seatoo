@@ -1,0 +1,83 @@
+# The same pipeline for every SEATOO product (S-2).
+# Each step calls scripts/ci.sh — the exact command you run locally with `npm run ci:<product>`.
+name: product
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        description: website | backoffice | seatoo-app | partner-app | platform
+        type: string
+        required: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  NODE_VERSION: "22"
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      - if: inputs.product != 'website' && inputs.product != 'backoffice'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - if: inputs.product == 'seatoo-app' || inputs.product == 'partner-app'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - if: inputs.product == 'website' || inputs.product == 'backoffice' || inputs.product == 'platform'
+        run: npx playwright install --with-deps chromium
+
+      - name: format
+        run: scripts/ci.sh ${{ inputs.product }} format
+      - name: lint
+        run: scripts/ci.sh ${{ inputs.product }} lint
+      - name: test
+        run: scripts/ci.sh ${{ inputs.product }} test
+      - name: contract
+        run: scripts/ci.sh ${{ inputs.product }} contract
+      - name: build
+        run: scripts/ci.sh ${{ inputs.product }} build
+      - name: smoke
+        run: scripts/ci.sh ${{ inputs.product }} smoke
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.product }}-playwright
+          path: test-results/
+          if-no-files-found: ignore
+
+  # iOS build on macOS (10× the minutes) — only on main or when started by hand.
+  ios:
+    if: (inputs.product == 'seatoo-app' || inputs.product == 'partner-app') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: build ios
+        run: |
+          dir=apps/$([ "${{ inputs.product }}" = seatoo-app ] && echo seatoo_app || echo partner_app)
+          cd "$dir" && flutter pub get && flutter build ios --no-codesign --debug

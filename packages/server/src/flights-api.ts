@@ -3,7 +3,6 @@ import type { AirportScheduleResponse, GatewayAirport, GatewayAirportCode, LiveF
 import { GATEWAY_AIRPORTS } from "@seatoo/domain/flights";
 export * from "@seatoo/domain/flights";
 
-
 interface RawTime {
   local?: string;
   utc?: string;
@@ -114,10 +113,7 @@ function buildFallback(airport: GatewayAirport): AirportScheduleResponse {
   };
 }
 
-export async function fetchAirportSchedule(
-  codeRaw: string,
-  forceRefresh = false
-): Promise<AirportScheduleResponse> {
+export async function fetchAirportSchedule(codeRaw: string, forceRefresh = false): Promise<AirportScheduleResponse> {
   const code = codeRaw.toUpperCase() as GatewayAirportCode;
   const airport = GATEWAY_AIRPORTS.find((a) => a.code === code) ?? GATEWAY_AIRPORTS[0];
 

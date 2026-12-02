@@ -4,18 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import {
-  Check,
-  CreditCard,
-  Lock,
-  Plane,
-  QrCode,
-  ShieldCheck,
-  Shirt,
-  ShoppingBag,
-  Tag,
-  Trash2,
-} from "lucide-react";
+import { Check, CreditCard, Lock, Plane, QrCode, ShieldCheck, Shirt, ShoppingBag, Tag, Trash2 } from "lucide-react";
 import {
   DISCOUNT_CODES,
   EXPERIENCES,
@@ -173,7 +162,10 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
       return;
     }
     if (!pdpaAccepted) {
-      toast("error", t("กรุณายอมรับเงื่อนไขการให้บริการและนโยบาย PDPA ก่อนชำระเงิน", "Please accept the Terms of Service and PDPA policy before paying"));
+      toast(
+        "error",
+        t("กรุณายอมรับเงื่อนไขการให้บริการและนโยบาย PDPA ก่อนชำระเงิน", "Please accept the Terms of Service and PDPA policy before paying"),
+      );
       return;
     }
     if (payMethod === "card") {
@@ -245,12 +237,16 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
         title={t("ยังไม่มีรายการในทริปของคุณ", "Your trip bag is empty")}
         body={t(
           "เริ่มต้นด้วยการค้นหารอบรถ-เรือ หรือเลือกทริปดำน้ำและที่พักบนเกาะหลีเป๊ะ",
-          "Start by searching for airport-to-beach transfers or exploring Koh Lipe experiences."
+          "Start by searching for airport-to-beach transfers or exploring Koh Lipe experiences.",
         )}
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Button href="/search" variant="accent">{t("ค้นหารถ & เรือ", "Search transfers")}</Button>
-            <Button href="/destinations/koh-lipe" variant="outline">{t("สำรวจเกาะหลีเป๊ะ", "Explore Koh Lipe")}</Button>
+            <Button href="/search" variant="accent">
+              {t("ค้นหารถ & เรือ", "Search transfers")}
+            </Button>
+            <Button href="/destinations/koh-lipe" variant="outline">
+              {t("สำรวจเกาะหลีเป๊ะ", "Explore Koh Lipe")}
+            </Button>
           </div>
         }
       />
@@ -265,14 +261,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
   return (
     <>
       <div className="mb-8">
-        <Stepper
-          current={step}
-          steps={[
-            t("ผู้เดินทาง", "Traveler"),
-            t("บริการเสริม", "Add-ons"),
-            t("ชำระเงิน", "Payment"),
-          ]}
-        />
+        <Stepper current={step} steps={[t("ผู้เดินทาง", "Traveler"), t("บริการเสริม", "Add-ons"), t("ชำระเงิน", "Payment")]} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12 items-start">
@@ -307,7 +296,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                   <p className="mt-0.5 text-[11px] text-neutral-500">
                     {t(
                       "อุทยานฯ ตะรุเตา: คนไทย ฿40 / ต่างชาติ ฿200 (+ ค่าเข้าท่าเรือ ฿20) เคลียร์ล่วงหน้า 100% ไม่มีบวกเพิ่ม",
-                      "Tarutao National Park: Thai ฿40 / Foreigner ฿200 (+ ฿20 pier entry), 100% pass-through pre-cleared."
+                      "Tarutao National Park: Thai ฿40 / Foreigner ฿200 (+ ฿20 pier entry), 100% pass-through pre-cleared.",
                     )}
                   </p>
                 </div>
@@ -337,9 +326,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                         />
                       </div>
                       <div className="sm:col-span-3">
-                        <label className="mb-1 block text-[11px] font-medium text-neutral-500">
-                          {t("สัญชาติ", "Nationality")}
-                        </label>
+                        <label className="mb-1 block text-[11px] font-medium text-neutral-500">{t("สัญชาติ", "Nationality")}</label>
                         <select
                           value={p.nationality}
                           onChange={(e) => updatePassenger(idx, { nationality: e.target.value as "TH" | "INTL" })}
@@ -357,7 +344,10 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
               {cart.transfer && !cart.stay && (
                 <div className="rounded-xl border border-[#e7e2d8] bg-[#f8f6f1] p-4 space-y-2">
                   <label className="block text-xs font-semibold text-neutral-800">
-                    {t("พักที่รีสอร์ทไหนบนเกาะหลีเป๊ะ? (สำหรับจุดส่งเรือหางยาวหน้าหาด)", "Which Koh Lipe resort are you staying at? (for beachfront longtail drop-off)")}
+                    {t(
+                      "พักที่รีสอร์ทไหนบนเกาะหลีเป๊ะ? (สำหรับจุดส่งเรือหางยาวหน้าหาด)",
+                      "Which Koh Lipe resort are you staying at? (for beachfront longtail drop-off)",
+                    )}
                   </label>
                   <select
                     value={cart.dropoffResort ?? "idyllic-concept"}
@@ -463,10 +453,16 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                       <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white p-3 sm:col-span-2">
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-neutral-900">
-                            {t("Hong Move 100% EV + สปีดโบ๊ท + หางยาวหน้าหาด (ไป-กลับ)", "Hong Move 100% EV + Speedboat + Beach Longtail (Round trip)")}
+                            {t(
+                              "Hong Move 100% EV + สปีดโบ๊ท + หางยาวหน้าหาด (ไป-กลับ)",
+                              "Hong Move 100% EV + Speedboat + Beach Longtail (Round trip)",
+                            )}
                           </p>
                           <p className="text-[11px] text-neutral-500">
-                            {t("รับสนามบินหาดใหญ่ (HDY) ซิงค์เวลาเรือ 11:30 น. + 1-QR Fast-Track", "HDY Airport pickup synced to 11:30 boat + 1-QR pier fast-track")}
+                            {t(
+                              "รับสนามบินหาดใหญ่ (HDY) ซิงค์เวลาเรือ 11:30 น. + 1-QR Fast-Track",
+                              "HDY Airport pickup synced to 11:30 boat + 1-QR pier fast-track",
+                            )}
                           </p>
                         </div>
                         <Button
@@ -486,10 +482,15 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                     )}
                     {!cart.stay &&
                       STAYS.slice(0, 2).map((s) => (
-                        <div key={s.slug} className="flex items-center justify-between gap-2 rounded-xl border border-[#e7e2d8] bg-white p-3">
+                        <div
+                          key={s.slug}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#e7e2d8] bg-white p-3"
+                        >
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-neutral-900">{s.name}</p>
-                            <p className="text-[11px] text-neutral-500 tabular">{thb(s.pricePerNight)}/{t("คืน", "night")}</p>
+                            <p className="text-[11px] text-neutral-500 tabular">
+                              {thb(s.pricePerNight)}/{t("คืน", "night")}
+                            </p>
                           </div>
                           <Button
                             size="sm"
@@ -505,10 +506,15 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                       ))}
                     {cart.experiences.length === 0 &&
                       EXPERIENCES.slice(0, 2).map((ex) => (
-                        <div key={ex.slug} className="flex items-center justify-between gap-2 rounded-xl border border-[#e7e2d8] bg-white p-3">
+                        <div
+                          key={ex.slug}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#e7e2d8] bg-white p-3"
+                        >
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-neutral-900">{l(ex.title)}</p>
-                            <p className="text-[11px] text-neutral-500 tabular">{thb(ex.price)}/{ex.priceUnit === "boat" ? t("ลำ", "boat") : t("ท่าน", "pax")}</p>
+                            <p className="text-[11px] text-neutral-500 tabular">
+                              {thb(ex.price)}/{ex.priceUnit === "boat" ? t("ลำ", "boat") : t("ท่าน", "pax")}
+                            </p>
                           </div>
                           <Button
                             size="sm"
@@ -542,7 +548,10 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                         {t("ประกันเลื่อนรอบเรือเมื่อเที่ยวบินล่าช้า", "Flight Delay Protection")} · <span className="tabular">{thb(300)}</span>
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {t("ไฟล์ทดีเลย์เลื่อนรอบรถและเรือให้ฟรีทันที ไม่มีค่าธรรมเนียมเพิ่ม", "Free instant rebooking onto the next van & boat if your flight is delayed.")}
+                        {t(
+                          "ไฟล์ทดีเลย์เลื่อนรอบรถและเรือให้ฟรีทันที ไม่มีค่าธรรมเนียมเพิ่ม",
+                          "Free instant rebooking onto the next van & boat if your flight is delayed.",
+                        )}
                       </p>
                     </div>
                   </div>
@@ -558,7 +567,9 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
               <Card className="p-5 space-y-4">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">{t("เช่าอุปกรณ์ดำน้ำส่งพร้อมเรือ", "Add sanitised gear rental")}</h2>
-                  <p className="text-xs text-slate-500">{t(`คำนวณสำหรับ ${days} วัน ซีลถุงฆ่าเชื้อทุกชิ้น`, `Priced for ${days} days, cleaned and sealed`)}</p>
+                  <p className="text-xs text-slate-500">
+                    {t(`คำนวณสำหรับ ${days} วัน ซีลถุงฆ่าเชื้อทุกชิ้น`, `Priced for ${days} days, cleaned and sealed`)}
+                  </p>
                 </div>
                 <div className="divide-y divide-slate-100">
                   {RENTALS.map((r) => {
@@ -567,7 +578,9 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                       <div key={r.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                         <div>
                           <p className="text-sm font-medium text-slate-900">{l(r.name)}</p>
-                          <p className="text-xs text-slate-500 tabular">{thb(r.pricePerDay)}/{t("วัน", "day")}</p>
+                          <p className="text-xs text-slate-500 tabular">
+                            {thb(r.pricePerDay)}/{t("วัน", "day")}
+                          </p>
                         </div>
                         <Counter value={qty} onChange={(q) => setRentalQty(r.id, q)} min={0} max={10} />
                       </div>
@@ -580,11 +593,16 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
               <Card className="p-5 space-y-3">
                 <div className="flex items-center gap-2">
                   <Shirt className="h-4 w-4 text-brand-700" />
-                  <h2 className="text-base font-semibold text-slate-900">{t("ลองสินค้าแบรนด์พาร์ทเนอร์ที่รีสอร์ท", "Try-before-you-buy at your resort")}</h2>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {t("ลองสินค้าแบรนด์พาร์ทเนอร์ที่รีสอร์ท", "Try-before-you-buy at your resort")}
+                  </h2>
                   <Badge tone="success">{t("ฟรี ฿0", "Free")}</Badge>
                 </div>
                 <p className="text-xs text-slate-500">
-                  {t("วางรอให้ลองที่รีสอร์ท ถูกใจค่อยกดสั่งซื้อส่งตรงกลับบ้าน", "Delivered to your resort to try on; order online for home delivery only if you love it.")}
+                  {t(
+                    "วางรอให้ลองที่รีสอร์ท ถูกใจค่อยกดสั่งซื้อส่งตรงกลับบ้าน",
+                    "Delivered to your resort to try on; order online for home delivery only if you love it.",
+                  )}
                 </p>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {TRY_ON.map((item) => {
@@ -603,7 +621,9 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                           {on && <Check className="h-4 w-4 text-brand-700" />}
                         </div>
                         <p className="mt-0.5 text-sm font-semibold text-slate-900">{l(item.name)}</p>
-                        <p className="mt-1 text-xs text-slate-500 tabular">{t("ราคาหากสั่งซื้อ", "Retail")}: {thb(item.price)}</p>
+                        <p className="mt-1 text-xs text-slate-500 tabular">
+                          {t("ราคาหากสั่งซื้อ", "Retail")}: {thb(item.price)}
+                        </p>
                       </button>
                     );
                   })}
@@ -611,8 +631,12 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
               </Card>
 
               <div className="flex justify-between pt-2">
-                <Button variant="outline" onClick={() => setStep(0)}>{t("ย้อนกลับ", "Back")}</Button>
-                <Button size="lg" onClick={() => setStep(2)}>{t("ถัดไป: ชำระเงิน", "Next: Payment")}</Button>
+                <Button variant="outline" onClick={() => setStep(0)}>
+                  {t("ย้อนกลับ", "Back")}
+                </Button>
+                <Button size="lg" onClick={() => setStep(2)}>
+                  {t("ถัดไป: ชำระเงิน", "Next: Payment")}
+                </Button>
               </div>
             </div>
           )}
@@ -649,7 +673,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                 <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
                   {t(
                     "ระบบจะแสดง QR พร้อมเพย์สำหรับยอดสุทธิทันทีที่กดยืนยัน ไม่มีค่าธรรมเนียมเพิ่มเติม",
-                    "A PromptPay QR code for the exact amount will appear on the next screen with zero fees."
+                    "A PromptPay QR code for the exact amount will appear on the next screen with zero fees.",
                   )}
                 </div>
               ) : (
@@ -667,7 +691,13 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                       <Input value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} placeholder="12/28" maxLength={5} />
                     </Field>
                     <Field label="CVV">
-                      <Input value={cardCvv} onChange={(e) => setCardCvv(e.target.value)} placeholder="123" maxLength={4} inputMode="numeric" />
+                      <Input
+                        value={cardCvv}
+                        onChange={(e) => setCardCvv(e.target.value)}
+                        placeholder="123"
+                        maxLength={4}
+                        inputMode="numeric"
+                      />
                     </Field>
                   </div>
                 </div>
@@ -679,12 +709,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                   <Tag className="h-3.5 w-3.5" /> {t("โค้ดส่วนลด", "Promo code")}
                 </label>
                 <div className="flex gap-2">
-                  <Input
-                    value={promoInput}
-                    onChange={(e) => setPromoInput(e.target.value)}
-                    placeholder="SEATOO10"
-                    className="uppercase"
-                  />
+                  <Input value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder="SEATOO10" className="uppercase" />
                   <Button type="button" variant="outline" onClick={applyPromo}>
                     {t("ใช้โค้ด", "Apply")}
                   </Button>
@@ -720,8 +745,8 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                       {cart.stay
                         ? `✓ ${t("รวมที่พักหน้าหาดแล้ว", "Beachfront stay included")} (${stay?.name})`
                         : cart.dropoffResort
-                        ? `✓ ${t("ระบุรีสอร์ทปลายทางแล้ว", "Drop-off resort set")} (${findStay(cart.dropoffResort)?.name ?? cart.dropoffResort})`
-                        : `⚠ ${t("ยังไม่ระบุที่พักบนเกาะหลีเป๊ะ — ระวังไม่มีที่พักหรือจุดลงเรือไม่ตรง", "No Koh Lipe resort selected yet")}`}
+                          ? `✓ ${t("ระบุรีสอร์ทปลายทางแล้ว", "Drop-off resort set")} (${findStay(cart.dropoffResort)?.name ?? cart.dropoffResort})`
+                          : `⚠ ${t("ยังไม่ระบุที่พักบนเกาะหลีเป๊ะ — ระวังไม่มีที่พักหรือจุดลงเรือไม่ตรง", "No Koh Lipe resort selected yet")}`}
                     </span>
                     {!cart.stay && !cart.dropoffResort && (
                       <button type="button" onClick={() => setStep(0)} className="font-semibold text-brand-700 underline">
@@ -759,7 +784,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                 <p className="text-emerald-900/80 leading-relaxed">
                   {t(
                     "ยกเลิกฟรีล่วงหน้า 48 ชม. · เที่ยวบินที่อยู่ในเงื่อนไขล่าช้าจนตกเรือ: เลื่อนรอบรถ–เรือ หรือเรือเช้าวันถัดไป + ที่พักใกล้ท่าเรือ 1 คืนฟรี · กรณีประกาศงดเดินเรือ: เลื่อนรอบให้ฟรี แต่ผู้เดินทางชำระค่าที่พักเอง",
-                    "Free cancellation up to 48 hrs before departure · Eligible flight delayed and you miss the boat: free rebooking, or next-morning boat + 1 night near the pier on us · Sailings suspended by authorities: free rebooking, accommodation at your own cost."
+                    "Free cancellation up to 48 hrs before departure · Eligible flight delayed and you miss the boat: free rebooking, or next-morning boat + 1 night near the pier on us · Sailings suspended by authorities: free rebooking, accommodation at your own cost.",
                   )}
                 </p>
               </div>
@@ -783,13 +808,15 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                   </Link>
                   {t(
                     " รวมถึงยินยอมให้ส่งข้อมูลรายชื่อผู้โดยสารแก่กรมเจ้าท่าและผู้ให้บริการรถ-เรือเพื่อการเดินทางและประกันภัย",
-                    " including sharing passenger manifest details with the Marine Department and transfer operators for boarding insurance."
+                    " including sharing passenger manifest details with the Marine Department and transfer operators for boarding insurance.",
                   )}
                 </span>
               </label>
 
               <div className="flex items-center justify-between gap-3 pt-2">
-                <Button variant="outline" onClick={() => setStep(1)}>{t("ย้อนกลับ", "Back")}</Button>
+                <Button variant="outline" onClick={() => setStep(1)}>
+                  {t("ย้อนกลับ", "Back")}
+                </Button>
                 <Button variant="accent" size="lg" loading={creating} onClick={startPayment} className="flex-1 sm:flex-initial">
                   <Lock className="h-4 w-4" />
                   {t(`ชำระเงิน ${thb(payableNow)}`, `Pay ${thb(payableNow)}`)}
@@ -826,8 +853,8 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                       {cart.transfer.vanType === "hongmove-mpv"
                         ? "Hong Move EV MPV"
                         : cart.transfer.vanType === "hongmove-ev" || cart.transfer.vanType === "private"
-                        ? "Hong Move 100% EV"
-                        : t("Hong Move × Shared VIP", "Hong Move × Shared VIP")}{" "}
+                          ? "Hong Move 100% EV"
+                          : t("Hong Move × Shared VIP", "Hong Move × Shared VIP")}{" "}
                       + {t("สปีดโบ๊ท + หางยาวหน้าหาด", "Speedboat + longtail")}
                     </p>
                   </div>
@@ -846,7 +873,9 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-slate-900">{stay.name}</p>
-                    <p className="text-xs text-slate-500">{l(stay.beach)} · {days} {t("คืน", "nights")}</p>
+                    <p className="text-xs text-slate-500">
+                      {l(stay.beach)} · {days} {t("คืน", "nights")}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -900,7 +929,9 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
               )}
               {pricing.discount > 0 && (
                 <div className="flex justify-between text-emerald-700">
-                  <span>{t("ส่วนลด", "Discount")} ({pricing.discountCode})</span>
+                  <span>
+                    {t("ส่วนลด", "Discount")} ({pricing.discountCode})
+                  </span>
                   <span className="font-medium tabular">{thb(-pricing.discount)}</span>
                 </div>
               )}
@@ -947,13 +978,17 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
       <Modal
         open={Boolean(pendingTrip)}
         onClose={() => setPendingTrip(null)}
-        title={payMethod === "promptpay" ? t("สแกนชำระด้วย PromptPay", "Pay with PromptPay") : t("ยืนยันการชำระด้วยบัตร", "Confirm card payment")}
+        title={
+          payMethod === "promptpay" ? t("สแกนชำระด้วย PromptPay", "Pay with PromptPay") : t("ยืนยันการชำระด้วยบัตร", "Confirm card payment")
+        }
         size="sm"
       >
         {pendingTrip && (
           <div className="space-y-5 pt-2 text-center">
             <div>
-              <p className="text-xs text-slate-500">{t("รหัสการจอง", "Booking ref")} {pendingTrip.code}</p>
+              <p className="text-xs text-slate-500">
+                {t("รหัสการจอง", "Booking ref")} {pendingTrip.code}
+              </p>
               <p className="mt-1 text-3xl font-bold text-slate-900 tabular">{thb(pendingTrip.pricing.total)}</p>
             </div>
 
@@ -968,7 +1003,10 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                   )}
                 </div>
                 <p className="text-xs text-slate-500 tabular">
-                  {t("QR หมดอายุใน", "Expires in")} <span className="font-semibold text-slate-900">{mins}:{secs}</span>
+                  {t("QR หมดอายุใน", "Expires in")}{" "}
+                  <span className="font-semibold text-slate-900">
+                    {mins}:{secs}
+                  </span>
                 </p>
               </>
             ) : (
@@ -981,9 +1019,7 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
             )}
 
             <Button variant="accent" size="lg" block loading={confirmingPay} onClick={finishPayment}>
-              {payMethod === "promptpay"
-                ? t("ฉันชำระเงินเรียบร้อยแล้ว", "I have completed payment")
-                : t("ยืนยันการชำระเงิน", "Authorize payment")}
+              {payMethod === "promptpay" ? t("ฉันชำระเงินเรียบร้อยแล้ว", "I have completed payment") : t("ยืนยันการชำระเงิน", "Authorize payment")}
             </Button>
           </div>
         )}

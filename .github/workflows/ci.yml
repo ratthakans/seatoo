@@ -1,0 +1,122 @@
+# CI for the 4 SEATOO products + the PM platform (S-2).
+# A product's CI runs when its folder changes; a platform change runs all of them.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      website: ${{ steps.f.outputs.website == 'true' || steps.f.outputs.platform == 'true' || github.event_name != 'pull_request' }}
+      backoffice: ${{ steps.f.outputs.backoffice == 'true' || steps.f.outputs.platform == 'true' || github.event_name != 'pull_request' }}
+      seatoo-app: ${{ steps.f.outputs.seatoo-app == 'true' || steps.f.outputs.platform == 'true' || github.event_name != 'pull_request' }}
+      partner-app: ${{ steps.f.outputs.partner-app == 'true' || steps.f.outputs.platform == 'true' || github.event_name != 'pull_request' }}
+      platform: ${{ steps.f.outputs.platform == 'true' || github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: f
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            website:
+              - 'apps/web/src/app/(website)/**'
+              - 'apps/web/src/app/(account)/**'
+              - 'apps/web/src/components/website/**'
+              - 'apps/web/src/components/booking/**'
+              - 'apps/web/src/components/account/**'
+              - 'apps/web/e2e/website/**'
+            backoffice:
+              - 'apps/web/src/app/(backoffice)/**'
+              - 'apps/web/src/components/backoffice/**'
+              - 'apps/web/e2e/backoffice/**'
+            seatoo-app:
+              - 'apps/seatoo_app/**'
+            partner-app:
+              - 'apps/partner_app/**'
+            platform:
+              - 'packages/**'
+              - 'apps/web/src/app/api/**'
+              - 'apps/web/src/lib/**'
+              - 'apps/web/src/components/shared/**'
+              - 'apps/web/src/app/layout.tsx'
+              - 'apps/web/src/app/globals.css'
+              - 'apps/web/e2e/platform/**'
+              - 'apps/web/*.json'
+              - 'apps/web/*.ts'
+              - 'docs/api/**'
+              - 'scripts/**'
+              - '.github/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '*.config.*'
+              - '.prettier*'
+
+  website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    uses: ./.github/workflows/product.yml
+    with: { product: website }
+
+  backoffice:
+    needs: changes
+    if: needs.changes.outputs.backoffice == 'true'
+    uses: ./.github/workflows/product.yml
+    with: { product: backoffice }
+
+  seatoo-app:
+    needs: changes
+    if: needs.changes.outputs.seatoo-app == 'true'
+    uses: ./.github/workflows/product.yml
+    with: { product: seatoo-app }
+
+  partner-app:
+    needs: changes
+    if: needs.changes.outputs.partner-app == 'true'
+    uses: ./.github/workflows/product.yml
+    with: { product: partner-app }
+
+  platform:
+    needs: changes
+    if: needs.changes.outputs.platform == 'true'
+    uses: ./.github/workflows/product.yml
+    with: { product: platform }
+
+  # API breaking-change check: fails unless the PR carries the `api-breaking` label.
+  api-breaking:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.platform == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: oasdiff breaking
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          ALLOW: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
+        run: |
+          if ! git show "$BASE:docs/api/openapi.yaml" > /tmp/base.yaml 2>/dev/null; then echo "no spec on base — skipping"; exit 0; fi
+          fail=""; [ "$ALLOW" = "true" ] || fail="--fail-on ERR"
+          docker run --rm -v /tmp:/base -v "$PWD/docs/api":/head tufin/oasdiff:latest breaking /base/base.yaml /head/openapi.yaml $fail
+
+  # One check to require on main: green only if every product that ran is green.
+  all-green:
+    if: always()
+    needs: [website, backoffice, seatoo-app, partner-app, platform, api-breaking]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | grep -q '"result": "failure"\|"result": "cancelled"' && exit 1 || echo "all products green"

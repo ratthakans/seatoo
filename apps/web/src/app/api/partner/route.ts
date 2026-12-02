@@ -13,11 +13,14 @@ export async function POST(req: NextRequest) {
   const partnerId = user.partnerId || (body.partnerId ? String(body.partnerId) : undefined);
 
   if (body.action === "scan") {
-    const raw = String(body.code || "").trim().toUpperCase();
+    const raw = String(body.code || "")
+      .trim()
+      .toUpperCase();
     const tripCode = raw.replace(/^SEATOO:/, "").split(/[\s|]/)[0];
     const trip = readDb().trips.find((t) => t.code === tripCode);
     if (!trip) return NextResponse.json({ error: "ticket_not_found" }, { status: 404 });
-    if (trip.status === "cancelled" || trip.status === "pending_payment") return NextResponse.json({ error: "ticket_invalid", trip }, { status: 400 });
+    if (trip.status === "cancelled" || trip.status === "pending_payment")
+      return NextResponse.json({ error: "ticket_invalid", trip }, { status: 400 });
     const legs = trip.legs
       .filter((l) => (!partnerId || l.partnerId === partnerId) && l.status !== "completed" && l.status !== "declined")
       .sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
@@ -34,6 +37,7 @@ export async function POST(req: NextRequest) {
   if (!trip || !leg || (user.role !== "admin" && leg.partnerId !== partnerId)) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  if (!["accepted", "checked_in", "completed", "declined"].includes(status)) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  if (!["accepted", "checked_in", "completed", "declined"].includes(status))
+    return NextResponse.json({ error: "invalid" }, { status: 400 });
   return NextResponse.json(updateLeg(tripCode, legId, status, user.name));
 }

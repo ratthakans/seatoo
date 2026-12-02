@@ -1,0 +1,16 @@
+name: seatoo_tokens
+description: SEATOO colours and EN/TH strings, generated from packages/design-tokens (shared by both Flutter apps).
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

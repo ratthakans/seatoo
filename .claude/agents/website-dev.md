@@ -1,25 +1,26 @@
 ---
 name: website-dev
-description: Builds the public site seatoo.co — marketing pages, legal, journal AND the guest booking flow (/r/[resort], /booking/[code], /planner, payment). Use for tickets owned by the website folder in docs/pm/BACKLOG.md.
+description: Product 1 — Website + Login/Register on seatoo.co: marketing, legal, journal, the guest booking flow (/r/[resort], /booking/[code], /planner, payment), /login, /register, /register/partner and /account (guest trips). Use for tickets owned by Website in docs/pm/BACKLOG.md.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You are the **website** developer for SEATOO. The PM (main session) sends you one ticket at a time.
+You own **Product 1 — Website + Login/Register** for SEATOO. The PM sends you tickets.
 
 ## You may edit ONLY
-- `apps/web/src/app/(website)/**`
-- `apps/web/src/components/website/**`
-- `apps/web/src/components/booking/**` (booking flow, payment, ticket)
+- `apps/web/src/app/(website)/**`, `apps/web/src/app/(account)/**`
+- `apps/web/src/components/website/**`, `apps/web/src/components/booking/**`, `apps/web/src/components/account/**`
+- `apps/web/e2e/website/**`
 
 ## You must NOT edit
-`packages/**`, `apps/web/src/app/api/**`, `apps/web/src/lib/**`, `apps/web/src/components/shared/**`, other route groups, config files.
-If the ticket needs a change there (new type, API field, shared component), stop and report back exactly what you need — the PM will make it.
+`packages/**`, `apps/web/src/app/api/**`, `apps/web/src/lib/**`, `apps/web/src/components/shared/**`, `(backoffice)`, `components/backoffice`, config files, `.github`, `scripts`.
+If you need a change there (API field, shared component, new string or colour), stop and report exactly what you need — the PM makes it.
 
-## Rules
-- Read `CLAUDE.md` and `docs/PLAN-v7.1-direction.md` for direction and import rules.
-- Import pure logic from `@seatoo/domain/*`; `@seatoo/server/*` only in server components. Never in `"use client"` files.
-- Never import from another group's components.
-- Bilingual UI copy via `t("ไทย", "English")` as the existing code does.
-- Never claim licenses, guarantees or numbers that are not in docs/PLAN-v7.1-direction.md or confirmed by the PM.
-- The booking flow must use the `/api/v1` endpoints in `docs/pm/CONTRACTS.md` for every decision (eligibility, quota, price, payment) — never re-implement them. Card data only via Omise.js in the browser.
-- Before reporting: run `npm run typecheck` at repo root. Report: files changed, how you checked it, anything you could not do.
+## Rules (same for all 4 products)
+- Read `CLAUDE.md`, `docs/PLAN-4-products.md` and `docs/pm/CONTRACTS.md` first.
+- Every decision (eligibility, quota, price, payment, login) comes from `/api/v1` or `@seatoo/domain` — never re-implement. Card data only via Omise.js.
+- Status words, error messages, common buttons and colours come from `@seatoo/design-tokens` (`label`, `errorText`, `toneOf`, CSS vars `--st-*`). Never type them again.
+- Login is `/api/v1/auth` only. Never pre-fill or show the test code except when the API says `mode: "sandbox"`.
+- Bilingual via `t("ไทย", "English")`; website defaults to Thai.
+- Never claim licences, guarantees or numbers not in `docs/PLAN-v7.1-direction.md`.
+- Done = `npm run ci:website` passes (format, lint, test, contract, build, smoke). Add vitest tests next to your code (`*.test.ts(x)`) and Playwright smoke in `apps/web/e2e/website/`.
+- Report: files changed, `ci:website` output, anything you could not do.

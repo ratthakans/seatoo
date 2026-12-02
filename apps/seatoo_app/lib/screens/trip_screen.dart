@@ -1,0 +1,357 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:seatoo_api/seatoo_api.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app_state.dart';
+import '../ui.dart';
+import 'home_screen.dart' show statusOf;
+
+/// One trip: QR ticket, journey timeline from Host check-ins, guarantee status, payment.
+class TripScreen extends StatefulWidget {
+  const TripScreen({super.key, required this.code});
+  final String code;
+  @override
+  State<TripScreen> createState() => _TripScreenState();
+}
+
+class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
+  BookingView? _view;
+  ApiException? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Coming back from the browser after paying → refresh.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_view == null && _error == null) _load();
+  }
+
+  Future<void> _load() async {
+    final app = AppScope.of(context);
+    try {
+      final v = await app.api.booking(widget.code);
+      if (mounted) {
+        setState(() {
+          _view = v;
+          _error = null;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _pay() async {
+    final app = AppScope.of(context);
+    // Card details are entered on the SEATOO web page (Omise.js) — never in this app.
+    final ok = await launchUrl(app.api.bookingPageUrl(widget.code), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      showSnack(context, app.t('Couldn’t open the payment page.', 'เปิดหน้าชำระเงินไม่ได้'), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    final v = _view;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.code)),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: v == null
+            ? ListView(
+                children: [
+                  const SizedBox(height: 120),
+                  Center(child: _error == null ? const CircularProgressIndicator() : Text(errorText(_error!, app))),
+                  if (_error != null)
+                    Center(
+                      child: TextButton(onPressed: _load, child: Text(t('Try again', 'ลองใหม่'))),
+                    ),
+                ],
+              )
+            : ListView(
+                padding: const EdgeInsets.only(bottom: 32),
+                children: [
+                  _Header(view: v),
+                  if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay),
+                  if (v.booking.isConfirmed) _Ticket(view: v),
+                  if (v.guarantee != null) _GuaranteeCard(view: v),
+                  if (v.booking.isConfirmed) _Timeline(view: v),
+                  _Details(booking: v.booking),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.view});
+  final BookingView view;
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final b = view.booking;
+    final (label, color) = statusOf(b, app);
+    return Container(
+      color: SeaColors.navy,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Pill(label, color: color == SeaColors.ok ? const Color(0xFF86EFAC) : color),
+          const SizedBox(height: 8),
+          Text(
+            '${prettyDate(view.effectiveDate, thai: app.thai)} · ${app.t('boat', 'เรือ')} ${view.effectiveBoat}',
+            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            '${b.flightCode} ${app.t('lands', 'ลง')} ${b.scheduledArrival} · ${app.t('guaranteed if it lands by', 'รับประกันถ้าลงจอดไม่เกิน')} ${b.cutoff}',
+            style: const TextStyle(color: Colors.white70),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PayCard extends StatelessWidget {
+  const _PayCard({required this.booking, required this.onPay});
+  final GuestBooking booking;
+  final VoidCallback onPay;
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    final hold = booking.holdExpiresAt;
+    return Card(
+      color: SeaColors.sand,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${t('Total', 'ยอดชำระ')} ${baht(booking.total)}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            if (hold != null)
+              Text(
+                t(
+                  'Seats held until ${hhmm(hold)} — pay to confirm.',
+                  'กันที่นั่งไว้ถึง ${hhmm(hold)} น. — ชำระเพื่อยืนยัน',
+                ),
+                style: const TextStyle(color: SeaColors.warn),
+              ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const Key('pay'),
+              onPressed: onPay,
+              icon: const Icon(Icons.lock),
+              label: Text(t('Pay securely (card / PromptPay)', 'ชำระเงินอย่างปลอดภัย (บัตร / PromptPay)')),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              t(
+                'Opens the SEATOO payment page. Card details never pass through this app.',
+                'จะเปิดหน้าชำระเงินของ SEATOO ข้อมูลบัตรไม่ผ่านแอปนี้',
+              ),
+              style: const TextStyle(color: SeaColors.muted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Ticket extends StatelessWidget {
+  const _Ticket({required this.view});
+  final BookingView view;
+  @override
+  Widget build(BuildContext context) {
+    final t = AppScope.of(context).t;
+    final b = view.booking;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(
+              t('Show this to your SEATOO Host', 'แสดงให้ SEATOO Host ดู'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            QrImageView(key: const Key('ticket-qr'), data: b.code, size: 200, backgroundColor: Colors.white),
+            Text(b.code, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 2)),
+            Text(
+              '${b.pax} ${t(b.pax == 1 ? 'traveller' : 'travellers', 'ท่าน')}',
+              style: const TextStyle(color: SeaColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GuaranteeCard extends StatelessWidget {
+  const _GuaranteeCard({required this.view});
+  final BookingView view;
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    final g = view.guarantee!;
+    final text = switch (g.status) {
+      'at_risk' => t(
+        'Your flight looks delayed. Your Host is on it — we’ll message you with the plan.',
+        'ไฟลท์ของคุณอาจล่าช้า Host กำลังดูแลและจะแจ้งแผนให้ทราบ',
+      ),
+      'rebooked' => t(
+        'We moved you to the ${g.newBoat} boat on ${prettyDate(g.newBoatDate ?? '', thai: app.thai)} — no extra cost.',
+        'เลื่อนให้เป็นเรือรอบ ${g.newBoat} วันที่ ${prettyDate(g.newBoatDate ?? '', thai: true)} แล้ว ไม่มีค่าใช้จ่ายเพิ่ม',
+      ),
+      'overnight_provided' => t(
+        'Tonight you stay at ${g.overnight ?? 'a partner hotel'} near the pier, then the ${g.newBoat} boat on ${prettyDate(g.newBoatDate ?? '', thai: app.thai)}.',
+        'คืนนี้พักที่ ${g.overnight ?? 'ที่พักพาร์ทเนอร์'} ใกล้ท่าเรือ แล้วขึ้นเรือรอบ ${g.newBoat} วันที่ ${prettyDate(g.newBoatDate ?? '', thai: true)}',
+      ),
+      'force_majeure' => t(
+        'The Marine Department has suspended sailings. We’ll rebook you free of charge; accommodation is at your own cost.',
+        'กรมเจ้าท่าประกาศงดเดินเรือ เราจะเลื่อนรอบให้ฟรี ค่าที่พักผู้เดินทางชำระเอง',
+      ),
+      'resolved' => t('Resolved — enjoy Koh Lipe!', 'เรียบร้อยแล้ว — เที่ยวให้สนุก!'),
+      _ => t('Your trip is on track.', 'ทริปของคุณเป็นไปตามแผน'),
+    };
+    return Card(
+      color: const Color(0xFFECFEFF),
+      child: ListTile(
+        leading: const Icon(Icons.verified_user, color: SeaColors.sea),
+        title: Text('Seamless Arrival Guarantee', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(text),
+      ),
+    );
+  }
+}
+
+class _Timeline extends StatelessWidget {
+  const _Timeline({required this.view});
+  final BookingView view;
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    final ci = view.booking.checkIn;
+    final steps = [
+      (
+        CheckInPoint.airport,
+        Icons.flight_land,
+        t('Met by your Host at Hat Yai airport', 'Host รับที่สนามบินหาดใหญ่'),
+        t('Van to Pak Bara (~2 h)', 'รถตู้ไปปากบารา (~2 ชม.)'),
+      ),
+      (
+        CheckInPoint.pier,
+        Icons.anchor,
+        t('Checked in at Pak Bara pier', 'เช็กอินที่ท่าเรือปากบารา'),
+        t('Speedboat at ${view.effectiveBoat}', 'สปีดโบ๊ทรอบ ${view.effectiveBoat}'),
+      ),
+      (
+        CheckInPoint.beach,
+        Icons.beach_access,
+        t('Landed on Koh Lipe', 'ถึงเกาะหลีเป๊ะ'),
+        t('Longtail to your beach', 'เรือหางยาวส่งหน้าหาด'),
+      ),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('Your journey', 'การเดินทางของคุณ'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            for (final (point, icon, title, sub) in steps)
+              ListTile(
+                key: Key('step-${point.name}'),
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: ci[point] != null ? SeaColors.ok : SeaColors.muted.withValues(alpha: 0.15),
+                  foregroundColor: ci[point] != null ? Colors.white : SeaColors.navy,
+                  child: Icon(ci[point] != null ? Icons.check : icon, size: 20),
+                ),
+                title: Text(title, style: TextStyle(fontWeight: ci[point] != null ? FontWeight.w700 : FontWeight.w500)),
+                subtitle: Text(ci[point] != null ? '${hhmm(ci[point]!.at)} · ${ci[point]!.by}' : sub),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Details extends StatelessWidget {
+  const _Details({required this.booking});
+  final GuestBooking booking;
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    final b = booking;
+    Widget row(String k, String v) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(k, style: const TextStyle(color: SeaColors.muted)),
+          ),
+          Expanded(child: Text(v)),
+        ],
+      ),
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('Booking details', 'รายละเอียดการจอง'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            row(t('Travellers', 'ผู้เดินทาง'), b.passengers.map((p) => '${p.fullName} (${p.idNumber})').join('\n')),
+            row(
+              t('Return', 'ขากลับ'),
+              '${prettyDate(b.returnDate, thai: app.thai)} · ${t('pickup time confirmed 24 h before', 'ยืนยันเวลารับล่วงหน้า 24 ชม.')}',
+            ),
+            row(
+              b.isConfirmed ? t('Paid', 'ชำระแล้ว') : t('Price', 'ราคา'),
+              '${baht(b.total)} (${b.pax} × ${baht(b.pricePerPerson)})',
+            ),
+            row(
+              t('Pay on site', 'ชำระหน้างาน'),
+              '${baht(b.parkFeeDueOnSite)} ${t('Tarutao park fee', 'ค่าอุทยานตะรุเตา')}',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

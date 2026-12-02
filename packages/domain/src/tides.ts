@@ -147,7 +147,7 @@ export const ROUTE_HUBS: RouteHubConfig[] = [
 const SYNODIC_MONTH_DAYS = 29.530588;
 const NEW_MOON_EPOCH_MS = Date.UTC(2026, 0, 18, 19, 52, 0); // Known new moon
 const M2_PERIOD_H = 12.4206; // Principal lunar semi-diurnal constituent
-const S2_PERIOD_H = 12.0;    // Principal solar semi-diurnal constituent
+const S2_PERIOD_H = 12.0; // Principal solar semi-diurnal constituent
 const K1_PERIOD_H = 23.9345; // Diurnal inequality
 
 export interface TidePoint {
@@ -234,14 +234,14 @@ export function getDailyTideProfile(dateStr: string, hubId: RouteHubId = "hdy-li
           en: `${waxing ? "Waxing" : "Waning"} Day ${lunarDay} · Spring Tide (large swing)`,
         }
       : tideCycle === "neap"
-      ? {
-          th: `${waxing ? "ขึ้น" : "แรม"} ${lunarDay} ค่ำ · น้ำตาย (ระดับน้ำนิ่งขึ้นลงน้อย)`,
-          en: `${waxing ? "Waxing" : "Waning"} Day ${lunarDay} · Neap Tide (gentle swing)`,
-        }
-      : {
-          th: `${waxing ? "ขึ้น" : "แรม"} ${lunarDay} ค่ำ · น้ำปกติ`,
-          en: `${waxing ? "Waxing" : "Waning"} Day ${lunarDay} · Moderate Tide`,
-        };
+        ? {
+            th: `${waxing ? "ขึ้น" : "แรม"} ${lunarDay} ค่ำ · น้ำตาย (ระดับน้ำนิ่งขึ้นลงน้อย)`,
+            en: `${waxing ? "Waxing" : "Waning"} Day ${lunarDay} · Neap Tide (gentle swing)`,
+          }
+        : {
+            th: `${waxing ? "ขึ้น" : "แรม"} ${lunarDay} ค่ำ · น้ำปกติ`,
+            en: `${waxing ? "Waxing" : "Waning"} Day ${lunarDay} · Moderate Tide`,
+          };
 
   const hourly: TidePoint[] = [];
   for (let h = 0; h <= 24; h++) {
@@ -281,13 +281,16 @@ export function getDailyTideProfile(dateStr: string, hubId: RouteHubId = "hdy-li
 
 export function getBeachLandingAdvisory(
   tide: TidePoint,
-  beach: TargetBeach = "pattaya"
+  beach: TargetBeach = "pattaya",
 ): { extraMin: number; tone: "success" | "warning" | "danger"; title: LText; detail: LText } {
   if (tide.level === "high") {
     return {
       extraMin: 0,
       tone: "success",
-      title: { th: `น้ำขึ้นสูง (${tide.height.toFixed(1)} ม.) · เทียบหน้าหาดได้ทันที`, en: `High tide (${tide.height.toFixed(1)}m) · Direct beachfront landing` },
+      title: {
+        th: `น้ำขึ้นสูง (${tide.height.toFixed(1)} ม.) · เทียบหน้าหาดได้ทันที`,
+        en: `High tide (${tide.height.toFixed(1)}m) · Direct beachfront landing`,
+      },
       detail: {
         th: "เรือหางยาวเข้าจอดชิดหาดทรายหน้ารีสอร์ทได้สบาย ไม่ต้องลุยน้ำลึก",
         en: "Longtail boats pull right onto the resort sand — easy dry-bag step off.",
@@ -298,7 +301,10 @@ export function getBeachLandingAdvisory(
     return {
       extraMin: 0,
       tone: "success",
-      title: { th: `น้ำปานกลาง (${tide.height.toFixed(1)} ม.) · ขึ้นหาดสะดวก`, en: `Mid tide (${tide.height.toFixed(1)}m) · Smooth beach transfer` },
+      title: {
+        th: `น้ำปานกลาง (${tide.height.toFixed(1)} ม.) · ขึ้นหาดสะดวก`,
+        en: `Mid tide (${tide.height.toFixed(1)}m) · Smooth beach transfer`,
+      },
       detail: {
         th: "เรือหางยาวเทียบหาดได้ปกติ น้ำลึกประมาณข้อเท้า แนะนำสวมรองเท้าแตะ",
         en: "Normal beachfront landing with ankle-deep water. Sandals recommended.",
@@ -309,7 +315,10 @@ export function getBeachLandingAdvisory(
     return {
       extraMin: 15,
       tone: "warning",
-      title: { th: `น้ำลงตื้น (${tide.height.toFixed(1)} ม.) · แนวปะการังหาดซันไรส์โผล่`, en: `Low tide (${tide.height.toFixed(1)}m) · Sunrise Beach reef shelf exposed` },
+      title: {
+        th: `น้ำลงตื้น (${tide.height.toFixed(1)} ม.) · แนวปะการังหาดซันไรส์โผล่`,
+        en: `Low tide (${tide.height.toFixed(1)}m) · Sunrise Beach reef shelf exposed`,
+      },
       detail: {
         th: "ช่วงน้ำลงเรือไม่สามารถเทียบหน้าหาดซันไรส์ได้ตรงๆ ระบบจะส่งลงหาดพัทยาแล้วต่อรถพ่วงข้างไปรีสอร์ท (+15 นาที) ฟรี",
         en: "Reef flat prevents direct Sunrise Beach landing. Drop-off shifts to Pattaya Beach + free island taxi to resort (+15 min).",
@@ -375,8 +384,7 @@ export function calculateJourneyPlan(params: {
     const baggageMin = params.isInternationalFlight ? 40 : 25;
     const taxiDepartMin = flightMin + baggageMin;
     // Rush hour check in Hat Yai / Phuket / Krabi
-    const isPeakTraffic =
-      (taxiDepartMin >= 450 && taxiDepartMin <= 540) || (taxiDepartMin >= 990 && taxiDepartMin <= 1110);
+    const isPeakTraffic = (taxiDepartMin >= 450 && taxiDepartMin <= 540) || (taxiDepartMin >= 990 && taxiDepartMin <= 1110);
     const trafficExtraMin = isPeakTraffic ? 15 : 0;
     const driveMin = baseDriveMin + trafficExtraMin;
     const pierArriveMin = taxiDepartMin + driveMin;
@@ -444,9 +452,7 @@ export function calculateJourneyPlan(params: {
           th: `ระยะทาง ${hub.distanceKm} กม. · ${isPrivateTaxi ? "ออกรถทันทีไม่ต้องรอผู้โดยสารอื่น" : "รอรวมผู้โดยสาร 15 นาที"}`,
           en: `${hub.distanceKm} km · ${isPrivateTaxi ? "Direct departure, no waiting" : "Includes 15m passenger consolidation"}`,
         },
-        note: isPeakTraffic
-          ? { th: "รวมเผื่อรถติดช่วงชั่วโมงเร่งด่วน +15 นาทีแล้ว", en: "Includes +15m peak traffic buffer" }
-          : undefined,
+        note: isPeakTraffic ? { th: "รวมเผื่อรถติดช่วงชั่วโมงเร่งด่วน +15 นาทีแล้ว", en: "Includes +15m peak traffic buffer" } : undefined,
       },
       {
         id: "pier",
@@ -471,10 +477,7 @@ export function calculateJourneyPlan(params: {
           th: `ระดับน้ำท่าเรือตอนออก: ${tideAtPier.height.toFixed(1)} ม. (${tideAtPier.trend === "rising" ? "น้ำกำลังขึ้น" : "น้ำกำลังลง"})`,
           en: `Pier tide at departure: ${tideAtPier.height.toFixed(1)}m (${tideAtPier.trend})`,
         },
-        note:
-          pierChannelExtra > 0
-            ? { th: "น้ำลงต่ำมาก เผื่อเวลาร่องน้ำ +10 นาที", en: "Spring low tide channel buffer +10m" }
-            : undefined,
+        note: pierChannelExtra > 0 ? { th: "น้ำลงต่ำมาก เผื่อเวลาร่องน้ำ +10 นาที", en: "Spring low tide channel buffer +10m" } : undefined,
       },
     ];
 
@@ -605,9 +608,7 @@ export function calculateJourneyPlan(params: {
         th: `ระยะทาง ${hub.distanceKm} กม. · รถรอรับหน้าท่าเรือทันทีหลังเรือเทียบ`,
         en: `${hub.distanceKm} km · Driver waiting at pier exit`,
       },
-      note: isPeakTraffic
-        ? { th: "รวมเผื่อรถติดช่วงเย็นเข้าตัวเมือง +15 นาทีแล้ว", en: "Includes +15m city approach traffic buffer" }
-        : undefined,
+      note: isPeakTraffic ? { th: "รวมเผื่อรถติดช่วงเย็นเข้าตัวเมือง +15 นาทีแล้ว", en: "Includes +15m city approach traffic buffer" } : undefined,
     },
     {
       id: "airport",
@@ -620,7 +621,7 @@ export function calculateJourneyPlan(params: {
         th: `เคาน์เตอร์เช็คอินปิดเวลา ${toTime(mustArriveAirportMin)} น. (${airportCutoffMin} นาทีก่อนเครื่องออก)`,
         en: `Check-in closes at ${toTime(mustArriveAirportMin)} (${airportCutoffMin}m before departure)`,
       },
-    }
+    },
   );
 
   return {

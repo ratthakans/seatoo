@@ -12,8 +12,8 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 /// App-wide state: API client, signed-in user, offline check-in queue.
 class AppState extends ChangeNotifier {
   AppState({SeatooApi? api, FlutterSecureStorage? storage})
-      : api = api ?? SeatooApi(baseUrl: apiBaseUrl),
-        _storage = storage ?? const FlutterSecureStorage();
+    : api = api ?? SeatooApi(baseUrl: apiBaseUrl),
+      _storage = storage ?? const FlutterSecureStorage();
 
   static const _tokenKey = 'seatoo_token';
 
@@ -64,7 +64,9 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     try {
       await api.logout();
-    } catch (_) {/* offline logout still clears locally */}
+    } catch (_) {
+      /* offline logout still clears locally */
+    }
     await _clear();
   }
 

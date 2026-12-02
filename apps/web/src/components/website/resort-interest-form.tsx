@@ -86,8 +86,8 @@ export function ResortInterestForm() {
       setError(
         t(
           `ส่งข้อมูลบ่อยเกินไป กรุณาลองใหม่อีกครั้งในภายหลัง หรืออีเมลถึง ${PARTNER_EMAIL}`,
-          `Too many submissions. Please try again later, or email ${PARTNER_EMAIL}.`
-        )
+          `Too many submissions. Please try again later, or email ${PARTNER_EMAIL}.`,
+        ),
       );
     } else if (code === "resort_and_contact_required") {
       setFieldErrors({
@@ -99,10 +99,7 @@ export function ResortInterestForm() {
       setFieldErrors({ email: msg.email });
     } else {
       setError(
-        t(
-          `เกิดข้อผิดพลาด กรุณาลองใหม่ หรืออีเมลถึง ${PARTNER_EMAIL}`,
-          `Something went wrong. Please try again, or email ${PARTNER_EMAIL}.`
-        )
+        t(`เกิดข้อผิดพลาด กรุณาลองใหม่ หรืออีเมลถึง ${PARTNER_EMAIL}`, `Something went wrong. Please try again, or email ${PARTNER_EMAIL}.`),
       );
     }
   }
@@ -113,10 +110,7 @@ export function ResortInterestForm() {
         <CheckCircle2 className="h-8 w-8 text-brand-600" />
         <h3 className="text-xl font-bold text-neutral-900">{t("ขอบคุณครับ/ค่ะ — ได้รับข้อมูลแล้ว", "Thank you — we've got your details")}</h3>
         <p className="text-sm leading-relaxed text-neutral-600">
-          {t(
-            `ทีม SEATOO จะติดต่อกลับทาง ${form.email} เร็ว ๆ นี้`,
-            `The SEATOO team will get back to you at ${form.email} soon.`
-          )}
+          {t(`ทีม SEATOO จะติดต่อกลับทาง ${form.email} เร็ว ๆ นี้`, `The SEATOO team will get back to you at ${form.email} soon.`)}
         </p>
       </div>
     );
@@ -136,7 +130,13 @@ export function ResortInterestForm() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("ชื่อรีสอร์ต *", "Resort name *")} error={fieldErrors.resort}>
-          <Input value={form.resort} onChange={set("resort")} autoComplete="organization" maxLength={120} aria-invalid={!!fieldErrors.resort} />
+          <Input
+            value={form.resort}
+            onChange={set("resort")}
+            autoComplete="organization"
+            maxLength={120}
+            aria-invalid={!!fieldErrors.resort}
+          />
         </Field>
         <Field label={t("จำนวนห้อง", "Number of rooms")}>
           <Input value={form.rooms} onChange={set("rooms")} inputMode="numeric" maxLength={5} />
@@ -148,7 +148,14 @@ export function ResortInterestForm() {
           <Input value={form.role} onChange={set("role")} placeholder={t("เจ้าของ / ผู้จัดการ", "Owner / GM")} maxLength={80} />
         </Field>
         <Field label={t("อีเมล *", "Email *")} error={fieldErrors.email}>
-          <Input type="email" value={form.email} onChange={set("email")} autoComplete="email" maxLength={160} aria-invalid={!!fieldErrors.email} />
+          <Input
+            type="email"
+            value={form.email}
+            onChange={set("email")}
+            autoComplete="email"
+            maxLength={160}
+            aria-invalid={!!fieldErrors.email}
+          />
         </Field>
         <Field label={t("โทร / WhatsApp", "Phone / WhatsApp")}>
           <Input type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" maxLength={40} />
@@ -158,7 +165,9 @@ export function ResortInterestForm() {
         <Select value={form.intent} onChange={set("intent")}>
           <option value="info">{t("ขอข้อมูลเพิ่มเติม", "Send me more information")}</option>
           <option value="call">{t("อยากคุยทางโทรศัพท์", "I'd like a call")}</option>
-          <option value="loi">{t("พร้อมลงนามหนังสือแสดงเจตจำนง (LOI) สำหรับช่วงทดลอง", "Ready to sign a Letter of Intent for the pilot")}</option>
+          <option value="loi">
+            {t("พร้อมลงนามหนังสือแสดงเจตจำนง (LOI) สำหรับช่วงทดลอง", "Ready to sign a Letter of Intent for the pilot")}
+          </option>
         </Select>
       </Field>
       <Field label={t("ข้อความ", "Message")}>
@@ -189,7 +198,7 @@ export function ResortInterestForm() {
       <p className="text-xs leading-relaxed text-neutral-500">
         {t(
           "เราจะเก็บข้อมูลที่คุณกรอกไว้เพื่อใช้ติดต่อกลับเรื่องการเป็นพาร์ทเนอร์เท่านั้น",
-          "We store the details you enter only to contact you about a partnership."
+          "We store the details you enter only to contact you about a partnership.",
         )}{" "}
         <Link href="/privacy" className="underline underline-offset-2">
           {t("นโยบายความเป็นส่วนตัว", "Privacy policy")}

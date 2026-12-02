@@ -2,21 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  PlaneLanding,
-  PlaneTakeoff,
-  Radio,
-  RefreshCw,
-  Search,
-  Ship,
-  Zap,
-} from "lucide-react";
-import {
-  AirportScheduleResponse,
-  GATEWAY_AIRPORTS,
-  GatewayAirportCode,
-} from "@seatoo/domain/flights";
+import { ArrowRight, PlaneLanding, PlaneTakeoff, Radio, RefreshCw, Search, Ship, Zap } from "lucide-react";
+import { AirportScheduleResponse, GATEWAY_AIRPORTS, GatewayAirportCode } from "@seatoo/domain/flights";
 import { toMin } from "@seatoo/domain/engine";
 import { useT } from "@/components/shared/providers";
 import { Badge, Button, Card, Input, Segmented, Skeleton, cn } from "@/components/shared/ui";
@@ -65,7 +52,7 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
         f.number.toLowerCase().includes(q) ||
         f.airline.toLowerCase().includes(q) ||
         f.counterpartIata.toLowerCase().includes(q) ||
-        f.counterpartCity.toLowerCase().includes(q)
+        f.counterpartCity.toLowerCase().includes(q),
     );
   }, [data, direction, query]);
 
@@ -86,16 +73,14 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
           <p className="mt-1 text-sm text-neutral-600">
             {t(
               "เช็กเวลาเครื่องลงจริงแบบ Real-time ทั้งหาดใหญ่ ภูเก็ต สมุย สุราษฎร์ฯ ตรัง และกระบี่ พร้อมจับคู่รอบรถ–เรืออัตโนมัติ",
-              "Real-time arrivals & departures across Hat Yai, Phuket, Samui, Surat Thani, Trang and Krabi — synced to island boat connections."
+              "Real-time arrivals & departures across Hat Yai, Phuket, Samui, Surat Thani, Trang and Krabi — synced to island boat connections.",
             )}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Badge tone={data.source === "aerodatabox-live" ? "success" : "neutral"} dot>
-            {data.source === "aerodatabox-live"
-              ? t("ข้อมูลสด AeroDataBox", "Live AeroDataBox Feed")
-              : t("ตารางมาตรฐาน", "Standard Schedule")}
+            {data.source === "aerodatabox-live" ? t("ข้อมูลสด AeroDataBox", "Live AeroDataBox Feed") : t("ตารางมาตรฐาน", "Standard Schedule")}
           </Badge>
           <Button size="sm" variant="outline" loading={loading} onClick={() => load(airport, true)}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -117,7 +102,7 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
                 "rounded-2xl border p-3.5 text-left transition",
                 active
                   ? "border-brand-800 bg-brand-900 text-white shadow-sm"
-                  : "border-[#e7e2d8] bg-white text-neutral-900 hover:border-neutral-300 hover:bg-[#f8f6f1]"
+                  : "border-[#e7e2d8] bg-white text-neutral-900 hover:border-neutral-300 hover:bg-[#f8f6f1]",
               )}
             >
               <div className="flex items-center justify-between">
@@ -126,19 +111,15 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
                   <span
                     className={cn(
                       "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
-                      active ? "bg-emerald-400/20 text-emerald-200" : "bg-emerald-50 text-emerald-700"
+                      active ? "bg-emerald-400/20 text-emerald-200" : "bg-emerald-50 text-emerald-700",
                     )}
                   >
                     {t("จองได้", "Live")}
                   </span>
                 )}
               </div>
-              <p className={cn("mt-1 text-xs font-semibold", active ? "text-white" : "text-neutral-900")}>
-                {l(ap.name)}
-              </p>
-              <p className={cn("mt-0.5 truncate text-[11px]", active ? "text-brand-200" : "text-neutral-500")}>
-                → {l(ap.islands)}
-              </p>
+              <p className={cn("mt-1 text-xs font-semibold", active ? "text-white" : "text-neutral-900")}>{l(ap.name)}</p>
+              <p className={cn("mt-0.5 truncate text-[11px]", active ? "text-brand-200" : "text-neutral-500")}>→ {l(ap.islands)}</p>
             </button>
           );
         })}
@@ -211,9 +192,7 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-10 text-center text-sm text-neutral-500">
-            {t("ไม่พบเที่ยวบินในช่วงเวลานี้", "No flights found for this window")}
-          </div>
+          <div className="p-10 text-center text-sm text-neutral-500">{t("ไม่พบเที่ยวบินในช่วงเวลานี้", "No flights found for this window")}</div>
         ) : (
           <table className="w-full text-left text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
@@ -227,14 +206,11 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {rows.slice(0, 35).map((fl, idx) => {
-                const boatSlot =
-                  airport === "HDY" && direction === "arrival" ? nextHdyBoat(fl.revisedTime) : null;
+                const boatSlot = airport === "HDY" && direction === "arrival" ? nextHdyBoat(fl.revisedTime) : null;
                 return (
                   <tr key={`${fl.number}-${fl.scheduledTime}-${idx}`} className="transition hover:bg-neutral-50/70">
                     <td className="px-4 py-3.5 whitespace-nowrap">
-                      <div className="font-mono text-base font-bold text-neutral-900 tabular">
-                        {fl.revisedTime}
-                      </div>
+                      <div className="font-mono text-base font-bold text-neutral-900 tabular">{fl.revisedTime}</div>
                       {fl.delayedMinutes > 0 && (
                         <div className="text-[11px] text-amber-700 tabular">
                           {t("เดิม", "Sched")} {fl.scheduledTime} (+{fl.delayedMinutes}m)
@@ -261,11 +237,7 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
                     <td className="px-4 py-3.5">
                       <Badge
                         tone={
-                          fl.delayedMinutes >= 15
-                            ? "warning"
-                            : fl.status === "Arrived" || fl.status === "Boarding"
-                            ? "success"
-                            : "brand"
+                          fl.delayedMinutes >= 15 ? "warning" : fl.status === "Arrived" || fl.status === "Boarding" ? "success" : "brand"
                         }
                         dot={fl.isLive}
                       >
@@ -283,13 +255,15 @@ export function LiveFlightBoard({ initialData }: { initialData: AirportScheduleR
                             <ArrowRight className="h-3 w-3" />
                           </Link>
                         ) : (
-                          <span className="text-xs text-neutral-400">
-                            {t("ไม่ทันเรือวันนี้ (แนะนำรอบ 09:30 พรุ่งนี้)", "Next-day 09:30 boat")}
-                          </span>
+                          <span className="text-xs text-neutral-400">{t("ไม่ทันเรือวันนี้ (แนะนำรอบ 09:30 พรุ่งนี้)", "Next-day 09:30 boat")}</span>
                         )
                       ) : (
                         <Link
-                          href={airport === "HDY" ? "/search" : `/destinations/${airport === "HKT" || airport === "KBV" ? "koh-phi-phi" : airport === "USM" || airport === "URT" ? "koh-tao" : "koh-lipe"}`}
+                          href={
+                            airport === "HDY"
+                              ? "/search"
+                              : `/destinations/${airport === "HKT" || airport === "KBV" ? "koh-phi-phi" : airport === "USM" || airport === "URT" ? "koh-tao" : "koh-lipe"}`
+                          }
                           className="text-xs font-semibold text-brand-700 hover:underline"
                         >
                           {t("ดูเส้นทางเกาะ →", "View island route →")}

@@ -20,7 +20,7 @@ export default async function ForResortsPage() {
       title: t("ปกป้องคะแนนรีวิว", "Protect your review scores"),
       body: t(
         "การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลช่วงนั้นให้ ทั้ง Host ทุกจุดต่อและ Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",
-        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO looks after that leg: a Host at every hand-off, and the Seamless Arrival Guarantee when an eligible flight is delayed."
+        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO looks after that leg: a Host at every hand-off, and the Seamless Arrival Guarantee when an eligible flight is delayed.",
       ),
     },
     {
@@ -28,7 +28,7 @@ export default async function ForResortsPage() {
       title: t("Arrival Sync สำหรับฟร้อนท์", "Arrival Sync for your front desk"),
       body: t(
         `ฟร้อนท์ได้รับแจ้งแบบเรียลไทม์ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง และรู้ทันทีถ้าแขกถูกเลื่อนรอบ ไม่ต้องโทรตามหรือเดาเวลา`,
-        `Your front desk gets a real-time heads-up about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive — and knows straight away if they've been moved to a later boat. No chasing, no guessing.`
+        `Your front desk gets a real-time heads-up about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive — and knows straight away if they've been moved to a later boat. No chasing, no guessing.`,
       ),
     },
     {
@@ -36,7 +36,7 @@ export default async function ForResortsPage() {
       title: t(`ไม่มีงานเพิ่ม + คอมมิชชั่น ${PRODUCT.commissionPct}%`, `Zero admin + ${PRODUCT.commissionPct}% commission`),
       body: t(
         `แขกจองและชำระเงินกับ SEATOO โดยตรงผ่านลิงก์ของรีสอร์ต ทีมคุณไม่ต้องรับเงิน ไม่ต้องประสานรถเรือ และได้คอมมิชชั่น ${PRODUCT.commissionPct}% จากทุกการจองผ่านลิงก์ของคุณ`,
-        `Guests book and pay SEATOO directly through your resort's link. Your team handles no payments and no van or boat coordination — and you earn ${PRODUCT.commissionPct}% commission on every booking made through your link.`
+        `Guests book and pay SEATOO directly through your resort's link. Your team handles no payments and no van or boat coordination — and you earn ${PRODUCT.commissionPct}% commission on every booking made through your link.`,
       ),
     },
     {
@@ -44,7 +44,7 @@ export default async function ForResortsPage() {
       title: t("ช่วยตั้งค่า Booking.com Allowlist", "Help with the Booking.com allowlist"),
       body: t(
         "ถ้ารีสอร์ตส่งข้อความหาแขกผ่าน Booking.com เราช่วยแนะนำขั้นตอนเพิ่มลิงก์ SEATOO ใน allowlist เพื่อให้ลิงก์ส่งถึงแขกได้",
-        "If you message guests through Booking.com, we walk you through adding the SEATOO link to your allowlist so it reaches them."
+        "If you message guests through Booking.com, we walk you through adding the SEATOO link to your allowlist so it reaches them.",
       ),
     },
   ];
@@ -60,7 +60,7 @@ export default async function ForResortsPage() {
       title: t("2. รับลิงก์ของรีสอร์ต", "2. Get your resort link"),
       body: t(
         "เราสร้างลิงก์จองในชื่อรีสอร์ตของคุณ เช่น seatoo.co/r/ชื่อรีสอร์ต",
-        "We set up a booking link branded for your resort, like seatoo.co/r/your-resort."
+        "We set up a booking link branded for your resort, like seatoo.co/r/your-resort.",
       ),
     },
     {
@@ -68,7 +68,7 @@ export default async function ForResortsPage() {
       title: t("3. ใส่ลิงก์ในอีเมลยืนยัน", "3. Add it to your confirmation emails"),
       body: t(
         "แขกจองการเดินทางเอง คุณได้รับ Arrival Sync และคอมมิชชั่น",
-        "Guests book their transfer themselves; you get Arrival Sync and commission."
+        "Guests book their transfer themselves; you get Arrival Sync and commission.",
       ),
     },
   ];
@@ -80,7 +80,7 @@ export default async function ForResortsPage() {
         title={t("แขกมาถึงแบบอารมณ์ดี ฟร้อนท์รู้ล่วงหน้า", "Guests who arrive happy. A front desk that knows they're coming.")}
         lead={t(
           `สำหรับรีสอร์ตบูติกบนเกาะหลีเป๊ะ: เสนอบริการรับส่งพร้อมคนดูแลจากสนามบินหาดใหญ่ถึงรีสอร์ต ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ ผ่านลิงก์ในอีเมลยืนยันของคุณ`,
-          `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer — ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip — through a link in your confirmation email.`
+          `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer — ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip — through a link in your confirmation email.`,
         )}
       >
         <CtaLink href="#interest">{t("สนใจเป็นพาร์ทเนอร์", "Become a partner")}</CtaLink>
@@ -132,7 +132,7 @@ export default async function ForResortsPage() {
           <p className="text-sm leading-relaxed text-neutral-600">
             {t(
               "บอกเราเกี่ยวกับรีสอร์ตของคุณ หรือแจ้งว่าพร้อมลงนามหนังสือแสดงเจตจำนง (LOI) แล้วเราจะติดต่อกลับ",
-              "Tell us about your resort, or let us know you're ready to sign a Letter of Intent, and we'll be in touch."
+              "Tell us about your resort, or let us know you're ready to sign a Letter of Intent, and we'll be in touch.",
             )}
           </p>
           <p className="text-sm text-neutral-600">

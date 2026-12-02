@@ -17,7 +17,17 @@
 **ห้าม** คำนวณราคา / cutoff / eligibility เองในหน้าเว็บ — เรียก domain หรือ API เท่านั้น
 
 ### `@seatoo/server` (server component / route handler เท่านั้น)
-`auth`, `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`, `supabase-sync`
+`auth`, `accounts` (สร้าง/เปลี่ยน role, อนุมัติ lead), `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`, `supabase-sync`
+
+### `@seatoo/design-tokens` (ใช้ได้ทุกที่) · Dart: `package:seatoo_tokens`
+| TS | Dart | ใช้ทำอะไร |
+|---|---|---|
+| `label(key, lang)` | `seaLabel(key, thai:)` | คำที่ผู้ใช้เห็น: `booking.*`, `guarantee.*`, `checkin.*`, `role.*`, `lead.*`, `action.*` |
+| `errorText(code, lang)` | `seaErrorText(code, thai:)` | ข้อความของ error code จาก API (ไม่รู้จัก → `error.unknown`) |
+| `toneOf(kind, status)` | `seaTone(kind, status)` | สีของสถานะ `booking` / `guarantee` |
+| `colors`, CSS `--st-*` | `SeaColors`, `SeaRadius`, `SeaSpace` | สี ระยะ มุมโค้ง |
+
+แก้ที่ `packages/design-tokens/tokens.json` / `strings.json` แล้ว `npm run tokens` (CI ตรวจว่าไฟล์ที่ generate ตรงกัน)
 
 ## Auth
 - Login: `POST /api/v1/auth/otp {phone}` → `POST /api/v1/auth/verify {phone, otp, name?, client?}` → `{ token, expiresAt, user }`
@@ -26,6 +36,12 @@
   - ส่ง OTP ได้ 3 ครั้ง/10 นาที/เบอร์ (429 `rate_limited`) · ใส่ผิดได้ 5 ครั้ง
 - `GET /api/v1/me` → `{ user, bookings: PublicBooking[] }` · 401 `{ error: "unauthorized" }` · `POST /api/v1/auth/logout`
 - Roles ที่ใช้: `traveler`, `resort` (มี `resortSlug`), `pier` (= SEATOO Host), `driver`, `admin`
+- **สมัคร/สร้างบัญชี (S-3):**
+  - แขก: login ครั้งแรกด้วยเบอร์ + OTP = สมัคร (role `traveler`)
+  - รีสอร์ต: `POST /api/v1/partner-leads` (ฟอร์มเว็บ) → ops `PATCH /api/v1/partner-leads/{id} {status:"approved", resortSlug, phone?}` → ได้บัญชี role `resort`
+  - Host / คนขับ: ops `POST /api/v1/ops/staff {phone, name?, role: pier|driver|resort|traveler, resortSlug?}` (`traveler` = ถอดสิทธิ์) · `GET /api/v1/ops/staff`
+  - `admin` ให้ผ่าน API ไม่ได้ (409 `cannot_change_admin`)
+- เว็บ: หน้า `/login?next=…` (Website) · `openAuth(next)` จาก `shared/providers` พาไปหน้านี้
 
 ## API v1 — Guest (client-dev, SEATOO App)
 | Method | Path | Body / Query | Response |
@@ -78,5 +94,5 @@
 - WhatsApp templates ที่ต้องสร้างใน Meta: `seatoo_booking_confirmed`, `seatoo_flight_delay_rebooked`, `seatoo_pier_welcome`, `seatoo_return_pickup_24h`
 - LINE Arrival Sync: ส่งไปที่ `Partner.arrivalSyncLineTo` ของรีสอร์ต (`arrivalSyncText()`)
 
-## API เดิม (legacy — ยังใช้กับหน้าเก่า จะตัดใน Phase 3)
-`/api/auth/*`, `/api/trips`, `/api/trips/[code]`, `/api/payments/promptpay`, `/api/partner`, `/api/admin`, `/api/flights`, `/api/search`, `/api/splits/[id]`, `/api/advisory`, `/api/misc`
+## API เดิม (legacy — ยังใช้กับหน้าเก่า จะตัดใน X-1) · `/api/auth/*` ลบแล้ว (S-3)
+`/api/trips`, `/api/trips/[code]`, `/api/payments/promptpay`, `/api/partner`, `/api/admin`, `/api/flights`, `/api/search`, `/api/splits/[id]`, `/api/advisory`, `/api/misc`

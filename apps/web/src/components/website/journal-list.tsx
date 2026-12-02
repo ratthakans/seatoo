@@ -30,23 +30,18 @@ export function JournalList() {
   }, [cat, query]);
 
   const showFeaturedHero = cat === "all" && !query.trim();
-  const gridArticles = showFeaturedHero
-    ? filtered.filter((a) => a.slug !== featured.slug)
-    : filtered;
+  const gridArticles = showFeaturedHero ? filtered.filter((a) => a.slug !== featured.slug) : filtered;
 
   return (
     <div className="space-y-12">
       {/* Header + Search */}
       <div className="flex flex-col justify-between gap-6 border-b border-[#e7e2d8] pb-8 md:flex-row md:items-end">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">
-            SEATOO JOURNAL
-          </p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">SEATOO JOURNAL</p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-neutral-900 sm:text-5xl">
             {lang === "en" ? (
               <>
-                Field notes for{" "}
-                <span className="font-editorial italic font-normal">effortless island travel.</span>
+                Field notes for <span className="font-editorial italic font-normal">effortless island travel.</span>
               </>
             ) : (
               "คู่มือและเรื่องราวการเดินทางสู่เกาะใต้"
@@ -55,7 +50,7 @@ export function JournalList() {
           <p className="mt-2 max-w-2xl text-sm text-neutral-600 sm:text-base">
             {t(
               "เจาะลึกเวลาต่อไฟล์ท–รถไฟฟ้า Hong Move EV–สปีดโบ๊ท เทียบหาดและรีสอร์ท พร้อมจุดดำน้ำจากกัปตันตัวจริง",
-              "Flight-to-boat timings, Hong Move 100% EV airport transfers, beach comparisons and captain reef notes."
+              "Flight-to-boat timings, Hong Move 100% EV airport transfers, beach comparisons and captain reef notes.",
             )}
           </p>
         </div>
@@ -80,9 +75,7 @@ export function JournalList() {
             onClick={() => setCat(c.id)}
             className={cn(
               "shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition",
-              cat === c.id
-                ? "bg-brand-900 text-white"
-                : "border border-[#e7e2d8] bg-white text-neutral-700 hover:bg-[#f8f6f1]"
+              cat === c.id ? "bg-brand-900 text-white" : "border border-[#e7e2d8] bg-white text-neutral-700 hover:bg-[#f8f6f1]",
             )}
           >
             {l(c.label)}
@@ -97,11 +90,7 @@ export function JournalList() {
           className="group grid gap-6 overflow-hidden rounded-3xl border border-[#e7e2d8] bg-[#f8f6f1] p-4 transition hover:border-neutral-300 lg:grid-cols-12 lg:items-center lg:p-5"
         >
           <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-neutral-200 lg:col-span-7">
-            <Img
-              src={featured.image}
-              alt={l(featured.title)}
-              className="h-full w-full transition duration-700 group-hover:scale-105"
-            />
+            <Img src={featured.image} alt={l(featured.title)} className="h-full w-full transition duration-700 group-hover:scale-105" />
           </div>
           <div className="space-y-4 px-2 py-2 lg:col-span-5 lg:px-4">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
@@ -116,7 +105,9 @@ export function JournalList() {
             </h2>
             <p className="text-sm leading-relaxed text-neutral-600">{l(featured.excerpt)}</p>
             <div className="flex items-center justify-between pt-2 text-xs text-neutral-500">
-              <span>{featured.author} · {fmtDate(featured.publishedAt, lang)}</span>
+              <span>
+                {featured.author} · {fmtDate(featured.publishedAt, lang)}
+              </span>
               <span className="inline-flex items-center gap-1 font-semibold text-neutral-900">
                 {t("อ่านต่อ", "Read guide")} <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
@@ -132,11 +123,7 @@ export function JournalList() {
           return (
             <Link key={article.slug} href={`/journal/${article.slug}`} className="group flex flex-col">
               <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#f8f6f1]">
-                <Img
-                  src={article.image}
-                  alt={l(article.title)}
-                  className="h-full w-full transition duration-700 group-hover:scale-105"
-                />
+                <Img src={article.image} alt={l(article.title)} className="h-full w-full transition duration-700 group-hover:scale-105" />
               </div>
               <div className="mt-4 flex flex-1 flex-col">
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">
@@ -146,12 +133,8 @@ export function JournalList() {
                     {article.readMin} {t("นาที", "min")}
                   </span>
                 </div>
-                <h3 className="mt-2 text-lg font-bold leading-snug text-neutral-900 group-hover:text-brand-700">
-                  {l(article.title)}
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">
-                  {l(article.excerpt)}
-                </p>
+                <h3 className="mt-2 text-lg font-bold leading-snug text-neutral-900 group-hover:text-brand-700">{l(article.title)}</h3>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">{l(article.excerpt)}</p>
                 <div className="mt-auto pt-4 text-xs text-neutral-400">
                   {article.author} · {fmtDate(article.publishedAt, lang)}
                 </div>

@@ -78,7 +78,10 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
       target: "/search?from=hdy&to=koh-lipe&flight=FD3102&time=08:05",
       badge: { th: "FLIGHT-SYNCED TRANSFER", en: "FLIGHT-SYNCED TRANSFER" },
       title: { th: "เช็กรอบ Hong Move EV + สปีดโบ๊ทตามเวลาไฟล์ทของคุณ", en: "Match your flight to Hong Move EV + Speedboat" },
-      subtitle: { th: "รวมรถรับสนามบิน HDY + 1-QR Fast-Track + หางยาวส่งหน้าหาด", en: "Includes HDY pickup, 1-QR pier fast-track & beachfront longtail" },
+      subtitle: {
+        th: "รวมรถรับสนามบิน HDY + 1-QR Fast-Track + หางยาวส่งหน้าหาด",
+        en: "Includes HDY pickup, 1-QR pier fast-track & beachfront longtail",
+      },
       cta: { th: "เช็กรอบเวลาเลย", en: "Check live schedules" },
       priceHint: "฿1,900",
     },
@@ -119,7 +122,10 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
       target: "/search?from=hdy&to=koh-lipe&van=hongmove-ev",
       badge: { th: "OFFICIAL EV PARTNER · CODE: HONGMOVE", en: "OFFICIAL EV PARTNER · CODE: HONGMOVE" },
       title: { th: "จอง Hong Move 100% EV + สปีดโบ๊ทปากบารา", en: "Book Hong Move 100% EV + Pak Bara Speedboat" },
-      subtitle: { th: "รถไฟฟ้า 100% ส่วนตัว ออกทันทีที่รับกระเป๋า ใส่โค้ด HONGMOVE ลด ฿300", en: "Private 100% electric ride straight from HDY Arrivals · Use code HONGMOVE" },
+      subtitle: {
+        th: "รถไฟฟ้า 100% ส่วนตัว ออกทันทีที่รับกระเป๋า ใส่โค้ด HONGMOVE ลด ฿300",
+        en: "Private 100% electric ride straight from HDY Arrivals · Use code HONGMOVE",
+      },
       cta: { th: "เลือก Hong Move EV", en: "Select Hong Move EV" },
       priceHint: "฿2,400 / คัน",
     },
@@ -141,14 +147,20 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
     author: "พิมพ์ชนก · Seatoo Curators",
     sections: [
       {
-        heading: { th: "หาดซันไรส์ (Sunrise Beach) — น้ำใสสีเทอร์ควอยซ์ ดำน้ำหน้าหาดได้เลย", en: "Sunrise Beach — turquoise water & house-reef snorkeling" },
+        heading: {
+          th: "หาดซันไรส์ (Sunrise Beach) — น้ำใสสีเทอร์ควอยซ์ ดำน้ำหน้าหาดได้เลย",
+          en: "Sunrise Beach — turquoise water & house-reef snorkeling",
+        },
         body: {
           th: "เหมาะกับสายถ่ายรูปและคนรักความสงบ ตื่นเช้ามาดูพระอาทิตย์ขึ้นพร้อมวิวเกาะอาดังตรงหน้า น้ำใสที่สุดบนเกาะและพายคายัคออกไปเกาะกลาสได้ รีสอร์ทแนะนำคือ Idyllic Concept, Irene Resort และ Castaway",
           en: "Best for turquoise mornings, Koh Adang views and swimming straight off the sand to coral heads. Top beachfront picks: Idyllic Concept, Irene Resort and Castaway.",
         },
       },
       {
-        heading: { th: "หาดพัทยา (Pattaya Beach) — ทรายขาวละเอียด ใกล้ถนนคนเดิน", en: "Pattaya Beach — powder sand & steps from Walking Street" },
+        heading: {
+          th: "หาดพัทยา (Pattaya Beach) — ทรายขาวละเอียด ใกล้ถนนคนเดิน",
+          en: "Pattaya Beach — powder sand & steps from Walking Street",
+        },
         body: {
           th: "โค้งอ่าวกว้าง ทรายขาวเนียนเหมือนแป้ง เดินไปร้านอาหารและคาเฟ่บนถนนคนเดินได้ใน 2 นาที เหมาะกับกลุ่มเพื่อนและครอบครัว รีสอร์ทแนะนำคือ Akira Lipe, Mali Resort และ Bulow Casa",
           en: "Wide crescent bay with flour-soft sand just two minutes from Walking Street dining. Ideal for groups and families: Akira Lipe, Mali Resort and Bulow Casa.",
@@ -201,7 +213,10 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
       target: "/experiences/private-longtail-4-islands",
       badge: { th: "PRIVATE LONGTAIL · SPLITTABLE", en: "PRIVATE LONGTAIL · SPLITTABLE" },
       title: { th: "เหมาเรือหางยาวส่วนตัว 4 เกาะกับบังหมัด", en: "Private 4-Island Longtail with Captain Mad" },
-      subtitle: { th: "ออกเช้า 08:30 หลบคน รับ-ส่งตรงหน้าหาดที่พัก หารได้สูงสุด 6 คน", en: "08:30 early start, resort beach pickup, split up to 6 guests" },
+      subtitle: {
+        th: "ออกเช้า 08:30 หลบคน รับ-ส่งตรงหน้าหาดที่พัก หารได้สูงสุด 6 คน",
+        en: "08:30 early start, resort beach pickup, split up to 6 guests",
+      },
       cta: { th: "ดูรายละเอียดทริป", en: "View trip" },
       priceHint: "฿2,200 / ลำ",
     },

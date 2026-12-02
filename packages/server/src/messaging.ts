@@ -34,7 +34,7 @@ export async function sendWhatsAppTemplate(
   to: string,
   template: WhatsAppTemplate,
   params: string[],
-  lang: "en" | "th" = "en"
+  lang: "en" | "th" = "en",
 ): Promise<SendResult> {
   const token = process.env.WHATSAPP_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;

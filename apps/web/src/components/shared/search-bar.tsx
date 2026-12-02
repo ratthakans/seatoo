@@ -44,15 +44,13 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
   }, []);
 
   const flightChoices =
-    liveFlights.length > 0
-      ? liveFlights
-      : FLIGHTS.map((f) => ({ code: f.code, arrive: f.arrive, label: `${f.code} · ${f.arrive}` }));
+    liveFlights.length > 0 ? liveFlights : FLIGHTS.map((f) => ({ code: f.code, arrive: f.arrive, label: `${f.code} · ${f.arrive}` }));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const isCustom = flightCode === "CUSTOM";
     const fl = flightChoices.find((f) => f.code === flightCode);
-    const arriveTime = isCustom ? customTime : fl?.arrive ?? "08:05";
+    const arriveTime = isCustom ? customTime : (fl?.arrive ?? "08:05");
     const safeReturn = returnDate <= date ? addDays(date, 2) : returnDate;
     setCart((c) => ({
       ...c,
@@ -89,15 +87,13 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
       className={cn(
         "border border-[#e7e2d8] bg-white/98 backdrop-blur-md transition",
         compact ? "rounded-2xl p-2 shadow-card lg:rounded-full lg:p-1.5" : "rounded-3xl p-2.5 shadow-pill lg:rounded-full lg:p-2",
-        className
+        className,
       )}
     >
       <div className="grid gap-1 sm:grid-cols-2 lg:flex lg:items-center lg:gap-0 lg:divide-x lg:divide-[#e7e2d8]">
         {/* Origin */}
         <div className="rounded-2xl px-4 py-2 transition hover:bg-[#f8f6f1] lg:min-w-[185px] lg:flex-1 lg:rounded-full lg:pl-5">
-          <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">
-            {t("ต้นทาง", "From")}
-          </label>
+          <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">{t("ต้นทาง", "From")}</label>
           <select
             value={from}
             onChange={(e) => setFrom(e.target.value)}
@@ -113,9 +109,7 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
 
         {/* Destination */}
         <div className="rounded-2xl px-4 py-2 transition hover:bg-[#f8f6f1] lg:w-[165px] lg:rounded-full">
-          <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">
-            {t("ปลายทาง", "Destination")}
-          </label>
+          <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">{t("ปลายทาง", "Destination")}</label>
           <select
             value={to}
             onChange={(e) => setTo(e.target.value)}
@@ -132,9 +126,7 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
         {/* Dates */}
         <div className="grid grid-cols-2 gap-2 rounded-2xl px-4 py-2 transition hover:bg-[#f8f6f1] lg:w-[250px] lg:rounded-full">
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">
-              {t("ขาไป", "Depart")}
-            </label>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">{t("ขาไป", "Depart")}</label>
             <input
               type="date"
               value={date}
@@ -146,9 +138,7 @@ export function SearchBar({ compact, className }: { compact?: boolean; className
             />
           </div>
           <div className="border-l border-[#e7e2d8] pl-2.5">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">
-              {t("ขากลับ", "Return")}
-            </label>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400">{t("ขากลับ", "Return")}</label>
             <input
               type="date"
               value={returnDate}

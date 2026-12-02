@@ -39,22 +39,10 @@ export const PRODUCT = {
 export const PARTNER_EMAIL = "partners@seatoo.co";
 
 export function Kicker({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <p className={cn("text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700", className)}>{children}</p>
-  );
+  return <p className={cn("text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700", className)}>{children}</p>;
 }
 
-export function SectionHead({
-  kicker,
-  title,
-  lead,
-  center,
-}: {
-  kicker: string;
-  title: string;
-  lead?: string;
-  center?: boolean;
-}) {
+export function SectionHead({ kicker, title, lead, center }: { kicker: string; title: string; lead?: string; center?: boolean }) {
   return (
     <div className={cn("mb-10 max-w-2xl", center && "mx-auto text-center")}>
       <Kicker>{kicker}</Kicker>
@@ -65,17 +53,7 @@ export function SectionHead({
 }
 
 /** Dark hero used on the inner marketing pages. */
-export function PageHero({
-  kicker,
-  title,
-  lead,
-  children,
-}: {
-  kicker: string;
-  title: string;
-  lead: string;
-  children?: React.ReactNode;
-}) {
+export function PageHero({ kicker, title, lead, children }: { kicker: string; title: string; lead: string; children?: React.ReactNode }) {
   return (
     <section className="bg-brand-900 text-white">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
@@ -101,7 +79,7 @@ export function CtaLink({
     "inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold transition",
     variant === "primary" && "bg-coral-500 text-white hover:bg-coral-600",
     variant === "ghost" && "border border-white/25 text-white hover:bg-white/10",
-    variant === "outline" && "border border-neutral-300 text-neutral-900 hover:bg-neutral-100"
+    variant === "outline" && "border border-neutral-300 text-neutral-900 hover:bg-neutral-100",
   );
   const external = href.startsWith("mailto:") || href.startsWith("http");
   if (external) {
@@ -138,10 +116,7 @@ export function RouteStrip({ stops, dark }: { stops: { label: string; sub: strin
       {stops.map((s, i) => (
         <li
           key={s.label}
-          className={cn(
-            "rounded-2xl p-5",
-            dark ? "bg-white/10 text-white ring-1 ring-white/15" : "border border-[#e7e2d8] bg-white"
-          )}
+          className={cn("rounded-2xl p-5", dark ? "bg-white/10 text-white ring-1 ring-white/15" : "border border-[#e7e2d8] bg-white")}
         >
           <p className={cn("text-[11px] font-bold tracking-[0.14em]", dark ? "text-brand-200" : "text-brand-700")}>
             {String(i + 1).padStart(2, "0")}

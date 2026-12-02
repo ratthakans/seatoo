@@ -6,9 +6,7 @@ import { SearchResults } from "@/components/booking/search-results";
 
 export const dynamic = "force-dynamic";
 
-export default async function SearchPage(props: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function SearchPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await props.searchParams;
   const from = typeof sp.from === "string" ? sp.from : "hdy";
   const to = typeof sp.to === "string" ? sp.to : "koh-lipe";
@@ -17,10 +15,7 @@ export default async function SearchPage(props: {
   const pax = Math.max(1, Math.min(12, Number(sp.pax) || 2));
   const flightCode = typeof sp.flight === "string" ? sp.flight : from === "hdy" ? "FD3102" : undefined;
   const flightTime = typeof sp.time === "string" ? sp.time : from === "hdy" ? "08:05" : "08:00";
-  const initialVan =
-    sp.van === "hongmove-ev" || sp.van === "hongmove-mpv" || sp.van === "join"
-      ? sp.van
-      : undefined;
+  const initialVan = sp.van === "hongmove-ev" || sp.van === "hongmove-mpv" || sp.van === "join" ? sp.van : undefined;
 
   const options = transferOptions(from, date, flightTime, readDb().inventory);
 

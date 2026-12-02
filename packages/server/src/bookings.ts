@@ -30,7 +30,10 @@ import { code, nowIso, readDb, today, writeDb } from "./db";
 import { pushLine, sendWhatsAppTemplate } from "./messaging";
 
 export class BookingError extends Error {
-  constructor(public code: string, public status = 400) {
+  constructor(
+    public code: string,
+    public status = 400,
+  ) {
     super(code);
   }
 }
@@ -213,7 +216,7 @@ export function markBookingPaid(bookingCode: string, method: "card" | "promptpay
 export function bookingsForResort(resortSlug: string, fromDate = today()) {
   expireUnpaidBookings();
   return readDb().bookings.filter(
-    (b) => b.source.type === "resort" && b.source.resortSlug === resortSlug && b.status !== "cancelled" && b.returnDate >= fromDate
+    (b) => b.source.type === "resort" && b.source.resortSlug === resortSlug && b.status !== "cancelled" && b.returnDate >= fromDate,
   );
 }
 
@@ -395,9 +398,12 @@ export function updateGuaranteeCase(id: string, u: CaseUpdate): GuaranteeCase {
         ? `Moved to the ${c.newBoat} boat on ${c.newBoatDate}`
         : `Night at ${c.overnight!.partnerName}, then the ${c.newBoat} boat on ${c.newBoatDate}`;
     const delay = c.revisedArrival ? String(Math.max(0, toMinutes(c.revisedArrival) - toMinutes(c.scheduledArrival))) : "—";
-    sendWhatsAppTemplate(b.contact.whatsapp || b.contact.phone, "flight_delay_rebooked", [b.contact.name, b.flight.code, delay, plan]).catch(
-      () => {}
-    );
+    sendWhatsAppTemplate(b.contact.whatsapp || b.contact.phone, "flight_delay_rebooked", [
+      b.contact.name,
+      b.flight.code,
+      delay,
+      plan,
+    ]).catch(() => {});
   }
   return c;
 }
@@ -506,7 +512,7 @@ export function manifestCsv(rows: ManifestRow[]) {
   };
   const head = ["booking", "date", "boat", "full_name", "id_number", "nationality", "contact_phone", "pier_check_in"];
   const lines = rows.map((r) =>
-    [r.bookingCode, r.boatDate, r.boat, r.fullName, r.idNumber, r.nationality, r.contactPhone, r.pierCheckIn ?? ""].map(esc).join(",")
+    [r.bookingCode, r.boatDate, r.boat, r.fullName, r.idNumber, r.nationality, r.contactPhone, r.pierCheckIn ?? ""].map(esc).join(","),
   );
   return "\uFEFF" + [head.join(","), ...lines].join("\r\n") + "\r\n";
 }

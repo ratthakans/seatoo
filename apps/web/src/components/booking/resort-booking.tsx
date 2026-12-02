@@ -57,7 +57,10 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
   const [booking, setBooking] = useState<GuestBooking | null>(null);
 
   useEffect(() => {
-    conciergeApi.eligibleFlights().then(setList).catch(() => setList(null));
+    conciergeApi
+      .eligibleFlights()
+      .then(setList)
+      .catch(() => setList(null));
   }, []);
 
   // Live eligibility + seats as the guest types.
@@ -109,9 +112,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
 
   // Keep one passenger row per traveller.
   useEffect(() => {
-    setPassengers((prev) =>
-      Array.from({ length: pax }, (_, i) => prev[i] ?? { fullName: "", idNumber: "", nationality: "INTL" as const })
-    );
+    setPassengers((prev) => Array.from({ length: pax }, (_, i) => prev[i] ?? { fullName: "", idNumber: "", nationality: "INTL" as const }));
   }, [pax]);
 
   useEffect(() => {
@@ -157,7 +158,10 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
       if (code === "flight_quota_full" || code === "lands_after_cutoff" || code === "unknown_flight") {
         // Re-check live availability and send the guest back to pick again.
         setStep("flight");
-        conciergeApi.availability(avail.eligibility.flightCode, date).then(setAvail).catch(() => {});
+        conciergeApi
+          .availability(avail.eligibility.flightCode, date)
+          .then(setAvail)
+          .catch(() => {});
       }
     } finally {
       setSubmitting(false);
@@ -182,7 +186,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
             <p className="mt-1 text-sm text-slate-600">
               {t(
                 `เราจะรับคุณที่สนามบินหาดใหญ่ (HDY) และพาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
-                `We meet you at Hat Yai airport (HDY) and take you all the way to ${resortName} on Koh Lipe.`
+                `We meet you at Hat Yai airport (HDY) and take you all the way to ${resortName} on Koh Lipe.`,
               )}
             </p>
           </div>
@@ -213,9 +217,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
 
           {avail && !bookable && list && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-slate-900">
-                {t("เที่ยวบินเช้าที่เข้าเงื่อนไข", "Morning flights that qualify")}
-              </p>
+              <p className="text-sm font-semibold text-slate-900">{t("เที่ยวบินเช้าที่เข้าเงื่อนไข", "Morning flights that qualify")}</p>
               <FlightList list={list} onlyEligible onPick={(code) => setFlight(code)} selected={flight} />
             </div>
           )}
@@ -236,9 +238,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-semibold text-slate-900">{t("จำนวนผู้เดินทาง", "Travellers")}</p>
-                  <p className="text-xs text-slate-500">
-                    {t(`สูงสุด ${maxPax} ท่านสำหรับเที่ยวบินนี้`, `Up to ${maxPax} on this flight`)}
-                  </p>
+                  <p className="text-xs text-slate-500">{t(`สูงสุด ${maxPax} ท่านสำหรับเที่ยวบินนี้`, `Up to ${maxPax} on this flight`)}</p>
                 </div>
                 <Counter value={pax} onChange={setPax} min={1} max={maxPax} />
               </div>
@@ -247,7 +247,8 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
                 <div className="rounded-xl bg-slate-50 p-4">
                   <div className="flex items-baseline justify-between">
                     <p className="text-sm text-slate-600">
-                      {thb(quote.pricePerPerson)} × {quote.pax} {t("ท่าน · ไป–กลับ", quote.pax === 1 ? "person · round trip" : "people · round trip")}
+                      {thb(quote.pricePerPerson)} × {quote.pax}{" "}
+                      {t("ท่าน · ไป–กลับ", quote.pax === 1 ? "person · round trip" : "people · round trip")}
                     </p>
                     <p className="text-2xl font-bold tabular text-slate-900">{thb(quote.total)}</p>
                   </div>
@@ -262,7 +263,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
                   <p className="mt-3 text-xs text-slate-500">
                     {t(
                       `ไม่รวมค่าธรรมเนียมอุทยานฯ ตะรุเตา ชำระเองที่ท่าเรือ (ต่างชาติ ${thb(CONCIERGE.parkFeeIntlOnSite)} / ไทย ${thb(CONCIERGE.parkFeeThaiOnSite)} ต่อท่าน)`,
-                      `Not included: Tarutao National Park fee, paid on site (${thb(CONCIERGE.parkFeeIntlOnSite)} per foreign visitor / ${thb(CONCIERGE.parkFeeThaiOnSite)} Thai).`
+                      `Not included: Tarutao National Park fee, paid on site (${thb(CONCIERGE.parkFeeIntlOnSite)} per foreign visitor / ${thb(CONCIERGE.parkFeeThaiOnSite)} Thai).`,
                     )}
                   </p>
                 </div>
@@ -291,7 +292,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
               <p className="mt-1 text-xs text-slate-500">
                 {t(
                   "ใช้สำหรับรายชื่อผู้โดยสารที่ต้องแจ้งกรมเจ้าท่า กรอกตามพาสปอร์ตหรือบัตรประชาชน",
-                  "Needed for the Marine Department passenger manifest. Enter names as on the passport or ID."
+                  "Needed for the Marine Department passenger manifest. Enter names as on the passport or ID.",
                 )}
               </p>
             </div>
@@ -357,17 +358,33 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
               </Field>
             </div>
             <Field label={t("อีเมล", "Email")}>
-              <Input type="email" autoComplete="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+              <Input
+                type="email"
+                autoComplete="email"
+                value={contact.email}
+                onChange={(e) => setContact({ ...contact, email: e.target.value })}
+              />
             </Field>
             <Field
               label={t("วันเดินทางกลับจากเกาะหลีเป๊ะ", "Return date from Koh Lipe")}
               hint={t("เราจะยืนยันรอบเรือขากลับกับคุณก่อนวันเดินทาง", "We'll confirm your return boat with you before the day.")}
             >
-              <Input type="date" required min={date ? addDays(date, 1) : minDate} value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
+              <Input
+                type="date"
+                required
+                min={date ? addDays(date, 1) : minDate}
+                value={returnDate}
+                onChange={(e) => setReturnDate(e.target.value)}
+              />
             </Field>
 
             <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-              <input type="checkbox" checked={pdpa} onChange={(e) => setPdpa(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-800" />
+              <input
+                type="checkbox"
+                checked={pdpa}
+                onChange={(e) => setPdpa(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand-800"
+              />
               <span>
                 {t("ฉันยอมรับ", "I agree to the ")}
                 <Link href="/terms" target="_blank" className="font-medium text-brand-800 underline">
@@ -379,7 +396,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
                 </Link>
                 {t(
                   " และยินยอมให้ส่งข้อมูลผู้เดินทางให้กรมเจ้าท่าและผู้ให้บริการรถ–เรือเพื่อการเดินทางนี้",
-                  ", and consent to sharing traveller details with the Marine Department and the van and boat operators for this trip."
+                  ", and consent to sharing traveller details with the Marine Department and the van and boat operators for this trip.",
                 )}
               </span>
             </label>
@@ -440,7 +457,10 @@ function Summary({
           {e.flightCode} · {date}
         </p>
         <p className="text-xs text-brand-800/80">
-          {t(`ลง ${e.scheduledArrival} · เรือ ${e.boat} · ตัดรับ ${e.cutoff}`, `Lands ${e.scheduledArrival} · ${e.boat} boat · cutoff ${e.cutoff}`)}
+          {t(
+            `ลง ${e.scheduledArrival} · เรือ ${e.boat} · ตัดรับ ${e.cutoff}`,
+            `Lands ${e.scheduledArrival} · ${e.boat} boat · cutoff ${e.cutoff}`,
+          )}
           {code ? ` · ${code}` : ""}
         </p>
       </div>

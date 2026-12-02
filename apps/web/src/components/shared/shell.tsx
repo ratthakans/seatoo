@@ -3,34 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  ChevronDown,
-  Globe,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  MessageCircle,
-  Phone,
-  Ticket,
-  User as UserIcon,
-  X,
-} from "lucide-react";
+import { ChevronDown, Globe, LayoutDashboard, LogOut, Menu, MessageCircle, Phone, Ticket, User as UserIcon, X } from "lucide-react";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/catalog";
 import { User } from "@seatoo/domain/types";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
-import { Avatar, Button, Field, Input, Modal, cn } from "@/components/shared/ui";
-
-const QUICK_ACCOUNTS = [
-  { phone: "0812345678", label: { th: "นักเดินทาง", en: "Traveler" } },
-  { phone: "0819902145", label: { th: "คนขับรถตู้", en: "Driver" } },
-  { phone: "0748821900", label: { th: "ท่าเรือปากบารา", en: "Pier Desk" } },
-  { phone: "0873315520", label: { th: "กัปตันเรือ", en: "Captain" } },
-  { phone: "0747508880", label: { th: "ร้านดำน้ำ", en: "Dive Shop" } },
-  { phone: "0747503990", label: { th: "รีสอร์ท", en: "Resort" } },
-  { phone: "0823334444", label: { th: "แบรนด์ Try-on", en: "Brand" } },
-  { phone: "0800000000", label: { th: "Operations HQ", en: "Operations HQ" } },
-];
+import { Avatar, Button, cn } from "@/components/shared/ui";
 
 export function SiteShell({ children, minimal }: { children: React.ReactNode; minimal?: boolean }) {
   return (
@@ -38,7 +16,6 @@ export function SiteShell({ children, minimal }: { children: React.ReactNode; mi
       <Header />
       <main className="flex-1">{children}</main>
       {!minimal && <Footer />}
-      <AuthModal />
     </div>
   );
 }
@@ -55,14 +32,14 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/v1/me")
       .then((r) => r.json())
       .then((d) => setUser(d.user ?? null))
       .catch(() => {});
   }, [pathname]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/v1/auth/logout", { method: "POST" });
     setUser(null);
     setMenuOpen(false);
     toast("info", t("ออกจากระบบแล้ว", "Signed out"));
@@ -74,7 +51,7 @@ export function Header() {
     { href: "/guarantee", label: t("การรับประกัน", "Guarantee") },
     { href: "/planner", label: t("เช็กไฟลท์ของฉัน", "Check my flight") },
     { href: "/for-resorts", label: t("สำหรับรีสอร์ต", "For resorts") },
-    { href: "/dashboard", label: t("ทริปของฉัน", "My trip") },
+    { href: "/account", label: t("ทริปของฉัน", "My trips") },
   ];
 
   return (
@@ -95,7 +72,7 @@ export function Header() {
                 href={n.href}
                 className={cn(
                   "whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition",
-                  active ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  active ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
                 {n.label}
@@ -116,8 +93,6 @@ export function Header() {
             <Globe className="h-4 w-4" />
             <span className="uppercase">{lang}</span>
           </button>
-
-
 
           {/* Account */}
           {user ? (
@@ -144,13 +119,13 @@ export function Header() {
                         {user.role === "traveler"
                           ? `${user.points.toLocaleString()} ${t("คะแนนสะสม", "Seatoo points")}`
                           : user.role === "admin"
-                          ? "Operations HQ"
-                          : `${t("พอร์ทัล", "Portal")}: ${user.role}`}
+                            ? "Operations HQ"
+                            : `${t("พอร์ทัล", "Portal")}: ${user.role}`}
                       </p>
                     </div>
                     <div className="py-1">
                       <Link
-                        href="/dashboard"
+                        href={user.role === "traveler" ? "/account" : "/dashboard"}
                         onClick={() => setMenuOpen(false)}
                         className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                       >
@@ -236,37 +211,55 @@ export function Footer() {
             <p className="text-sm leading-relaxed text-slate-600">
               {t(
                 "บริการรับ–ส่งจากสนามบินหาดใหญ่ถึงหน้าหาดเกาะหลีเป๊ะ พร้อม SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย",
-                "Hat Yai airport to your Koh Lipe beach, with a SEATOO Host at every hand-off and the Seamless Arrival Guarantee."
+                "Hat Yai airport to your Koh Lipe beach, with a SEATOO Host at every hand-off and the Seamless Arrival Guarantee.",
               )}
             </p>
           </div>
 
           <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {t("บริการ", "Service")}
-            </h4>
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{t("บริการ", "Service")}</h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li><Link href="/how-it-works" className="hover:text-brand-800">{t("ใช้งานยังไง", "How it works")}</Link></li>
-              <li><Link href="/guarantee" className="hover:text-brand-800">{t("การรับประกัน", "Seamless Arrival Guarantee")}</Link></li>
-              <li><Link href="/planner" className="hover:text-brand-800">{t("เช็กไฟลท์ของฉัน", "Check my flight")}</Link></li>
-              <li><Link href="/journal" className="hover:text-brand-800">{t("คู่มือ & บล็อก", "Seatoo Journal")}</Link></li>
+              <li>
+                <Link href="/how-it-works" className="hover:text-brand-800">
+                  {t("ใช้งานยังไง", "How it works")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/guarantee" className="hover:text-brand-800">
+                  {t("การรับประกัน", "Seamless Arrival Guarantee")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/planner" className="hover:text-brand-800">
+                  {t("เช็กไฟลท์ของฉัน", "Check my flight")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/journal" className="hover:text-brand-800">
+                  {t("คู่มือ & บล็อก", "Seatoo Journal")}
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {t("สำหรับพาร์ทเนอร์", "Partners")}
-            </h4>
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{t("สำหรับพาร์ทเนอร์", "Partners")}</h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li><Link href="/for-resorts" className="hover:text-brand-800">{t("ร่วมเป็นรีสอร์ตพาร์ทเนอร์", "Become a resort partner")}</Link></li>
-              <li><Link href="/dashboard" className="hover:text-brand-800">{t("เข้าสู่ระบบพาร์ทเนอร์", "Partner sign-in")}</Link></li>
+              <li>
+                <Link href="/for-resorts" className="hover:text-brand-800">
+                  {t("ร่วมเป็นรีสอร์ตพาร์ทเนอร์", "Become a resort partner")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/login?next=%2Fdashboard" className="hover:text-brand-800">
+                  {t("เข้าสู่ระบบพาร์ทเนอร์", "Partner sign-in")}
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {t("ศูนย์ช่วยเหลือ", "Support")}
-            </h4>
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{t("ศูนย์ช่วยเหลือ", "Support")}</h4>
             <ul className="space-y-2 text-sm text-slate-600">
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-slate-400" />
@@ -280,14 +273,20 @@ export function Footer() {
                   WhatsApp Concierge
                 </a>
               </li>
-              <li className="text-xs text-slate-500">
-                {t("เปิดบริการทุกวัน 06:30 – 21:00 น.", "Daily 06:30 – 21:00 ICT")}
+              <li className="text-xs text-slate-500">{t("เปิดบริการทุกวัน 06:30 – 21:00 น.", "Daily 06:30 – 21:00 ICT")}</li>
+              <li>
+                <Link href="/account" className="hover:text-brand-800">
+                  {t("ตรวจสอบสถานะทริป", "Manage booking")}
+                </Link>
               </li>
-              <li><Link href="/dashboard" className="hover:text-brand-800">{t("ตรวจสอบสถานะทริป", "Manage booking")}</Link></li>
               <li className="flex gap-3 pt-1 text-xs">
-                <Link href="/terms" className="text-slate-500 hover:text-brand-800">{t("เงื่อนไขการใช้บริการ", "Terms")}</Link>
+                <Link href="/terms" className="text-slate-500 hover:text-brand-800">
+                  {t("เงื่อนไขการใช้บริการ", "Terms")}
+                </Link>
                 <span>·</span>
-                <Link href="/privacy" className="text-slate-500 hover:text-brand-800">{t("นโยบาย PDPA", "Privacy (PDPA)")}</Link>
+                <Link href="/privacy" className="text-slate-500 hover:text-brand-800">
+                  {t("นโยบาย PDPA", "Privacy (PDPA)")}
+                </Link>
               </li>
             </ul>
           </div>
@@ -302,157 +301,5 @@ export function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-export function AuthModal() {
-  const { open, closeAuth, next } = useAuthModal();
-  const { t, l } = useT();
-  const toast = useToast();
-  const router = useRouter();
-
-  const [step, setStep] = useState<"phone" | "otp">("phone");
-  const [phone, setPhone] = useState("0812345678");
-  const [otp, setOtp] = useState("123456");
-  const [name, setName] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setStep("phone");
-      setErr(null);
-      setOtp("123456");
-    }
-  }, [open]);
-
-  async function handleVerify(e: React.FormEvent) {
-    e.preventDefault();
-    setErr(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, otp, name }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErr(
-          data.error === "invalid_otp"
-            ? t("รหัส OTP ไม่ถูกต้อง (ใช้ 123456)", "Invalid OTP (use 123456)")
-            : t("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง", "Please enter a valid phone number")
-        );
-        return;
-      }
-      toast("success", t(`ยินดีต้อนรับ, ${data.user.name}`, `Welcome, ${data.user.name}`));
-      closeAuth();
-      if (next) {
-        router.push(next);
-      } else if (data.user.role === "admin") {
-        router.push("/admin");
-      } else if (data.user.role !== "traveler") {
-        router.push(`/partner/${data.user.role}`);
-      }
-      router.refresh();
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <Modal open={open} onClose={closeAuth} title={t("เข้าสู่ระบบ Seatoo", "Sign in to Seatoo")} size="sm">
-      {step === "phone" ? (
-        <div className="space-y-4 pt-2">
-          <Field
-            label={t("เบอร์โทรศัพท์", "Mobile number")}
-            hint={t("ระบบจะส่งรหัส OTP 6 หลักทาง SMS", "We'll send a 6-digit SMS code")}
-          >
-            <Input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="081-234-5678"
-              autoFocus
-            />
-          </Field>
-
-          <Button
-            block
-            onClick={async () => {
-              if (phone.replace(/\D/g, "").length < 9) {
-                setErr(t("กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก", "Enter a 9–10 digit phone number"));
-                return;
-              }
-              setErr(null);
-              try {
-                const r = await fetch("/api/auth/send-otp", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ phone }),
-                });
-                const d = await r.json();
-                if (d?.mode === "live_sms") setOtp("");
-              } catch {
-                /* fallback to sandbox OTP */
-              }
-              setStep("otp");
-            }}
-          >
-            {t("ส่งรหัส OTP", "Continue with SMS")}
-          </Button>
-          {err && <p className="text-xs text-red-600">{err}</p>}
-
-          <div className="border-t border-slate-100 pt-4">
-            <p className="mb-2 text-xs font-medium text-slate-500">
-              {t("เลือกบัญชีที่ลงทะเบียนไว้", "Quick sign-in")}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_ACCOUNTS.map((a) => (
-                <button
-                  key={a.phone}
-                  type="button"
-                  onClick={() => {
-                    setPhone(a.phone);
-                    setStep("otp");
-                  }}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800"
-                >
-                  {l(a.label)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={handleVerify} className="space-y-4 pt-2">
-          <p className="text-sm text-slate-600">
-            {t(`กรอกรหัส OTP ที่ส่งไปยัง ${phone}`, `Enter the 6-digit code sent to ${phone}`)}
-          </p>
-          <Field label="OTP" hint={t("รหัสยืนยัน: 123456", "Verification code: 123456")} error={err ?? undefined}>
-            <Input
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              maxLength={6}
-              className="text-center text-lg font-semibold tracking-[0.35em] tabular"
-              autoFocus
-            />
-          </Field>
-          {!QUICK_ACCOUNTS.some((a) => a.phone === phone.replace(/\D/g, "")) && (
-            <Field label={t("ชื่อของคุณ (สำหรับบัญชีใหม่)", "Your name (new account)")}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("เช่น สมชาย ใจดี", "e.g. Alex Chen")} />
-            </Field>
-          )}
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => setStep("phone")}>
-              {t("ย้อนกลับ", "Back")}
-            </Button>
-            <Button type="submit" loading={loading} className="flex-1">
-              {t("ยืนยันเข้าสู่ระบบ", "Verify & sign in")}
-            </Button>
-          </div>
-        </form>
-      )}
-    </Modal>
   );
 }
