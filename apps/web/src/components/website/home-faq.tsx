@@ -7,31 +7,38 @@ import { cn } from "@/components/shared/ui";
 
 const FAQS = [
   {
+    q: { th: "ราคา 3,400 บาท รวมอะไรบ้าง?", en: "What does the ฿3,400 include?" },
+    a: {
+      th: "ราคาต่อคน ไป–กลับ รวมรถจากสนามบินหาดใหญ่ไปท่าเรือปากบารา เรือไปเกาะหลีเป๊ะ SEATOO Host ทุกจุดต่อ และขากลับ ไม่มีค่าใช้จ่ายแฝง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาสำหรับชาวต่างชาติ ฿200",
+      en: "It's per person, round trip: the van from Hat Yai airport to Pak Bara pier, the boat to Koh Lipe, a SEATOO Host at every hand-off, and the same back. No hidden extras — the only thing not included is the Tarutao National Park fee for foreign visitors (฿200).",
+    },
+  },
+  {
     q: { th: "ถ้าเที่ยวบินลงหาดใหญ่ดีเลย์ จะตกเรือไหม?", en: "What if my flight into Hat Yai is delayed?" },
     a: {
-      th: "ระบบซิงค์กับเวลาเครื่องลงจริง หากเลือกความคุ้มครองเที่ยวบินดีเลย์ ทีมงานจะเลื่อนรอบรถตู้และสปีดโบ๊ทให้ใหม่โดยไม่มีค่าใช้จ่ายเพิ่มเติม",
-      en: "We monitor your flight arrival. With Flight Delay Protection, we automatically move you onto the next van and speedboat at no extra cost.",
+      th: "ถ้าเที่ยวบินเข้าเงื่อนไข (ลงจอดตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง) แล้วล่าช้าจนตกเรือ เราเลื่อนรถ–เรือรอบถัดไปให้ฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (ไม่เกิน ฿1,500/ห้อง) ดูรายละเอียดที่หน้า Seamless Arrival Guarantee",
+      en: "If your flight is eligible (scheduled to land by the connection cutoff shown at booking) and a delay makes you miss the boat, we rebook you on the next van and boat free — or the next-morning boat plus one night at a partner stay near the pier (up to ฿1,500/room). See the Seamless Arrival Guarantee page.",
     },
   },
   {
-    q: { th: "ต้องพกเงินสดจ่ายค่าท่าเรือหรือค่าโป๊ะเพิ่มไหม?", en: "Do I need cash for pier or pontoon fees?" },
+    q: { th: "ถ้าประกาศงดเดินเรือเพราะคลื่นลม?", en: "What if sailings are cancelled for weather?" },
     a: {
-      th: "ไม่ต้องครับ ค่าธรรมเนียมท่าเรือปากบารา ค่าโป๊ะกลางทะเล และเรือหางยาวส่งถึงหน้าหาดรวมอยู่ในบัตรผ่าน 1-QR แล้ว",
-      en: "No. Pak Bara pier entry, floating pontoon fee and the longtail transfer to your resort beach are all covered on your single QR ticket.",
+      th: "กรณีกรมเจ้าท่าประกาศงดเดินเรือ (เหตุสุดวิสัย) เราเลื่อนรอบรถ–เรือให้ฟรีและช่วยหาที่พักในราคาพาร์ทเนอร์ แต่ผู้เดินทางชำระค่าที่พักเอง",
+      en: "If the Marine Department suspends sailings (force majeure), we rebook your van and boat free and help you find a room at partner rates — but the accommodation is paid by you.",
     },
   },
   {
-    q: { th: "ลิงก์หารค่าเรือกับเพื่อนทำงานอย่างไร?", en: "How does Split Boat Payment work?" },
+    q: { th: "จองได้ที่ไหน?", en: "Where do I book?" },
     a: {
-      th: "เมื่อเลือกเหมาเรือหางยาวหรือเรือคาตามารัน สามารถเปิดโหมดหารค่าเรือแล้วจ่ายเฉพาะส่วนของคุณ ระบบจะสร้างลิงก์ให้เพื่อนกดจ่ายส่วนของตัวเองแยกบิลได้ทันที",
-      en: "Enable split payment on any private longtail or catamaran, pay only your share today, and send the link so each friend pays their own share directly.",
+      th: "SEATOO ขายผ่านรีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ มองหาลิงก์ SEATOO ในอีเมลยืนยันการจองห้องพักของคุณ",
+      en: "SEATOO is sold through partner resorts on Koh Lipe. Look for the SEATOO link in your hotel confirmation email.",
     },
   },
   {
-    q: { th: "จองห้องพักกับรีสอร์ทเองแล้ว จองเฉพาะรถ-เรือได้ไหม?", en: "Can I book transfers only if I already booked my hotel?" },
+    q: { th: "ขากลับทำงานอย่างไร?", en: "How does the return trip work?" },
     a: {
-      th: "ได้ครับ สามารถเลือกจองเฉพาะรถตู้ สปีดโบ๊ท เรือส่งหน้าหาด และเช่าอุปกรณ์ดำน้ำได้ โดยระบุชื่อรีสอร์ทเพื่อให้เรือส่งตรงหน้าหาดที่พัก",
-      en: "Yes. Book transfers, gear rental or day trips independently and specify your resort so our longtail drops you right on its beach.",
+      th: "เราส่งข้อความยืนยันเวลารับล่วงหน้า 24 ชั่วโมงทาง WhatsApp แล้วพาคุณจากเกาะกลับถึงสนามบินหาดใหญ่ โดยมี SEATOO Host ดูแลทุกจุดต่อเหมือนขาไป",
+      en: "We confirm your pickup time on WhatsApp 24 hours ahead, then bring you from the island back to Hat Yai airport, with a SEATOO Host at each hand-off just like the way in.",
     },
   },
 ];
