@@ -1,0 +1,208 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Check, Clock, Loader2, MessageCircle, Plane, Ship, Users } from "lucide-react";
+import { CONCIERGE } from "@seatoo/domain/concierge";
+import { findStay, SUPPORT_WHATSAPP } from "@seatoo/domain/catalog";
+import { fmtDate, thb } from "@seatoo/domain/format";
+import { useT } from "@/components/shared/providers";
+import { Badge, Button, Card } from "@/components/shared/ui";
+import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestGuarantee } from "./concierge-api";
+import { ConciergePay } from "./concierge-pay";
+import { GuaranteeNote } from "./guarantee-note";
+
+type Data = { booking: GuestBooking; guarantee: GuestGuarantee | null };
+
+export function BookingTicket({ code }: { code: string }) {
+  const { t, l, lang } = useT();
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setData(await conciergeApi.booking(code));
+      setError("");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : "server_error");
+    }
+  }, [code]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error && !data) {
+    return (
+      <Card className="space-y-3 p-6 text-center">
+        <p className="text-sm text-slate-700">{errorText(error, t)}</p>
+        <Button variant="outline" onClick={load}>
+          {t("ลองใหม่", "Try again")}
+        </Button>
+      </Card>
+    );
+  }
+  if (!data) {
+    return (
+      <p className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังโหลดการจอง…", "Loading your booking…")}
+      </p>
+    );
+  }
+
+  const { booking: b, guarantee: g } = data;
+  const resort = b.source.type === "resort" ? findStay(b.source.resortSlug) : undefined;
+  const statusInfo = {
+    pending_payment: { tone: "warning" as const, label: t("รอชำระเงิน", "Awaiting payment") },
+    confirmed: { tone: "success" as const, label: t("ยืนยันแล้ว", "Confirmed") },
+    completed: { tone: "brand" as const, label: t("เดินทางเสร็จสิ้น", "Completed") },
+    cancelled: { tone: "danger" as const, label: t("ยกเลิกแล้ว", "Cancelled") },
+  }[b.status];
+
+  return (
+    <div className="space-y-5">
+      <Card className="overflow-hidden">
+        <div className="bg-brand-900 px-5 py-4 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs uppercase tracking-wider text-brand-200">{t("รหัสการจอง", "Booking")}</p>
+            <Badge tone={statusInfo.tone} dot>
+              {statusInfo.label}
+            </Badge>
+          </div>
+          <p className="mt-1 font-mono text-2xl font-bold tracking-wide">{b.code}</p>
+          <p className="mt-1 text-sm text-brand-100">
+            {t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe")}
+            {resort ? ` · ${resort.name}` : ""}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
+          <Cell icon={<Plane className="h-4 w-4" />} label={b.flight.code} value={b.flight.scheduledArrival} />
+          <Cell icon={<Clock className="h-4 w-4" />} label={t("เวลาตัดรับ", "Cutoff")} value={b.cutoff} />
+          <Cell icon={<Ship className="h-4 w-4" />} label={t("เรือปากบารา", "Boat")} value={b.boat} />
+        </div>
+
+        <dl className="space-y-2 px-5 py-4 text-sm">
+          <Row label={t("วันเดินทางไป", "Arrival")} value={fmtDate(b.date, lang, { weekday: true, year: true })} />
+          <Row label={t("วันเดินทางกลับ", "Return")} value={`${fmtDate(b.returnDate, lang, { weekday: true, year: true })}${b.returnBoat ? ` · ${b.returnBoat}` : ""}`} />
+          <Row label={t("ผู้ติดต่อ", "Contact")} value={b.contact.name} />
+          <Row label={t("ยอดชำระ", "Total")} value={thb(b.quote.total)} />
+          <Row
+            label={t("ค่าอุทยานฯ ชำระที่ท่าเรือ", "Park fee, paid on site")}
+            value={thb(b.quote.parkFeeDueOnSite)}
+          />
+        </dl>
+      </Card>
+
+      {b.status === "pending_payment" && (
+        <Card className="space-y-4 p-5 sm:p-6">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">{t("ชำระเงินเพื่อยืนยันการจอง", "Pay to confirm your booking")}</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {t(
+                "ถ้าคุณเพิ่งชำระเงิน อาจใช้เวลาสักครู่ในการยืนยัน",
+                "If you've just paid, confirmation can take a moment."
+              )}{" "}
+              <button type="button" onClick={load} className="font-medium text-brand-800 underline">
+                {t("รีเฟรช", "Refresh")}
+              </button>
+            </p>
+          </div>
+          <ConciergePay code={b.code} total={b.quote.total} onPaid={load} />
+        </Card>
+      )}
+
+      {g && <GuaranteeStatusCard g={g} />}
+
+      <Card className="space-y-3 p-5">
+        <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+          <Users className="h-4 w-4 text-brand-700" /> {t("ผู้เดินทาง", "Travellers")}
+        </h2>
+        <ul className="divide-y divide-slate-100 text-sm">
+          {b.passengers.map((p, i) => (
+            <li key={i} className="flex items-center justify-between gap-3 py-2">
+              <span className="font-medium text-slate-800">{p.fullName}</span>
+              <span className="font-mono text-xs text-slate-500">
+                {p.idNumber} · {p.nationality === "TH" ? t("ไทย", "Thai") : t("ต่างชาติ", "Intl")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold text-slate-900">{t("สิ่งที่รวมในราคา", "What's included")}</h2>
+        <ul className="space-y-1.5 text-sm text-slate-700">
+          {CONCIERGE.included.map((x) => (
+            <li key={x.en} className="flex gap-2">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {l(x)}
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-slate-500">
+          {t(
+            `ไม่รวมค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา ${thb(b.quote.parkFeeDueOnSite)} สำหรับการจองนี้ ชำระเองที่ท่าเรือ`,
+            `Not included: Tarutao National Park fee, ${thb(b.quote.parkFeeDueOnSite)} for this booking, paid on site.`
+          )}
+        </p>
+      </Card>
+
+      <GuaranteeNote />
+
+      <Button variant="outline" block href={SUPPORT_WHATSAPP}>
+        <MessageCircle className="h-4 w-4" /> {t("ติดต่อ SEATOO ทาง WhatsApp", "Message SEATOO on WhatsApp")}
+      </Button>
+    </div>
+  );
+}
+
+function GuaranteeStatusCard({ g }: { g: GuestGuarantee }) {
+  const { t } = useT();
+  const text: Record<GuestGuarantee["status"], string> = {
+    on_track: t("เที่ยวบินของคุณเป็นไปตามกำหนด", "Your flight is on track."),
+    at_risk: t(
+      "เที่ยวบินของคุณอาจล่าช้า ทีมงานกำลังติดตามและจะแจ้งคุณทาง WhatsApp",
+      "Your flight may be delayed. Our team is watching it and will update you on WhatsApp."
+    ),
+    rebooked: t(
+      `เราเลื่อนรอบเรือให้คุณแล้ว: ${g.newBoat ?? ""}${g.newBoatDate ? ` วันที่ ${g.newBoatDate}` : ""}`,
+      `We've moved you to the ${g.newBoat ?? ""} boat${g.newBoatDate ? ` on ${g.newBoatDate}` : ""}.`
+    ),
+    overnight_provided: t(
+      `เราจัดที่พักใกล้ท่าเรือให้ 1 คืน${g.overnight ? ` ที่ ${g.overnight}` : ""} และเรือรอบเช้า${g.newBoat ? ` ${g.newBoat}` : ""}${g.newBoatDate ? ` วันที่ ${g.newBoatDate}` : ""}`,
+      `We've arranged one night near the pier${g.overnight ? ` at ${g.overnight}` : ""} and the morning boat${g.newBoat ? ` at ${g.newBoat}` : ""}${g.newBoatDate ? ` on ${g.newBoatDate}` : ""}.`
+    ),
+    force_majeure: t(
+      "มีประกาศงดเดินเรือ เราจะเลื่อนรอบรถ–เรือให้โดยไม่มีค่าใช้จ่าย ค่าที่พักผู้เดินทางชำระเอง ทีมงานจะติดต่อคุณ",
+      "Boats are suspended by the authorities. We'll rebook your van and boat for free; accommodation is paid by guests. Our team will contact you."
+    ),
+    resolved: t("เรื่องนี้ได้รับการดูแลเรียบร้อยแล้ว", "This has been resolved."),
+  };
+  const tone = g.status === "at_risk" || g.status === "force_majeure" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900";
+  return (
+    <div className={`rounded-2xl border p-4 text-sm ${tone}`}>
+      <p className="font-semibold">Seamless Arrival Guarantee</p>
+      <p className="mt-1">{text[g.status]}</p>
+    </div>
+  );
+}
+
+function Cell({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="px-2 py-3">
+      <p className="flex items-center justify-center gap-1 text-[11px] text-slate-500">
+        {icon}
+        {label}
+      </p>
+      <p className="mt-0.5 text-lg font-bold tabular text-slate-900">{value}</p>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="text-right font-medium text-slate-900">{value}</dd>
+    </div>
+  );
+}

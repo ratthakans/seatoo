@@ -1,31 +1,33 @@
-import { SiteShell } from "@/components/shared/shell";
-import { TravelPlanner } from "@/components/client/travel-planner";
 import { today } from "@seatoo/server/db";
+import { getT } from "@/lib/session";
+import { SiteShell } from "@/components/shared/shell";
+import { FlightChecker } from "@/components/client/flight-checker";
+import { GuaranteeNote } from "@/components/client/guarantee-note";
 
 export const metadata = {
-  title: "Time & Tide Calculator — Seatoo",
-  description:
-    "Calculate exact door-to-beach travel time, airport Hong Move EV taxi duration, speedboat sync, and 24-hour Andaman tide levels.",
+  title: "Flight checker — SEATOO",
+  description: "Check whether your flight into Hat Yai (HDY) connects to the Koh Lipe boat under the Seamless Arrival Guarantee.",
 };
 
-export default function PlannerPage() {
+export default async function PlannerPage() {
+  const { t } = await getT();
   return (
     <SiteShell>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
-        <div className="max-w-3xl space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">
-            Door-to-Beach Marine Logistics
-          </p>
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl">
-            คำนวณเวลาเดินทาง แท็กซี่สนามบิน &amp; น้ำขึ้นน้ำลง
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">{t("เช็กเที่ยวบิน", "Flight checker")}</p>
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-neutral-900">
+            {t("เที่ยวบินของคุณต่อเรือไปหลีเป๊ะทันไหม?", "Does your flight make the Koh Lipe boat?")}
           </h1>
-          <p className="text-sm leading-relaxed text-neutral-600">
-            คำนวณเวลาต่อเครื่อง-รถแท็กซี่สนามบิน (Hong Move 100% EV)-เช็คอิน Fast-Track-เรือสปีดโบ๊ท และตรวจเช็กระดับน้ำขึ้นน้ำลง 24 ชม.
-            เพื่อวางแผนไม่ให้ตกเรือ ตกเครื่อง หรือติดแนวปะการังน้ำตื้นหน้าหาด
+          <p className="text-sm text-neutral-600">
+            {t(
+              "กรอกเลขเที่ยวบินที่ลงหาดใหญ่ (HDY) และวันที่ เพื่อดูว่าเข้าเงื่อนไข Seamless Arrival Guarantee และยังมีที่ว่างหรือไม่",
+              "Enter your flight into Hat Yai (HDY) and the date to see if it's covered by the Seamless Arrival Guarantee and whether seats are left."
+            )}
           </p>
         </div>
-
-        <TravelPlanner defaultDate={today()} />
+        <FlightChecker defaultDate={today()} />
+        <GuaranteeNote />
       </div>
     </SiteShell>
   );
