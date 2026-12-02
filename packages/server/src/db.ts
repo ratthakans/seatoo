@@ -36,7 +36,7 @@ function rng(seed: number) {
   };
 }
 
-function code(prefix: string, len = 6) {
+export function code(prefix: string, len = 6) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
   for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
@@ -243,7 +243,7 @@ function seed(): Database {
 
   const names = ["ณัฐพล ทะเลงาม", "Emma Schneider", "ปภาวี ศรีสุข", "Liam O'Connor", "กันต์ธีร์ วัฒนา", "Sofia Rossi", "ชลธิชา บุญมา", "Kenji Tanaka", "ธนกร วงศ์ใหญ่", "Chloé Martin", "อรณิชา แสงทอง", "Noah Williams", "พีรพัฒน์ ใจดี", "Mia Johansson", "ศุภกร ทองดี", "Hannah Becker", "ภัทรา มณีวงศ์", "Lucas Dubois", "วรวุฒิ คงสุข", "Olivia Brown", "จิราพร พรหมมา", "Ethan Lee"];
   const flights = [["FD3102", "08:05"], ["VZ320", "08:40"], ["DD500", "09:45"], ["SL704", "11:15"]];
-  const db: Database = { users, trips: [], splits: [], advisories: [advisoryPreset("calm", "ยูโซ๊ะ หลังจิ")], payouts: [], waitlist: [], rentalOff: [], inventory: {} };
+  const db: Database = { users, trips: [], splits: [], advisories: [advisoryPreset("calm", "ยูโซ๊ะ หลังจิ")], payouts: [], waitlist: [], rentalOff: [], inventory: {}, sessions: [], bookings: [], guaranteeCases: [], delayLog: [] };
   db.advisories[0].updatedAt = `${t}T00:30:00.000Z`;
 
   const offsets = [-18, -15, -13, -11, -9, -8, -6, -5, -4, -3, -2, -1, 0, 0, 0, 1, 2, 3, 5, 6, 8, 10];
@@ -333,11 +333,20 @@ function seed(): Database {
 
 let cache: Database | null = null;
 
+/** Older local DB files predate the v7.1 tables; add them empty. */
+function withV71Tables(db: Database): Database {
+  db.sessions ??= [];
+  db.bookings ??= [];
+  db.guaranteeCases ??= [];
+  db.delayLog ??= [];
+  return db;
+}
+
 export function readDb(): Database {
   if (cache) return cache;
   try {
     if (fs.existsSync(DB_PATH)) {
-      cache = JSON.parse(fs.readFileSync(DB_PATH, "utf-8")) as Database;
+      cache = withV71Tables(JSON.parse(fs.readFileSync(DB_PATH, "utf-8")) as Database);
       return cache;
     }
   } catch {

@@ -3,10 +3,62 @@
 สัญญาระหว่าง `packages/*`, `/api/*` และ 3 กลุ่ม (รวม SEATOO App ในอนาคต) — เปลี่ยนเมื่อไหร่ต้องอัปเดตที่นี่ก่อนส่งงานให้ subagent
 
 ## Packages
-- `@seatoo/domain/{types,catalog,engine,format,journal,tides,flights}` — pure TS
-- `@seatoo/server/{db,notifications,supabase-sync,flights-api}` — server-only
 
-## API (ปัจจุบัน, ยังไม่ versioned)
-`/api/auth/*`, `/api/trips`, `/api/trips/[code]`, `/api/payments/{promptpay,webhook}`, `/api/partner`, `/api/admin`, `/api/flights`, `/api/cron/flight-watch`, `/api/search`, `/api/splits/[id]`, `/api/advisory`, `/api/misc`
+### `@seatoo/domain` (pure TS — ใช้ได้ทุกที่ รวม `"use client"` และแอปมือถือ)
+| Module | ใช้ทำอะไร |
+|---|---|
+| `concierge` | สินค้าเดียว `CONCIERGE` (3,400฿/คน, คอมรีสอร์ต 10%, สิ่งที่รวม/ไม่รวม), `quoteConcierge()`, `CUTOFF_CONFIG`, `connectionCutoff()`, `eligibilityFor()`, `eligibleFlights()`, `QUOTA_PER_FLIGHT` (=4), type `ConciergeBooking` |
+| `guarantee` | type `GuaranteeCase` / `GuaranteeStatus`, `allowedNextStatuses()`, `canTransition()`, `evaluateDelay()`, `OVERNIGHT_CAP_PER_ROOM` (=1,500) |
+| `flights` | `GATEWAY_AIRPORTS`, `LiveFlightItem` |
+| `types`, `catalog`, `engine`, `format`, `tides`, `journal` | ของเดิม (จะตัดใน Phase 3) |
 
-> Phase 1 (C-7) จะย้ายเข้า `/api/v1/*` และนิยาม request/response ไว้ที่นี่
+**ห้าม** คำนวณราคา / cutoff / eligibility เองในหน้าเว็บ — เรียก domain หรือ API เท่านั้น
+
+### `@seatoo/server` (server component / route handler เท่านั้น)
+`auth`, `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`, `supabase-sync`
+
+## Auth
+- Login: `POST /api/v1/auth/otp {phone}` → `POST /api/v1/auth/verify {phone, otp, name?, client?}` → `{ token, expiresAt, user }`
+  - เว็บ: ได้ cookie `sid` (httpOnly) อัตโนมัติ · แอป: ส่ง `client: "app"` แล้วเก็บ `token` ไว้ส่งเป็น `Authorization: Bearer <token>`
+  - Sandbox (ไม่มี SMS key): OTP = `123456`
+- `GET /api/v1/me` → `{ user, bookings }` · `POST /api/v1/auth/logout`
+- Roles ที่ใช้: `traveler`, `resort` (มี `resortSlug`), `pier` (= SEATOO Host), `driver`, `admin`
+
+## API v1 — Guest (client-dev, SEATOO App)
+| Method | Path | Body / Query | Response |
+|---|---|---|---|
+| GET | `/api/v1/eligibility` | — | `{ config, flights: [{ flight, eligibility }] }` |
+| GET | `/api/v1/eligibility` | `?flight=FD3102&date=YYYY-MM-DD` | `{ date, eligibility, quota, booked, seatsLeft }` |
+| GET | `/api/v1/quote` | `?pax=2&resort=<slug>` | `{ product, pax, pricePerPerson, total, parkFeeDueOnSite }` |
+| POST | `/api/v1/bookings` | `{ flightCode, date, returnDate, resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`) |
+| GET | `/api/v1/bookings/:code` | — | `{ booking, guarantee: {status,newBoat,newBoatDate,overnight} \| null }` |
+| POST | `/api/v1/bookings/:code/pay` | `{ method: "card", cardToken: "tokn_…" }` หรือ `{ method: "promptpay" }` | `{ status: "successful"\|"pending"\|"failed", authorizeUri?, qrImageUrl? }` |
+
+- Booking errors: `pdpa_required`, `invalid_date`, `date_in_past`, `return_before_outbound`, `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `unknown_resort`, `flight_quota_full` (409)
+- บัตร: ใช้ Omise.js สร้าง `cardToken` ฝั่ง browser (public key `NEXT_PUBLIC_OMISE_PUBLIC_KEY`) — ห้ามส่งเลขบัตรมาที่ server
+- ถ้าได้ `authorizeUri` (3-D Secure): redirect ไปหน้านั้น → Omise ส่งกลับมาที่ `/api/v1/payments/return` → redirect ไป **`/booking/:code`** (หน้านี้ client-dev ต้องสร้างใน K-1)
+- `booking` ที่ส่งให้ guest: ไม่มีต้นทุน/กำไร/ค่าคอม, เลขบัตร/พาสปอร์ตถูก mask
+- Sandbox: ไม่มี `OMISE_SECRET_KEY` และไม่ใช่ production → pay สำเร็จทันที
+
+## API v1 — Partner (partner-dev)
+| Method | Path | Role | Body / Query | Response |
+|---|---|---|---|---|
+| GET | `/api/v1/resort/arrivals` | resort (ของตัวเอง), admin (`?resort=`) | — | `{ resort, arrivals[{code,status,guest,pax,date,flight,boat,boatDate,returnDate,guarantee,commission}], commissionTotal }` |
+| GET | `/api/v1/ops/guarantee-cases` | admin, pier | `?all=1` | `{ cases: [GuaranteeCase & { booking }] }` |
+| PATCH | `/api/v1/ops/guarantee-cases/:id` | admin, pier | `{ status, note?, newBoat?, newBoatDate?, overnight?{partnerName,rooms,costPerRoom}, extraCost? }` | `{ case, next, overnightCapPerRoom }` |
+| POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
+| GET | `/api/v1/ops/delay-log` | admin | `?from=YYYY-MM-DD` | `{ rows: FlightDelayRecord[], summary }` |
+
+- Case errors: `case_not_found` (404), `invalid_transition` (409), `new_boat_required`, `overnight_details_required`, `overnight_over_cap` (เฉพาะ flight_delay)
+- สถานะเคส: `at_risk → rebooked | overnight_provided | force_majeure | on_track | resolved` (ดู `allowedNextStatuses()`)
+
+## Server jobs
+- `GET /api/cron/flight-watch` (Vercel Cron ทุก 15 นาที, `Bearer CRON_SECRET` หรือ admin session): บันทึก delay log + เปิดเคส `at_risk` อัตโนมัติ — **เฉพาะข้อมูลสดจาก AeroDataBox** ไม่บันทึกข้อมูลจำลอง
+- Omise webhook: `/api/v1/payments/webhook` (และ path เดิม `/api/payments/webhook`) — ดึง charge จาก Omise มาตรวจ สถานะ/สกุลเงิน/ยอด ก่อน mark paid
+
+## Messaging (ทำงานเมื่อมี env)
+- WhatsApp templates ที่ต้องสร้างใน Meta: `seatoo_booking_confirmed`, `seatoo_flight_delay_rebooked`, `seatoo_pier_welcome`, `seatoo_return_pickup_24h`
+- LINE Arrival Sync: ส่งไปที่ `Partner.arrivalSyncLineTo` ของรีสอร์ต (`arrivalSyncText()`)
+
+## API เดิม (legacy — ยังใช้กับหน้าเก่า จะตัดใน Phase 3)
+`/api/auth/*`, `/api/trips`, `/api/trips/[code]`, `/api/payments/promptpay`, `/api/partner`, `/api/admin`, `/api/flights`, `/api/search`, `/api/splits/[id]`, `/api/advisory`, `/api/misc`

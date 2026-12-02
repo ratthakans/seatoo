@@ -1,0 +1,18 @@
+import { NextRequest, NextResponse } from "next/server";
+import { CONCIERGE, quoteConcierge } from "@seatoo/domain/concierge";
+import { findStay } from "@seatoo/domain/catalog";
+
+/** GET ?pax=2&resort=idyllic-concept → price for guests (internal cost fields stripped). */
+export async function GET(req: NextRequest) {
+  const pax = Number(req.nextUrl.searchParams.get("pax") || 1);
+  const resort = req.nextUrl.searchParams.get("resort");
+  const source = resort && findStay(resort) ? ({ type: "resort", resortSlug: resort } as const) : ({ type: "direct" } as const);
+  const q = quoteConcierge(pax, source);
+  return NextResponse.json({
+    product: { id: CONCIERGE.id, name: CONCIERGE.name, included: CONCIERGE.included, priceUsdDisplay: CONCIERGE.priceUsdDisplay },
+    pax: q.pax,
+    pricePerPerson: q.pricePerPerson,
+    total: q.total,
+    parkFeeDueOnSite: q.parkFeeDueOnSite,
+  });
+}

@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
-import { readDb } from "@seatoo/server/db";
+import { SESSION_COOKIE, userFromToken } from "@seatoo/server/auth";
 import { Lang, User } from "@seatoo/domain/types";
 
+/** Logged-in user for server components and legacy routes (cookie = opaque session token). */
 export async function getUser(): Promise<User | null> {
   const store = await cookies();
-  const sid = store.get("sid")?.value;
-  if (!sid) return null;
-  return readDb().users.find((u) => u.id === sid) ?? null;
+  return userFromToken(store.get(SESSION_COOKIE)?.value);
 }
 
 export async function getLang(): Promise<Lang> {

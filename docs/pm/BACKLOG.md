@@ -13,27 +13,37 @@
 | L-1 | เอา fallback TAT License ออก — แสดงเฉพาะเมื่อตั้ง `NEXT_PUBLIC_TAT_LICENSE` (ใบอนุญาตยังไม่ออก) | PM | done |
 | L-2 | Terms + กล่องในหน้า checkout: Seamless Arrival Guarantee (in-kind, eligible flights) + Force Majeure (ลูกค้าจ่ายที่พักเอง) | PM | done |
 
-## Phase 1 — Core (PM)
+## Phase 1 — Core (PM) — done (branch `feat/phase1-core`)
 | # | งาน | สถานะ |
 |---|---|---|
-| C-1 | Pricing สินค้าเดียว 3,400฿ + commission 10% ต่อรีสอร์ต | todo |
-| C-2 | Cutoff engine: `ปิดเช็กอินเรือ − 45 − 120 − 60` เป็น config (โค้ดตอนนี้ใช้ 25+105) | todo |
-| C-3 | Eligible flights + quota 4–6 คน/ไฟลท์ | todo |
-| C-4 | Guarantee case model (`on_track → at_risk → rebooked → overnight_provided`, `force_majeure`) | todo |
-| C-5 | Omise บัตร (THB) นอกจาก PromptPay | todo |
-| C-6 | Delay log table จาก cron flight-watch | todo |
-| C-7 | API `/api/v1` + auth แบบ cookie และ Bearer (เตรียม SEATOO App) | todo |
-| C-8 | WhatsApp Cloud API (แขก) + LINE OA (ฟร้อนท์รีสอร์ต) | todo |
+| C-1 | สินค้าเดียว 3,400฿ + commission 10% (`domain/concierge`) | done |
+| C-2 | Cutoff `ปิดเช็กอินเรือ − 45 − 120 − 60` เป็น config (13:30 → 09:15) | done — engine เก่ายังใช้ 25+105 จนกว่าจะตัด |
+| C-3 | Eligible flights + quota 4 คน/ไฟลท์ | done |
+| C-4 | Guarantee case model + transitions + force majeure | done |
+| C-5 | Omise บัตร (3DS) + PromptPay + webhook ตรวจกับ Omise จริง | done — ยังไม่ได้ทดสอบกับ Omise test key |
+| C-6 | Delay log จาก cron (ข้อมูลสดเท่านั้น) | done — ยังไม่ได้ทดสอบกับ AeroDataBox key จริง |
+| C-7 | `/api/v1` + session token (cookie + Bearer) | done |
+| C-8 | WhatsApp Cloud API + LINE push adapters | done — ต้องสร้าง template ใน Meta + ตั้ง env |
 
 ## Phase 2 — ขนานกัน (หลัง Phase 1)
 | # | งาน | เจ้าของ | สถานะ |
 |---|---|---|---|
-| W-1 | Home ใหม่ (สินค้าเดียว), `/for-resorts` + ฟอร์ม LOI, `/guarantee`, `/how-it-works` | website-dev | todo |
-| K-1 | `/r/[resort]` → flow สั้น: เลขไฟลท์ → eligible → ผู้โดยสาร → จ่าย → ตั๋ว | client-dev | todo |
-| K-2 | Planner → Flight eligibility checker | client-dev | todo |
-| R-1 | Resort dashboard: Arrival Sync, ยอดคอม, คู่มือ Booking.com Allowlist | partner-dev | todo |
-| R-2 | Pier portal → SEATOO Host portal (เช็กอิน, manifest, แจ้งเหตุ) | partner-dev | todo |
-| R-3 | Admin → Ops console (Guarantee cases, quota, delay log) | partner-dev | todo |
+| W-1 | Home ใหม่ (สินค้าเดียว), `/for-resorts` + ฟอร์ม LOI, `/guarantee`, `/how-it-works` | website-dev | review — `claude/website-w1-9abfc9` @ 7b70322 (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
+| K-1 | `/r/[resort]` → flow สั้น: เลขไฟลท์ → eligible → ผู้โดยสาร → จ่าย (Omise.js) + หน้า `/booking/[code]` | client-dev | todo — unblocked |
+| K-2 | Planner → Flight eligibility checker (`GET /api/v1/eligibility`) | client-dev | todo — unblocked |
+| R-1 | Resort dashboard: Arrival Sync, ยอดคอม, คู่มือ Booking.com Allowlist | partner-dev | todo — unblocked |
+| R-2 | Pier portal → SEATOO Host portal (เช็กอิน, manifest, แจ้งเหตุ) | partner-dev | todo — unblocked |
+| R-3 | Admin → Ops console (Guarantee cases, quota, delay log) | partner-dev | todo — unblocked |
+
+## จาก W-1 (รอ PM)
+| # | งาน | เจ้าของ | สถานะ |
+|---|---|---|---|
+| P-1 | Header nav: How it works · Guarantee · For resorts · My trip (เอา /search, /destinations, /planner, /flights ออก) | PM | todo |
+| P-2 | Footer + root metadata ใน `layout.tsx` ให้ตรง v7.1 · เอาลิงก์ `/r/idyllic-concept` ออกจาก footer | PM | todo |
+| P-3 | `POST /api/v1/partner-leads` (บันทึก lead, แจ้ง ops, กัน spam) → แล้วให้ website-dev ต่อฟอร์ม | PM | todo |
+| P-4 | ยืนยันว่า mailbox `partners@seatoo.co` มีจริง | เจ้าของ | todo |
+| P-5 | Terms §2 ค่าธรรมเนียม (ค่าท่าเรือรวมแล้ว, ค่าอุทยานจ่ายหน้างาน ไทย 40 / ต่างชาติ 200) + ตัด §3 split charter | website-dev | todo |
+| P-6 | เปลี่ยนค่าใน `PRODUCT` (marketing.tsx) ให้ดึงจาก `@seatoo/domain/concierge` | website-dev | todo — หลัง merge Phase 1 |
 
 ## Phase 3 — ตัดของเก่า (PM)
 | # | งาน | สถานะ |

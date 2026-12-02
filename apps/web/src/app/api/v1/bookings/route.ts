@@ -1,0 +1,20 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createConciergeBooking, type CreateBookingInput } from "@seatoo/server/bookings";
+import { apiError, readJson, requestUser } from "@/lib/api";
+import { publicBooking } from "./serialize";
+
+/**
+ * POST { flightCode, date, returnDate, resortSlug?, contact, passengers[], pdpaAccepted }
+ * → 201 { booking } in pending_payment. Price, boat and cutoff are decided server-side.
+ * Errors: not_eligible | lands_after_cutoff | unknown_flight | flight_quota_full (409) | invalid_* | pdpa_required
+ */
+export async function POST(req: NextRequest) {
+  const body = await readJson<Omit<CreateBookingInput, "userId">>(req);
+  if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  try {
+    const booking = createConciergeBooking({ ...body, userId: requestUser(req)?.id });
+    return NextResponse.json({ booking: publicBooking(booking) }, { status: 201 });
+  } catch (e) {
+    return apiError(e);
+  }
+}
