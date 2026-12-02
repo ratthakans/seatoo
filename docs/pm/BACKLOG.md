@@ -63,10 +63,10 @@
 
 | # | งาน | เจ้าของ | สถานะ |
 |---|---|---|---|
-| D-1 | `/dashboard` หน้าเดียวตาม role: traveler (การจองของฉัน), resort, pier (Host: วันนี้ + เช็กอิน + เคส + manifest), driver, admin · redirect `/partner/*`, `/admin` → `/dashboard` | dashboard-dev | review — `claude/dashboard-d1-5fd89b` @ 1be93b2 (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
-| D-2 | Host: รายการวันนี้จาก `ops/bookings`, ปุ่มเช็กอิน airport/pier/beach (retry-safe), ดาวน์โหลด manifest CSV | dashboard-dev | review — same branch (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
-| D-3 | Admin: leads จาก `GET partner-leads`, booking ที่ `lateRefundRequired`, แทน `readDb()` ใน admin page ด้วย `ops/bookings` · flight-watch ข้อความตอนไม่มีข้อมูลสด (P-15) | dashboard-dev | review — same branch (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
-| W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | review — `claude/website-w2-e40a3a` @ 2cd596f (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
+| D-1 | `/dashboard` หน้าเดียวตาม role: traveler (การจองของฉัน), resort, pier (Host: วันนี้ + เช็กอิน + เคส + manifest), driver, admin · redirect `/partner/*`, `/admin` → `/dashboard` | dashboard-dev | done — merged into `feat/phase3-dashboard` |
+| D-2 | Host: รายการวันนี้จาก `ops/bookings`, ปุ่มเช็กอิน airport/pier/beach (retry-safe), ดาวน์โหลด manifest CSV | dashboard-dev | done — merged into `feat/phase3-dashboard` |
+| D-3 | Admin: leads จาก `GET partner-leads`, booking ที่ `lateRefundRequired`, แทน `readDb()` ใน admin page ด้วย `ops/bookings` · flight-watch ข้อความตอนไม่มีข้อมูลสด (P-15) | dashboard-dev | done — merged into `feat/phase3-dashboard` |
+| W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | done — merged into `feat/phase3-dashboard` |
 | A-1 | `docs/api/openapi.yaml` ครอบคลุม `/api/v1` ทั้งหมด | PM | done — 21 operations, redocly lint 0 errors |
 
 ## จากการเขียน OpenAPI (A-1) — PM
