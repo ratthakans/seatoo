@@ -157,8 +157,8 @@ export default async function HowItWorksPage() {
           </p>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
             {t(
-              `รวมทุกอย่าง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาสำหรับชาวต่างชาติ ฿${PRODUCT.parkFeeForeignThb} จองผ่านลิงก์ SEATOO ในอีเมลยืนยันจากรีสอร์ตพาร์ทเนอร์ของคุณ`,
-              `Everything included except the Tarutao National Park fee for foreign visitors (฿${PRODUCT.parkFeeForeignThb}). Book through the SEATOO link in your partner resort's confirmation email.`
+              `รวมทุกอย่าง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาที่ชำระหน้างาน (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) จองผ่านลิงก์ SEATOO ในอีเมลยืนยันจากรีสอร์ตพาร์ทเนอร์ของคุณ`,
+              `Everything included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}). Book through the SEATOO link in your partner resort's confirmation email.`
             )}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
