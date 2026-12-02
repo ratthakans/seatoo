@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "For resorts",
-  description:
-    "For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, get real-time Arrival Sync at the front desk, and earn 10% commission with zero admin.",
+  description: `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, get real-time Arrival Sync at the front desk, and earn ${PRODUCT.commissionPct}% commission with zero admin.`,
 };
 
 export default async function ForResortsPage() {

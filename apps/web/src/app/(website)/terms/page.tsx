@@ -1,69 +1,112 @@
 import Link from "next/link";
+import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
-import { SUPPORT_PHONE, TAT_LICENSE } from "@seatoo/domain/catalog";
+import { PRODUCT } from "@/components/website/marketing";
+import { SUPPORT_PHONE } from "@seatoo/domain/catalog";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Terms & Cancellation Policy — Seatoo",
-  description: "Booking terms, 48-hour free cancellation, Seamless Arrival Guarantee, force majeure policy, and Marine Department boarding rules.",
+  description:
+    "Booking terms, 48-hour free cancellation, Seamless Arrival Guarantee, force majeure policy, what's included, and Marine Department boarding rules.",
 };
 
-export default function TermsPage() {
+/**
+ * Source of truth for the guarantee wording. /guarantee is a plain-language
+ * summary of section 1 — keep both in sync. Numbers come from @seatoo/domain via PRODUCT.
+ */
+export default async function TermsPage() {
+  const { t } = await getT();
+  const cap = `฿${PRODUCT.overnightCapThb.toLocaleString()}`;
+
   return (
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-8">
         <div className="border-b border-slate-200 pb-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Legal & Policies</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-brand-700">{t("กฎหมายและนโยบาย", "Legal & Policies")}</p>
           <h1 className="mt-2 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">
-            เงื่อนไขการให้บริการและนโยบายการคืนเงิน
+            {t("เงื่อนไขการให้บริการและนโยบายการคืนเงิน", "Terms of Service & Cancellation Policy")}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Terms of Service, Seamless Arrival Guarantee & Cancellation Policy
-            {TAT_LICENSE ? ` · TAT License ${TAT_LICENSE}` : ""}
+            {t(
+              "เงื่อนไขการให้บริการ, Seamless Arrival Guarantee และนโยบายการยกเลิก",
+              "Terms of Service, Seamless Arrival Guarantee & Cancellation Policy"
+            )}
           </p>
         </div>
 
         <section className="space-y-3 text-sm leading-relaxed text-slate-700">
-          <h2 className="text-lg font-bold text-slate-900">1. นโยบายการยกเลิกและคืนเงิน (Cancellation & Refunds)</h2>
+          <h2 className="text-lg font-bold text-slate-900">
+            {t("1. นโยบายการยกเลิกและคืนเงิน", "1. Cancellation, refunds and the guarantee")}
+          </h2>
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              <strong>ยกเลิกฟรีล่วงหน้า 48 ชั่วโมง:</strong> ผู้เดินทางสามารถยกเลิกหรือเปลี่ยนแปลงวันเดินทางได้โดยไม่มีค่าธรรมเนียมหากแจ้งล่วงหน้าอย่างน้อย 48 ชั่วโมงก่อนเวลาออกเดินทาง เงินคืนจะโอนกลับผ่านช่องทางเดิมภายใน 3–5 วันทำการ
+              <strong>{t("ยกเลิกฟรีล่วงหน้า 48 ชั่วโมง:", "Free cancellation up to 48 hours before:")}</strong>{" "}
+              {t(
+                "ผู้เดินทางสามารถยกเลิกหรือเปลี่ยนแปลงวันเดินทางได้โดยไม่มีค่าธรรมเนียมหากแจ้งล่วงหน้าอย่างน้อย 48 ชั่วโมงก่อนเวลาออกเดินทาง เงินคืนจะโอนกลับผ่านช่องทางเดิมภายใน 3–5 วันทำการ",
+                "You can cancel or change your travel date at no charge if you tell us at least 48 hours before departure. Refunds go back to the original payment method within 3–5 business days."
+              )}
             </li>
             <li>
-              <strong>Seamless Arrival Guarantee (กรณีเที่ยวบินล่าช้า):</strong> ใช้กับการจองที่ระบุเที่ยวบินขาเข้าสนามบินหาดใหญ่ (HDY) ซึ่งมีเวลาลงจอดตามตารางไม่เกินเวลาตัดรับ (Connection Cutoff) ที่แสดงตอนจอง หากเที่ยวบินดังกล่าวล่าช้าจนไม่ทันเรือรอบที่จองไว้ SEATOO จะจัดเลื่อนรถ–เรือไปรอบถัดไปที่มีที่นั่ง และหากไม่มีรอบในวันเดียวกัน จะจัดเรือรอบเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (วงเงินไม่เกิน ฿1,500 ต่อห้อง) โดยไม่มีค่าใช้จ่ายเพิ่ม
+              <strong>{t("Seamless Arrival Guarantee (กรณีเที่ยวบินล่าช้า):", "Seamless Arrival Guarantee (flight delays):")}</strong>{" "}
+              {t(
+                `ใช้กับการจองที่ระบุเที่ยวบินขาเข้าสนามบินหาดใหญ่ (HDY) ซึ่งมีเวลาลงจอดตามตารางไม่เกินเวลาตัดรับ (Connection Cutoff) ที่แสดงตอนจอง หากเที่ยวบินดังกล่าวล่าช้าจนไม่ทันเรือรอบที่จองไว้ SEATOO จะจัดเลื่อนรถ–เรือไปรอบถัดไปที่มีที่นั่ง และหากไม่มีรอบในวันเดียวกัน จะจัดเรือรอบเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (วงเงินไม่เกิน ${cap} ต่อห้อง) โดยไม่มีค่าใช้จ่ายเพิ่ม`,
+                `Applies to bookings that name an inbound flight to Hat Yai airport (HDY) scheduled to land by the connection cutoff shown at booking. If that flight is delayed and you miss the booked boat, SEATOO moves you to the next van and boat with seats; if there are none the same day, we book the next-morning boat plus one night at a partner stay near the pier (up to ${cap} per room), at no extra cost.`
+              )}
             </li>
             <li>
-              <strong>ลักษณะของการรับประกัน:</strong> Seamless Arrival Guarantee เป็นบริการจัดหาการเดินทางและที่พักทดแทน (In-kind Service) ที่รวมอยู่ในค่าบริการ ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย ไม่ครอบคลุมเที่ยวบินที่ลงจอดตามตารางหลังเวลาตัดรับ การเปลี่ยนเที่ยวบินโดยผู้เดินทางเอง หรือกรณีที่ผู้เดินทางไม่มาตามนัด
+              <strong>{t("ลักษณะของการรับประกัน:", "Nature of the guarantee:")}</strong>{" "}
+              {t(
+                "Seamless Arrival Guarantee เป็นบริการจัดหาการเดินทางและที่พักทดแทน (In-kind Service) ที่รวมอยู่ในค่าบริการ ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย ไม่ครอบคลุมเที่ยวบินที่ลงจอดตามตารางหลังเวลาตัดรับ การเปลี่ยนเที่ยวบินโดยผู้เดินทางเอง หรือกรณีที่ผู้เดินทางไม่มาตามนัด",
+                "The Seamless Arrival Guarantee is an in-kind service (replacement transport and accommodation) included in the price. It is not insurance and there is no cash compensation. It does not cover flights scheduled to land after the cutoff, flight changes you make yourself, or no-shows."
+              )}
             </li>
             <li>
-              <strong>เหตุสุดวิสัยและประกาศงดเดินเรือ (Force Majeure):</strong> หากกรมเจ้าท่าหรือหน่วยงานราชการประกาศงดเดินเรือเนื่องจากคลื่นลมแรง พายุ หรือเหตุสุดวิสัยอื่น SEATOO Host จะประสานงานเลื่อนรอบรถ–เรือให้โดยไม่คิดค่าบริการเพิ่ม และช่วยจัดหาที่พักในราคาพาร์ทเนอร์ โดยผู้เดินทางเป็นผู้ชำระค่าที่พักเอง
+              <strong>{t("เหตุสุดวิสัยและประกาศงดเดินเรือ (Force Majeure):", "Force majeure and sailing suspensions:")}</strong>{" "}
+              {t(
+                "หากกรมเจ้าท่าหรือหน่วยงานราชการประกาศงดเดินเรือเนื่องจากคลื่นลมแรง พายุ หรือเหตุสุดวิสัยอื่น SEATOO Host จะประสานงานเลื่อนรอบรถ–เรือให้โดยไม่คิดค่าบริการเพิ่ม และช่วยจัดหาที่พักในราคาพาร์ทเนอร์ โดยผู้เดินทางเป็นผู้ชำระค่าที่พักเอง",
+                "If the Marine Department or another authority suspends sailings because of high waves, storms or other force majeure, your SEATOO Host rebooks your van and boat at no extra charge and helps you find a room at partner rates; you pay for the accommodation yourself."
+              )}
             </li>
           </ul>
         </section>
 
         <section className="space-y-3 text-sm leading-relaxed text-slate-700">
-          <h2 className="text-lg font-bold text-slate-900">2. ข้อกำหนดกรมเจ้าท่าและค่าธรรมเนียมอุทยานแห่งชาติ</h2>
+          <h2 className="text-lg font-bold text-slate-900">
+            {t("2. สิ่งที่รวมในราคา ค่าธรรมเนียมอุทยาน และข้อกำหนดกรมเจ้าท่า", "2. What's included, park fee and Marine Department rules")}
+          </h2>
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              ผู้โดยสารทุกคนต้องระบุชื่อ-นามสกุลจริงและเลขบัตรประชาชนหรือหมายเลขหนังสือเดินทาง (Passport) ให้ตรงกับเอกสารตัวจริง เพื่อใช้ยื่นบัญชีรายชื่อผู้โดยสาร (Passenger Manifest) ต่อกรมเจ้าท่าและทำประกันอุบัติเหตุทางน้ำ
+              {t(
+                `ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ รวมรถตู้สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา, สปีดโบ๊ทปากบารา ↔ เกาะหลีเป๊ะ, เรือหางยาวส่งหน้าหาด, ค่าเข้าท่าเรือ, กระเป๋าเดินทาง และ SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย ไม่มีค่าใช้จ่ายแอบแฝงอื่น`,
+                `The price of ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip, includes the van between Hat Yai airport and Pak Bara pier, the speedboat between Pak Bara and Koh Lipe, the beach longtail, the pier fee, your luggage, and a SEATOO Host at every hand-off. There are no other hidden charges.`
+              )}
             </li>
             <li>
-              ค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา (คนไทย ฿40 / ต่างชาติ ฿200) และค่าเข้าท่าเรือปากบารา (฿20) เรียกเก็บตามอัตราจริงของหน่วยงานราชการโดยไม่มีการบวกเพิ่ม เพื่ออำนวยความสะดวกผ่านช่องทาง Fast-Track
+              {t(
+                `ไม่รวมค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา (คนไทย ฿${PRODUCT.parkFeeThaiThb} / ชาวต่างชาติ ฿${PRODUCT.parkFeeForeignThb} ต่อคน) ซึ่งเป็นค่าธรรมเนียมของหน่วยงานราชการ ผู้เดินทางชำระเองที่หน้างานตามอัตราจริงโดยไม่มีการบวกเพิ่ม และจะแสดงยอดให้เห็นก่อนชำระเงิน`,
+                `Not included: the Tarutao National Park fee (Thai ฿${PRODUCT.parkFeeThaiThb} / foreign visitors ฿${PRODUCT.parkFeeForeignThb} per person). It is a government fee, paid by you on site at the official rate with no mark-up, and the amount is shown before you pay.`
+              )}
+            </li>
+            <li>
+              {t(
+                "ผู้โดยสารทุกคนต้องระบุชื่อ-นามสกุลจริงและเลขบัตรประชาชนหรือหมายเลขหนังสือเดินทาง (Passport) ให้ตรงกับเอกสารตัวจริง เพื่อใช้ยื่นบัญชีรายชื่อผู้โดยสาร (Passenger Manifest) ต่อกรมเจ้าท่าและทำประกันอุบัติเหตุทางน้ำ",
+                "Every passenger must give their real full name and national ID or passport number exactly as on the document. We use it for the passenger manifest filed with the Marine Department and for marine accident insurance."
+              )}
             </li>
           </ul>
-        </section>
-
-        <section className="space-y-3 text-sm leading-relaxed text-slate-700">
-          <h2 className="text-lg font-bold text-slate-900">3. กติกาการหารค่าเรือ (Split Boat Charter)</h2>
-          <p>
-            ผู้ร่วมทริปทุกคนต้องชำระส่วนแบ่งให้ครบก่อนวันเดินทางอย่างน้อย 24 ชั่วโมง หากมีที่ว่างคงเหลือ ผู้จัดทริปสามารถชำระส่วนต่างหรือเปลี่ยนเป็นทริปร่วม (Join Trip) ได้โดยไม่มีค่าปรับ
-          </p>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">
-          <p className="font-semibold text-slate-900">ติดต่อฝ่ายดูแลลูกค้า Seatoo Co., Ltd.</p>
+          <p className="font-semibold text-slate-900">{t("ติดต่อฝ่ายดูแลลูกค้า Seatoo Co., Ltd.", "Contact Seatoo Co., Ltd. customer care")}</p>
           <p className="mt-1">
-            โทรศัพท์: <a href={`tel:${SUPPORT_PHONE}`} className="font-semibold text-brand-700 underline">{SUPPORT_PHONE}</a> (ทุกวัน 06:30 – 21:00 น.) ·{" "}
-            <Link href="/privacy" className="font-semibold text-brand-700 underline">อ่านนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA)</Link>
+            {t("โทรศัพท์:", "Phone:")}{" "}
+            <a href={`tel:${SUPPORT_PHONE}`} className="font-semibold text-brand-700 underline">{SUPPORT_PHONE}</a>{" "}
+            {t("(ทุกวัน 06:30 – 21:00 น.)", "(daily 06:30 – 21:00)")} ·{" "}
+            <Link href="/privacy" className="font-semibold text-brand-700 underline">
+              {t("อ่านนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA)", "Read our privacy policy (PDPA)")}
+            </Link>
           </p>
         </section>
       </div>

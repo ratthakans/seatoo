@@ -2,13 +2,15 @@
  * Thin browser-side wrappers around the guest `/api/v1` endpoints (see docs/pm/CONTRACTS.md).
  * No business rules here: price, cutoff, eligibility and quota are decided by the API.
  */
-import type { ConciergeBooking, CUTOFF_CONFIG, Eligibility } from "@seatoo/domain/concierge";
+import type { CUTOFF_CONFIG, Eligibility, PublicBooking } from "@seatoo/domain/concierge";
 import type { GuaranteeStatus } from "@seatoo/domain/guarantee";
 import type { Flight, LText, PassengerManifestEntry } from "@seatoo/domain/types";
 
 export interface FlightAvailability {
   date: string;
   eligibility: Eligibility;
+  /** Latest boat the guarantee is sold against (from CUTOFF_CONFIG on the server). */
+  lastGuaranteedBoat: string;
   quota: number;
   booked: number;
   seatsLeft: number;
@@ -28,10 +30,7 @@ export interface GuestQuote {
 }
 
 /** Booking as the API returns it to guests (no internal cost fields, ID numbers masked). */
-export type GuestBooking = Omit<ConciergeBooking, "quote" | "payment"> & {
-  quote: Omit<ConciergeBooking["quote"], "estimatedCost" | "estimatedContribution" | "resortCommission">;
-  payment?: { method: "card" | "promptpay"; paidAt?: string };
-};
+export type GuestBooking = PublicBooking;
 
 export interface GuestGuarantee {
   status: GuaranteeStatus;

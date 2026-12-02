@@ -139,8 +139,8 @@ export default async function HomePage() {
           />
           <p className="mt-6 text-sm text-neutral-600">
             {t(
-              `รวมทุกอย่างแล้ว ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาสำหรับชาวต่างชาติ ฿${PRODUCT.parkFeeForeignThb}`,
-              `Everything is included except the Tarutao National Park fee for foreign visitors (฿${PRODUCT.parkFeeForeignThb}).`
+              `รวมทุกอย่างแล้ว ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) ที่ชำระหน้างาน`,
+              `Everything is included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}).`
             )}
           </p>
         </div>
@@ -211,7 +211,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/trips"
+                href="/dashboard"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline"
               >
                 {t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip")}

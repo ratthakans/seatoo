@@ -9,7 +9,7 @@ import type { EligibilityList, FlightAvailability } from "./concierge-api";
 export function EligibilityResult({ result, list }: { result: FlightAvailability; list: EligibilityList | null }) {
   const { t } = useT();
   const e = result.eligibility;
-  const lastBoat = list?.config.lastGuaranteedBoat;
+  const lastBoat = result.lastGuaranteedBoat ?? list?.config.lastGuaranteedBoat;
 
   if (!e.eligible) {
     return (

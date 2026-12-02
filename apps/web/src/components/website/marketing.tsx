@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { CONCIERGE, CUTOFF_CONFIG, connectionCutoff } from "@seatoo/domain/concierge";
+import { OVERNIGHT_CAP_PER_ROOM } from "@seatoo/domain/guarantee";
 
 /**
  * Shared building blocks for the v7.1 marketing pages (home, /how-it-works,
@@ -12,22 +14,27 @@ function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
-/** Product facts used across the marketing pages. Keep in sync with /terms. */
+/**
+ * Product facts used across the marketing pages and /terms.
+ * Read from @seatoo/domain so copy can't drift from what the API charges (P-6).
+ */
 export const PRODUCT = {
-  priceThb: 3400,
-  priceUsdApprox: 99,
-  parkFeeForeignThb: 200,
-  commissionPct: 10,
-  overnightCapThb: 1500,
-  exampleBoat: "13:30",
-  exampleCutoff: "09:15",
+  priceThb: CONCIERGE.pricePerPerson,
+  priceUsdApprox: CONCIERGE.priceUsdDisplay,
+  parkFeeForeignThb: CONCIERGE.parkFeeIntlOnSite,
+  parkFeeThaiThb: CONCIERGE.parkFeeThaiOnSite,
+  commissionPct: Math.round(CONCIERGE.resortCommissionRate * 100),
+  overnightCapThb: OVERNIGHT_CAP_PER_ROOM,
+  exampleBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
+  exampleCutoff: connectionCutoff(CUTOFF_CONFIG.lastGuaranteedBoat),
+  // Ops service levels — not in @seatoo/domain yet.
   arrivalSyncMinutes: 15,
   returnConfirmHours: 24,
 } as const;
 
 /**
- * Inbox for resort partnership enquiries. Placeholder until PM adds
- * POST /api/partner-leads (see W-1 report); confirm this mailbox exists.
+ * Inbox for resort partnership enquiries (fallback shown next to the form,
+ * which posts to /api/v1/partner-leads). Mailbox existence: P-4.
  */
 export const PARTNER_EMAIL = "partners@seatoo.co";
 
