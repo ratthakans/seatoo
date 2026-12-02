@@ -1,0 +1,455 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Check, Loader2, ShieldCheck } from "lucide-react";
+import { CONCIERGE } from "@seatoo/domain/concierge";
+import { addDays } from "@seatoo/domain/engine";
+import { thb } from "@seatoo/domain/format";
+import type { PassengerManifestEntry } from "@seatoo/domain/types";
+import { useT } from "@/components/shared/providers";
+import { Button, Card, Counter, Field, Input, Segmented, Stepper } from "@/components/shared/ui";
+import {
+  ApiError,
+  conciergeApi,
+  errorText,
+  type EligibilityList,
+  type FlightAvailability,
+  type GuestBooking,
+  type GuestQuote,
+} from "./concierge-api";
+import { ConciergePay } from "./concierge-pay";
+import { EligibilityResult, FlightList } from "./flight-check";
+
+function bangkokToday() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+}
+
+type Step = "flight" | "details" | "pay";
+
+export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; resortName: string }) {
+  const { t, l } = useT();
+  const router = useRouter();
+  const minDate = bangkokToday();
+
+  const [step, setStep] = useState<Step>("flight");
+
+  // Step 1 — flight
+  const [flight, setFlight] = useState("");
+  const [date, setDate] = useState("");
+  const [list, setList] = useState<EligibilityList | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [avail, setAvail] = useState<FlightAvailability | null>(null);
+  const [checkError, setCheckError] = useState("");
+  const [pax, setPax] = useState(2);
+  const [quote, setQuote] = useState<GuestQuote | null>(null);
+
+  // Step 2 — details
+  const [passengers, setPassengers] = useState<PassengerManifestEntry[]>([]);
+  const [contact, setContact] = useState({ name: "", phone: "", whatsapp: "", email: "" });
+  const [returnDate, setReturnDate] = useState("");
+  const [pdpa, setPdpa] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  // Step 3 — pay
+  const [booking, setBooking] = useState<GuestBooking | null>(null);
+
+  useEffect(() => {
+    conciergeApi.eligibleFlights().then(setList).catch(() => setList(null));
+  }, []);
+
+  // Live eligibility + seats as the guest types.
+  useEffect(() => {
+    const code = flight.replace(/\s+/g, "").toUpperCase();
+    setAvail(null);
+    setCheckError("");
+    setFormError("");
+    if (code.length < 3 || !date) return;
+    let cancelled = false;
+    const id = window.setTimeout(async () => {
+      setChecking(true);
+      try {
+        const r = await conciergeApi.availability(code, date);
+        if (!cancelled) setAvail(r);
+      } catch (e) {
+        if (!cancelled) setCheckError(e instanceof ApiError ? e.code : "server_error");
+      } finally {
+        if (!cancelled) setChecking(false);
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
+  }, [flight, date]);
+
+  const bookable = !!avail && avail.eligibility.eligible && avail.seatsLeft > 0;
+  const maxPax = bookable ? Math.min(CONCIERGE.maxPaxPerBooking, avail.seatsLeft) : CONCIERGE.maxPaxPerBooking;
+
+  useEffect(() => {
+    if (pax > maxPax) setPax(maxPax);
+  }, [maxPax, pax]);
+
+  useEffect(() => {
+    if (!bookable) {
+      setQuote(null);
+      return;
+    }
+    let cancelled = false;
+    conciergeApi
+      .quote(pax, resortSlug)
+      .then((q) => !cancelled && setQuote(q))
+      .catch(() => !cancelled && setQuote(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [bookable, pax, resortSlug]);
+
+  // Keep one passenger row per traveller.
+  useEffect(() => {
+    setPassengers((prev) =>
+      Array.from({ length: pax }, (_, i) => prev[i] ?? { fullName: "", idNumber: "", nationality: "INTL" as const })
+    );
+  }, [pax]);
+
+  useEffect(() => {
+    if (date && (!returnDate || returnDate <= date)) setReturnDate(addDays(date, 3));
+  }, [date, returnDate]);
+
+  const goDetails = () => {
+    if (!bookable) return;
+    setStep("details");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!avail) return;
+    setFormError("");
+    if (!pdpa) {
+      setFormError(errorText("pdpa_required", t));
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { booking } = await conciergeApi.createBooking({
+        flightCode: avail.eligibility.flightCode,
+        date,
+        returnDate,
+        resortSlug,
+        contact: {
+          name: contact.name.trim(),
+          phone: contact.phone.trim(),
+          whatsapp: contact.whatsapp.trim() || undefined,
+          email: contact.email.trim() || undefined,
+        },
+        passengers: passengers.map((p) => ({ ...p, fullName: p.fullName.trim(), idNumber: p.idNumber.trim() })),
+        pdpaAccepted: true,
+      });
+      setBooking(booking);
+      setStep("pay");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : "server_error";
+      setFormError(errorText(code, t));
+      if (code === "flight_quota_full" || code === "lands_after_cutoff" || code === "unknown_flight") {
+        // Re-check live availability and send the guest back to pick again.
+        setStep("flight");
+        conciergeApi.availability(avail.eligibility.flightCode, date).then(setAvail).catch(() => {});
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const onPaid = useCallback(() => {
+    if (booking) router.push(`/booking/${booking.code}`);
+  }, [booking, router]);
+
+  const steps = [t("เที่ยวบิน", "Flight"), t("ผู้เดินทาง", "Travellers"), t("ชำระเงิน", "Payment")];
+  const stepIndex = step === "flight" ? 0 : step === "details" ? 1 : 2;
+
+  return (
+    <div className="space-y-5">
+      <Stepper steps={steps} current={stepIndex} />
+
+      {step === "flight" && (
+        <Card className="space-y-5 p-5 sm:p-6">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">{t("เที่ยวบินที่ลงหาดใหญ่ของคุณ", "Your flight into Hat Yai")}</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {t(
+                `เราจะรับคุณที่สนามบินหาดใหญ่ (HDY) และพาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
+                `We meet you at Hat Yai airport (HDY) and take you all the way to ${resortName} on Koh Lipe.`
+              )}
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("เลขเที่ยวบิน", "Flight number")}>
+              <Input
+                value={flight}
+                onChange={(e) => setFlight(e.target.value.toUpperCase().slice(0, 8))}
+                placeholder="FD3102"
+                autoCapitalize="characters"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label={t("วันที่ลงหาดใหญ่", "Arrival date")}>
+              <Input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+          </div>
+
+          {checking && (
+            <p className="flex items-center gap-2 text-sm text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังตรวจสอบเที่ยวบิน…", "Checking your flight…")}
+            </p>
+          )}
+          {checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(checkError, t)}</p>}
+          {formError && !checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
+          {avail && <EligibilityResult result={avail} list={list} />}
+
+          {avail && !bookable && list && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-slate-900">
+                {t("เที่ยวบินเช้าที่เข้าเงื่อนไข", "Morning flights that qualify")}
+              </p>
+              <FlightList list={list} onlyEligible onPick={(code) => setFlight(code)} selected={flight} />
+            </div>
+          )}
+
+          {!avail && !checking && list && (
+            <details className="rounded-xl border border-slate-200 p-3 text-sm">
+              <summary className="cursor-pointer font-medium text-slate-700">
+                {t("ดูเที่ยวบินเช้าที่ลงหาดใหญ่", "See morning flights into Hat Yai")}
+              </summary>
+              <div className="mt-3">
+                <FlightList list={list} onPick={(code) => setFlight(code)} selected={flight} />
+              </div>
+            </details>
+          )}
+
+          {bookable && (
+            <div className="space-y-4 border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">{t("จำนวนผู้เดินทาง", "Travellers")}</p>
+                  <p className="text-xs text-slate-500">
+                    {t(`สูงสุด ${maxPax} ท่านสำหรับเที่ยวบินนี้`, `Up to ${maxPax} on this flight`)}
+                  </p>
+                </div>
+                <Counter value={pax} onChange={setPax} min={1} max={maxPax} />
+              </div>
+
+              {quote ? (
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-sm text-slate-600">
+                      {thb(quote.pricePerPerson)} × {quote.pax} {t("ท่าน · ไป–กลับ", quote.pax === 1 ? "person · round trip" : "people · round trip")}
+                    </p>
+                    <p className="text-2xl font-bold tabular text-slate-900">{thb(quote.total)}</p>
+                  </div>
+                  <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
+                    {quote.product.included.map((x) => (
+                      <li key={x.en} className="flex gap-2">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        {l(x)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-xs text-slate-500">
+                    {t(
+                      `ไม่รวมค่าธรรมเนียมอุทยานฯ ตะรุเตา ชำระเองที่ท่าเรือ (ต่างชาติ ${thb(CONCIERGE.parkFeeIntlOnSite)} / ไทย ${thb(CONCIERGE.parkFeeThaiOnSite)} ต่อท่าน)`,
+                      `Not included: Tarutao National Park fee, paid on site (${thb(CONCIERGE.parkFeeIntlOnSite)} per foreign visitor / ${thb(CONCIERGE.parkFeeThaiOnSite)} Thai).`
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <p className="flex items-center gap-2 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังคำนวณราคา…", "Getting your price…")}
+                </p>
+              )}
+
+              <Button variant="accent" size="lg" block onClick={goDetails} disabled={!quote}>
+                {t("ต่อไป: ข้อมูลผู้เดินทาง", "Next: traveller details")}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {step === "details" && avail && (
+        <form onSubmit={submit} className="space-y-5">
+          <Summary avail={avail} date={date} quote={quote} />
+
+          <Card className="space-y-5 p-5 sm:p-6">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">{t("ผู้เดินทาง", "Travellers")}</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {t(
+                  "ใช้สำหรับรายชื่อผู้โดยสารที่ต้องแจ้งกรมเจ้าท่า กรอกตามพาสปอร์ตหรือบัตรประชาชน",
+                  "Needed for the Marine Department passenger manifest. Enter names as on the passport or ID."
+                )}
+              </p>
+            </div>
+            {passengers.map((p, i) => (
+              <div key={i} className="space-y-3 rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold text-slate-800">{t(`ผู้เดินทางคนที่ ${i + 1}`, `Traveller ${i + 1}`)}</p>
+                <Field label={t("ชื่อ–นามสกุล", "Full name")}>
+                  <Input
+                    required
+                    autoComplete={i === 0 ? "name" : "off"}
+                    value={p.fullName}
+                    onChange={(e) => setPassengers((ps) => ps.map((x, j) => (j === i ? { ...x, fullName: e.target.value } : x)))}
+                  />
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={t("เลขพาสปอร์ต / บัตรประชาชน", "Passport / ID number")}>
+                    <Input
+                      required
+                      autoComplete="off"
+                      value={p.idNumber}
+                      onChange={(e) => setPassengers((ps) => ps.map((x, j) => (j === i ? { ...x, idNumber: e.target.value } : x)))}
+                    />
+                  </Field>
+                  <Field label={t("สัญชาติ", "Nationality")}>
+                    <Segmented
+                      value={p.nationality}
+                      onChange={(v) => setPassengers((ps) => ps.map((x, j) => (j === i ? { ...x, nationality: v } : x)))}
+                      className="h-11 w-full items-center"
+                      options={[
+                        { value: "INTL", label: t("ต่างชาติ", "International") },
+                        { value: "TH", label: t("ไทย", "Thai") },
+                      ]}
+                    />
+                  </Field>
+                </div>
+              </div>
+            ))}
+          </Card>
+
+          <Card className="space-y-4 p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-slate-900">{t("ผู้ติดต่อ", "Contact")}</h2>
+            <Field label={t("ชื่อ", "Name")}>
+              <Input required autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t("เบอร์โทร (รวมรหัสประเทศ)", "Phone (with country code)")}>
+                <Input
+                  required
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+44 7700 900123"
+                  value={contact.phone}
+                  onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+                />
+              </Field>
+              <Field label="WhatsApp" hint={t("เราจะส่งอัปเดตการเดินทางทาง WhatsApp", "We send trip updates on WhatsApp")}>
+                <Input
+                  type="tel"
+                  placeholder={t("ถ้าต่างจากเบอร์โทร", "If different from phone")}
+                  value={contact.whatsapp}
+                  onChange={(e) => setContact({ ...contact, whatsapp: e.target.value })}
+                />
+              </Field>
+            </div>
+            <Field label={t("อีเมล", "Email")}>
+              <Input type="email" autoComplete="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+            </Field>
+            <Field
+              label={t("วันเดินทางกลับจากเกาะหลีเป๊ะ", "Return date from Koh Lipe")}
+              hint={t("เราจะยืนยันรอบเรือขากลับกับคุณก่อนวันเดินทาง", "We'll confirm your return boat with you before the day.")}
+            >
+              <Input type="date" required min={date ? addDays(date, 1) : minDate} value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
+            </Field>
+
+            <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+              <input type="checkbox" checked={pdpa} onChange={(e) => setPdpa(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-800" />
+              <span>
+                {t("ฉันยอมรับ", "I agree to the ")}
+                <Link href="/terms" target="_blank" className="font-medium text-brand-800 underline">
+                  {t("ข้อกำหนดการให้บริการ", "Terms of Service")}
+                </Link>
+                {t(" และ ", " and ")}
+                <Link href="/privacy" target="_blank" className="font-medium text-brand-800 underline">
+                  {t("นโยบายความเป็นส่วนตัว (PDPA)", "Privacy Policy (PDPA)")}
+                </Link>
+                {t(
+                  " และยินยอมให้ส่งข้อมูลผู้เดินทางให้กรมเจ้าท่าและผู้ให้บริการรถ–เรือเพื่อการเดินทางนี้",
+                  ", and consent to sharing traveller details with the Marine Department and the van and boat operators for this trip."
+                )}
+              </span>
+            </label>
+
+            {formError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
+
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <Button type="button" variant="outline" size="lg" onClick={() => setStep("flight")}>
+                <ArrowLeft className="h-4 w-4" /> {t("ย้อนกลับ", "Back")}
+              </Button>
+              <Button type="submit" variant="accent" size="lg" block loading={submitting}>
+                {t("ต่อไป: ชำระเงิน", "Next: payment")}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </Card>
+        </form>
+      )}
+
+      {step === "pay" && booking && avail && (
+        <div className="space-y-5">
+          <Summary avail={avail} date={date} quote={quote} code={booking.code} total={booking.quote.total} />
+          <Card className="space-y-4 p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-slate-900">{t("ชำระเงิน", "Payment")}</h2>
+            <ConciergePay code={booking.code} total={booking.quote.total} onPaid={onPaid} />
+          </Card>
+          <p className="text-center text-xs text-slate-500">
+            {t("การจองของคุณ: ", "Your booking: ")}
+            <Link href={`/booking/${booking.code}`} className="font-semibold text-brand-800 underline">
+              {booking.code}
+            </Link>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Summary({
+  avail,
+  date,
+  quote,
+  code,
+  total,
+}: {
+  avail: FlightAvailability;
+  date: string;
+  quote: GuestQuote | null;
+  code?: string;
+  total?: number;
+}) {
+  const { t } = useT();
+  const e = avail.eligibility;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-sm">
+      <div className="min-w-0">
+        <p className="font-semibold text-brand-900">
+          {e.flightCode} · {date}
+        </p>
+        <p className="text-xs text-brand-800/80">
+          {t(`ลง ${e.scheduledArrival} · เรือ ${e.boat} · ตัดรับ ${e.cutoff}`, `Lands ${e.scheduledArrival} · ${e.boat} boat · cutoff ${e.cutoff}`)}
+          {code ? ` · ${code}` : ""}
+        </p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="flex items-center justify-end gap-1 text-[11px] font-medium text-emerald-700">
+          <ShieldCheck className="h-3.5 w-3.5" /> {t("รับประกัน", "Guaranteed")}
+        </p>
+        <p className="text-lg font-bold tabular text-slate-900">{thb(total ?? quote?.total ?? 0)}</p>
+      </div>
+    </div>
+  );
+}
