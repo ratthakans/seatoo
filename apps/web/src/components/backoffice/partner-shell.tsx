@@ -3,38 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  ArrowUpRight,
-  Building2,
-  Bus,
-  Globe,
-  Grid,
-  Ticket,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Package,
-  QrCode,
-  Ship,
-  Shirt,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Building2, Bus, Globe, Grid, LayoutDashboard, LogOut, Menu, Package, QrCode, Ship, Shirt, X } from "lucide-react";
 import { User, UserRole } from "@seatoo/domain/types";
+import { label } from "@seatoo/design-tokens";
+import { roleLabel } from "@/components/backoffice/status";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, cn } from "@/components/shared/ui";
-
-/** Every role lands on the one dashboard (D-1). Kept for callers that still map role → home. */
-export const ROLE_HOME: Record<UserRole, string> = {
-  traveler: "/dashboard",
-  driver: "/dashboard",
-  pier: "/dashboard",
-  captain: "/dashboard",
-  shop: "/dashboard",
-  resort: "/dashboard",
-  brand: "/dashboard",
-  admin: "/dashboard",
-};
 
 /** A role view of /dashboard. Admin can open any of them with `?view=` for support. */
 export type DashboardView = UserRole;
@@ -43,7 +18,6 @@ const VIEW_NAV: { view: DashboardView; dot: string; icon: typeof Grid; label: { 
   { view: "admin", dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" }, adminSwitch: true },
   { view: "pier", dot: "bg-brand-700", icon: QrCode, label: { th: "SEATOO Host (ท่าเรือ)", en: "SEATOO Host (pier)" }, adminSwitch: true },
   { view: "resort", dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ต", en: "Resort" }, adminSwitch: true },
-  { view: "traveler", dot: "bg-brand-600", icon: Ticket, label: { th: "การจองของฉัน (แขก)", en: "My bookings (guest)" }, adminSwitch: true },
   { view: "driver", dot: "bg-sky-600", icon: Bus, label: { th: "คนขับรถ (เดิม)", en: "Driver (legacy)" }, adminSwitch: true },
   { view: "captain", dot: "bg-emerald-600", icon: Ship, label: { th: "กัปตันเรือ (เดิม)", en: "Captain (legacy)" }, adminSwitch: false },
   { view: "shop", dot: "bg-teal-600", icon: Package, label: { th: "ร้านดำน้ำ (เดิม)", en: "Dive shop (legacy)" }, adminSwitch: false },
@@ -152,14 +126,14 @@ export function PartnerShell({
               <Avatar name={user.name} className="h-8 w-8 text-xs" />
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-neutral-900">{user.name}</p>
-                <p className="truncate text-[11px] capitalize text-neutral-500">{user.role}</p>
+                <p className="truncate text-[11px] text-neutral-500">{roleLabel(user.role, lang)}</p>
               </div>
             </button>
             <button
               type="button"
               onClick={logout}
               className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-neutral-200/70 hover:text-neutral-800"
-              aria-label="Sign out"
+              aria-label={label("action.sign_out", lang)}
             >
               <LogOut className="h-4 w-4" />
             </button>

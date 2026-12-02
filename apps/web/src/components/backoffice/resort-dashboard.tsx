@@ -20,7 +20,9 @@ import type { GuaranteeStatus } from "@seatoo/domain/guarantee";
 import type { User } from "@seatoo/domain/types";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, EmptyState, cn } from "@/components/shared/ui";
-import { bangkokToday, statusLabel, statusTone } from "@/components/backoffice/guarantee-cases";
+import { bangkokToday } from "@/components/backoffice/guarantee-cases";
+import { bookingLabel, guaranteeLabel } from "@/components/backoffice/status";
+import { StatusBadge } from "@/components/backoffice/status-badge";
 
 /** Row shape of GET /api/v1/resort/arrivals (see docs/pm/CONTRACTS.md). */
 interface Arrival {
@@ -233,11 +235,15 @@ export function ResortDashboard({
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {a.status === "pending_payment" && <Badge tone="neutral">{t("รอชำระ", "Awaiting payment")}</Badge>}
+                        {a.status === "pending_payment" && (
+                          <StatusBadge kind="booking" status={a.status}>
+                            {bookingLabel(a.status, lang)}
+                          </StatusBadge>
+                        )}
                         {a.guarantee && (
-                          <Badge tone={statusTone(a.guarantee)} dot>
-                            {statusLabel(a.guarantee, t)}
-                          </Badge>
+                          <StatusBadge kind="guarantee" status={a.guarantee}>
+                            {guaranteeLabel(a.guarantee, lang)}
+                          </StatusBadge>
                         )}
                         {a.commission > 0 && <span className="text-sm font-semibold text-emerald-700 tabular">+{thb(a.commission)}</span>}
                       </div>
