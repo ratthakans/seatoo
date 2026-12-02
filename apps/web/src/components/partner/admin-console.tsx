@@ -17,24 +17,29 @@ import { fmtDate, thb } from "@seatoo/domain/format";
 import { Advisory, Payout, SeaLevel, Trip, User } from "@seatoo/domain/types";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, EmptyState, Input, Modal, Tabs } from "@/components/shared/ui";
+import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow } from "@/components/partner/ops-guarantee";
 
 export function AdminConsole({
   user,
   initialTrips,
   initialPayouts,
   initialAdvisory,
+  conciergeBookings = [],
 }: {
   user: User | null;
   initialTrips: Trip[];
   initialPayouts: Payout[];
   initialAdvisory?: Advisory;
+  /** Confirmed concierge bookings for the force-majeure picker (from the server component). */
+  conciergeBookings?: FmBookingRow[];
 }) {
   const router = useRouter();
   const { lang, t, l } = useT();
   const { openAuth } = useAuthModal();
   const toast = useToast();
 
-  const [tab, setTab] = useState<"overview" | "bookings" | "dispatch" | "advisory" | "payouts">("overview");
+  const [tab, setTab] = useState<"guarantee" | "delays" | "overview" | "bookings" | "dispatch" | "advisory" | "payouts">("guarantee");
+  const [casesRefresh, setCasesRefresh] = useState(0);
   const [trips, setTrips] = useState(initialTrips);
   const [payouts, setPayouts] = useState(initialPayouts);
   const [advisory, setAdvisory] = useState(initialAdvisory);
@@ -137,6 +142,12 @@ export function AdminConsole({
         return;
       }
       const d = await res.json();
+      if (d.guaranteeCasesOpened?.length > 0) {
+        setCasesRefresh((n) => n + 1);
+        toast("info", t(`เปิดเคสการันตีใหม่ ${d.guaranteeCasesOpened.length} เคส`, `Opened ${d.guaranteeCasesOpened.length} new guarantee case(s)`));
+      } else if (d.source && d.source !== "aerodatabox-live") {
+        toast("info", t("ไม่มีข้อมูลสดจาก AeroDataBox — ไม่บันทึก delay log", "No live AeroDataBox data — delay log not updated"));
+      }
       if (d.flagged?.length > 0) {
         toast("info", t(`ตรวจพบไฟลต์ดีเลย์ ${d.flagged.length} บุ๊กกิ้ง — แจ้งเตือนพาร์ทเนอร์แล้ว`, `Detected ${d.flagged.length} delayed flight(s) — partners notified`));
       } else {
@@ -233,6 +244,8 @@ export function AdminConsole({
         value={tab}
         onChange={setTab}
         tabs={[
+          { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
+          { value: "delays", label: t("บันทึกดีเลย์", "Delay log") },
           { value: "overview", label: t("ภาพรวม", "Overview") },
           { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: trips.length },
           { value: "dispatch", label: t("ตารางจ่ายงาน", "Dispatch") },
@@ -240,6 +253,21 @@ export function AdminConsole({
           { value: "payouts", label: t("โอนเงิน & กำไร", "Payouts & Unit Econ"), count: pendingPayouts.length },
         ]}
       />
+
+      {tab === "guarantee" && (
+        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+          <OpsGuaranteeCases refreshKey={casesRefresh} />
+          <ForceMajeurePanel
+            bookings={conciergeBookings}
+            onOpened={() => {
+              setCasesRefresh((n) => n + 1);
+              router.refresh();
+            }}
+          />
+        </div>
+      )}
+
+      {tab === "delays" && <DelayLogPanel />}
 
       {/* OVERVIEW — Stripe / Linear Precision */}
       {tab === "overview" && (
