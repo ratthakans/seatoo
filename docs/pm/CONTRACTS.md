@@ -38,6 +38,8 @@
 - บัตร: ใช้ Omise.js สร้าง `cardToken` ฝั่ง browser (public key `NEXT_PUBLIC_OMISE_PUBLIC_KEY`) — ห้ามส่งเลขบัตรมาที่ server
 - ถ้าได้ `authorizeUri` (3-D Secure): redirect ไปหน้านั้น → Omise ส่งกลับมาที่ `/api/v1/payments/return` → redirect ไป **`/booking/:code`** (หน้านี้ client-dev ต้องสร้างใน K-1)
 - `booking` ที่ส่งให้ guest: ไม่มีต้นทุน/กำไร/ค่าคอม, เลขบัตร/พาสปอร์ตถูก mask
+- Hold: booking `pending_payment` จองที่ไว้ 30 นาที (`holdExpiresAt`, รีเซ็ตเมื่อเริ่มจ่าย) — หมดเวลา → `status: "cancelled"`, `cancelReason: "payment_timeout"`, pay ตอบ 409 `not_payable`
+  - จ่ายเข้ามาหลังหมดเวลา (เช่น PromptPay): ถ้ายังมีที่ → confirmed, ถ้าเต็มแล้ว → คง cancelled + `payment.lateRefundRequired: true` ให้ ops คืนเงิน
 - Sandbox: ไม่มี `OMISE_SECRET_KEY` และไม่ใช่ production → pay สำเร็จทันที
 
 ## API v1 — Partner (partner-dev)
@@ -49,6 +51,7 @@
 | POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
 | GET | `/api/v1/ops/delay-log` | admin | `?from=YYYY-MM-DD` | `{ rows: FlightDelayRecord[], summary }` |
 
+- `booking` ใน case: ID ถูก mask ทุก role, ไม่มี email/chargeId; role `pier` เห็น `estimatedCost/estimatedContribution/resortCommission` = 0 (ID เต็มจะมีเฉพาะ manifest P-13)
 - Case errors: `case_not_found` (404), `invalid_transition` (409), `new_boat_required`, `overnight_details_required`, `overnight_over_cap` (เฉพาะ flight_delay)
 - สถานะเคส: `at_risk → rebooked | overnight_provided | force_majeure | on_track | resolved` (ดู `allowedNextStatuses()`)
 

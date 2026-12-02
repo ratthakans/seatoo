@@ -28,12 +28,12 @@
 ## Phase 2 — ขนานกัน (หลัง Phase 1)
 | # | งาน | เจ้าของ | สถานะ |
 |---|---|---|---|
-| W-1 | Home ใหม่ (สินค้าเดียว), `/for-resorts` + ฟอร์ม LOI, `/guarantee`, `/how-it-works` | website-dev | review — `claude/website-w1-9abfc9` @ 7b70322 (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
-| K-1 | `/r/[resort]` → flow สั้น: เลขไฟลท์ → eligible → ผู้โดยสาร → จ่าย (Omise.js) + หน้า `/booking/[code]` | client-dev | review — `claude/client-k1-ee954c` @ d49b2df |
-| K-2 | Planner → Flight eligibility checker (`GET /api/v1/eligibility`) | client-dev | review — same branch |
-| R-1 | Resort dashboard: Arrival Sync, ยอดคอม, คู่มือ Booking.com Allowlist | partner-dev | review — `claude/partner-r1-d56233` @ 859274f |
-| R-2 | Pier portal → SEATOO Host portal (เช็กอิน, manifest, แจ้งเหตุ) | partner-dev | review — same branch |
-| R-3 | Admin → Ops console (Guarantee cases, quota, delay log) | partner-dev | review — same branch |
+| W-1 | Home ใหม่ (สินค้าเดียว), `/for-resorts` + ฟอร์ม LOI, `/guarantee`, `/how-it-works` | website-dev | done — merged into `feat/phase2-web` |
+| K-1 | `/r/[resort]` → flow สั้น: เลขไฟลท์ → eligible → ผู้โดยสาร → จ่าย (Omise.js) + หน้า `/booking/[code]` | client-dev | done — merged into `feat/phase2-web` |
+| K-2 | Planner → Flight eligibility checker (`GET /api/v1/eligibility`) | client-dev | done — merged into `feat/phase2-web` |
+| R-1 | Resort dashboard: Arrival Sync, ยอดคอม, คู่มือ Booking.com Allowlist | partner-dev | done — merged into `feat/phase2-web` |
+| R-2 | Pier portal → SEATOO Host portal (เช็กอิน, manifest, แจ้งเหตุ) | partner-dev | done — merged into `feat/phase2-web` |
+| R-3 | Admin → Ops console (Guarantee cases, quota, delay log) | partner-dev | done — merged into `feat/phase2-web` |
 
 ## จาก W-1 (รอ PM)
 | # | งาน | เจ้าของ | สถานะ |
@@ -48,14 +48,14 @@
 ## จาก K-1/K-2 และ R-1–R-3 (รอ PM)
 | # | งาน | สถานะ |
 |---|---|---|
-| P-7 | Bug: `addDays` ใน `domain/engine.ts` ขาด 1 วันในเขตเวลาไทย → คำนวณแบบ UTC | todo |
-| P-8 | การจอง `pending_payment` กินโควตาตลอดไป → หมดอายุ 30 นาที / job ยกเลิก | todo |
+| P-7 | Bug: `addDays` ใน `domain/engine.ts` ขาด 1 วันในเขตเวลาไทย → คำนวณแบบ UTC | done |
+| P-8 | การจอง `pending_payment` กินโควตาตลอดไป → หมดอายุ 30 นาที / job ยกเลิก | done — hold 30 นาที, หมดแล้ว → cancelled (payment_timeout); จ่ายช้า: ยืนยันถ้ายังมีที่ ไม่งั้น flag refund |
 | P-9 | Export type booking ฝั่งแขก (public) จาก `@seatoo/domain` · ใส่ last guaranteed boat ใน eligibility รายไฟลท์ | todo |
 | P-10 | ค่าท่าเรือ: `CONCIERGE.included` vs Terms §2 ให้ตรงกัน (เกี่ยวกับ P-5) | todo |
 | P-11 | `GET /api/v1/ops/bookings?date=&status=` (แทนการอ่าน DB ตรงในหน้า admin) | todo |
 | P-12 | `POST /api/v1/ops/bookings/:code/check-in {point}` (idempotent) + `checkIn` บน booking | todo |
 | P-13 | `GET /api/v1/ops/manifest?date=&boat=` (+CSV) สำหรับกรมเจ้าท่า — ID เต็มเฉพาะ pier/admin | todo |
-| P-14 | Privacy: `ops/guarantee-cases` ส่งเลขพาสปอร์ตเต็มให้ Host → ตัดเหลือเท่าที่จำเป็น | todo |
+| P-14 | Privacy: `ops/guarantee-cases` ส่งเลขพาสปอร์ตเต็มให้ Host → ตัดเหลือเท่าที่จำเป็น | done — `server/redact.ts`: ID mask, ไม่มี email/chargeId, Host ไม่เห็นต้นทุน |
 | P-15 | Nav: "Check my flight" → `/planner`, ค้นหาการจองด้วยรหัส · flight-watch ข้อความ "ตรงเวลา" ตอนไม่มีข้อมูลสด | todo |
 
 ## Phase 3 — ตัดของเก่า (PM)

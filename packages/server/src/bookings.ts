@@ -4,6 +4,7 @@
  */
 import {
   CONCIERGE,
+  PENDING_HOLD_MINUTES,
   type BookingSource,
   type ConciergeBooking,
   eligibilityFor,
@@ -34,11 +35,37 @@ export class BookingError extends Error {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+function holdUntil(fromMs = Date.now()) {
+  return new Date(fromMs + PENDING_HOLD_MINUTES * 60000).toISOString();
+}
+
+/**
+ * Release seats held by unpaid bookings whose hold has passed (P-8).
+ * Runs lazily wherever quota or a booking is read, so no cron is needed.
+ */
+export function expireUnpaidBookings(now = Date.now()) {
+  const db = readDb();
+  let changed = 0;
+  for (const b of db.bookings) {
+    if (b.status !== "pending_payment") continue;
+    // bookings created before holds existed: give them one hold window from creation
+    const until = Date.parse(b.holdExpiresAt ?? holdUntil(Date.parse(b.createdAt)));
+    if (until <= now) {
+      b.status = "cancelled";
+      b.cancelReason = "payment_timeout";
+      changed++;
+    }
+  }
+  if (changed) writeDb(db);
+  return changed;
+}
+
 // ---------------------------------------------------------------------------
 // Quota
 // ---------------------------------------------------------------------------
 
 export function bookedPaxOnFlight(date: string, flightCode: string, exceptCode?: string) {
+  expireUnpaidBookings();
   const fc = normalizeFlightCode(flightCode);
   return readDb()
     .bookings.filter((b) => b.date === date && b.flight.code === fc && b.status !== "cancelled" && b.code !== exceptCode)
@@ -112,6 +139,7 @@ export function createConciergeBooking(input: CreateBookingInput): ConciergeBook
     cutoff: eligibility.cutoff,
     returnDate,
     quote: quoteConcierge(pax, source, passengers),
+    holdExpiresAt: holdUntil(),
   };
   const db = readDb();
   db.bookings.unshift(booking);
@@ -120,6 +148,7 @@ export function createConciergeBooking(input: CreateBookingInput): ConciergeBook
 }
 
 export function getBooking(bookingCode: string) {
+  expireUnpaidBookings();
   return readDb().bookings.find((b) => b.code === bookingCode.toUpperCase()) ?? null;
 }
 
@@ -128,6 +157,8 @@ export function attachCharge(bookingCode: string, method: "card" | "promptpay", 
   const b = db.bookings.find((x) => x.code === bookingCode);
   if (!b) return null;
   b.payment = { ...b.payment, method, chargeId: chargeId ?? undefined };
+  // a payment attempt (3-D Secure page, PromptPay QR) restarts the hold so seats aren't released mid-payment
+  if (b.status === "pending_payment") b.holdExpiresAt = holdUntil();
   writeDb(db);
   return b;
 }
@@ -137,9 +168,19 @@ export function markBookingPaid(bookingCode: string, method: "card" | "promptpay
   const db = readDb();
   const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
   if (!b) return null;
-  if (b.status !== "pending_payment") return b;
+  const late = b.status === "cancelled" && b.cancelReason === "payment_timeout";
+  if (b.status !== "pending_payment" && !late) return b;
+  const paid = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
+  if (late && seatsLeftOnFlight(bookedPaxOnFlight(b.date, b.flight.code, b.code)) < b.quote.pax) {
+    // paid after the hold lapsed and the seats are gone: keep it cancelled and flag the refund for ops
+    b.payment = { ...paid, lateRefundRequired: true };
+    writeDb(db);
+    return b;
+  }
   b.status = "confirmed";
-  b.payment = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
+  b.cancelReason = undefined;
+  b.holdExpiresAt = undefined;
+  b.payment = paid;
   writeDb(db);
   const to = b.contact.whatsapp || b.contact.phone;
   sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat]).catch(() => {});

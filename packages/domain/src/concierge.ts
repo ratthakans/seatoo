@@ -173,6 +173,9 @@ export function quotaKey(date: string, flightCode: string) {
   return `${date}|${normalizeFlightCode(flightCode)}`;
 }
 
+/** Unpaid bookings hold their seats this long; the hold restarts when a payment attempt starts. */
+export const PENDING_HOLD_MINUTES = 30;
+
 export function seatsLeftOnFlight(bookedPax: number, quota = QUOTA_PER_FLIGHT) {
   return Math.max(0, quota - bookedPax);
 }
@@ -202,6 +205,15 @@ export interface ConciergeBooking {
   returnDate: string;
   returnBoat?: string;
   quote: ConciergeQuote;
-  payment?: { method: "card" | "promptpay"; chargeId?: string; paidAt?: string };
+  /** While pending_payment: seats are released after this time (status → cancelled, reason payment_timeout). */
+  holdExpiresAt?: string;
+  cancelReason?: "payment_timeout" | "ops";
+  payment?: {
+    method: "card" | "promptpay";
+    chargeId?: string;
+    paidAt?: string;
+    /** Money arrived after the hold expired and the flight was already full: ops must refund. */
+    lateRefundRequired?: boolean;
+  };
   guaranteeCaseId?: string;
 }

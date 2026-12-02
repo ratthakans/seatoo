@@ -23,9 +23,10 @@ export function nightsBetween(a: string, b: string) {
   return Number.isFinite(d) && d > 0 ? d : 1;
 }
 
+/** Calendar-date arithmetic on "YYYY-MM-DD", done in UTC so the host timezone can't shift the day. */
 export function addDays(date: string, days: number) {
-  const d = new Date(date + "T00:00:00");
-  d.setDate(d.getDate() + days);
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
