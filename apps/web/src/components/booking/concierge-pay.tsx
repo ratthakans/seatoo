@@ -46,7 +46,7 @@ async function tokenizeCard(card: OmiseCardInput): Promise<string> {
  * (no Omise key → the API confirms immediately).
  */
 export function ConciergePay({ code, total, onPaid }: { code: string; total: number; onPaid: () => void }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [method, setMethod] = useState<"card" | "promptpay">("card");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -118,7 +118,7 @@ export function ConciergePay({ code, total, onPaid }: { code: string; total: num
       }
       setError(r.failureMessage || t("ชำระเงินไม่สำเร็จ กรุณาลองใหม่หรือใช้วิธีอื่น", "Payment failed. Please try again or use another method."));
     } catch (e) {
-      setError(errorText(e instanceof ApiError ? e.code : "server_error", t));
+      setError(errorText(e instanceof ApiError ? e.code : "server_error", lang));
     } finally {
       setBusy(false);
     }

@@ -205,7 +205,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/dashboard"
+                href="/account"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline"
               >
                 {t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip")}

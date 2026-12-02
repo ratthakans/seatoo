@@ -6,10 +6,12 @@ import { CONCIERGE } from "@seatoo/domain/concierge";
 import { findStay, SUPPORT_WHATSAPP } from "@seatoo/domain/catalog";
 import { fmtDate, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
-import { Badge, Button, Card } from "@/components/shared/ui";
+import { label, toneOf } from "@seatoo/design-tokens";
+import { Button, Card } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestGuarantee } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
 import { GuaranteeNote } from "./guarantee-note";
+import { BookingStatusPill } from "./status-pill";
 
 type Data = { booking: GuestBooking; guarantee: GuestGuarantee | null };
 
@@ -34,9 +36,9 @@ export function BookingTicket({ code }: { code: string }) {
   if (error && !data) {
     return (
       <Card className="space-y-3 p-6 text-center">
-        <p className="text-sm text-slate-700">{errorText(error, t)}</p>
+        <p className="text-sm text-slate-700">{errorText(error, lang)}</p>
         <Button variant="outline" onClick={load}>
-          {t("ลองใหม่", "Try again")}
+          {label("action.retry", lang)}
         </Button>
       </Card>
     );
@@ -51,12 +53,6 @@ export function BookingTicket({ code }: { code: string }) {
 
   const { booking: b, guarantee: g } = data;
   const resort = b.source.type === "resort" ? findStay(b.source.resortSlug) : undefined;
-  const statusInfo = {
-    pending_payment: { tone: "warning" as const, label: t("รอชำระเงิน", "Awaiting payment") },
-    confirmed: { tone: "success" as const, label: t("ยืนยันแล้ว", "Confirmed") },
-    completed: { tone: "brand" as const, label: t("เดินทางเสร็จสิ้น", "Completed") },
-    cancelled: { tone: "danger" as const, label: t("ยกเลิกแล้ว", "Cancelled") },
-  }[b.status];
 
   return (
     <div className="space-y-5">
@@ -64,9 +60,7 @@ export function BookingTicket({ code }: { code: string }) {
         <div className="bg-brand-900 px-5 py-4 text-white">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs uppercase tracking-wider text-brand-200">{t("รหัสการจอง", "Booking")}</p>
-            <Badge tone={statusInfo.tone} dot>
-              {statusInfo.label}
-            </Badge>
+            <BookingStatusPill booking={b} />
           </div>
           <p className="mt-1 font-mono text-2xl font-bold tracking-wide">{b.code}</p>
           <p className="mt-1 text-sm text-brand-100">
@@ -153,7 +147,7 @@ export function BookingTicket({ code }: { code: string }) {
 }
 
 function GuaranteeStatusCard({ g }: { g: GuestGuarantee }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const text: Record<GuestGuarantee["status"], string> = {
     on_track: t("เที่ยวบินของคุณเป็นไปตามกำหนด", "Your flight is on track."),
     at_risk: t(
@@ -180,7 +174,12 @@ function GuaranteeStatusCard({ g }: { g: GuestGuarantee }) {
       : "border-emerald-200 bg-emerald-50 text-emerald-900";
   return (
     <div className={`rounded-2xl border p-4 text-sm ${tone}`}>
-      <p className="font-semibold">Seamless Arrival Guarantee</p>
+      <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+        Seamless Arrival Guarantee
+        <span className="text-xs font-semibold" style={{ color: toneOf("guarantee", g.status) }}>
+          {label(`guarantee.${g.status}`, lang)}
+        </span>
+      </p>
       <p className="mt-1">{text[g.status]}</p>
     </div>
   );
