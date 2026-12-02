@@ -38,7 +38,7 @@ export function CaptainPortal({
         icon={<ShieldAlert className="h-6 w-6" />}
         title={t("พอร์ทัลกัปตันเรือ", "Boat Captain Portal")}
         body={t("เข้าสู่ระบบด้วยบัญชีกัปตันเรือ (087-331-5520 หรือ 089-462-8810) เพื่อรับงานเรือ สแกนตั๋ว และรายงานสภาพทะเล", "Sign in with a captain account to manage boat drops, charters and sea reports.")}
-        action={<Button onClick={() => openAuth("/partner/captain")}>{t("เข้าสู่ระบบกัปตัน", "Captain sign in")}</Button>}
+        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบกัปตัน", "Captain sign in")}</Button>}
       />
     );
   }

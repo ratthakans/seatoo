@@ -35,7 +35,7 @@ export function DriverPortal({
         icon={<ShieldAlert className="h-6 w-6" />}
         title={t("พอร์ทัลคนขับรถรับส่ง", "Transfer Driver Portal")}
         body={t("เข้าสู่ระบบด้วยบัญชีคนขับรถรับส่ง (081-990-2145) เพื่อดูคิวรับสนามบินหาดใหญ่และค่าเที่ยว", "Sign in with a driver account to view Hat Yai Airport pickups and trip payouts.")}
-        action={<Button onClick={() => openAuth("/partner/driver")}>{t("เข้าสู่ระบบคนขับ", "Driver sign in")}</Button>}
+        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบคนขับ", "Driver sign in")}</Button>}
       />
     );
   }

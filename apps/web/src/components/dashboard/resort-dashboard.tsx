@@ -91,7 +91,7 @@ export function ResortDashboard({
         icon={<ShieldAlert className="h-6 w-6" />}
         title={t("สำหรับรีสอร์ตพาร์ทเนอร์", "Resort partner dashboard")}
         body={t("เข้าสู่ระบบด้วยบัญชีรีสอร์ตเพื่อดูแขกที่จะมาถึงและค่าคอมมิชชัน", "Sign in with your resort account to see arriving guests and your commission.")}
-        action={<Button onClick={() => openAuth("/partner/resort")}>{t("เข้าสู่ระบบรีสอร์ต", "Resort sign in")}</Button>}
+        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบรีสอร์ต", "Resort sign in")}</Button>}
       />
     );
   }
