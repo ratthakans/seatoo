@@ -38,9 +38,9 @@
 ## จาก W-1 (รอ PM)
 | # | งาน | เจ้าของ | สถานะ |
 |---|---|---|---|
-| P-1 | Header nav: How it works · Guarantee · For resorts · My trip (เอา /search, /destinations, /planner, /flights ออก) | PM | todo |
-| P-2 | Footer + root metadata ใน `layout.tsx` ให้ตรง v7.1 · เอาลิงก์ `/r/idyllic-concept` ออกจาก footer | PM | todo |
-| P-3 | `POST /api/v1/partner-leads` (บันทึก lead, แจ้ง ops, กัน spam) → แล้วให้ website-dev ต่อฟอร์ม | PM | todo |
+| P-1 | Header nav: How it works · Guarantee · For resorts · My trip (เอา /search, /destinations, /planner, /flights ออก) | PM | done — nav ใหม่ใน shared/shell |
+| P-2 | Footer + root metadata ใน `layout.tsx` ให้ตรง v7.1 · เอาลิงก์ `/r/idyllic-concept` ออกจาก footer | PM | done — footer + metadata |
+| P-3 | `POST /api/v1/partner-leads` (บันทึก lead, แจ้ง ops, กัน spam) → แล้วให้ website-dev ต่อฟอร์ม | PM | done (API) — website-dev ต่อฟอร์ม: W-2 |
 | P-4 | ยืนยันว่า mailbox `partners@seatoo.co` มีจริง | เจ้าของ | todo |
 | P-5 | Terms §2 ค่าธรรมเนียม (ค่าท่าเรือรวมแล้ว, ค่าอุทยานจ่ายหน้างาน ไทย 40 / ต่างชาติ 200) + ตัด §3 split charter | website-dev | todo |
 | P-6 | เปลี่ยนค่าใน `PRODUCT` (marketing.tsx) ให้ดึงจาก `@seatoo/domain/concierge` | website-dev | todo — หลัง merge Phase 1 |
@@ -50,15 +50,26 @@
 |---|---|---|
 | P-7 | Bug: `addDays` ใน `domain/engine.ts` ขาด 1 วันในเขตเวลาไทย → คำนวณแบบ UTC | done |
 | P-8 | การจอง `pending_payment` กินโควตาตลอดไป → หมดอายุ 30 นาที / job ยกเลิก | done — hold 30 นาที, หมดแล้ว → cancelled (payment_timeout); จ่ายช้า: ยืนยันถ้ายังมีที่ ไม่งั้น flag refund |
-| P-9 | Export type booking ฝั่งแขก (public) จาก `@seatoo/domain` · ใส่ last guaranteed boat ใน eligibility รายไฟลท์ | todo |
+| P-9 | Export type booking ฝั่งแขก (public) จาก `@seatoo/domain` · ใส่ last guaranteed boat ใน eligibility รายไฟลท์ | done — `PublicBooking`, `lastGuaranteedBoat` |
 | P-10 | ค่าท่าเรือ: `CONCIERGE.included` vs Terms §2 ให้ตรงกัน (เกี่ยวกับ P-5) | todo |
-| P-11 | `GET /api/v1/ops/bookings?date=&status=` (แทนการอ่าน DB ตรงในหน้า admin) | todo |
-| P-12 | `POST /api/v1/ops/bookings/:code/check-in {point}` (idempotent) + `checkIn` บน booking | todo |
-| P-13 | `GET /api/v1/ops/manifest?date=&boat=` (+CSV) สำหรับกรมเจ้าท่า — ID เต็มเฉพาะ pier/admin | todo |
+| P-11 | `GET /api/v1/ops/bookings?date=&status=` (แทนการอ่าน DB ตรงในหน้า admin) | done |
+| P-12 | `POST /api/v1/ops/bookings/:code/check-in {point}` (idempotent) + `checkIn` บน booking | done |
+| P-13 | `GET /api/v1/ops/manifest?date=&boat=` (+CSV) สำหรับกรมเจ้าท่า — ID เต็มเฉพาะ pier/admin | done (JSON + CSV, กัน formula injection) |
 | P-14 | Privacy: `ops/guarantee-cases` ส่งเลขพาสปอร์ตเต็มให้ Host → ตัดเหลือเท่าที่จำเป็น | done — `server/redact.ts`: ID mask, ไม่มี email/chargeId, Host ไม่เห็นต้นทุน |
 | P-15 | Nav: "Check my flight" → `/planner`, ค้นหาการจองด้วยรหัส · flight-watch ข้อความ "ตรงเวลา" ตอนไม่มีข้อมูลสด | todo |
 
-## Phase 3 — ตัดของเก่า (PM)
+## Phase 3 — Web: dashboard + รวมงาน (branch `feat/phase3-dashboard`)
+โครงใหม่: `(website)` = การตลาด + จอง (website-dev) · `(dashboard)` = `/dashboard` ตาม role (dashboard-dev)
+
+| # | งาน | เจ้าของ | สถานะ |
+|---|---|---|---|
+| D-1 | `/dashboard` หน้าเดียวตาม role: traveler (การจองของฉัน), resort, pier (Host: วันนี้ + เช็กอิน + เคส + manifest), driver, admin · redirect `/partner/*`, `/admin` → `/dashboard` | dashboard-dev | todo |
+| D-2 | Host: รายการวันนี้จาก `ops/bookings`, ปุ่มเช็กอิน airport/pier/beach (retry-safe), ดาวน์โหลด manifest CSV | dashboard-dev | todo |
+| D-3 | Admin: leads จาก `GET partner-leads`, booking ที่ `lateRefundRequired`, แทน `readDb()` ใน admin page ด้วย `ops/bookings` · flight-watch ข้อความตอนไม่มีข้อมูลสด (P-15) | dashboard-dev | todo |
+| W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | todo |
+| A-1 | `docs/api/openapi.yaml` ครอบคลุม `/api/v1` ทั้งหมด | PM | todo |
+
+## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
 |---|---|---|
 | X-1 | ลบ stays / experiences / destinations / search / split / captain / shop / brand portal + catalog ที่ไม่ใช้ | todo |

@@ -216,4 +216,18 @@ export interface ConciergeBooking {
     lateRefundRequired?: boolean;
   };
   guaranteeCaseId?: string;
+  /** Host check-ins along the route (P-12). Set once per point; repeat calls are no-ops. */
+  checkIn?: Partial<Record<CheckInPoint, { at: string; by: string }>>;
 }
+
+export type CheckInPoint = "airport" | "pier" | "beach";
+export const CHECK_IN_POINTS: CheckInPoint[] = ["airport", "pier", "beach"];
+
+/**
+ * The booking shape guests receive from the API (P-9): no internal cost/commission
+ * figures, ID numbers masked, no charge ids.
+ */
+export type PublicBooking = Omit<ConciergeBooking, "quote" | "payment"> & {
+  quote: Omit<ConciergeQuote, "estimatedCost" | "estimatedContribution" | "resortCommission">;
+  payment?: { method: "card" | "promptpay"; paidAt?: string };
+};

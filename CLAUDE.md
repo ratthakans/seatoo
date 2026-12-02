@@ -7,26 +7,28 @@ Direction ปัจจุบัน: `docs/PLAN-v7.1-direction.md` (สินค�
 
 | Path | เจ้าของ | หน้าที่ |
 |---|---|---|
-| `apps/web/src/app/(website)/`, `apps/web/src/components/website/` | `website-dev` | seatoo.co — การตลาด, B2B landing, legal, journal |
-| `apps/web/src/app/(client)/`, `apps/web/src/components/client/` | `client-dev` | แขก — ลิงก์รีสอร์ต `/r/[resort]`, จอง, จ่าย, ตั๋ว, สถานะเดินทาง |
-| `apps/web/src/app/(partner)/`, `apps/web/src/components/partner/` | `partner-dev` | รีสอร์ต, SEATOO Host, คนขับ, ops/admin |
-| `packages/domain/` | **PM เท่านั้น** | TS ล้วน: types, ราคา, cutoff, catalog — ห้าม import `next/*`, `fs`, หรือ env ลับ (จะถูกใช้ใน SEATOO App ด้วย) |
-| `packages/server/` | **PM เท่านั้น** | server-only: db, payments, notifications, flight API, secrets |
-| `apps/web/src/app/api/`, `apps/web/src/lib/`, `apps/web/src/components/shared/`, `apps/web/src/app/layout.tsx` | **PM เท่านั้น** | API กลาง (เว็บ + แอปมือถือในอนาคต), session, UI/shell ที่ใช้ร่วม |
-| `apps/mobile/` | (อนาคต) `mobile-dev` | SEATOO App (Expo) — ใช้ `packages/domain` + เรียก `/api/*` เท่านั้น |
+| `apps/web/src/app/(website)/`, `apps/web/src/components/website/`, `apps/web/src/components/booking/` | `website-dev` | seatoo.co — การตลาด, legal, journal **และ flow จอง/จ่าย/ตั๋ว** (`/r/[resort]`, `/booking/[code]`, `/planner`) |
+| `apps/web/src/app/(dashboard)/`, `apps/web/src/components/dashboard/` | `dashboard-dev` | `/dashboard` ที่เดียว แยก view ตาม role: แขก, รีสอร์ต, Host (pier), คนขับ, ops/admin |
+| `apps/client_app/` | (Phase 5) `client-app-dev` | SEATOO App (Flutter) สำหรับแขก — เรียก `/api/v1` เท่านั้น |
+| `apps/partner_app/` | (Phase 4) `partner-app-dev` | SEATOO Partner (Flutter) สำหรับ Host / คนขับ / รีสอร์ต — เรียก `/api/v1` เท่านั้น |
+| `packages/domain/` | **PM เท่านั้น** | TS ล้วน: types, ราคา, cutoff, catalog — ห้าม import `next/*`, `fs`, หรือ env ลับ |
+| `packages/server/` | **PM เท่านั้น** | server-only: db, payments, notifications, flight API, secrets, redaction |
+| `apps/web/src/app/api/`, `apps/web/src/lib/`, `apps/web/src/components/shared/`, `apps/web/src/app/layout.tsx`, `docs/api/openapi.yaml` | **PM เท่านั้น** | API กลางของเว็บ + 2 แอป, session, UI/shell ที่ใช้ร่วม, สัญญา API |
 
-Route group `(website)` / `(client)` / `(partner)` ไม่มีผลกับ URL
+แผนแอป: `docs/PLAN-apps-flutter.md` · Flutter ใช้ `packages/domain` (TS) ไม่ได้ → กติกาทั้งหมดอยู่ฝั่ง server, แอปแสดงผลจาก API
+
+Route group `(website)` / `(dashboard)` ไม่มีผลกับ URL
 
 ## กติกาการ import
 - `@seatoo/domain/<file>` — ใช้ได้ทุกที่ (รวม client component)
 - `@seatoo/server/<file>` — ใช้ได้เฉพาะ server component / route handler ห้ามใช้ใน `"use client"`
 - `@/components/shared/*` — ใช้ได้ทุกกลุ่ม
-- ห้าม import ข้ามกลุ่ม (เช่น client → `@/components/partner/*`) ถ้าต้องใช้ร่วม ให้ PM ย้ายเข้า `shared/`
+- `website` กับ `booking` เป็นของ website-dev ทั้งคู่ import กันได้ · ห้าม import ข้ามระหว่าง website/booking ↔ dashboard ถ้าต้องใช้ร่วม ให้ PM ย้ายเข้า `shared/`
 
 ## วิธีทำงานของ PM
 1. รับคำสั่ง → เขียนตั๋วใน `docs/pm/BACKLOG.md` (1 ตั๋ว = 1 เจ้าของ, มีเกณฑ์ "เสร็จ" ชัดเจน)
 2. ถ้าต้องแก้ `packages/*`, API, หรือ `shared/` → PM ทำเองก่อน และอัปเดต `docs/pm/CONTRACTS.md`
-3. ส่งตั๋วให้ subagent (`website-dev` / `client-dev` / `partner-dev`) — ตั๋วที่ไม่พึ่งกันให้ส่งพร้อมกันใน message เดียว
+3. ส่งตั๋วให้ subagent (`website-dev` / `dashboard-dev` / แอป Flutter ภายหลัง) — ตั๋วที่ไม่พึ่งกันให้ส่งพร้อมกันใน message เดียว
    brief ต้องมี: เลขตั๋ว, ไฟล์/route ที่เกี่ยวข้อง, contract ที่ต้องใช้, เกณฑ์เสร็จ
 4. ตรวจผลจริง (diff) — ไม่เชื่อรายงานอย่างเดียว
 5. ปิดงาน: `npm run typecheck` และ `npm run build` ที่ root ต้องผ่าน แล้วอัปเดตสถานะตั๋ว + รายงานสรุปให้เจ้าของ

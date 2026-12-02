@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Briefcase,
   ChevronDown,
   Globe,
   LayoutDashboard,
@@ -12,7 +11,6 @@ import {
   Menu,
   MessageCircle,
   Phone,
-  ShoppingBag,
   Ticket,
   User as UserIcon,
   X,
@@ -20,7 +18,7 @@ import {
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/catalog";
 import { User } from "@seatoo/domain/types";
 import { SeatooLogo } from "@/components/shared/brand-logo";
-import { useAuthModal, useCart, useT, useToast } from "@/components/shared/providers";
+import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, Field, Input, Modal, cn } from "@/components/shared/ui";
 
 const QUICK_ACCOUNTS = [
@@ -49,7 +47,6 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, setLang, t } = useT();
-  const { itemCount } = useCart();
   const { openAuth } = useAuthModal();
   const toast = useToast();
 
@@ -73,11 +70,11 @@ export function Header() {
   }
 
   const navLinks = [
-    { href: "/search", label: t("รถ & เรือ", "Transfers") },
-    { href: "/planner", label: t("เวลา & น้ำขึ้นน้ำลง", "Time & Tide") },
-    { href: "/flights", label: t("ตารางบินสด", "Live Flights") },
-    { href: "/destinations/koh-lipe", label: t("เกาะหลีเป๊ะ", "Koh Lipe") },
-    { href: "/trips", label: t("ทริปของฉัน", "My Trips") },
+    { href: "/how-it-works", label: t("ใช้งานยังไง", "How it works") },
+    { href: "/guarantee", label: t("การรับประกัน", "Guarantee") },
+    { href: "/planner", label: t("เช็กไฟลท์ของฉัน", "Check my flight") },
+    { href: "/for-resorts", label: t("สำหรับรีสอร์ต", "For resorts") },
+    { href: "/dashboard", label: t("ทริปของฉัน", "My trip") },
   ];
 
   return (
@@ -120,19 +117,7 @@ export function Header() {
             <span className="uppercase">{lang}</span>
           </button>
 
-          {/* Checkout / Trip Bag */}
-          <Link
-            href="/checkout"
-            className="relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("ทริปที่เลือก", "Trip bag")}</span>
-            {itemCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-coral-500 px-1.5 text-[11px] font-bold text-white tabular">
-                {itemCount}
-              </span>
-            )}
-          </Link>
+
 
           {/* Account */}
           {user ? (
@@ -165,33 +150,17 @@ export function Header() {
                     </div>
                     <div className="py-1">
                       <Link
-                        href="/trips"
+                        href="/dashboard"
                         onClick={() => setMenuOpen(false)}
                         className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                       >
-                        <Ticket className="h-4 w-4 text-slate-400" />
-                        {t("ทริปของฉัน", "My Trips")}
-                      </Link>
-                      {user.role !== "traveler" && (
-                        <Link
-                          href={user.role === "admin" ? "/admin" : `/partner/${user.role}`}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                        >
-                          <Briefcase className="h-4 w-4 text-slate-400" />
-                          {t("เปิดพอร์ทัลของฉัน", "Open my workspace")}
-                        </Link>
-                      )}
-                      {user.role === "admin" && (
-                        <Link
-                          href="/partner"
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                        >
+                        {user.role === "traveler" ? (
+                          <Ticket className="h-4 w-4 text-slate-400" />
+                        ) : (
                           <LayoutDashboard className="h-4 w-4 text-slate-400" />
-                          {t("ดูพอร์ทัลพาร์ทเนอร์ทั้งหมด", "All partner portals")}
-                        </Link>
-                      )}
+                        )}
+                        {user.role === "traveler" ? t("ทริปของฉัน", "My trip") : t("แดชบอร์ด", "Dashboard")}
+                      </Link>
                     </div>
                     <div className="border-t border-slate-100 pt-1">
                       <button
@@ -266,20 +235,20 @@ export function Footer() {
             <SeatooLogo variant="dark" size="sm" />
             <p className="text-sm leading-relaxed text-slate-600">
               {t(
-                "แพลตฟอร์มจองการเดินทางทางทะเลแบบ Door-to-Beach รวมรถ เรือ ที่พัก และกิจกรรมไว้ในบัตรผ่านเดียว",
-                "Door-to-beach island travel across Southern Thailand. Vans, speedboats, beach transfers, stays and local experiences on one ticket."
+                "บริการรับ–ส่งจากสนามบินหาดใหญ่ถึงหน้าหาดเกาะหลีเป๊ะ พร้อม SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย",
+                "Hat Yai airport to your Koh Lipe beach, with a SEATOO Host at every hand-off and the Seamless Arrival Guarantee."
               )}
             </p>
           </div>
 
           <div>
             <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {t("ปลายทาง", "Destinations")}
+              {t("บริการ", "Service")}
             </h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li><Link href="/destinations/koh-lipe" className="hover:text-brand-800">{t("เกาะหลีเป๊ะ", "Koh Lipe")}</Link></li>
-              <li><Link href="/search" className="hover:text-brand-800">{t("ค้นหารถ & เรือ", "Search transfers")}</Link></li>
-              <li><Link href="/planner" className="hover:text-brand-800">{t("คำนวณเวลา & น้ำขึ้นน้ำลง", "Time & Tide Calculator")}</Link></li>
+              <li><Link href="/how-it-works" className="hover:text-brand-800">{t("ใช้งานยังไง", "How it works")}</Link></li>
+              <li><Link href="/guarantee" className="hover:text-brand-800">{t("การรับประกัน", "Seamless Arrival Guarantee")}</Link></li>
+              <li><Link href="/planner" className="hover:text-brand-800">{t("เช็กไฟลท์ของฉัน", "Check my flight")}</Link></li>
               <li><Link href="/journal" className="hover:text-brand-800">{t("คู่มือ & บล็อก", "Seatoo Journal")}</Link></li>
             </ul>
           </div>
@@ -289,10 +258,8 @@ export function Footer() {
               {t("สำหรับพาร์ทเนอร์", "Partners")}
             </h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li><Link href="/partner" className="hover:text-brand-800">{t("Partner Portal (คนขับ & กัปตัน)", "Partner Portal")}</Link></li>
-              <li><Link href="/partner/resort" className="hover:text-brand-800">{t("Resort Dashboard", "Resort Dashboard")}</Link></li>
-              <li><Link href="/r/idyllic-concept" className="hover:text-brand-800">{t("ลิงก์จองสำหรับแขกรีสอร์ท", "Resort guest booking")}</Link></li>
-              <li><Link href="/admin" className="hover:text-brand-800">Operations Console</Link></li>
+              <li><Link href="/for-resorts" className="hover:text-brand-800">{t("ร่วมเป็นรีสอร์ตพาร์ทเนอร์", "Become a resort partner")}</Link></li>
+              <li><Link href="/dashboard" className="hover:text-brand-800">{t("เข้าสู่ระบบพาร์ทเนอร์", "Partner sign-in")}</Link></li>
             </ul>
           </div>
 
@@ -316,7 +283,7 @@ export function Footer() {
               <li className="text-xs text-slate-500">
                 {t("เปิดบริการทุกวัน 06:30 – 21:00 น.", "Daily 06:30 – 21:00 ICT")}
               </li>
-              <li><Link href="/trips" className="hover:text-brand-800">{t("ตรวจสอบสถานะทริป", "Manage booking")}</Link></li>
+              <li><Link href="/dashboard" className="hover:text-brand-800">{t("ตรวจสอบสถานะทริป", "Manage booking")}</Link></li>
               <li className="flex gap-3 pt-1 text-xs">
                 <Link href="/terms" className="text-slate-500 hover:text-brand-800">{t("เงื่อนไขการใช้บริการ", "Terms")}</Link>
                 <span>·</span>

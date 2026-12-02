@@ -6,7 +6,9 @@ import {
   CONCIERGE,
   PENDING_HOLD_MINUTES,
   type BookingSource,
+  type CheckInPoint,
   type ConciergeBooking,
+  CUTOFF_CONFIG,
   eligibilityFor,
   normalizeFlightCode,
   QUOTA_PER_FLIGHT,
@@ -75,7 +77,13 @@ export function bookedPaxOnFlight(date: string, flightCode: string, exceptCode?:
 export function flightAvailability(date: string, flightCode: string) {
   const eligibility = eligibilityFor(flightCode);
   const booked = bookedPaxOnFlight(date, flightCode);
-  return { eligibility, quota: QUOTA_PER_FLIGHT, booked, seatsLeft: seatsLeftOnFlight(booked) };
+  return {
+    eligibility,
+    lastGuaranteedBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
+    quota: QUOTA_PER_FLIGHT,
+    booked,
+    seatsLeft: seatsLeftOnFlight(booked),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -389,4 +397,93 @@ export async function notifyResortArrival(bookingCode: string, etaHHMM: string, 
   const b = getBooking(bookingCode);
   if (!b || b.source.type !== "resort") return { sent: false, provider: "no_resort" };
   return pushLine(resortLineTarget(b.source.resortSlug), text.replace("{eta}", etaHHMM));
+}
+
+// ---------------------------------------------------------------------------
+// Ops: bookings list, check-in, manifest (P-11, P-12, P-13)
+// ---------------------------------------------------------------------------
+
+/** Boat and date the guests will actually travel on, after any guarantee rebooking. */
+export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[] = readDb().guaranteeCases) {
+  const c = cases.find((x) => x.id === b.guaranteeCaseId);
+  return {
+    boat: c?.newBoat ?? b.boat,
+    date: c?.newBoatDate ?? b.date,
+    guarantee: c ? { id: c.id, status: c.status, cause: c.cause } : null,
+  };
+}
+
+export function listOpsBookings(opts: { date?: string; status?: string }) {
+  expireUnpaidBookings();
+  const db = readDb();
+  return db.bookings
+    .filter((b) => !opts.status || b.status === opts.status)
+    .map((b) => ({ booking: b, trip: effectiveTrip(b, db.guaranteeCases) }))
+    .filter(({ booking, trip }) => !opts.date || booking.date === opts.date || trip.date === opts.date)
+    .sort((a, b) => (a.trip.date + a.trip.boat).localeCompare(b.trip.date + b.trip.boat));
+}
+
+/** Idempotent: checking in twice at the same point keeps the first time (safe to retry on a weak connection). */
+export function checkInBooking(bookingCode: string, point: CheckInPoint, by: string) {
+  const db = readDb();
+  const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
+  if (!b) throw new BookingError("not_found", 404);
+  if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
+  b.checkIn ??= {};
+  const already = Boolean(b.checkIn[point]);
+  if (!already) {
+    b.checkIn[point] = { at: nowIso(), by };
+    if (point === "beach") b.status = "completed";
+    writeDb(db);
+  }
+  return { booking: b, alreadyCheckedIn: already };
+}
+
+export interface ManifestRow {
+  bookingCode: string;
+  boatDate: string;
+  boat: string;
+  fullName: string;
+  idNumber: string;
+  nationality: "TH" | "INTL";
+  contactPhone: string;
+  pierCheckIn?: string;
+}
+
+/**
+ * Passenger manifest for the Marine Department: FULL ID numbers. Only expose to pier/admin.
+ * Includes confirmed bookings travelling on that date (after rebooking), optionally one boat.
+ */
+export function manifest(date: string, boat?: string): ManifestRow[] {
+  const rows: ManifestRow[] = [];
+  for (const { booking: b, trip } of listOpsBookings({ date })) {
+    if (b.status !== "confirmed" && b.status !== "completed") continue;
+    if (trip.date !== date || (boat && trip.boat !== boat)) continue;
+    for (const p of b.passengers)
+      rows.push({
+        bookingCode: b.code,
+        boatDate: trip.date,
+        boat: trip.boat,
+        fullName: p.fullName,
+        idNumber: p.idNumber,
+        nationality: p.nationality,
+        contactPhone: b.contact.phone,
+        pierCheckIn: b.checkIn?.pier?.at,
+      });
+  }
+  return rows;
+}
+
+export function manifestCsv(rows: ManifestRow[]) {
+  const esc = (v: unknown) => {
+    const s = String(v ?? "");
+    // neutralise spreadsheet formula injection, then CSV-quote
+    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const head = ["booking", "date", "boat", "full_name", "id_number", "nationality", "contact_phone", "pier_check_in"];
+  const lines = rows.map((r) =>
+    [r.bookingCode, r.boatDate, r.boat, r.fullName, r.idNumber, r.nationality, r.contactPhone, r.pierCheckIn ?? ""].map(esc).join(",")
+  );
+  return "\uFEFF" + [head.join(","), ...lines].join("\r\n") + "\r\n";
 }

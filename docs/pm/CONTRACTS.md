@@ -28,7 +28,7 @@
 | Method | Path | Body / Query | Response |
 |---|---|---|---|
 | GET | `/api/v1/eligibility` | — | `{ config, flights: [{ flight, eligibility }] }` |
-| GET | `/api/v1/eligibility` | `?flight=FD3102&date=YYYY-MM-DD` | `{ date, eligibility, quota, booked, seatsLeft }` |
+| GET | `/api/v1/eligibility` | `?flight=FD3102&date=YYYY-MM-DD` | `{ date, eligibility, lastGuaranteedBoat, quota, booked, seatsLeft }` |
 | GET | `/api/v1/quote` | `?pax=2&resort=<slug>` | `{ product, pax, pricePerPerson, total, parkFeeDueOnSite }` |
 | POST | `/api/v1/bookings` | `{ flightCode, date, returnDate, resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`) |
 | GET | `/api/v1/bookings/:code` | — | `{ booking, guarantee: {status,newBoat,newBoatDate,overnight} \| null }` |
@@ -49,11 +49,23 @@
 | GET | `/api/v1/ops/guarantee-cases` | admin, pier | `?all=1` | `{ cases: [GuaranteeCase & { booking }] }` |
 | PATCH | `/api/v1/ops/guarantee-cases/:id` | admin, pier | `{ status, note?, newBoat?, newBoatDate?, overnight?{partnerName,rooms,costPerRoom}, extraCost? }` | `{ case, next, overnightCapPerRoom }` |
 | POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
+| GET | `/api/v1/ops/bookings` | admin, pier | `?date=&status=` | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` |
+| POST | `/api/v1/ops/bookings/:code/check-in` | admin, pier | `{ point: "airport"\|"pier"\|"beach" }` | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed |
+| GET | `/api/v1/ops/manifest` | admin, pier | `?date=` (required) `&boat=&format=csv` | `{ date, boat, rows[{bookingCode,boatDate,boat,fullName,idNumber,nationality,contactPhone,pierCheckIn}], pax }` — **ID เต็ม**, no-store |
+| GET | `/api/v1/partner-leads` | admin | — | `{ leads }` |
 | GET | `/api/v1/ops/delay-log` | admin | `?from=YYYY-MM-DD` | `{ rows: FlightDelayRecord[], summary }` |
 
 - `booking` ใน case: ID ถูก mask ทุก role, ไม่มี email/chargeId; role `pier` เห็น `estimatedCost/estimatedContribution/resortCommission` = 0 (ID เต็มจะมีเฉพาะ manifest P-13)
 - Case errors: `case_not_found` (404), `invalid_transition` (409), `new_boat_required`, `overnight_details_required`, `overnight_over_cap` (เฉพาะ flight_delay)
 - สถานะเคส: `at_risk → rebooked | overnight_provided | force_majeure | on_track | resolved` (ดู `allowedNextStatuses()`)
+
+## API v1 — Public (website-dev)
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/api/v1/partner-leads` | `{ resort, contact, email, role?, phone?, rooms?, intent: "info"\|"call"\|"loi", message?, website }` | `201 { ok }` · 400 `resort_and_contact_required` / `invalid_email` · 429 `rate_limited` (5/ชม./IP) |
+
+- `website` = honeypot: ฟิลด์ซ่อน (`aria-hidden`, `tabIndex=-1`, autocomplete off) ต้องว่างเสมอ
+- Type สำหรับ booking ฝั่งแขก: `PublicBooking` จาก `@seatoo/domain/concierge` · check-in: `CheckInPoint`, `CHECK_IN_POINTS`
 
 ## Server jobs
 - `GET /api/cron/flight-watch` (Vercel Cron ทุก 15 นาที, `Bearer CRON_SECRET` หรือ admin session): บันทึก delay log + เปิดเคส `at_risk` อัตโนมัติ — **เฉพาะข้อมูลสดจาก AeroDataBox** ไม่บันทึกข้อมูลจำลอง

@@ -25,9 +25,9 @@ const thai = IBM_Plex_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Seatoo — Door-to-beach island travel", template: "%s · Seatoo" },
+  title: { default: "SEATOO — Hat Yai airport to Koh Lipe, door to beach", template: "%s · SEATOO" },
   description:
-    "Book your van, speedboat, beach longtail, stay and island experiences in one trip. Fast-track at the pier with a single QR ticket.",
+    "Hat Yai (HDY) airport → Pak Bara → Koh Lipe in one booking: van, speedboat and beach longtail, a SEATOO Host at every hand-off, and the Seamless Arrival Guarantee. 3,400 THB per person, round trip.",
 };
 
 export const viewport: Viewport = {

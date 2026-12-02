@@ -243,7 +243,7 @@ function seed(): Database {
 
   const names = ["ณัฐพล ทะเลงาม", "Emma Schneider", "ปภาวี ศรีสุข", "Liam O'Connor", "กันต์ธีร์ วัฒนา", "Sofia Rossi", "ชลธิชา บุญมา", "Kenji Tanaka", "ธนกร วงศ์ใหญ่", "Chloé Martin", "อรณิชา แสงทอง", "Noah Williams", "พีรพัฒน์ ใจดี", "Mia Johansson", "ศุภกร ทองดี", "Hannah Becker", "ภัทรา มณีวงศ์", "Lucas Dubois", "วรวุฒิ คงสุข", "Olivia Brown", "จิราพร พรหมมา", "Ethan Lee"];
   const flights = [["FD3102", "08:05"], ["VZ320", "08:40"], ["DD500", "09:45"], ["SL704", "11:15"]];
-  const db: Database = { users, trips: [], splits: [], advisories: [advisoryPreset("calm", "ยูโซ๊ะ หลังจิ")], payouts: [], waitlist: [], rentalOff: [], inventory: {}, sessions: [], bookings: [], guaranteeCases: [], delayLog: [] };
+  const db: Database = { users, trips: [], splits: [], advisories: [advisoryPreset("calm", "ยูโซ๊ะ หลังจิ")], payouts: [], waitlist: [], rentalOff: [], inventory: {}, sessions: [], bookings: [], guaranteeCases: [], delayLog: [], partnerLeads: [] };
   db.advisories[0].updatedAt = `${t}T00:30:00.000Z`;
 
   const offsets = [-18, -15, -13, -11, -9, -8, -6, -5, -4, -3, -2, -1, 0, 0, 0, 1, 2, 3, 5, 6, 8, 10];
@@ -339,6 +339,7 @@ function withV71Tables(db: Database): Database {
   db.bookings ??= [];
   db.guaranteeCases ??= [];
   db.delayLog ??= [];
+  db.partnerLeads ??= [];
   return db;
 }
 

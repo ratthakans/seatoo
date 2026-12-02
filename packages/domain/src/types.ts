@@ -339,6 +339,22 @@ export interface Database {
   bookings: ConciergeBooking[];
   guaranteeCases: GuaranteeCase[];
   delayLog: FlightDelayRecord[];
+  partnerLeads: PartnerLead[];
+}
+
+/** Resort partnership enquiry from /for-resorts (P-3). */
+export interface PartnerLead {
+  id: string;
+  createdAt: string;
+  resort: string;
+  contact: string;
+  role?: string;
+  email: string;
+  phone?: string;
+  rooms?: number;
+  intent: "info" | "call" | "loi";
+  message?: string;
+  status: "new" | "contacted" | "closed";
 }
 
 /** Opaque login session. The token is what the cookie / Bearer header carries. */
