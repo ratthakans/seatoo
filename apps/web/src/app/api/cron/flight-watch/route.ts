@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { nowIso, readDb, today, writeDb } from "@seatoo/server/db";
 import { fetchAirportSchedule } from "@seatoo/server/flights-api";
 import { sendSmsAlert } from "@seatoo/server/notifications";
+import { recordArrival } from "@seatoo/server/bookings";
+import { requestUser } from "@/lib/api";
 
 /**
  * Auto-Delay Watchdog (Vercel Cron every 15 mins or manual Admin HQ sync).
@@ -9,9 +11,11 @@ import { sendSmsAlert } from "@seatoo/server/notifications";
  * and flags delayed/canceled flights before landing so Hong Move EV & Pier Desk react early.
  */
 export async function GET(req: NextRequest) {
+  // Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; Admin HQ calls it with an admin session.
   const cronSecret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization");
-  if (cronSecret && authHeader && authHeader !== `Bearer ${cronSecret}`) {
+  const fromCron = Boolean(cronSecret) && req.headers.get("authorization") === `Bearer ${cronSecret}`;
+  const fromAdmin = requestUser(req)?.role === "admin";
+  if (!fromCron && !fromAdmin && (cronSecret || process.env.NODE_ENV === "production")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -30,6 +34,12 @@ export async function GET(req: NextRequest) {
     board = await fetchAirportSchedule("HDY");
   } catch {
     return NextResponse.json({ checked: 0, flagged: [], source: "error" }, { status: 200 });
+  }
+
+  // C-6: delay log + Seamless Arrival Guarantee watch (real data only — never the simulated fallback)
+  const guaranteeCasesOpened: string[] = [];
+  if (board.source === "aerodatabox-live") {
+    for (const f of board.arrivals) guaranteeCasesOpened.push(...recordArrival(f, "aerodatabox-live").opened);
   }
 
   const arrivalMap = new Map(
@@ -87,6 +97,8 @@ export async function GET(req: NextRequest) {
     liveArrivalsScanned: board.arrivals.length,
     source: board.source,
     flagged,
+    delayLogged: board.source === "aerodatabox-live" ? board.arrivals.length : 0,
+    guaranteeCasesOpened,
     syncedAt: nowIso(),
   });
 }

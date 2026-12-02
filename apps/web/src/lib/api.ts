@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE, tokenFrom, userFromToken } from "@seatoo/server/auth";
+import { BookingError } from "@seatoo/server/bookings";
+import type { User, UserRole } from "@seatoo/domain/types";
+
+/** User from `Authorization: Bearer <token>` (SEATOO App) or the `sid` cookie (web). */
+export function requestUser(req: NextRequest): User | null {
+  return userFromToken(tokenFrom(req.headers.get("authorization"), req.cookies.get(SESSION_COOKIE)?.value));
+}
+
+export function requestToken(req: NextRequest) {
+  return tokenFrom(req.headers.get("authorization"), req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+export function requireRole(req: NextRequest, roles: UserRole[]): User | NextResponse {
+  const user = requestUser(req);
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!roles.includes(user.role)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  return user;
+}
+
+export async function readJson<T = Record<string, unknown>>(req: NextRequest): Promise<T | null> {
+  try {
+    return (await req.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function apiError(e: unknown) {
+  if (e instanceof BookingError) return NextResponse.json({ error: e.code }, { status: e.status });
+  console.error(e);
+  return NextResponse.json({ error: "server_error" }, { status: 500 });
+}
+
+export function appUrl(req: NextRequest) {
+  return process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
+}

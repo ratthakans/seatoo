@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createTrip, readDb, upsertTraveler } from "@seatoo/server/db";
+import { SESSION_COOKIE, createSession, sessionCookieOptions } from "@seatoo/server/auth";
 import { getUser } from "@/lib/session";
 import { Cart } from "@seatoo/domain/types";
 
@@ -20,7 +21,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "empty_cart" }, { status: 400 });
   }
   let user = await getUser();
-  if (!user) user = upsertTraveler(contact.phone, contact.name, contact.email);
+  // Only log in a brand-new traveler. An existing account needs OTP — otherwise
+  // anyone could take over an account just by booking with its phone number.
+  let startSession = false;
+  if (!user) {
+    const digits = String(contact.phone).replace(/\D/g, "");
+    startSession = !readDb().users.some((u) => u.phone === digits);
+    user = upsertTraveler(contact.phone, contact.name, contact.email);
+  }
 
   const { trip, splits } = createTrip({
     cart,
@@ -31,6 +39,6 @@ export async function POST(req: NextRequest) {
     discountCode: body.discountCode,
   });
   const res = NextResponse.json({ trip, splits }, { status: 201 });
-  res.cookies.set("sid", user.id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
+  if (startSession) res.cookies.set(SESSION_COOKIE, createSession(user.id).token, sessionCookieOptions);
   return res;
 }

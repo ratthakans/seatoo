@@ -1,3 +1,6 @@
+import type { ConciergeBooking } from "./concierge";
+import type { GuaranteeCase } from "./guarantee";
+
 export type Lang = "th" | "en";
 
 export interface LText {
@@ -110,6 +113,8 @@ export interface Partner {
   followers?: string;
   bio?: LText;
   bankAccount: string;
+  /** LINE user/group id of the resort front desk for Arrival Sync (C-8). */
+  arrivalSyncLineTo?: string;
 }
 
 export type UserRole =
@@ -329,6 +334,35 @@ export interface Database {
   waitlist: WaitlistEntry[];
   rentalOff: string[];
   inventory: Record<string, number>;
+  /** v7.1 */
+  sessions: AuthSession[];
+  bookings: ConciergeBooking[];
+  guaranteeCases: GuaranteeCase[];
+  delayLog: FlightDelayRecord[];
+}
+
+/** Opaque login session. The token is what the cookie / Bearer header carries. */
+export interface AuthSession {
+  token: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+  client: "web" | "app";
+}
+
+/** One row per flight per day: what was scheduled vs what actually happened (C-6). */
+export interface FlightDelayRecord {
+  key: string;
+  date: string;
+  flightCode: string;
+  airline?: string;
+  scheduledArrival: string;
+  revisedArrival?: string;
+  delayMin: number;
+  status: string;
+  source: "aerodatabox-live" | "fallback" | "manual";
+  firstSeenAt: string;
+  updatedAt: string;
 }
 
 export interface TransferOption {

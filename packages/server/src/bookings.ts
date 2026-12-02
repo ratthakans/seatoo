@@ -1,0 +1,351 @@
+/**
+ * Concierge bookings, flight delay log and Guarantee cases (C-1..C-6), server side.
+ * Validation and money are decided here — never by the client.
+ */
+import {
+  CONCIERGE,
+  type BookingSource,
+  type ConciergeBooking,
+  eligibilityFor,
+  normalizeFlightCode,
+  QUOTA_PER_FLIGHT,
+  quoteConcierge,
+  seatsLeftOnFlight,
+} from "@seatoo/domain/concierge";
+import { findPartner, findStay } from "@seatoo/domain/catalog";
+import {
+  canTransition,
+  evaluateDelay,
+  type GuaranteeCase,
+  type GuaranteeStatus,
+  overnightWithinCap,
+  seatooPaysAccommodation,
+} from "@seatoo/domain/guarantee";
+import type { FlightDelayRecord, PassengerManifestEntry } from "@seatoo/domain/types";
+import type { LiveFlightItem } from "@seatoo/domain/flights";
+import { code, nowIso, readDb, today, writeDb } from "./db";
+import { pushLine, sendWhatsAppTemplate } from "./messaging";
+
+export class BookingError extends Error {
+  constructor(public code: string, public status = 400) {
+    super(code);
+  }
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// ---------------------------------------------------------------------------
+// Quota
+// ---------------------------------------------------------------------------
+
+export function bookedPaxOnFlight(date: string, flightCode: string, exceptCode?: string) {
+  const fc = normalizeFlightCode(flightCode);
+  return readDb()
+    .bookings.filter((b) => b.date === date && b.flight.code === fc && b.status !== "cancelled" && b.code !== exceptCode)
+    .reduce((s, b) => s + b.quote.pax, 0);
+}
+
+export function flightAvailability(date: string, flightCode: string) {
+  const eligibility = eligibilityFor(flightCode);
+  const booked = bookedPaxOnFlight(date, flightCode);
+  return { eligibility, quota: QUOTA_PER_FLIGHT, booked, seatsLeft: seatsLeftOnFlight(booked) };
+}
+
+// ---------------------------------------------------------------------------
+// Create / read / pay
+// ---------------------------------------------------------------------------
+
+export interface CreateBookingInput {
+  userId?: string;
+  flightCode: string;
+  date: string;
+  returnDate: string;
+  resortSlug?: string;
+  contact: { name: string; phone: string; email?: string; whatsapp?: string };
+  passengers: PassengerManifestEntry[];
+  pdpaAccepted: boolean;
+}
+
+export function createConciergeBooking(input: CreateBookingInput): ConciergeBooking {
+  const { flightCode, date, returnDate, contact, passengers } = input;
+  if (!input.pdpaAccepted) throw new BookingError("pdpa_required");
+  if (!DATE_RE.test(date) || !DATE_RE.test(returnDate)) throw new BookingError("invalid_date");
+  if (date < today()) throw new BookingError("date_in_past");
+  if (returnDate <= date) throw new BookingError("return_before_outbound");
+  if (!contact?.name?.trim() || String(contact.phone ?? "").replace(/\D/g, "").length < 9) throw new BookingError("invalid_contact");
+  if (!Array.isArray(passengers) || passengers.length < 1 || passengers.length > CONCIERGE.maxPaxPerBooking)
+    throw new BookingError("invalid_passengers");
+  if (passengers.some((p) => !p?.fullName?.trim() || !p?.idNumber?.trim() || (p.nationality !== "TH" && p.nationality !== "INTL")))
+    throw new BookingError("invalid_passengers");
+
+  const eligibility = eligibilityFor(flightCode);
+  if (!eligibility.eligible || !eligibility.boat || !eligibility.cutoff || !eligibility.scheduledArrival)
+    throw new BookingError(eligibility.reason ?? "not_eligible");
+
+  const pax = passengers.length;
+  if (seatsLeftOnFlight(bookedPaxOnFlight(date, eligibility.flightCode)) < pax) throw new BookingError("flight_quota_full", 409);
+
+  let source: BookingSource = { type: "direct" };
+  if (input.resortSlug) {
+    if (!findStay(input.resortSlug)) throw new BookingError("unknown_resort");
+    source = { type: "resort", resortSlug: input.resortSlug };
+  }
+
+  const booking: ConciergeBooking = {
+    code: code("ST-"),
+    productId: CONCIERGE.id,
+    userId: input.userId,
+    createdAt: nowIso(),
+    status: "pending_payment",
+    source,
+    contact: {
+      name: contact.name.trim(),
+      phone: String(contact.phone).trim(),
+      email: contact.email?.trim() || undefined,
+      whatsapp: contact.whatsapp?.trim() || undefined,
+    },
+    passengers: passengers.map((p) => ({ fullName: p.fullName.trim(), idNumber: p.idNumber.trim(), nationality: p.nationality })),
+    pdpaAcceptedAt: nowIso(),
+    date,
+    flight: { code: eligibility.flightCode, scheduledArrival: eligibility.scheduledArrival },
+    boat: eligibility.boat,
+    cutoff: eligibility.cutoff,
+    returnDate,
+    quote: quoteConcierge(pax, source, passengers),
+  };
+  const db = readDb();
+  db.bookings.unshift(booking);
+  writeDb(db);
+  return booking;
+}
+
+export function getBooking(bookingCode: string) {
+  return readDb().bookings.find((b) => b.code === bookingCode.toUpperCase()) ?? null;
+}
+
+export function attachCharge(bookingCode: string, method: "card" | "promptpay", chargeId: string | null) {
+  const db = readDb();
+  const b = db.bookings.find((x) => x.code === bookingCode);
+  if (!b) return null;
+  b.payment = { ...b.payment, method, chargeId: chargeId ?? undefined };
+  writeDb(db);
+  return b;
+}
+
+/** Idempotent: a second call for an already-confirmed booking changes nothing. */
+export function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string) {
+  const db = readDb();
+  const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
+  if (!b) return null;
+  if (b.status !== "pending_payment") return b;
+  b.status = "confirmed";
+  b.payment = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
+  writeDb(db);
+  const to = b.contact.whatsapp || b.contact.phone;
+  sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat]).catch(() => {});
+  return b;
+}
+
+export function bookingsForResort(resortSlug: string, fromDate = today()) {
+  return readDb().bookings.filter(
+    (b) => b.source.type === "resort" && b.source.resortSlug === resortSlug && b.status !== "cancelled" && b.returnDate >= fromDate
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Delay log (C-6) + guarantee watch (C-4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Record a live arrival observation and re-evaluate confirmed bookings on that flight.
+ * Fallback (simulated) schedules must not be passed here — they'd pollute the field data.
+ */
+export function recordArrival(live: LiveFlightItem, source: FlightDelayRecord["source"]) {
+  const db = readDb();
+  const date = live.scheduledDate || today();
+  const flightCode = normalizeFlightCode(live.number);
+  const key = `${date}|${flightCode}`;
+  const revised = live.revisedTime && live.revisedTime !== "--:--" ? live.revisedTime : undefined;
+  const now = nowIso();
+  const existing = db.delayLog.find((r) => r.key === key);
+  const row: FlightDelayRecord = {
+    key,
+    date,
+    flightCode,
+    airline: live.airline,
+    scheduledArrival: live.scheduledTime,
+    revisedArrival: revised,
+    delayMin: Math.max(0, live.delayedMinutes || 0),
+    status: live.status,
+    source,
+    firstSeenAt: existing?.firstSeenAt ?? now,
+    updatedAt: now,
+  };
+  if (existing) Object.assign(existing, row);
+  else db.delayLog.push(row);
+
+  const opened: string[] = [];
+  const cancelled = /cancel/i.test(live.status);
+  for (const b of db.bookings) {
+    if (b.status !== "confirmed" || b.date !== date || b.flight.code !== flightCode) continue;
+    const verdict = cancelled ? "missed" : revised ? evaluateDelay(b.boat, b.cutoff, revised) : "on_track";
+    if (verdict === "on_track") continue;
+    let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
+    if (!c) {
+      c = {
+        id: code("GC-"),
+        bookingCode: b.code,
+        cause: "flight_delay",
+        status: "at_risk",
+        openedAt: now,
+        updatedAt: now,
+        flightCode,
+        scheduledArrival: b.flight.scheduledArrival,
+        revisedArrival: revised,
+        originalBoat: b.boat,
+        costAbsorbed: 0,
+        notes: [],
+      };
+      db.guaranteeCases.unshift(c);
+      b.guaranteeCaseId = c.id;
+      opened.push(c.id);
+    }
+    if (c.status === "on_track" || c.status === "at_risk") {
+      c.revisedArrival = revised;
+      c.updatedAt = now;
+      c.notes.push({
+        at: now,
+        by: "flight-watch",
+        text: cancelled
+          ? `Flight ${flightCode} ${live.status}: rebook or overnight needed`
+          : verdict === "missed"
+            ? `Lands ${revised} — will miss the ${b.boat} boat: rebook or overnight needed`
+            : `Lands ${revised} — inside delay buffer for the ${b.boat} boat: Host on standby`,
+      });
+    }
+  }
+  writeDb(db);
+  return { row, opened };
+}
+
+export function delayLog(fromDate?: string) {
+  return readDb()
+    .delayLog.filter((r) => !fromDate || r.date >= fromDate)
+    .sort((a, b) => (a.key < b.key ? 1 : -1));
+}
+
+// ---------------------------------------------------------------------------
+// Ops: guarantee case transitions
+// ---------------------------------------------------------------------------
+
+export interface CaseUpdate {
+  status: GuaranteeStatus;
+  by: string;
+  note?: string;
+  newBoat?: string;
+  newBoatDate?: string;
+  overnight?: { partnerName: string; rooms: number; costPerRoom: number };
+  extraCost?: number;
+}
+
+export function listGuaranteeCases(open = true) {
+  return readDb().guaranteeCases.filter((c) => !open || c.status !== "resolved");
+}
+
+/** Open a force-majeure case for a booking (ops, when the Marine Department suspends sailings). */
+export function openForceMajeure(bookingCode: string, by: string, note?: string): GuaranteeCase {
+  const db = readDb();
+  const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
+  if (!b || b.status !== "confirmed") throw new BookingError("booking_not_confirmed", 404);
+  const now = nowIso();
+  let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
+  if (c && !canTransition(c.status, "force_majeure")) throw new BookingError("invalid_transition", 409);
+  if (!c) {
+    c = {
+      id: code("GC-"),
+      bookingCode: b.code,
+      cause: "force_majeure",
+      status: "force_majeure",
+      openedAt: now,
+      updatedAt: now,
+      flightCode: b.flight.code,
+      scheduledArrival: b.flight.scheduledArrival,
+      originalBoat: b.boat,
+      costAbsorbed: 0,
+      notes: [],
+    };
+    db.guaranteeCases.unshift(c);
+    b.guaranteeCaseId = c.id;
+  } else {
+    c.cause = "force_majeure";
+    c.status = "force_majeure";
+    c.updatedAt = now;
+  }
+  c.notes.push({ at: now, by, text: note || "Sailings suspended — free rebooking, guest pays accommodation" });
+  writeDb(db);
+  return c;
+}
+
+export function updateGuaranteeCase(id: string, u: CaseUpdate): GuaranteeCase {
+  const db = readDb();
+  const c = db.guaranteeCases.find((x) => x.id === id);
+  if (!c) throw new BookingError("case_not_found", 404);
+  if (!canTransition(c.status, u.status)) throw new BookingError("invalid_transition", 409);
+  const now = nowIso();
+
+  if (u.status === "rebooked") {
+    if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
+    c.newBoat = u.newBoat;
+    c.newBoatDate = u.newBoatDate;
+  }
+  if (u.status === "overnight_provided") {
+    const o = u.overnight;
+    if (!o || !o.partnerName?.trim() || !(o.rooms >= 1)) throw new BookingError("overnight_details_required");
+    // The 1,500/room cap is what SEATOO pays; under force majeure the guest pays, so no cap.
+    if (seatooPaysAccommodation(c.cause) && !overnightWithinCap(o.costPerRoom)) throw new BookingError("overnight_over_cap");
+    if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
+    c.overnight = { partnerName: o.partnerName.trim(), rooms: Math.floor(o.rooms), costPerRoom: o.costPerRoom };
+    c.newBoat = u.newBoat;
+    c.newBoatDate = u.newBoatDate;
+    if (seatooPaysAccommodation(c.cause)) c.costAbsorbed += c.overnight.rooms * c.overnight.costPerRoom;
+  }
+  if (u.extraCost && u.extraCost > 0) c.costAbsorbed += u.extraCost;
+
+  c.status = u.status;
+  c.updatedAt = now;
+  c.notes.push({ at: now, by: u.by, text: u.note || `→ ${u.status}` });
+  writeDb(db);
+
+  const b = db.bookings.find((x) => x.code === c.bookingCode);
+  if (b && (u.status === "rebooked" || u.status === "overnight_provided")) {
+    const plan =
+      u.status === "rebooked"
+        ? `Moved to the ${c.newBoat} boat on ${c.newBoatDate}`
+        : `Night at ${c.overnight!.partnerName}, then the ${c.newBoat} boat on ${c.newBoatDate}`;
+    const delay = c.revisedArrival ? String(Math.max(0, toMinutes(c.revisedArrival) - toMinutes(c.scheduledArrival))) : "—";
+    sendWhatsAppTemplate(b.contact.whatsapp || b.contact.phone, "flight_delay_rebooked", [b.contact.name, b.flight.code, delay, plan]).catch(
+      () => {}
+    );
+  }
+  return c;
+}
+
+function toMinutes(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+// ---------------------------------------------------------------------------
+// Arrival Sync to the resort front desk (C-8)
+// ---------------------------------------------------------------------------
+
+export function resortLineTarget(resortSlug: string) {
+  const stay = findStay(resortSlug);
+  return stay ? findPartner(stay.partnerId)?.arrivalSyncLineTo : undefined;
+}
+
+export async function notifyResortArrival(bookingCode: string, etaHHMM: string, text: string) {
+  const b = getBooking(bookingCode);
+  if (!b || b.source.type !== "resort") return { sent: false, provider: "no_resort" };
+  return pushLine(resortLineTarget(b.source.resortSlug), text.replace("{eta}", etaHHMM));
+}
