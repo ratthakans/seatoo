@@ -5,5 +5,5 @@ out
 *.log
 .env.local
 .env*.local
-**/data/seatoo-db.json
+**/data/*.json
 *.tsbuildinfo

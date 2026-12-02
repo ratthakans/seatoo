@@ -90,6 +90,17 @@
 | P-23 | `arrivalSyncMinutes` (15), `returnConfirmHours` (24) ย้ายเข้า `@seatoo/domain` | todo |
 | P-24 | `components/booking/trips-list.tsx` ยังพาไป `/trips` → ตัดพร้อม X-1 | todo |
 
+## Phase 4 — SEATOO Partner app (Flutter) — branch `feat/partner-app`
+| # | งาน | เจ้าของ | สถานะ |
+|---|---|---|---|
+| A-2 | `packages/seatoo_api`: Dart client + models จาก OpenAPI (เขียนมือ — เครื่องไม่มี Java สำหรับ generator) + 5 tests | PM | done |
+| A-3 | `ops/guarantee-cases` ส่ง `next` (สถานะถัดไปที่ทำได้) ให้แอปไม่ต้องลอกกติกา | PM | done |
+| M-1 | Partner app: OTP login (เก็บ token ใน Keychain), แท็บตาม role, Host วันนี้แยกตามรอบเรือ, เช็กอิน 3 จุด + คิวออฟไลน์, Manifest, เคส Guarantee (rebook / overnight / ปิด), รีสอร์ต: แขก + ค่าคอม | PM | done — ทดสอบบน iOS simulator |
+| M-2 | Push notification (FCM) เมื่อมีเคส at_risk / แขกใกล้ถึง — ต้องมี Firebase project | partner-app-dev | todo — รอ Firebase |
+| M-3 | Android build — ต้องติดตั้ง Android Studio / SDK | partner-app-dev | todo |
+| M-4 | หน้าคนขับ (ต้องมี API งานรถ `driver/today`) | PM → partner-app-dev | todo |
+| M-5 | ไอคอน/ชื่อบน store, signing, TestFlight | เจ้าของ + PM | todo |
+
 ## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
 |---|---|---|
