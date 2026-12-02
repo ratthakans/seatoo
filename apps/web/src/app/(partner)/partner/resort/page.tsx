@@ -1,29 +1,25 @@
 import { STAYS, findStay } from "@seatoo/domain/catalog";
-import { readDb } from "@seatoo/server/db";
 import { getUser } from "@/lib/session";
 import { PartnerShell } from "@/components/partner/partner-shell";
 import { ResortDashboard } from "@/components/partner/resort-dashboard";
 
 export const dynamic = "force-dynamic";
 
-export default async function ResortDashboardPage() {
+export default async function ResortDashboardPage({ searchParams }: { searchParams: Promise<{ resort?: string }> }) {
   const user = await getUser();
-  const slug = user?.resortSlug ?? STAYS[0].slug;
-  const stay = findStay(slug) ?? STAYS[0];
-  const arrivals = readDb().trips.filter(
-    (t) =>
-      t.status !== "cancelled" &&
-      (t.cart.stay?.slug === stay.slug || t.cart.source?.slug === stay.slug)
-  );
+  const { resort } = await searchParams;
+  // Resort users always see their own resort; admin may pick one with ?resort=<slug>.
+  const slug = user?.role === "admin" ? resort || STAYS[0]?.slug || null : user?.resortSlug || null;
+  const stay = slug ? findStay(slug) : undefined;
 
   return (
     <PartnerShell
       user={user}
-      portalTitle={stay.name}
-      portalSubtitle="Beachfront Resort Partner Dashboard"
+      portalTitle={stay?.name ?? "SEATOO Resort Partner"}
+      portalSubtitle="Arrival Sync & commission"
       accentClass="bg-brand-900"
     >
-      <ResortDashboard user={user} stay={stay} arrivals={arrivals} />
+      <ResortDashboard user={user} resortSlug={slug} resortName={stay?.name ?? slug ?? "—"} />
     </PartnerShell>
   );
 }
