@@ -103,7 +103,7 @@ class _ResortScreenState extends State<ResortScreen> {
                       day == today ? 'วันนี้ · ${thaiDate(day)}' : thaiDate(day),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: day == today ? SeatooColors.coral : SeatooColors.navy,
+                        color: day == today ? SeaColors.coral : SeaColors.navy,
                       ),
                     ),
                   ),
@@ -111,18 +111,18 @@ class _ResortScreenState extends State<ResortScreen> {
                     Card(
                       color: Colors.white,
                       child: ListTile(
-                        leading: const Icon(Icons.directions_boat, color: SeatooColors.navy),
+                        leading: const Icon(Icons.directions_boat, color: SeaColors.navy),
                         title: Text('${a.guest} · ${a.pax} ท่าน', style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           'เรือ ${a.boat} · ${a.flightCode} ลง ${a.scheduledArrival} · กลับ ${thaiDate(a.returnDate)}',
                         ),
                         trailing: a.guarantee != null
-                            ? Pill(statusLabel(a.guarantee!), color: statusColor(a.guarantee!))
+                            ? Pill(guaranteeLabel(a.guarantee!), color: guaranteeTone(a.guarantee!))
                             : a.status == 'pending_payment'
-                            ? const Pill('รอชำระ')
+                            ? Pill(bookingLabel(a.status), color: seaTone('booking', a.status))
                             : Text(
                                 baht(a.commission),
-                                style: const TextStyle(color: SeatooColors.ok, fontWeight: FontWeight.w600),
+                                style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w600),
                               ),
                       ),
                     ),
@@ -145,11 +145,11 @@ class _Stat extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: SeatooColors.muted, fontSize: 12)),
+        Text(label, style: const TextStyle(color: SeaColors.muted, fontSize: 12)),
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: SeatooColors.navy),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: SeaColors.navy),
         ),
       ],
     ),

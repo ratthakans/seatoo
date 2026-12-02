@@ -16,8 +16,9 @@ void main() {
     expect(addDaysIso('2027-03-01', -1), '2027-02-28');
   });
 
-  test('status labels are Thai', () {
-    expect(statusLabel('rebooked'), 'เลื่อนรอบแล้ว');
+  test('status labels and tones come from design tokens', () {
+    expect(guaranteeLabel('rebooked'), 'เลื่อนรอบแล้ว');
+    expect(guaranteeTone('at_risk'), SeaColors.warn);
   });
 
   test('client used by the app reports network errors as isNetwork', () async {

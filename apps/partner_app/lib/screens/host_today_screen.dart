@@ -148,13 +148,13 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
                           padding: EdgeInsets.fromLTRB(16, 20, 16, 4),
                           child: Text(
                             'ย้ายไปวันอื่นแล้ว',
-                            style: TextStyle(fontWeight: FontWeight.w700, color: SeatooColors.muted),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: SeaColors.muted),
                           ),
                         ),
                         for (final r in moved)
                           ListTile(
                             dense: true,
-                            leading: const Icon(Icons.event_repeat, color: SeatooColors.sea),
+                            leading: const Icon(Icons.event_repeat, color: SeaColors.sea),
                             title: Text('${r.booking.contactName} · ${r.booking.pax} ท่าน'),
                             subtitle: Text('${r.booking.code} → เรือ ${r.trip.boat} ${thaiDate(r.trip.date)}'),
                           ),
@@ -168,11 +168,7 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   }
 }
 
-String _pointLabel(CheckInPoint p) => switch (p) {
-  CheckInPoint.airport => 'สนามบิน',
-  CheckInPoint.pier => 'ท่าเรือ',
-  CheckInPoint.beach => 'หน้าหาด',
-};
+String _pointLabel(CheckInPoint p) => seaLabel('checkin.${p.name}', thai: true);
 
 IconData _pointIcon(CheckInPoint p) => switch (p) {
   CheckInPoint.airport => Icons.flight_land,
@@ -206,7 +202,7 @@ class _DateBar extends StatelessWidget {
                   Text(thaiDate(date), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   Text(
                     date == bangkokToday() ? 'วันนี้ · $pax ท่าน' : '$pax ท่าน · แตะเพื่อกลับวันนี้',
-                    style: const TextStyle(fontSize: 12, color: SeatooColors.muted),
+                    style: const TextStyle(fontSize: 12, color: SeaColors.muted),
                   ),
                 ],
               ),
@@ -234,14 +230,18 @@ class _BoatHeader extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
     child: Row(
       children: [
-        const Icon(Icons.directions_boat, color: SeatooColors.navy),
+        const Icon(Icons.directions_boat, color: SeaColors.navy),
         const SizedBox(width: 8),
-        Text(
-          'เรือ $boat',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: SeatooColors.navy),
+        Flexible(
+          child: Text(
+            'เรือ $boat',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: SeaColors.navy),
+          ),
         ),
         const SizedBox(width: 8),
-        Pill('$pax ท่าน', color: SeatooColors.navy),
+        Pill('$pax ท่าน', color: SeaColors.navy),
         const Spacer(),
         TextButton.icon(
           onPressed: onManifest,
@@ -280,24 +280,24 @@ class _BookingCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                   ),
                 ),
-                if (g != null) Pill(statusLabel(g.status), color: statusColor(g.status)),
+                if (g != null) Pill(guaranteeLabel(g.status), color: guaranteeTone(g.status)),
                 if (b.status == 'completed')
-                  const Padding(
-                    padding: EdgeInsets.only(left: 6),
-                    child: Pill('ถึงแล้ว', color: SeatooColors.ok),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Pill(bookingLabel(b.status), color: seaTone('booking', b.status)),
                   ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
               '${b.code} · ${b.flightCode} ลง ${b.scheduledArrival} · ตัดรับ ${b.cutoff}',
-              style: const TextStyle(color: SeatooColors.muted, fontSize: 13),
+              style: const TextStyle(color: SeaColors.muted, fontSize: 13),
             ),
             Text(b.passengers.map((p) => p.fullName).join(', '), style: const TextStyle(fontSize: 13)),
             if (b.contactPhone.isNotEmpty)
               Text(
                 'โทร ${b.contactPhone}${b.whatsapp != null ? ' · WhatsApp ${b.whatsapp}' : ''}',
-                style: const TextStyle(fontSize: 13, color: SeatooColors.sea),
+                style: const TextStyle(fontSize: 13, color: SeaColors.sea),
               ),
             const SizedBox(height: 10),
             Row(
@@ -341,10 +341,10 @@ class _CheckInButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = mark != null;
     final color = done
-        ? SeatooColors.ok
+        ? SeaColors.ok
         : pending
-        ? SeatooColors.coral
-        : SeatooColors.navy;
+        ? SeaColors.coral
+        : SeaColors.navy;
     final label = done
         ? '${_pointLabel(point)} ${hhmm(mark!.at)}'
         : pending
@@ -357,7 +357,7 @@ class _CheckInButton extends StatelessWidget {
         onPressed: done || busy ? null : onTap,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          backgroundColor: done ? SeatooColors.ok.withValues(alpha: 0.08) : null,
+          backgroundColor: done ? SeaColors.ok.withValues(alpha: 0.08) : null,
           side: BorderSide(color: color.withValues(alpha: 0.6)),
           padding: const EdgeInsets.symmetric(horizontal: 4),
           disabledForegroundColor: color,

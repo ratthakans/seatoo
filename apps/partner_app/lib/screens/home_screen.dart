@@ -60,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: Center(
-                child: Pill('รอส่ง $pending', color: SeatooColors.coral, icon: Icons.cloud_off),
+                child: Pill('รอส่ง $pending', color: SeaColors.coral, icon: Icons.cloud_off),
               ),
             ),
           PopupMenuButton<String>(
@@ -69,8 +69,11 @@ class _HomeScreenState extends State<HomeScreen> {
               if (v == 'logout') await app.signOut();
             },
             itemBuilder: (_) => [
-              PopupMenuItem(enabled: false, child: Text('${widget.user.name}\n${widget.user.phone}')),
-              const PopupMenuItem(value: 'logout', child: Text('ออกจากระบบ')),
+              PopupMenuItem(
+                enabled: false,
+                child: Text('${widget.user.name}\n${widget.user.phone}\n${roleLabel(widget.user.role)}'),
+              ),
+              PopupMenuItem(value: 'logout', child: Text(actionLabel('sign_out'))),
             ],
           ),
         ],
