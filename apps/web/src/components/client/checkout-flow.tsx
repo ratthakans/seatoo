@@ -750,16 +750,16 @@ export function CheckoutFlow({ initialUser }: { initialUser: User | null }) {
                 </div>
               </div>
 
-              {/* Weather & Cancellation Guarantee */}
+              {/* Seamless Arrival Guarantee & Cancellation */}
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-xs text-emerald-950 space-y-1">
                 <p className="flex items-center gap-1.5 font-semibold">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                  {t("รับประกันความอุ่นใจ Seatoo Guarantee", "Seatoo Weather & Flexibility Guarantee")}
+                  {t("Seamless Arrival Guarantee", "Seamless Arrival Guarantee")}
                 </p>
                 <p className="text-emerald-900/80 leading-relaxed">
                   {t(
-                    "ยกเลิกฟรีล่วงหน้า 48 ชม. · คืนเงิน 100% หรือเลื่อนวันเดินทางฟรีทันทีหากกรมเจ้าท่าประกาศงดเดินเรือจากสภาพอากาศ",
-                    "Free cancellation up to 48 hrs before departure · 100% refund or free rebooking if sailings are suspended due to weather."
+                    "ยกเลิกฟรีล่วงหน้า 48 ชม. · เที่ยวบินที่อยู่ในเงื่อนไขล่าช้าจนตกเรือ: เลื่อนรอบรถ–เรือ หรือเรือเช้าวันถัดไป + ที่พักใกล้ท่าเรือ 1 คืนฟรี · กรณีประกาศงดเดินเรือ: เลื่อนรอบให้ฟรี แต่ผู้เดินทางชำระค่าที่พักเอง",
+                    "Free cancellation up to 48 hrs before departure · Eligible flight delayed and you miss the boat: free rebooking, or next-morning boat + 1 night near the pier on us · Sailings suspended by authorities: free rebooking, accommodation at your own cost."
                   )}
                 </p>
               </div>

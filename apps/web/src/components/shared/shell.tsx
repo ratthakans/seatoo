@@ -328,7 +328,10 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} Seatoo Co., Ltd. All rights reserved.</p>
-          <p>{t(`TAT License ${TAT_LICENSE} · ชำระเงินปลอดภัยด้วยมาตรฐานสากล`, `TAT License ${TAT_LICENSE} · Secure payments`)}</p>
+          <p>
+            {TAT_LICENSE ? `TAT License ${TAT_LICENSE} · ` : ""}
+            {t("ชำระเงินปลอดภัยด้วยมาตรฐานสากล", "Secure payments")}
+          </p>
         </div>
       </div>
     </footer>

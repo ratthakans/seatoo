@@ -10,8 +10,8 @@
 ## Phase 0.5 — แก้ด่วน (ความเสี่ยงกฎหมาย)
 | # | งาน | เจ้าของ | สถานะ |
 |---|---|---|---|
-| L-1 | เอา fallback `TAT License 34/02918` ออก (`packages/domain/src/catalog.ts`) ถ้ายังไม่มีใบอนุญาตจริง — แสดงเฉพาะเมื่อ env ตั้งไว้ | PM | todo — รอเจ้าของยืนยันสถานะใบอนุญาต |
-| L-2 | Terms: เปลี่ยน "Weather Guarantee" ให้ตรง Seamless Arrival Guarantee + Force Majeure (ลูกค้าจ่ายที่พักเอง) | website-dev | todo |
+| L-1 | เอา fallback TAT License ออก — แสดงเฉพาะเมื่อตั้ง `NEXT_PUBLIC_TAT_LICENSE` (ใบอนุญาตยังไม่ออก) | PM | done |
+| L-2 | Terms + กล่องในหน้า checkout: Seamless Arrival Guarantee (in-kind, eligible flights) + Force Majeure (ลูกค้าจ่ายที่พักเอง) | PM | done |
 
 ## Phase 1 — Core (PM)
 | # | งาน | สถานะ |

@@ -4,7 +4,7 @@ import { SUPPORT_PHONE, TAT_LICENSE } from "@seatoo/domain/catalog";
 
 export const metadata = {
   title: "Terms & Cancellation Policy — Seatoo",
-  description: "Booking terms, 48-hour free cancellation, weather guarantee, and Marine Department boarding rules.",
+  description: "Booking terms, 48-hour free cancellation, Seamless Arrival Guarantee, force majeure policy, and Marine Department boarding rules.",
 };
 
 export default function TermsPage() {
@@ -17,7 +17,8 @@ export default function TermsPage() {
             เงื่อนไขการให้บริการและนโยบายการคืนเงิน
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Terms of Service, Weather Guarantee & Cancellation Policy · TAT License {TAT_LICENSE}
+            Terms of Service, Seamless Arrival Guarantee & Cancellation Policy
+            {TAT_LICENSE ? ` · TAT License ${TAT_LICENSE}` : ""}
           </p>
         </div>
 
@@ -28,10 +29,13 @@ export default function TermsPage() {
               <strong>ยกเลิกฟรีล่วงหน้า 48 ชั่วโมง:</strong> ผู้เดินทางสามารถยกเลิกหรือเปลี่ยนแปลงวันเดินทางได้โดยไม่มีค่าธรรมเนียมหากแจ้งล่วงหน้าอย่างน้อย 48 ชั่วโมงก่อนเวลาออกเดินทาง เงินคืนจะโอนกลับผ่านช่องทางเดิมภายใน 3–5 วันทำการ
             </li>
             <li>
-              <strong>กรณีสภาพอากาศและประกาศกรมเจ้าท่า (Weather Guarantee):</strong> หากกรมเจ้าท่าประกาศงดเดินเรือเนื่องจากคลื่นลมแรง (Red Sea Advisory) Seatoo คืนเงินเต็มจำนวน 100% หรือจัดเลื่อนรอบรถ-เรือและที่พักให้ฟรีทันที
+              <strong>Seamless Arrival Guarantee (กรณีเที่ยวบินล่าช้า):</strong> ใช้กับการจองที่ระบุเที่ยวบินขาเข้าสนามบินหาดใหญ่ (HDY) ซึ่งมีเวลาลงจอดตามตารางไม่เกินเวลาตัดรับ (Connection Cutoff) ที่แสดงตอนจอง หากเที่ยวบินดังกล่าวล่าช้าจนไม่ทันเรือรอบที่จองไว้ SEATOO จะจัดเลื่อนรถ–เรือไปรอบถัดไปที่มีที่นั่ง และหากไม่มีรอบในวันเดียวกัน จะจัดเรือรอบเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (วงเงินไม่เกิน ฿1,500 ต่อห้อง) โดยไม่มีค่าใช้จ่ายเพิ่ม
             </li>
             <li>
-              <strong>ประกันเลื่อนรอบเมื่อเที่ยวบินล่าช้า (Flight Delay Protection):</strong> หากเที่ยวบินขาเข้าสนามบินหาดใหญ่ (HDY) ล่าช้า ระบบจะประสานงานรถ Hong Move EV และสปีดโบ๊ทรอบถัดไปให้โดยไม่คิดค่าบริการเพิ่ม
+              <strong>ลักษณะของการรับประกัน:</strong> Seamless Arrival Guarantee เป็นบริการจัดหาการเดินทางและที่พักทดแทน (In-kind Service) ที่รวมอยู่ในค่าบริการ ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย ไม่ครอบคลุมเที่ยวบินที่ลงจอดตามตารางหลังเวลาตัดรับ การเปลี่ยนเที่ยวบินโดยผู้เดินทางเอง หรือกรณีที่ผู้เดินทางไม่มาตามนัด
+            </li>
+            <li>
+              <strong>เหตุสุดวิสัยและประกาศงดเดินเรือ (Force Majeure):</strong> หากกรมเจ้าท่าหรือหน่วยงานราชการประกาศงดเดินเรือเนื่องจากคลื่นลมแรง พายุ หรือเหตุสุดวิสัยอื่น SEATOO Host จะประสานงานเลื่อนรอบรถ–เรือให้โดยไม่คิดค่าบริการเพิ่ม และช่วยจัดหาที่พักในราคาพาร์ทเนอร์ โดยผู้เดินทางเป็นผู้ชำระค่าที่พักเอง
             </li>
           </ul>
         </section>
