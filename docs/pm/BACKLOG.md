@@ -67,7 +67,7 @@
 | D-2 | Host: รายการวันนี้จาก `ops/bookings`, ปุ่มเช็กอิน airport/pier/beach (retry-safe), ดาวน์โหลด manifest CSV | dashboard-dev | todo |
 | D-3 | Admin: leads จาก `GET partner-leads`, booking ที่ `lateRefundRequired`, แทน `readDb()` ใน admin page ด้วย `ops/bookings` · flight-watch ข้อความตอนไม่มีข้อมูลสด (P-15) | dashboard-dev | todo |
 | W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | todo |
-| A-1 | `docs/api/openapi.yaml` ครอบคลุม `/api/v1` ทั้งหมด | PM | todo |
+| A-1 | `docs/api/openapi.yaml` ครอบคลุม `/api/v1` ทั้งหมด | PM | done — 21 operations, redocly lint 0 errors |
 
 ## จากการเขียน OpenAPI (A-1) — PM
 | # | งาน | สถานะ |
