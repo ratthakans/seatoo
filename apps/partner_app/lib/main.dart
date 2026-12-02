@@ -21,6 +21,12 @@ class SeatooPartnerApp extends StatelessWidget {
         child: MaterialApp(
           title: 'SEATOO Partner',
           debugShowCheckedModeBanner: false,
+          // Tap anywhere outside a field to close the keyboard (number pads have no Done key).
+          builder: (context, child) => GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: child,
+          ),
           theme: seatooTheme(),
           home: const _Root(),
         ),

@@ -9,7 +9,7 @@ Direction ปัจจุบัน: `docs/PLAN-v7.1-direction.md` (สินค�
 |---|---|---|
 | `apps/web/src/app/(website)/`, `apps/web/src/components/website/`, `apps/web/src/components/booking/` | `website-dev` | seatoo.co — การตลาด, legal, journal **และ flow จอง/จ่าย/ตั๋ว** (`/r/[resort]`, `/booking/[code]`, `/planner`) |
 | `apps/web/src/app/(dashboard)/`, `apps/web/src/components/dashboard/` | `dashboard-dev` | `/dashboard` ที่เดียว แยก view ตาม role: แขก, รีสอร์ต, Host (pier), คนขับ, ops/admin |
-| `apps/client_app/` | (Phase 5) `client-app-dev` | SEATOO App (Flutter) สำหรับแขก — เรียก `/api/v1` เท่านั้น |
+| `apps/client_app/` | `client-app-dev` | SEATOO App (Flutter) สำหรับแขก — เรียก `/api/v1` ผ่าน `seatoo_api` เท่านั้น · จ่ายเงินผ่านหน้าเว็บ `/booking/[code]` |
 | `apps/partner_app/` | `partner-app-dev` | SEATOO Partner (Flutter) สำหรับ Host / คนขับ / รีสอร์ต — เรียก `/api/v1` ผ่าน `seatoo_api` เท่านั้น |
 | `packages/domain/` | **PM เท่านั้น** | TS ล้วน: types, ราคา, cutoff, catalog — ห้าม import `next/*`, `fs`, หรือ env ลับ |
 | `packages/seatoo_api/` | **PM เท่านั้น** | Dart client ของ `/api/v1` (แก้พร้อม `openapi.yaml` เสมอ) ใช้ร่วม 2 แอป |
@@ -36,5 +36,6 @@ Route group `(website)` / `(dashboard)` ไม่มีผลกับ URL
 
 ## คำสั่ง
 - `npm run dev` · `npm run build` · `npm run typecheck` (รันที่ root)
+- แอปแขก: `cd apps/client_app && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3100` (ค่าเริ่มต้นคือ https://seatoo.co)
 - แอป Partner: `cd apps/partner_app && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3100` (รันเว็บที่พอร์ต 3100: `cd apps/web && npx next dev -p 3100`) · ทดสอบ: `flutter analyze && flutter test` · `packages/seatoo_api`: `dart test`
 - DB โหมด local อยู่ที่ `apps/web/data/seatoo-db.json` (gitignored) · env อยู่ที่ `apps/web/.env.local`

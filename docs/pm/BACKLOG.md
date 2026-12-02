@@ -101,6 +101,16 @@
 | M-4 | หน้าคนขับ (ต้องมี API งานรถ `driver/today`) | PM → partner-app-dev | todo |
 | M-5 | ไอคอน/ชื่อบน store, signing, TestFlight | เจ้าของ + PM | todo |
 
+## Phase 5 — SEATOO App สำหรับแขก (Flutter) — branch `feat/client-app`
+| # | งาน | เจ้าของ | สถานะ |
+|---|---|---|---|
+| A-4 | `seatoo_api` ฝั่งแขก: myTrips, booking, knownFlights, availability, quote, createBooking, pay, bookingPageUrl (+2 tests) · network catch เฉพาะ Exception ไม่กลืน bug | PM | done |
+| G-1 | แอปแขก: หน้าแรก (ทริปของฉัน + ค้นหาด้วยรหัส + จำรหัสในเครื่อง), จองแบบ native (เช็กไฟลท์สด → ผู้เดินทาง → สร้างการจอง), จ่ายผ่านหน้าเว็บ, ตั๋ว QR, timeline จากการเช็กอินของ Host, สถานะ Guarantee, EN/TH | PM | done — ทดสอบบน iOS simulator ครบ flow |
+| G-2 | ทั้ง 2 แอป: แตะนอกช่อง/ลากรายการเพื่อปิดคีย์บอร์ด (แป้นตัวเลขไม่มีปุ่ม Done) | PM | done |
+| G-3 | QR ตั๋วแบบเซ็น (A-3) + Host สแกน QR ในแอป Partner | PM → partner-app-dev | todo |
+| G-4 | Push (FCM) แจ้งไฟลท์ดีเลย์/เลื่อนรอบ — ต้องมี Firebase | client-app-dev | todo — รอ Firebase |
+| G-5 | Universal link `seatoo.co/booking/<code>` เปิดในแอป + กลับเข้าแอปหลังจ่ายเงิน | client-app-dev | todo |
+
 ## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
 |---|---|---|
