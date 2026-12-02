@@ -1,0 +1,1981 @@
+openapi: 3.1.0
+info:
+  title: SEATOO API v1
+  version: 1.0.0
+  summary: HDY → Pak Bara → Koh Lipe concierge (single product), guest + ops + resort API.
+  description: |
+    Source of truth for the SEATOO v1 HTTP API (`apps/web/src/app/api/v1/**/route.ts`).
+    Written from the code, not from docs: where `docs/pm/CONTRACTS.md` differs, this spec follows the code.
+
+    **Auth.** Log in with `POST /api/v1/auth/otp` then `POST /api/v1/auth/verify`.
+    Mobile apps send `client: "app"` and keep the returned opaque `token`, then send it as
+    `Authorization: Bearer <token>`. The web gets the same token as an httpOnly `sid` cookie.
+    The server reads the Bearer header first, then the `sid` cookie. Sessions last 30 days.
+
+    **Role-protected routes** (`requireRole`) return `401 {"error":"unauthorized"}` when there is no
+    valid session and `403 {"error":"forbidden"}` when the user's role is not in the allowed list.
+
+    **Errors** are always `{ "error": "<code>" }` JSON unless noted. Routes that wrap server logic in
+    `apiError` return `500 {"error":"server_error"}` for unexpected exceptions; other routes that throw
+    produce Next.js's default 500 (no JSON body guaranteed).
+
+    Money is THB (integers in practice). Dates are `YYYY-MM-DD` (Asia/Bangkok), times are `HH:MM`,
+    timestamps are ISO-8601 UTC strings. Optional fields are omitted from JSON (not `null`) unless the
+    schema says `null` is possible.
+servers:
+  - url: https://seatoo.co
+    description: Production
+  - url: http://localhost:3000
+    description: Local dev (`npm run dev`)
+tags:
+  - name: Auth
+    description: OTP login, session, current user.
+  - name: Guest
+    description: Eligibility, pricing, booking and paying (website + SEATOO App). No login required.
+  - name: Ops
+    description: Admin and SEATOO Host (`pier` role) operations.
+  - name: Resort
+    description: Resort partner portal (Arrival Sync, commission).
+  - name: Public
+    description: Public website forms.
+  - name: Payments
+    description: Omise callbacks. Not for API clients — browser redirect and Omise webhook only.
+
+security: []
+
+paths:
+  /api/v1/auth/otp:
+    post:
+      tags: [Auth]
+      operationId: requestOtp
+      summary: Send a login OTP by SMS
+      description: |
+        Public. Non-digits are stripped from `phone`; fewer than 9 digits → `invalid_phone`.
+        When SMS is not configured outside production (or with `OTP_SANDBOX=1`) the response is
+        `mode: "sandbox"`, no SMS is sent and the OTP is always `123456`. In production without SMS, login
+        is disabled (503). At most 3 OTPs per phone per 10 minutes. Issuing a new OTP resets the verify
+        attempt counter.
+        Error codes: `invalid_phone` (400), `rate_limited` (429), `otp_unavailable` (503).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  description: Phone number in any format; only digits are used.
+                  examples: ["0812345678"]
+      responses:
+        "200":
+          description: OTP issued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, mode]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  mode:
+                    type: string
+                    enum: [live_sms, sandbox]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/auth/verify:
+    post:
+      tags: [Auth]
+      operationId: verifyOtp
+      summary: Verify OTP and create a session
+      description: |
+        Public. Finds the user by phone digits or creates a `traveler` (using `name` only on creation).
+        With `client: "app"` the token is only returned in the body (send it as Bearer).
+        With `client` omitted or any other value, the session is a web session and a `sid` httpOnly cookie
+        is also set.
+        After 5 wrong attempts per phone (10-minute window, reset by a new OTP) every attempt fails with
+        `invalid_otp`, even with the right code.
+        Error codes: `invalid_phone` (400), `invalid_otp` (400).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                otp:
+                  type: string
+                  description: 6-digit code (`123456` in sandbox mode).
+                name:
+                  type: string
+                  description: Used only when a new traveler is created.
+                client:
+                  type: string
+                  enum: [web, app]
+                  default: web
+      responses:
+        "200":
+          description: Session created.
+          headers:
+            Set-Cookie:
+              description: "`sid=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` (web sessions only)."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the current session
+      description: |
+        Revokes the token from the Bearer header or `sid` cookie (if any) and clears the `sid` cookie.
+        Always returns 200, even without a session. No request body.
+      security:
+        - {}
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Logged out.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /api/v1/me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      summary: Current user and their bookings
+      description: |
+        Any logged-in role. Returns bookings whose `userId` is the current user, in the guest view
+        (`PublicBooking`: ID numbers masked, no internal cost fields, no charge id). Unpaid bookings whose
+        hold has passed are reported as `cancelled` / `payment_timeout`.
+        Error codes: `unauthorized` (401).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Logged in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, bookings]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+                  bookings:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PublicBooking"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/eligibility:
+    get:
+      tags: [Guest]
+      operationId: getEligibility
+      summary: Flight eligibility for the Seamless Arrival Guarantee
+      description: |
+        Public.
+        - Without `flight`: every known HDY flight with its eligibility, plus the cutoff config → `EligibilityList`.
+        - With `flight`: eligibility for that flight plus seat quota on `date` → `FlightAvailability`.
+          An unknown flight still returns 200 with `eligibility.eligible = false, reason = "unknown_flight"`.
+        `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`; it is checked
+        even when `flight` is omitted (where it is otherwise unused).
+        Error codes: `invalid_date` (400).
+      security: []
+      parameters:
+        - name: flight
+          in: query
+          required: false
+          description: Flight code, e.g. `FD3102` (spaces ignored, case-insensitive).
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: false
+          description: Travel date `YYYY-MM-DD` (only used with `flight`).
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Eligibility list (no `flight`) or one flight's availability (with `flight`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/EligibilityList"
+                  - $ref: "#/components/schemas/FlightAvailability"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/quote:
+    get:
+      tags: [Guest]
+      operationId: getQuote
+      summary: Guest price for N passengers
+      description: |
+        Public. `pax` must be a number ≥ 1 (defaults to 1); it is then floored and capped at 6. If `resort` is a known resort slug the
+        quote is for a resort-referred booking (same guest price). `parkFeeDueOnSite` here assumes all
+        passengers are international (200 ฿ each); the real figure is computed at booking time.
+        Internal cost/commission fields are not returned.
+        Error codes: `invalid_pax` (400, non-numeric or < 1).
+      security: []
+      parameters:
+        - name: pax
+          in: query
+          required: false
+          description: Number of passengers. Values above 6 are capped to 6; fractions are floored.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: resort
+          in: query
+          required: false
+          description: Resort slug from the guest's resort link (`/r/[resort]`).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Price.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/bookings:
+    post:
+      tags: [Guest]
+      operationId: createBooking
+      summary: Create a concierge booking (pending payment)
+      description: |
+        Login optional: if a valid Bearer token / `sid` cookie is sent, the booking is linked to that user
+        (`userId`), otherwise it is anonymous. Price, boat and cutoff are decided server-side.
+        The booking is created in `pending_payment` and holds its seats for 30 minutes (`holdExpiresAt`).
+
+        Error codes:
+        - 400: `invalid_json`, `pdpa_required`, `invalid_flight` (not a non-empty string ≤ 12 chars),
+          `invalid_date` (not a real calendar date), `date_in_past`, `return_before_outbound`,
+          `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `not_eligible`,
+          `unknown_resort`
+        - 409: `flight_quota_full`
+        - 500: `server_error`
+      security:
+        - {}
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: Booking created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/PublicBooking"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/bookings/{code}:
+    get:
+      tags: [Guest]
+      operationId: getBooking
+      summary: Get a booking by code (guest ticket)
+      description: |
+        Public: the booking code acts as the guest's ticket. Code is matched case-insensitively.
+        Unpaid bookings whose hold has passed are reported as `cancelled` / `payment_timeout`.
+        Error codes: `not_found` (404).
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      responses:
+        "200":
+          description: Booking.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking, guarantee]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/PublicBooking"
+                  guarantee:
+                    oneOf:
+                      - $ref: "#/components/schemas/PublicGuarantee"
+                      - type: "null"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/bookings/{code}/pay:
+    post:
+      tags: [Guest]
+      operationId: payBooking
+      summary: Start payment for a booking
+      description: |
+        Public (anyone with the code). The amount always comes from the booking.
+        - `card`: create `cardToken` client-side with Omise.js / Omise SDK. If `status` is `pending` and
+          `authorizeUri` is set, open it (3-D Secure); Omise then sends the browser to
+          `/api/v1/payments/return`, which redirects to `/booking/{code}`. Poll `getBooking` afterwards.
+        - `promptpay`: show `qrImageUrl`; the booking is confirmed later by the Omise webhook. Poll `getBooking`.
+        - Sandbox (no Omise key, non-production or `PAYMENTS_SANDBOX=1`): the booking is marked paid
+          immediately and the response is `{ "status": "successful", "provider": "sandbox" }`.
+        A live attempt that creates an Omise charge extends the seat hold by 30 minutes, but never past
+        60 minutes after the booking was created.
+
+        Error codes:
+        - 404: `not_found`
+        - 409: `not_payable` (body also has `status`, the booking's current status)
+        - 400: `invalid_method`, `invalid_card_token` (live card payments only; token must match `^tokn_[A-Za-z0-9_]+$`)
+        - 503: `payments_unavailable` (no Omise key in production without sandbox)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayRequest"
+      responses:
+        "200":
+          description: |
+            Charge result. Shape depends on the path taken: sandbox → `status` + `provider`;
+            card → `status` + `authorizeUri` + `failureMessage`; promptpay → `status` + `qrImageUrl` + `failureMessage`.
+            A declined/failed charge is still HTTP 200 with `status: "failed"`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Booking is not `pending_payment`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotPayableError"
+        "503":
+          description: Payments are not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/payments/return:
+    get:
+      tags: [Payments]
+      operationId: paymentReturn
+      summary: Omise 3-D Secure return (browser only)
+      description: |
+        **Browser only — do not call from API clients.** Omise sends the guest's browser here after
+        3-D Secure. The server re-fetches the charge from Omise (confirming the booking if it succeeded),
+        then redirects (307) to `/booking/{code}`, or to `/` if the booking code is unknown.
+        Mobile apps should detect navigation to this URL / `/booking/{code}` in their web view and then
+        call `getBooking`.
+      security: []
+      parameters:
+        - name: booking
+          in: query
+          required: false
+          description: Booking code (case-insensitive).
+          schema:
+            type: string
+      responses:
+        "307":
+          description: Redirect to the booking page (or `/` when the booking is unknown).
+          headers:
+            Location:
+              description: "`{appUrl}/booking/{code}` or `{appUrl}/`."
+              schema:
+                type: string
+                format: uri
+
+  /api/v1/payments/webhook:
+    post:
+      tags: [Payments]
+      operationId: omiseWebhook
+      summary: Omise webhook (Omise only)
+      description: |
+        **For Omise only — do not call from API clients.** The payload is used only to learn the charge
+        id; for `charge.complete` events the charge is re-fetched from Omise and the booking (via
+        `metadata.bookingCode`) or legacy trip is marked paid only if it succeeded in THB for the exact
+        amount. Other events are acknowledged with `{ "received": true }`.
+        Error codes: `invalid_webhook` (400, body not JSON).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OmiseWebhookEvent"
+      responses:
+        "200":
+          description: Acknowledged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookAck"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/ops/bookings:
+    get:
+      tags: [Ops]
+      operationId: listOpsBookings
+      summary: Bookings for ops (by travel date)
+      description: |
+        Roles: admin, pier.
+        Returns bookings whose original date OR effective (post-rebooking) trip date equals `date`,
+        sorted by trip date + boat. `status` filters on exact booking status (not validated).
+        ID numbers are masked; `pier` sees `quote.estimatedCost`, `estimatedContribution` and
+        `resortCommission` as 0. `summary.lateRefunds` is always 0 for `pier`.
+        Error codes: `unauthorized` (401), `forbidden` (403).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ConciergeStatus"
+      responses:
+        "200":
+          description: Rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, summary]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OpsBookingRow"
+                  summary:
+                    type: object
+                    required: [bookings, pax, lateRefunds]
+                    properties:
+                      bookings:
+                        type: integer
+                      pax:
+                        type: integer
+                      lateRefunds:
+                        type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/bookings/{code}/check-in:
+    post:
+      tags: [Ops]
+      operationId: checkInBooking
+      summary: Host check-in at a route point
+      description: |
+        Roles: admin, pier.
+        Idempotent (safe to retry offline): a repeat check-in at the same point keeps the first time and
+        returns `alreadyCheckedIn: true`. Checking in at `beach` marks the booking `completed`.
+        Error codes: `unauthorized` (401), `forbidden` (403), `invalid_point` (400), `not_found` (404),
+        `booking_not_confirmed` (409, booking is not confirmed/completed), `server_error` (500).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [point]
+              properties:
+                point:
+                  $ref: "#/components/schemas/CheckInPoint"
+      responses:
+        "200":
+          description: Checked in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking, alreadyCheckedIn]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/OpsBooking"
+                  alreadyCheckedIn:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/ops/manifest:
+    get:
+      tags: [Ops]
+      operationId: getManifest
+      summary: Marine Department passenger manifest
+      description: |
+        Roles: admin, pier.
+        **Contains FULL passport / national ID numbers** (the only endpoint that does). Sent with
+        `Cache-Control: no-store`; do not cache or persist on device.
+        Includes confirmed/completed bookings whose effective trip date (after rebooking) is `date`,
+        optionally only one `boat`. `format=csv` returns a UTF-8 (BOM) CSV download instead of JSON with
+        columns `booking,date,boat,full_name,id_number,nationality,contact_phone,pier_check_in`.
+        Error codes: `unauthorized` (401), `forbidden` (403), `date_required` (400, missing or not `YYYY-MM-DD`).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+        - name: boat
+          in: query
+          required: false
+          description: Boat departure time, e.g. `13:30`.
+          schema:
+            type: string
+        - name: format
+          in: query
+          required: false
+          description: "`csv` for a CSV download; anything else (or omitted) → JSON."
+          schema:
+            type: string
+            enum: [csv]
+      responses:
+        "200":
+          description: Manifest.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Content-Disposition:
+              description: "CSV only: `attachment; filename=\"seatoo-manifest-{date}[-{boatHHMM}].csv\"`."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, boat, rows, pax]
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  boat:
+                    type: [string, "null"]
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ManifestRow"
+                  pax:
+                    type: integer
+                    description: Number of rows (one per passenger).
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/guarantee-cases:
+    get:
+      tags: [Ops]
+      operationId: listGuaranteeCases
+      summary: Guarantee cases with their bookings
+      description: |
+        Roles: admin, pier.
+        Open cases (status ≠ `resolved`) by default; `all=1` includes resolved ones. `booking` is the
+        masked ops view (or `null` if the booking no longer exists).
+        Error codes: `unauthorized` (401), `forbidden` (403).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: all
+          in: query
+          required: false
+          description: "`1` to include resolved cases; any other value is ignored."
+          schema:
+            type: string
+            enum: ["1"]
+      responses:
+        "200":
+          description: Cases.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cases]
+                properties:
+                  cases:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GuaranteeCaseWithBooking"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/guarantee-cases/{id}:
+    patch:
+      tags: [Ops]
+      operationId: updateGuaranteeCase
+      summary: Move a guarantee case to a new status
+      description: |
+        Roles: admin, pier.
+        Allowed transitions (`next` in the response lists them for the new status):
+        `on_track → at_risk | force_majeure | resolved`;
+        `at_risk → on_track | rebooked | overnight_provided | force_majeure | resolved`;
+        `rebooked → overnight_provided | resolved`; `overnight_provided → resolved`;
+        `force_majeure → rebooked | resolved`; `resolved → (none)`.
+        - `rebooked` requires `newBoat` + `newBoatDate`.
+        - `overnight_provided` requires `overnight` (`partnerName`, `rooms ≥ 1`) + `newBoat` + `newBoatDate`;
+          for `flight_delay` cases `costPerRoom` must be 0–1,500 and SEATOO absorbs rooms × costPerRoom.
+        - `newBoat`, when sent, must be `HH:MM` (00:00–23:59); `newBoatDate` must be a real calendar date.
+        - `extraCost` (admin only; a non-admin sending it at all gets 403 `forbidden_extra_cost`) must be a
+          finite number ≥ 0; values > 0 are added to `costAbsorbed`.
+        - `overnight.rooms` and `overnight.costPerRoom` must be numbers.
+        Checks run in this order: role → `status_required` → `forbidden_extra_cost` → `case_not_found` →
+        `invalid_transition` → field validation.
+        Sends the guest a WhatsApp update on `rebooked` / `overnight_provided`.
+
+        Error codes: `unauthorized` (401), `forbidden` (403), `forbidden_extra_cost` (403),
+        `status_required` (400), `invalid_new_boat` (400), `invalid_new_boat_date` (400),
+        `invalid_extra_cost` (400), `new_boat_required` (400), `overnight_details_required` (400),
+        `overnight_over_cap` (400),
+        `case_not_found` (404), `invalid_transition` (409, also for an unknown `status`), `server_error` (500).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Case id, e.g. `GC-AB12CD`.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuaranteeCaseUpdate"
+      responses:
+        "200":
+          description: Updated case.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [case, next, overnightCapPerRoom]
+                properties:
+                  case:
+                    $ref: "#/components/schemas/GuaranteeCase"
+                  next:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GuaranteeStatus"
+                  overnightCapPerRoom:
+                    type: number
+                    description: Always 1500.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/ops/force-majeure:
+    post:
+      tags: [Ops]
+      operationId: openForceMajeure
+      summary: Open force-majeure cases (sailings suspended)
+      description: |
+        Roles: admin.
+        Opens (or converts an existing case to) a `force_majeure` case for each booking code.
+        All codes are checked first: if any is unknown or not `confirmed`, nothing is written and the 404
+        body lists them in `bookingCodes`.
+        Error codes: `unauthorized` (401), `forbidden` (403), `booking_codes_required` (400),
+        `booking_not_confirmed` (404, with `bookingCodes`), `invalid_transition` (409),
+        `server_error` (500).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bookingCodes]
+              properties:
+                bookingCodes:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                note:
+                  type: string
+      responses:
+        "200":
+          description: Cases opened/updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cases]
+                properties:
+                  cases:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GuaranteeCase"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: One or more bookings are unknown or not confirmed. Nothing was written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingNotConfirmedError"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/ops/delay-log:
+    get:
+      tags: [Ops]
+      operationId: getDelayLog
+      summary: Recorded HDY arrivals (cutoff calibration)
+      description: |
+        Roles: admin.
+        Rows sorted newest first (by `date|flightCode` key). `from` filters `date >= from` (not validated).
+        `summary.delayed15` counts rows with `delayMin >= 15`.
+        Error codes: `unauthorized` (401), `forbidden` (403).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Delay log.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, summary]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FlightDelayRecord"
+                  summary:
+                    type: object
+                    required: [observed, delayed15]
+                    properties:
+                      observed:
+                        type: integer
+                      delayed15:
+                        type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/resort/arrivals:
+    get:
+      tags: [Resort]
+      operationId: listResortArrivals
+      summary: Upcoming guests booked through a resort's link
+      description: |
+        Roles: resort, admin.
+        `resort` users always see their own resort (`user.resortSlug`; the `resort` query is ignored).
+        `admin` must pass `resort`. Excludes cancelled bookings and trips whose `returnDate` is before today;
+        includes `pending_payment` bookings. `commission` is the booking's resort commission when
+        `confirmed`/`completed`, else 0.
+        Error codes: `unauthorized` (401), `forbidden` (403), `resort_not_linked` (400, no slug).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: resort
+          in: query
+          required: false
+          description: Resort slug (admin only).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Arrivals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resort, arrivals, commissionTotal]
+                properties:
+                  resort:
+                    type: string
+                  arrivals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResortArrival"
+                  commissionTotal:
+                    type: number
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/partner-leads:
+    post:
+      tags: [Public]
+      operationId: createPartnerLead
+      summary: Resort partnership enquiry (/for-resorts form)
+      description: |
+        Public. Rate limited to 5 requests per hour per IP (`x-forwarded-for`), counted before validation.
+        `website` is a honeypot: if non-empty the server returns 201 but stores nothing.
+        Strings are trimmed and clipped (resort/contact 120, email 160, role 80, phone 40, message 2000).
+        `intent` other than `call`/`loi` is stored as `info`; `rooms` is kept only if 1–9999.
+        Error codes: `invalid_json` (400), `resort_and_contact_required` (400), `invalid_email` (400),
+        `rate_limited` (429), `server_error` (500).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerLeadInput"
+      responses:
+        "201":
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          description: Too many requests from this IP.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    get:
+      tags: [Ops]
+      operationId: listPartnerLeads
+      summary: All partner leads
+      description: |
+        Roles: admin. Newest first.
+        Error codes: `unauthorized` (401), `forbidden` (403).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Leads.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [leads]
+                properties:
+                  leads:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PartnerLead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: 'Opaque session token from `POST /api/v1/auth/verify` with `client: "app"`. Valid 30 days.'
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: httpOnly session cookie set by `POST /api/v1/auth/verify` for web clients.
+
+  parameters:
+    BookingCode:
+      name: code
+      in: path
+      required: true
+      description: Booking code, e.g. `ST-AB12CD` (case-insensitive).
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Validation error. See the operation description for codes.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: "No valid session: `{\"error\":\"unauthorized\"}`."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: "Role not allowed: `{\"error\":\"forbidden\"}`."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Not found. See the operation description for codes.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Conflict. See the operation description for codes.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: "Rate limited: `{\"error\":\"rate_limited\"}`."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServiceUnavailable:
+      description: Service not configured. See the operation description for codes.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServerError:
+      description: "Unexpected error: `{\"error\":\"server_error\"}`."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Machine-readable error code.
+
+    NotPayableError:
+      type: object
+      required: [error, status]
+      properties:
+        error:
+          type: string
+          const: not_payable
+        status:
+          $ref: "#/components/schemas/ConciergeStatus"
+
+    BookingNotConfirmedError:
+      type: object
+      required: [error, bookingCodes]
+      properties:
+        error:
+          type: string
+          const: booking_not_confirmed
+        bookingCodes:
+          type: array
+          description: The submitted codes that are unknown or not `confirmed`.
+          items:
+            type: string
+
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+          const: true
+
+    LText:
+      type: object
+      required: [th, en]
+      properties:
+        th:
+          type: string
+        en:
+          type: string
+
+    UserRole:
+      type: string
+      enum: [traveler, driver, pier, captain, shop, resort, brand, admin]
+      description: "`pier` = SEATOO Host."
+
+    User:
+      type: object
+      required: [id, phone, name, role, points, createdAt]
+      properties:
+        id:
+          type: string
+        phone:
+          type: string
+          description: Digits only.
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+        partnerId:
+          type: string
+        resortSlug:
+          type: string
+          description: Set for `resort` users.
+        brandName:
+          type: string
+        points:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthSessionResponse:
+      type: object
+      required: [token, expiresAt, user]
+      properties:
+        token:
+          type: string
+          description: "Opaque session token (send as `Authorization: Bearer <token>`)."
+        expiresAt:
+          type: string
+          format: date-time
+        user:
+          $ref: "#/components/schemas/User"
+
+    Nationality:
+      type: string
+      enum: [TH, INTL]
+
+    PassengerManifestEntry:
+      type: object
+      required: [fullName, idNumber, nationality]
+      properties:
+        fullName:
+          type: string
+        idNumber:
+          type: string
+          description: |
+            Passport / Thai ID number. In requests: the full number. In `PublicBooking` / `OpsBooking`
+            responses (including `GET /api/v1/me`): masked (every character except the last 4 replaced by `•`).
+        nationality:
+          $ref: "#/components/schemas/Nationality"
+
+    BookingSourceDirect:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          const: direct
+
+    BookingSourceResort:
+      type: object
+      required: [type, resortSlug]
+      properties:
+        type:
+          type: string
+          const: resort
+        resortSlug:
+          type: string
+
+    BookingSource:
+      oneOf:
+        - $ref: "#/components/schemas/BookingSourceDirect"
+        - $ref: "#/components/schemas/BookingSourceResort"
+      discriminator:
+        propertyName: type
+        mapping:
+          direct: "#/components/schemas/BookingSourceDirect"
+          resort: "#/components/schemas/BookingSourceResort"
+
+    ConciergeQuote:
+      type: object
+      description: Full quote including internal cost fields (ops views; zeroed for `pier`).
+      required: [productId, pax, pricePerPerson, total, resortCommission, parkFeeDueOnSite, estimatedCost, estimatedContribution]
+      properties:
+        productId:
+          type: string
+        pax:
+          type: integer
+        pricePerPerson:
+          type: number
+        total:
+          type: number
+        resortCommission:
+          type: number
+        parkFeeDueOnSite:
+          type: number
+          description: Park fee paid on site, not part of `total`.
+        estimatedCost:
+          type: number
+        estimatedContribution:
+          type: number
+
+    PublicQuote:
+      type: object
+      description: Quote as guests see it (no internal cost / commission fields).
+      required: [productId, pax, pricePerPerson, total, parkFeeDueOnSite]
+      properties:
+        productId:
+          type: string
+        pax:
+          type: integer
+        pricePerPerson:
+          type: number
+        total:
+          type: number
+        parkFeeDueOnSite:
+          type: number
+
+    QuoteResponse:
+      type: object
+      required: [product, pax, pricePerPerson, total, parkFeeDueOnSite]
+      properties:
+        product:
+          type: object
+          required: [id, name, included, priceUsdDisplay]
+          properties:
+            id:
+              type: string
+            name:
+              $ref: "#/components/schemas/LText"
+            included:
+              type: array
+              items:
+                $ref: "#/components/schemas/LText"
+            priceUsdDisplay:
+              type: number
+        pax:
+          type: integer
+        pricePerPerson:
+          type: number
+        total:
+          type: number
+        parkFeeDueOnSite:
+          type: number
+
+    ConciergeStatus:
+      type: string
+      enum: [pending_payment, confirmed, completed, cancelled]
+
+    CancelReason:
+      type: string
+      enum: [payment_timeout, ops]
+
+    PaymentMethod:
+      type: string
+      enum: [card, promptpay]
+
+    CheckInPoint:
+      type: string
+      enum: [airport, pier, beach]
+
+    CheckInRecord:
+      type: object
+      required: [at, by]
+      properties:
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          description: Name of the Host/admin who checked in.
+
+    CheckIns:
+      type: object
+      description: Host check-ins along the route; each point is set once.
+      properties:
+        airport:
+          $ref: "#/components/schemas/CheckInRecord"
+        pier:
+          $ref: "#/components/schemas/CheckInRecord"
+        beach:
+          $ref: "#/components/schemas/CheckInRecord"
+
+    BookingContact:
+      type: object
+      required: [name, phone]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        whatsapp:
+          type: string
+
+    OpsContact:
+      type: object
+      required: [name, phone]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        whatsapp:
+          type: string
+
+    BookingFlight:
+      type: object
+      required: [code, scheduledArrival]
+      properties:
+        code:
+          type: string
+        scheduledArrival:
+          type: string
+          description: "`HH:MM`"
+
+    PublicBooking:
+      type: object
+      description: |
+        Booking as guests see it: no internal cost / commission figures, ID numbers masked, no charge id.
+        `holdExpiresAt` is present only while `pending_payment`.
+      required: [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
+      properties:
+        code:
+          type: string
+        productId:
+          type: string
+        userId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/ConciergeStatus"
+        source:
+          $ref: "#/components/schemas/BookingSource"
+        contact:
+          $ref: "#/components/schemas/BookingContact"
+        passengers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PassengerManifestEntry"
+        pdpaAcceptedAt:
+          type: string
+          format: date-time
+        date:
+          type: string
+          format: date
+        flight:
+          $ref: "#/components/schemas/BookingFlight"
+        boat:
+          type: string
+        cutoff:
+          type: string
+        returnDate:
+          type: string
+          format: date
+        returnBoat:
+          type: string
+        quote:
+          $ref: "#/components/schemas/PublicQuote"
+        holdExpiresAt:
+          type: string
+          format: date-time
+        cancelReason:
+          $ref: "#/components/schemas/CancelReason"
+        payment:
+          type: object
+          required: [method]
+          properties:
+            method:
+              $ref: "#/components/schemas/PaymentMethod"
+            paidAt:
+              type: string
+              format: date-time
+        guaranteeCaseId:
+          type: string
+        checkIn:
+          $ref: "#/components/schemas/CheckIns"
+
+    OpsBooking:
+      type: object
+      description: |
+        Booking as returned by ops routes: ID numbers masked, contact without email, payment without
+        charge id. Full `ConciergeQuote` shape; for role `pier` the `estimatedCost`,
+        `estimatedContribution` and `resortCommission` fields are 0.
+      required: [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
+      properties:
+        code:
+          type: string
+        productId:
+          type: string
+        userId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/ConciergeStatus"
+        source:
+          $ref: "#/components/schemas/BookingSource"
+        contact:
+          $ref: "#/components/schemas/OpsContact"
+        passengers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PassengerManifestEntry"
+        pdpaAcceptedAt:
+          type: string
+          format: date-time
+        date:
+          type: string
+          format: date
+        flight:
+          $ref: "#/components/schemas/BookingFlight"
+        boat:
+          type: string
+        cutoff:
+          type: string
+        returnDate:
+          type: string
+          format: date
+        returnBoat:
+          type: string
+        quote:
+          $ref: "#/components/schemas/ConciergeQuote"
+        holdExpiresAt:
+          type: string
+          format: date-time
+        cancelReason:
+          $ref: "#/components/schemas/CancelReason"
+        payment:
+          type: object
+          required: [method]
+          properties:
+            method:
+              $ref: "#/components/schemas/PaymentMethod"
+            paidAt:
+              type: string
+              format: date-time
+            lateRefundRequired:
+              type: boolean
+        guaranteeCaseId:
+          type: string
+        checkIn:
+          $ref: "#/components/schemas/CheckIns"
+
+    OpsTrip:
+      type: object
+      description: Boat and date the guests actually travel on, after any guarantee rebooking.
+      required: [boat, date, guarantee]
+      properties:
+        boat:
+          type: string
+        date:
+          type: string
+          format: date
+        guarantee:
+          oneOf:
+            - type: object
+              required: [id, status, cause]
+              properties:
+                id:
+                  type: string
+                status:
+                  $ref: "#/components/schemas/GuaranteeStatus"
+                cause:
+                  $ref: "#/components/schemas/GuaranteeCause"
+            - type: "null"
+
+    OpsBookingRow:
+      type: object
+      required: [booking, trip]
+      properties:
+        booking:
+          $ref: "#/components/schemas/OpsBooking"
+        trip:
+          $ref: "#/components/schemas/OpsTrip"
+
+    CreateBookingRequest:
+      type: object
+      required: [flightCode, date, returnDate, contact, passengers, pdpaAccepted]
+      properties:
+        flightCode:
+          type: string
+          minLength: 1
+          maxLength: 12
+          description: Must be a known, eligible HDY flight.
+        date:
+          type: string
+          format: date
+          description: Outbound date, today or later (Asia/Bangkok).
+        returnDate:
+          type: string
+          format: date
+          description: Must be after `date`.
+        resortSlug:
+          type: string
+          description: Resort slug from the guest's resort link; must be a known resort.
+        contact:
+          type: object
+          required: [name, phone]
+          properties:
+            name:
+              type: string
+              minLength: 1
+            phone:
+              type: string
+              description: At least 9 digits.
+            email:
+              type: string
+            whatsapp:
+              type: string
+        passengers:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/PassengerManifestEntry"
+        pdpaAccepted:
+          type: boolean
+          description: Must be `true`.
+
+    PayRequest:
+      type: object
+      required: [method]
+      properties:
+        method:
+          $ref: "#/components/schemas/PaymentMethod"
+        cardToken:
+          type: string
+          description: "Required for live `card` payments: Omise token `tokn_…`."
+          pattern: '^tokn_[A-Za-z0-9_]+$'
+
+    ChargeStatus:
+      type: string
+      enum: [successful, pending, failed, expired, reversed, unknown]
+
+    PayResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/ChargeStatus"
+        provider:
+          type: string
+          const: sandbox
+          description: Present only in sandbox mode.
+        authorizeUri:
+          type: [string, "null"]
+          format: uri
+          description: Card only. Open for 3-D Secure when set.
+        failureMessage:
+          type: [string, "null"]
+          description: Card and PromptPay (live mode).
+        qrImageUrl:
+          type: [string, "null"]
+          format: uri
+          description: PromptPay only. QR image to show the guest.
+
+    PublicGuarantee:
+      type: object
+      description: Guest-facing summary of the booking's guarantee case.
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/GuaranteeStatus"
+        newBoat:
+          type: string
+        newBoatDate:
+          type: string
+          format: date
+        overnight:
+          type: string
+          description: Partner (hotel) name when an overnight room was provided.
+
+    CutoffConfig:
+      type: object
+      required: [checkinCloseBeforeBoatMin, baggageMin, vanMin, delayBufferMin, lastGuaranteedBoat]
+      properties:
+        checkinCloseBeforeBoatMin:
+          type: integer
+        baggageMin:
+          type: integer
+        vanMin:
+          type: integer
+        delayBufferMin:
+          type: integer
+        lastGuaranteedBoat:
+          type: string
+          description: "`HH:MM`"
+
+    Flight:
+      type: object
+      required: [code, airline, from, depart, arrive]
+      properties:
+        code:
+          type: string
+        airline:
+          type: string
+        from:
+          type: string
+          description: Origin airport code.
+        depart:
+          type: string
+          description: "`HH:MM`"
+        arrive:
+          type: string
+          description: Scheduled HDY arrival `HH:MM`.
+
+    Eligibility:
+      type: object
+      required: [flightCode, scheduledArrival, eligible, latestCutoff]
+      properties:
+        flightCode:
+          type: string
+          description: Normalised (uppercase, no spaces).
+        scheduledArrival:
+          type: [string, "null"]
+          description: "`HH:MM`, or null for an unknown flight."
+        eligible:
+          type: boolean
+        boat:
+          type: string
+          description: Earliest guaranteed boat whose cutoff the flight meets (eligible only).
+        cutoff:
+          type: string
+          description: "`HH:MM` (eligible only)."
+        slackMin:
+          type: integer
+          description: Minutes between scheduled arrival and cutoff (eligible only).
+        reason:
+          type: string
+          enum: [unknown_flight, lands_after_cutoff]
+          description: Present when not eligible.
+        latestCutoff:
+          type: string
+          description: Cutoff of the last guaranteed boat.
+
+    EligibleFlight:
+      type: object
+      required: [flight, eligibility]
+      properties:
+        flight:
+          $ref: "#/components/schemas/Flight"
+        eligibility:
+          $ref: "#/components/schemas/Eligibility"
+
+    EligibilityList:
+      type: object
+      required: [config, flights]
+      properties:
+        config:
+          $ref: "#/components/schemas/CutoffConfig"
+        flights:
+          type: array
+          items:
+            $ref: "#/components/schemas/EligibleFlight"
+
+    FlightAvailability:
+      type: object
+      required: [date, eligibility, lastGuaranteedBoat, quota, booked, seatsLeft]
+      properties:
+        date:
+          type: string
+          format: date
+          description: Echo of the `date` query (or today).
+        eligibility:
+          $ref: "#/components/schemas/Eligibility"
+        lastGuaranteedBoat:
+          type: string
+        quota:
+          type: integer
+          description: Pilot cap of passengers per flight per day.
+        booked:
+          type: integer
+          description: Passengers in non-cancelled bookings on that flight/date.
+        seatsLeft:
+          type: integer
+
+    GuaranteeStatus:
+      type: string
+      enum: [on_track, at_risk, rebooked, overnight_provided, force_majeure, resolved]
+
+    GuaranteeCause:
+      type: string
+      enum: [flight_delay, force_majeure]
+
+    Overnight:
+      type: object
+      required: [partnerName, rooms, costPerRoom]
+      properties:
+        partnerName:
+          type: string
+        rooms:
+          type: integer
+          minimum: 1
+        costPerRoom:
+          type: number
+          description: "≤ 1,500 for `flight_delay` cases."
+
+    GuaranteeNote:
+      type: object
+      required: [at, by, text]
+      properties:
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+        text:
+          type: string
+
+    GuaranteeCase:
+      type: object
+      required: [id, bookingCode, cause, status, openedAt, updatedAt, flightCode, scheduledArrival, originalBoat, costAbsorbed, notes]
+      properties:
+        id:
+          type: string
+        bookingCode:
+          type: string
+        cause:
+          $ref: "#/components/schemas/GuaranteeCause"
+        status:
+          $ref: "#/components/schemas/GuaranteeStatus"
+        openedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        flightCode:
+          type: string
+        scheduledArrival:
+          type: string
+        revisedArrival:
+          type: string
+        originalBoat:
+          type: string
+        newBoat:
+          type: string
+        newBoatDate:
+          type: string
+          format: date
+        overnight:
+          $ref: "#/components/schemas/Overnight"
+        costAbsorbed:
+          type: number
+          description: Cost SEATOO absorbed (THB).
+        notes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuaranteeNote"
+
+    GuaranteeCaseWithBooking:
+      allOf:
+        - $ref: "#/components/schemas/GuaranteeCase"
+        - type: object
+          required: [booking]
+          properties:
+            booking:
+              oneOf:
+                - $ref: "#/components/schemas/OpsBooking"
+                - type: "null"
+
+    GuaranteeCaseUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/GuaranteeStatus"
+        note:
+          type: string
+        newBoat:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: "`HH:MM`. Required for `rebooked` and `overnight_provided`."
+        newBoatDate:
+          type: string
+          format: date
+          description: Required for `rebooked` and `overnight_provided`.
+        overnight:
+          $ref: "#/components/schemas/Overnight"
+        extraCost:
+          type: number
+          minimum: 0
+          description: Admin only. Extra cost absorbed by SEATOO (added when > 0).
+
+    FlightDelayRecord:
+      type: object
+      required: [key, date, flightCode, scheduledArrival, delayMin, status, source, firstSeenAt, updatedAt]
+      properties:
+        key:
+          type: string
+          description: "`{date}|{flightCode}`"
+        date:
+          type: string
+          format: date
+        flightCode:
+          type: string
+        airline:
+          type: string
+        scheduledArrival:
+          type: string
+        revisedArrival:
+          type: string
+        delayMin:
+          type: integer
+        status:
+          type: string
+          description: Free-text flight status from the provider.
+        source:
+          type: string
+          enum: [aerodatabox-live, fallback, manual]
+        firstSeenAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ManifestRow:
+      type: object
+      description: One passenger. **`idNumber` is the FULL, unmasked ID / passport number.**
+      required: [bookingCode, boatDate, boat, fullName, idNumber, nationality, contactPhone]
+      properties:
+        bookingCode:
+          type: string
+        boatDate:
+          type: string
+          format: date
+        boat:
+          type: string
+        fullName:
+          type: string
+        idNumber:
+          type: string
+        nationality:
+          $ref: "#/components/schemas/Nationality"
+        contactPhone:
+          type: string
+        pierCheckIn:
+          type: string
+          format: date-time
+
+    ResortArrival:
+      type: object
+      required: [code, status, guest, pax, date, flight, boat, boatDate, returnDate, guarantee, commission]
+      properties:
+        code:
+          type: string
+        status:
+          $ref: "#/components/schemas/ConciergeStatus"
+        guest:
+          type: string
+          description: Contact name.
+        pax:
+          type: integer
+        date:
+          type: string
+          format: date
+        flight:
+          $ref: "#/components/schemas/BookingFlight"
+        boat:
+          type: string
+          description: Effective boat (after rebooking).
+        boatDate:
+          type: string
+          format: date
+          description: Effective boat date (after rebooking).
+        returnDate:
+          type: string
+          format: date
+        guarantee:
+          oneOf:
+            - $ref: "#/components/schemas/GuaranteeStatus"
+            - type: "null"
+        commission:
+          type: number
+
+    PartnerLeadIntent:
+      type: string
+      enum: [info, call, loi]
+
+    PartnerLeadInput:
+      type: object
+      required: [resort, contact, email]
+      properties:
+        resort:
+          type: string
+          maxLength: 120
+        contact:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+        phone:
+          type: string
+        rooms:
+          oneOf:
+            - type: integer
+            - type: string
+        intent:
+          $ref: "#/components/schemas/PartnerLeadIntent"
+        message:
+          type: string
+        website:
+          type: string
+          description: Honeypot. Must be empty / omitted.
+
+    PartnerLead:
+      type: object
+      required: [id, createdAt, resort, contact, email, intent, status]
+      properties:
+        id:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        resort:
+          type: string
+        contact:
+          type: string
+        role:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        rooms:
+          type: integer
+        intent:
+          $ref: "#/components/schemas/PartnerLeadIntent"
+        message:
+          type: string
+        status:
+          type: string
+          enum: [new, contacted, closed]
+
+    OmiseWebhookEvent:
+      type: object
+      description: Omise event payload (only `key` and `data.id` / `data.object` are read).
+      properties:
+        key:
+          type: string
+          examples: [charge.complete]
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+            object:
+              type: string
+      additionalProperties: true
+
+    WebhookAck:
+      type: object
+      required: [received]
+      properties:
+        received:
+          type: boolean
+          const: true
+        confirmed:
+          type: boolean
+        ref:
+          type: string
+          description: Booking or legacy trip code that was confirmed.
+        reason:
+          type: string
+          description: |
+            Why the charge was not confirmed: `charge_not_found`, `status_<chargeStatus>`, `currency`,
+            `booking_not_found`, `trip_not_found`, `amount_mismatch`, `no_reference`.
