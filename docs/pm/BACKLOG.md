@@ -63,10 +63,10 @@
 
 | # | งาน | เจ้าของ | สถานะ |
 |---|---|---|---|
-| D-1 | `/dashboard` หน้าเดียวตาม role: traveler (การจองของฉัน), resort, pier (Host: วันนี้ + เช็กอิน + เคส + manifest), driver, admin · redirect `/partner/*`, `/admin` → `/dashboard` | dashboard-dev | todo |
-| D-2 | Host: รายการวันนี้จาก `ops/bookings`, ปุ่มเช็กอิน airport/pier/beach (retry-safe), ดาวน์โหลด manifest CSV | dashboard-dev | todo |
-| D-3 | Admin: leads จาก `GET partner-leads`, booking ที่ `lateRefundRequired`, แทน `readDb()` ใน admin page ด้วย `ops/bookings` · flight-watch ข้อความตอนไม่มีข้อมูลสด (P-15) | dashboard-dev | todo |
-| W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | todo |
+| D-1 | `/dashboard` หน้าเดียวตาม role: traveler (การจองของฉัน), resort, pier (Host: วันนี้ + เช็กอิน + เคส + manifest), driver, admin · redirect `/partner/*`, `/admin` → `/dashboard` | dashboard-dev | review — `claude/dashboard-d1-5fd89b` @ 1be93b2 (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
+| D-2 | Host: รายการวันนี้จาก `ops/bookings`, ปุ่มเช็กอิน airport/pier/beach (retry-safe), ดาวน์โหลด manifest CSV | dashboard-dev | review — same branch (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
+| D-3 | Admin: leads จาก `GET partner-leads`, booking ที่ `lateRefundRequired`, แทน `readDb()` ใน admin page ด้วย `ops/bookings` · flight-watch ข้อความตอนไม่มีข้อมูลสด (P-15) | dashboard-dev | review — same branch (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
+| W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | review — `claude/website-w2-e40a3a` @ 2cd596f (ตรวจ diff แล้ว: อยู่ในโฟลเดอร์ตัวเอง) |
 | A-1 | `docs/api/openapi.yaml` ครอบคลุม `/api/v1` ทั้งหมด | PM | done — 21 operations, redocly lint 0 errors |
 
 ## จากการเขียน OpenAPI (A-1) — PM
@@ -79,6 +79,16 @@
 | **P-16** | **🔴 Blocker ก่อนเปิดจริง: DB เป็นไฟล์ JSON (`/tmp` บน Vercel) แยกต่อ instance → การจอง/session/OTP/rate-limit หายหรือไม่ตรงกันข้าม instance** → ย้ายไป Supabase Postgres (ตาราง bookings, sessions, guarantee_cases, delay_log, partner_leads, otp) | todo |
 | P-17 | rate limit / OTP store ย้ายเข้า DB (ทำพร้อม P-16) · `x-forwarded-for` เชื่อได้บน Vercel เท่านั้น | todo |
 | P-18 | `returnBoat` ไม่เคยถูกตั้ง → Host ยืนยันรอบเรือขากลับ 24 ชม. ก่อน (endpoint + WhatsApp `return_pickup_24h`) | todo |
+
+## จาก D-1–D-3 และ W-2 (รอ PM)
+| # | งาน | สถานะ |
+|---|---|---|
+| P-19 | AuthModal ใน `shared/shell.tsx` หลังล็อกอิน → `/dashboard` (ตอนนี้ไป `/admin`, `/partner/<role>` แล้วพึ่ง redirect) | todo |
+| P-20 | `POST /api/v1/ops/bookings/:code/refund` (Omise refund + ล้าง `lateRefundRequired`) | todo |
+| P-21 | `PATCH /api/v1/partner-leads/:id {status}` (new → contacted → closed) | todo |
+| P-22 | ค้นหาการจองใน `ops/bookings` ด้วยรหัส/เบอร์ (support ของ admin) | todo |
+| P-23 | `arrivalSyncMinutes` (15), `returnConfirmHours` (24) ย้ายเข้า `@seatoo/domain` | todo |
+| P-24 | `components/booking/trips-list.tsx` ยังพาไป `/trips` → ตัดพร้อม X-1 | todo |
 
 ## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
