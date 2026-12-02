@@ -5,6 +5,7 @@ import { findStay } from "@seatoo/domain/catalog";
 /** GET ?pax=2&resort=idyllic-concept → price for guests (internal cost fields stripped). */
 export async function GET(req: NextRequest) {
   const pax = Number(req.nextUrl.searchParams.get("pax") || 1);
+  if (!Number.isFinite(pax) || pax < 1) return NextResponse.json({ error: "invalid_pax" }, { status: 400 });
   const resort = req.nextUrl.searchParams.get("resort");
   const source = resort && findStay(resort) ? ({ type: "resort", resortSlug: resort } as const) : ({ type: "direct" } as const);
   const q = quoteConcierge(pax, source);

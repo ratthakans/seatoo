@@ -1,5 +1,7 @@
 # Contracts (PM ดูแล)
 
+> **สัญญาที่เครื่องอ่านได้: `docs/api/openapi.yaml`** (ใช้ generate Dart client ของ 2 แอป) — ถ้าไฟล์นี้กับ OpenAPI ไม่ตรงกัน ให้ยึด OpenAPI + โค้ด
+
 สัญญาระหว่าง `packages/*`, `/api/*` และ 3 กลุ่ม (รวม SEATOO App ในอนาคต) — เปลี่ยนเมื่อไหร่ต้องอัปเดตที่นี่ก่อนส่งงานให้ subagent
 
 ## Packages
@@ -20,8 +22,9 @@
 ## Auth
 - Login: `POST /api/v1/auth/otp {phone}` → `POST /api/v1/auth/verify {phone, otp, name?, client?}` → `{ token, expiresAt, user }`
   - เว็บ: ได้ cookie `sid` (httpOnly) อัตโนมัติ · แอป: ส่ง `client: "app"` แล้วเก็บ `token` ไว้ส่งเป็น `Authorization: Bearer <token>`
-  - Sandbox (ไม่มี SMS key): OTP = `123456`
-- `GET /api/v1/me` → `{ user, bookings }` · `POST /api/v1/auth/logout`
+  - Sandbox OTP `123456` ใช้ได้เฉพาะ non-production หรือ `OTP_SANDBOX=1` (staging) · production ไม่มี SMS → 503 `otp_unavailable`
+  - ส่ง OTP ได้ 3 ครั้ง/10 นาที/เบอร์ (429 `rate_limited`) · ใส่ผิดได้ 5 ครั้ง
+- `GET /api/v1/me` → `{ user, bookings: PublicBooking[] }` · 401 `{ error: "unauthorized" }` · `POST /api/v1/auth/logout`
 - Roles ที่ใช้: `traveler`, `resort` (มี `resortSlug`), `pier` (= SEATOO Host), `driver`, `admin`
 
 ## API v1 — Guest (client-dev, SEATOO App)

@@ -44,5 +44,5 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
 
   const r = await chargePromptPay({ amountThb: booking.quote.total, description, metadata });
   attachCharge(booking.code, "promptpay", r.chargeId);
-  return NextResponse.json({ status: r.status, qrImageUrl: r.qrImageUrl ?? null });
+  return NextResponse.json({ status: r.status, qrImageUrl: r.qrImageUrl ?? null, failureMessage: r.failureMessage ?? null });
 }

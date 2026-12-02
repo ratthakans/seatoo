@@ -69,6 +69,17 @@
 | W-2 | ฟอร์ม `/for-resorts` → `POST /api/v1/partner-leads` (+ honeypot) · Terms §2/§3 (P-5, P-10) · `PRODUCT` → `@seatoo/domain` (P-6) · ลิงก์ `/trips` บนหน้าแรก → `/dashboard` · ใช้ `PublicBooking` ใน `concierge-api.ts` | website-dev | todo |
 | A-1 | `docs/api/openapi.yaml` ครอบคลุม `/api/v1` ทั้งหมด | PM | todo |
 
+## จากการเขียน OpenAPI (A-1) — PM
+| # | งาน | สถานะ |
+|---|---|---|
+| S-1 | **OTP 123456 ใช้ได้ใน production ถ้าไม่มี SMS key** → จำกัดเฉพาะ non-production / `OTP_SANDBOX=1` + จำกัดส่ง 3/10 นาที, ใส่ผิด 5 ครั้ง | done |
+| S-2 | `/me` ส่งเลขพาสปอร์ตเต็ม + ต้นทุน → `PublicBooking`, 401 `{error}` | done |
+| S-3 | กด pay ซ้ำต่อ hold ได้ไม่จำกัด → ต่อเฉพาะเมื่อมี charge จริง, สูงสุด 60 นาทีจากตอนจอง | done |
+| S-4 | Validation: pax NaN, วันที่ที่ไม่มีจริง, flightCode ไม่ใช่ string, newBoat/newBoatDate/extraCost, force majeure ไม่ atomic, extraCost เฉพาะ admin, resort arrivals ไม่ expire hold | done |
+| **P-16** | **🔴 Blocker ก่อนเปิดจริง: DB เป็นไฟล์ JSON (`/tmp` บน Vercel) แยกต่อ instance → การจอง/session/OTP/rate-limit หายหรือไม่ตรงกันข้าม instance** → ย้ายไป Supabase Postgres (ตาราง bookings, sessions, guarantee_cases, delay_log, partner_leads, otp) | todo |
+| P-17 | rate limit / OTP store ย้ายเข้า DB (ทำพร้อม P-16) · `x-forwarded-for` เชื่อได้บน Vercel เท่านั้น | todo |
+| P-18 | `returnBoat` ไม่เคยถูกตั้ง → Host ยืนยันรอบเรือขากลับ 24 ชม. ก่อน (endpoint + WhatsApp `return_pickup_24h`) | todo |
+
 ## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
 |---|---|---|

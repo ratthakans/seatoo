@@ -15,6 +15,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const { id } = await ctx.params;
   const body = await readJson<Omit<CaseUpdate, "by">>(req);
   if (!body?.status) return NextResponse.json({ error: "status_required" }, { status: 400 });
+  if (body.extraCost !== undefined && user.role !== "admin") return NextResponse.json({ error: "forbidden_extra_cost" }, { status: 403 });
   try {
     const c = updateGuaranteeCase(id, { ...body, by: user.name });
     return NextResponse.json({ case: c, next: allowedNextStatuses(c.status), overnightCapPerRoom: OVERNIGHT_CAP_PER_ROOM });

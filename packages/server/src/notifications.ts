@@ -61,12 +61,39 @@ export async function sendBookingEmail(to: string | undefined, subject: string, 
   }
 }
 
-export async function issueOtp(phone: string): Promise<{ mode: "live_sms" | "sandbox"; sent: boolean }> {
-  const digits = phone.replace(/\D/g, "");
-  const hasSms = Boolean(process.env.THAIBULKSMS_API_KEY && process.env.THAIBULKSMS_API_SECRET);
+/**
+ * Sandbox OTP (fixed code 123456) is only allowed outside production, or on a staging
+ * deployment that sets OTP_SANDBOX=1. In production without SMS, login is disabled —
+ * never fall back to a guessable code there.
+ */
+export function otpSandboxAllowed() {
+  return process.env.NODE_ENV !== "production" || process.env.OTP_SANDBOX === "1";
+}
 
-  if (!hasSms) {
-    return { mode: "sandbox", sent: false };
+function smsConfigured() {
+  return Boolean(process.env.THAIBULKSMS_API_KEY && process.env.THAIBULKSMS_API_SECRET);
+}
+
+// Brute-force limits (per process; move to the database with P-16).
+const ISSUE_WINDOW_MS = 10 * 60 * 1000;
+const MAX_ISSUES_PER_WINDOW = 3;
+const MAX_VERIFY_ATTEMPTS = 5;
+const issueLog = new Map<string, number[]>();
+const verifyAttempts = new Map<string, { count: number; resetAt: number }>();
+
+export type OtpIssueResult = { mode: "live_sms" | "sandbox" | "unavailable" | "rate_limited"; sent: boolean };
+
+export async function issueOtp(phone: string): Promise<OtpIssueResult> {
+  const digits = phone.replace(/\D/g, "");
+  const now = Date.now();
+  const recent = (issueLog.get(digits) ?? []).filter((t) => now - t < ISSUE_WINDOW_MS);
+  if (recent.length >= MAX_ISSUES_PER_WINDOW) return { mode: "rate_limited", sent: false };
+  recent.push(now);
+  issueLog.set(digits, recent);
+  verifyAttempts.delete(digits);
+
+  if (!smsConfigured()) {
+    return otpSandboxAllowed() ? { mode: "sandbox", sent: false } : { mode: "unavailable", sent: false };
   }
 
   const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -77,15 +104,23 @@ export async function issueOtp(phone: string): Promise<{ mode: "live_sms" | "san
 
 export function verifyOtpCode(phone: string, code: string): boolean {
   const digits = phone.replace(/\D/g, "");
-  const hasSms = Boolean(process.env.THAIBULKSMS_API_KEY && process.env.THAIBULKSMS_API_SECRET);
+  const now = Date.now();
+  const a = verifyAttempts.get(digits);
+  const attempts = a && a.resetAt > now ? a : { count: 0, resetAt: now + ISSUE_WINDOW_MS };
+  if (attempts.count >= MAX_VERIFY_ATTEMPTS) return false;
+  attempts.count++;
+  verifyAttempts.set(digits, attempts);
 
-  if (!hasSms) {
-    return code === "123456";
+  if (!smsConfigured()) {
+    const ok = otpSandboxAllowed() && code === "123456";
+    if (ok) verifyAttempts.delete(digits);
+    return ok;
   }
 
   const record = otpStore.get(digits);
   if (!record || Date.now() > record.expiresAt) return false;
   if (record.code !== code) return false;
   otpStore.delete(digits);
+  verifyAttempts.delete(digits);
   return true;
 }

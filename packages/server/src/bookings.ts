@@ -36,6 +36,16 @@ export class BookingError extends Error {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Max total hold from creation, however many payment attempts are made. */
+const MAX_HOLD_MINUTES = 60;
+
+/** "YYYY-MM-DD" that is a real calendar date (rejects 2026-13-45, 2027-02-30). */
+export function isCalendarDate(s: unknown): s is string {
+  if (typeof s !== "string" || !DATE_RE.test(s)) return false;
+  const d = new Date(s + "T00:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 
 function holdUntil(fromMs = Date.now()) {
   return new Date(fromMs + PENDING_HOLD_MINUTES * 60000).toISOString();
@@ -104,7 +114,8 @@ export interface CreateBookingInput {
 export function createConciergeBooking(input: CreateBookingInput): ConciergeBooking {
   const { flightCode, date, returnDate, contact, passengers } = input;
   if (!input.pdpaAccepted) throw new BookingError("pdpa_required");
-  if (!DATE_RE.test(date) || !DATE_RE.test(returnDate)) throw new BookingError("invalid_date");
+  if (typeof flightCode !== "string" || !flightCode.trim() || flightCode.length > 12) throw new BookingError("invalid_flight");
+  if (!isCalendarDate(date) || !isCalendarDate(returnDate)) throw new BookingError("invalid_date");
   if (date < today()) throw new BookingError("date_in_past");
   if (returnDate <= date) throw new BookingError("return_before_outbound");
   if (!contact?.name?.trim() || String(contact.phone ?? "").replace(/\D/g, "").length < 9) throw new BookingError("invalid_contact");
@@ -165,8 +176,12 @@ export function attachCharge(bookingCode: string, method: "card" | "promptpay", 
   const b = db.bookings.find((x) => x.code === bookingCode);
   if (!b) return null;
   b.payment = { ...b.payment, method, chargeId: chargeId ?? undefined };
-  // a payment attempt (3-D Secure page, PromptPay QR) restarts the hold so seats aren't released mid-payment
-  if (b.status === "pending_payment") b.holdExpiresAt = holdUntil();
+  // A real charge in progress (3-D Secure page, PromptPay QR) extends the hold so seats aren't released
+  // mid-payment — but never past MAX_HOLD_MINUTES from creation, so retrying can't hold a flight forever.
+  if (b.status === "pending_payment" && chargeId) {
+    const cap = Date.parse(b.createdAt) + MAX_HOLD_MINUTES * 60000;
+    b.holdExpiresAt = new Date(Math.min(Date.parse(holdUntil()), cap)).toISOString();
+  }
   writeDb(db);
   return b;
 }
@@ -196,6 +211,7 @@ export function markBookingPaid(bookingCode: string, method: "card" | "promptpay
 }
 
 export function bookingsForResort(resortSlug: string, fromDate = today()) {
+  expireUnpaidBookings();
   return readDb().bookings.filter(
     (b) => b.source.type === "resort" && b.source.resortSlug === resortSlug && b.status !== "cancelled" && b.returnDate >= fromDate
   );
@@ -341,6 +357,13 @@ export function updateGuaranteeCase(id: string, u: CaseUpdate): GuaranteeCase {
   if (!c) throw new BookingError("case_not_found", 404);
   if (!canTransition(c.status, u.status)) throw new BookingError("invalid_transition", 409);
   const now = nowIso();
+
+  if (u.newBoat !== undefined && !TIME_RE.test(String(u.newBoat))) throw new BookingError("invalid_new_boat");
+  if (u.newBoatDate !== undefined && !isCalendarDate(u.newBoatDate)) throw new BookingError("invalid_new_boat_date");
+  if (u.extraCost !== undefined && (typeof u.extraCost !== "number" || !Number.isFinite(u.extraCost) || u.extraCost < 0))
+    throw new BookingError("invalid_extra_cost");
+  if (u.overnight && (typeof u.overnight.costPerRoom !== "number" || typeof u.overnight.rooms !== "number"))
+    throw new BookingError("overnight_details_required");
 
   if (u.status === "rebooked") {
     if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
