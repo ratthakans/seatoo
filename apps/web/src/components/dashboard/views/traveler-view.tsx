@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Plane, RefreshCw, Search, Ship, Ticket, Users, WifiOff } from "lucide-react";
-import type { ConciergeBooking, ConciergeStatus } from "@seatoo/domain/concierge";
+import type { ConciergeStatus, PublicBooking } from "@seatoo/domain/concierge";
 import { fmtDate } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
-import { useT } from "@/components/shared/providers";
+import { useAuthModal, useT } from "@/components/shared/providers";
 import { Badge, Button, Card, Input } from "@/components/shared/ui";
 
 type T = (th: string, en: string) => string;
@@ -30,7 +30,8 @@ function statusBadge(s: ConciergeStatus, t: T) {
  */
 export function TravelerView({ user }: { user: User }) {
   const { lang, t } = useT();
-  const [bookings, setBookings] = useState<ConciergeBooking[] | null>(null);
+  const { openAuth } = useAuthModal();
+  const [bookings, setBookings] = useState<PublicBooking[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -38,13 +39,18 @@ export function TravelerView({ user }: { user: User }) {
     setLoading(true);
     try {
       const res = await fetch("/api/v1/me", { cache: "no-store" });
+      if (res.status === 401) {
+        // Not signed in / session expired → sign-in prompt, not an error.
+        setError("unauthorized");
+        return;
+      }
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(d.error ?? (res.status === 401 ? "unauthorized" : "server_error"));
+        setError(d.error ?? "server_error");
         return;
       }
       setError(null);
-      const list: ConciergeBooking[] = d.bookings ?? [];
+      const list: PublicBooking[] = d.bookings ?? [];
       setBookings([...list].sort((a, b) => b.date.localeCompare(a.date)));
     } catch {
       setError("offline");
@@ -66,7 +72,16 @@ export function TravelerView({ user }: { user: User }) {
 
       <FindBookingBox t={t} />
 
-      {error && (
+      {error === "unauthorized" && (
+        <Card className="flex items-center gap-3 p-4 text-sm text-slate-700">
+          <span className="flex-1">{t("เซสชันหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้งเพื่อดูการจองของคุณ", "You're signed out — sign in again to see your bookings.")}</span>
+          <Button size="sm" onClick={() => openAuth("/dashboard")}>
+            {t("เข้าสู่ระบบ", "Sign in")}
+          </Button>
+        </Card>
+      )}
+
+      {error && error !== "unauthorized" && (
         <Card className="flex items-center gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <WifiOff className="h-5 w-5 shrink-0" />
           <span className="flex-1">{error === "offline" ? t("ไม่มีสัญญาณ", "No connection") : t("โหลดการจองไม่สำเร็จ", "Could not load bookings")} ({error})</span>
@@ -78,7 +93,7 @@ export function TravelerView({ user }: { user: User }) {
 
       {bookings === null && !error ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
-      ) : bookings && bookings.length === 0 ? (
+      ) : bookings === null ? null : bookings.length === 0 ? (
         <Card className="space-y-3 p-6 text-center">
           <Ticket className="mx-auto h-8 w-8 text-slate-400" />
           <p className="text-sm text-slate-600">
