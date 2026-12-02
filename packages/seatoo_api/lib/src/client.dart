@@ -57,8 +57,9 @@ class SeatooApi {
       throw const ApiException(0, 'network');
     } on http.ClientException {
       throw const ApiException(0, 'network');
-    } catch (_) {
-      // SocketException etc. (dart:io types aren't imported so this package also builds for web)
+    } on Exception {
+      // SocketException, HandshakeException, ... (dart:io isn't imported so this package also builds for web).
+      // Errors (bugs) are deliberately NOT caught here so they don't masquerade as "no signal".
       throw const ApiException(0, 'network');
     }
     Json json = const {};
@@ -153,3 +154,85 @@ class SeatooApi {
   Future<ResortArrivals> resortArrivals({String? resort}) async =>
       ResortArrivals.fromJson(await _send('GET', '/resort/arrivals', query: {'resort': resort}));
 }
+
+/// Guest endpoints (SEATOO App). Public unless noted.
+extension GuestApi on SeatooApi {
+  /// Signed-in user and their bookings (requires a token).
+  Future<Me> myTrips() async {
+    final j = await _send('GET', '/me');
+    return Me(
+      User.fromJson(j['user'] as Json? ?? const {}),
+      (j['bookings'] as List? ?? const []).whereType<Map>().map((e) => GuestBooking.fromJson(Map<String, dynamic>.from(e))).toList(),
+    );
+  }
+
+  /// A booking by its code (the code is the guest's ticket). 404 → `not_found`.
+  Future<BookingView> booking(String code) async {
+    final j = await _send('GET', '/bookings/${Uri.encodeComponent(code.trim().toUpperCase())}');
+    final g = j['guarantee'];
+    return BookingView(
+      GuestBooking.fromJson(j['booking'] as Json? ?? const {}),
+      g is Map ? GuestGuarantee.fromJson(Map<String, dynamic>.from(g)) : null,
+    );
+  }
+
+  /// Every known HDY morning flight with its eligibility.
+  Future<List<KnownFlight>> knownFlights() async =>
+      ((await _send('GET', '/eligibility'))['flights'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => KnownFlight.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+  /// Eligibility + seats left for one flight on a date. 400 → `invalid_date`.
+  Future<FlightAvailability> availability(String flightCode, String date) async =>
+      FlightAvailability.fromJson(await _send('GET', '/eligibility', query: {'flight': flightCode, 'date': date}));
+
+  Future<Quote> quote(int pax, {String? resort}) async =>
+      Quote.fromJson(await _send('GET', '/quote', query: {'pax': '$pax', 'resort': resort}));
+
+  /// Creates a booking in `pending_payment` (seats held 30 min). Price/boat/cutoff are set by the server.
+  /// Errors: lands_after_cutoff, unknown_flight, flight_quota_full (409), invalid_*, pdpa_required.
+  Future<GuestBooking> createBooking({
+    required String flightCode,
+    required String date,
+    required String returnDate,
+    required String contactName,
+    required String contactPhone,
+    String? whatsapp,
+    String? email,
+    required List<NewPassenger> passengers,
+    required bool pdpaAccepted,
+    String? resortSlug,
+  }) async {
+    final j = await _send('POST', '/bookings', body: {
+      'flightCode': flightCode,
+      'date': date,
+      'returnDate': returnDate,
+      if (resortSlug != null) 'resortSlug': resortSlug,
+      'contact': {
+        'name': contactName,
+        'phone': contactPhone,
+        if (whatsapp != null && whatsapp.isNotEmpty) 'whatsapp': whatsapp,
+        if (email != null && email.isNotEmpty) 'email': email,
+      },
+      'passengers': passengers.map((p) => p.toJson()).toList(),
+      'pdpaAccepted': pdpaAccepted,
+    });
+    return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
+  }
+
+  /// Pay with PromptPay, or a card token from the Omise SDK. Card data never goes through this client.
+  /// In sandbox (no Omise key on a dev server) payment succeeds immediately.
+  Future<PayResult> pay(String code, {required String method, String? cardToken}) async {
+    final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/pay', body: {
+      'method': method,
+      if (cardToken != null) 'cardToken': cardToken,
+    });
+    return PayResult(_str(j['status']) ?? 'unknown', _str(j['authorizeUri']), _str(j['qrImageUrl']), _str(j['failureMessage']));
+  }
+
+  /// Web page where the guest can pay / see the ticket (used for card payment via Omise.js).
+  Uri bookingPageUrl(String code) => Uri.parse('$baseUrl/booking/${Uri.encodeComponent(code)}');
+}
+
+String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;

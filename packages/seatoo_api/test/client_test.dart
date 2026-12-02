@@ -65,4 +65,48 @@ void main() {
     expect(c.next, ['rebooked', 'overnight_provided']);
     expect(c.lastNote, 'late');
   });
+
+  test('guest booking view parses public booking + guarantee', () async {
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        expect(req.url.path, '/api/v1/bookings/ST-ABC');
+        return http.Response(jsonEncode({
+          'booking': {
+            'code': 'ST-ABC', 'status': 'confirmed', 'contact': {'name': 'A', 'phone': '08'},
+            'passengers': [{'fullName': 'A', 'idNumber': '••••1234', 'nationality': 'INTL'}],
+            'date': '2026-12-04', 'flight': {'code': 'FD3102', 'scheduledArrival': '08:05'}, 'boat': '13:30', 'cutoff': '09:15',
+            'returnDate': '2026-12-07', 'quote': {'pax': 1, 'pricePerPerson': 3400, 'total': 3400, 'parkFeeDueOnSite': 200},
+            'payment': {'method': 'card', 'paidAt': '2026-12-01T00:00:00Z'},
+          },
+          'guarantee': {'status': 'rebooked', 'newBoat': '09:30', 'newBoatDate': '2026-12-05'},
+        }), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      }),
+    );
+    final v = await api.booking(' st-abc ');
+    expect(v.booking.isConfirmed, isTrue);
+    expect(v.booking.parkFeeDueOnSite, 200);
+    expect(v.effectiveBoat, '09:30');
+    expect(v.effectiveDate, '2026-12-05');
+  });
+
+  test('createBooking sends server contract and quota error maps to code', () async {
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        final b = jsonDecode(req.body) as Map;
+        expect(b['pdpaAccepted'], true);
+        expect((b['passengers'] as List).length, 2);
+        expect(b.containsKey('amountThb'), isFalse);
+        return http.Response('{"error":"flight_quota_full"}', 409);
+      }),
+    );
+    await expectLater(
+      api.createBooking(
+        flightCode: 'FD3102', date: '2026-12-04', returnDate: '2026-12-07', contactName: 'A', contactPhone: '0812345678',
+        passengers: const [NewPassenger('A', 'X1', 'INTL'), NewPassenger('B', 'X2', 'INTL')], pdpaAccepted: true,
+      ),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'flight_quota_full').having((e) => e.status, 'status', 409)),
+    );
+  });
 }

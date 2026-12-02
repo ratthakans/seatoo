@@ -357,3 +357,232 @@ class ResortArrivals {
         _i(j, 'commissionTotal'),
       );
 }
+
+// ============================================================== Guest side
+
+/// Booking as a guest sees it (`PublicBooking`): no internal costs, IDs masked.
+class GuestBooking {
+  final String code;
+  final String status; // pending_payment | confirmed | completed | cancelled
+  final String? cancelReason; // payment_timeout | ops
+  final String contactName;
+  final String contactPhone;
+  final List<Passenger> passengers;
+  final String date;
+  final String flightCode;
+  final String scheduledArrival;
+  final String boat;
+  final String cutoff;
+  final String returnDate;
+  final int pax;
+  final int pricePerPerson;
+  final int total;
+  final int parkFeeDueOnSite;
+  final String? resortSlug;
+  final DateTime? holdExpiresAt;
+  final DateTime? paidAt;
+  final Map<CheckInPoint, CheckInMark> checkIn;
+
+  const GuestBooking({
+    required this.code,
+    required this.status,
+    required this.cancelReason,
+    required this.contactName,
+    required this.contactPhone,
+    required this.passengers,
+    required this.date,
+    required this.flightCode,
+    required this.scheduledArrival,
+    required this.boat,
+    required this.cutoff,
+    required this.returnDate,
+    required this.pax,
+    required this.pricePerPerson,
+    required this.total,
+    required this.parkFeeDueOnSite,
+    required this.resortSlug,
+    required this.holdExpiresAt,
+    required this.paidAt,
+    required this.checkIn,
+  });
+
+  bool get isPending => status == 'pending_payment';
+  bool get isConfirmed => status == 'confirmed' || status == 'completed';
+
+  factory GuestBooking.fromJson(Json j) {
+    final contact = _o(j, 'contact') ?? const {};
+    final flight = _o(j, 'flight') ?? const {};
+    final quote = _o(j, 'quote') ?? const {};
+    final source = _o(j, 'source') ?? const {};
+    final ci = _o(j, 'checkIn') ?? const {};
+    final payment = _o(j, 'payment') ?? const {};
+    return GuestBooking(
+      code: _s(j, 'code'),
+      status: _s(j, 'status'),
+      cancelReason: j['cancelReason'] as String?,
+      contactName: _s(contact, 'name'),
+      contactPhone: _s(contact, 'phone'),
+      passengers: _l(j, 'passengers').map(Passenger.fromJson).toList(),
+      date: _s(j, 'date'),
+      flightCode: _s(flight, 'code'),
+      scheduledArrival: _s(flight, 'scheduledArrival'),
+      boat: _s(j, 'boat'),
+      cutoff: _s(j, 'cutoff'),
+      returnDate: _s(j, 'returnDate'),
+      pax: _i(quote, 'pax', 1),
+      pricePerPerson: _i(quote, 'pricePerPerson'),
+      total: _i(quote, 'total'),
+      parkFeeDueOnSite: _i(quote, 'parkFeeDueOnSite'),
+      resortSlug: source['type'] == 'resort' ? source['resortSlug'] as String? : null,
+      holdExpiresAt: DateTime.tryParse(_s(j, 'holdExpiresAt'))?.toLocal(),
+      paidAt: DateTime.tryParse(_s(payment, 'paidAt'))?.toLocal(),
+      checkIn: {
+        for (final p in CheckInPoint.values)
+          if (ci[p.name] is Map) p: CheckInMark.fromJson(Map<String, dynamic>.from(ci[p.name] as Map)),
+      },
+    );
+  }
+}
+
+/// Guarantee status as the guest sees it (from GET /bookings/:code).
+class GuestGuarantee {
+  final String status;
+  final String? newBoat;
+  final String? newBoatDate;
+  final String? overnight; // partner name
+  const GuestGuarantee({required this.status, this.newBoat, this.newBoatDate, this.overnight});
+  factory GuestGuarantee.fromJson(Json j) => GuestGuarantee(
+        status: _s(j, 'status'),
+        newBoat: j['newBoat'] as String?,
+        newBoatDate: j['newBoatDate'] as String?,
+        overnight: j['overnight'] as String?,
+      );
+}
+
+class BookingView {
+  final GuestBooking booking;
+  final GuestGuarantee? guarantee;
+  const BookingView(this.booking, this.guarantee);
+
+  /// Boat/date the guest will actually take after any rebooking.
+  String get effectiveBoat => guarantee?.newBoat ?? booking.boat;
+  String get effectiveDate => guarantee?.newBoatDate ?? booking.date;
+}
+
+class Me {
+  final User user;
+  final List<GuestBooking> bookings;
+  const Me(this.user, this.bookings);
+}
+
+class Eligibility {
+  final String flightCode;
+  final String? scheduledArrival;
+  final bool eligible;
+  final String? boat;
+  final String? cutoff;
+  final String? reason; // unknown_flight | lands_after_cutoff
+  final String latestCutoff;
+  const Eligibility({
+    required this.flightCode,
+    required this.scheduledArrival,
+    required this.eligible,
+    required this.boat,
+    required this.cutoff,
+    required this.reason,
+    required this.latestCutoff,
+  });
+  factory Eligibility.fromJson(Json j) => Eligibility(
+        flightCode: _s(j, 'flightCode'),
+        scheduledArrival: j['scheduledArrival'] as String?,
+        eligible: j['eligible'] == true,
+        boat: j['boat'] as String?,
+        cutoff: j['cutoff'] as String?,
+        reason: j['reason'] as String?,
+        latestCutoff: _s(j, 'latestCutoff'),
+      );
+}
+
+class FlightAvailability {
+  final String date;
+  final Eligibility eligibility;
+  final String lastGuaranteedBoat;
+  final int quota;
+  final int seatsLeft;
+  const FlightAvailability({
+    required this.date,
+    required this.eligibility,
+    required this.lastGuaranteedBoat,
+    required this.quota,
+    required this.seatsLeft,
+  });
+  factory FlightAvailability.fromJson(Json j) => FlightAvailability(
+        date: _s(j, 'date'),
+        eligibility: Eligibility.fromJson(_o(j, 'eligibility') ?? const {}),
+        lastGuaranteedBoat: _s(j, 'lastGuaranteedBoat'),
+        quota: _i(j, 'quota'),
+        seatsLeft: _i(j, 'seatsLeft'),
+      );
+}
+
+class KnownFlight {
+  final String code;
+  final String airline;
+  final String from;
+  final String arrive;
+  final Eligibility eligibility;
+  const KnownFlight(this.code, this.airline, this.from, this.arrive, this.eligibility);
+  factory KnownFlight.fromJson(Json j) {
+    final f = _o(j, 'flight') ?? const {};
+    return KnownFlight(_s(f, 'code'), _s(f, 'airline'), _s(f, 'from'), _s(f, 'arrive'),
+        Eligibility.fromJson(_o(j, 'eligibility') ?? const {}));
+  }
+}
+
+class Quote {
+  final int pax;
+  final int pricePerPerson;
+  final int total;
+  final int parkFeeDueOnSite;
+  final int priceUsdDisplay;
+  final List<String> includedEn;
+  final List<String> includedTh;
+  const Quote({
+    required this.pax,
+    required this.pricePerPerson,
+    required this.total,
+    required this.parkFeeDueOnSite,
+    required this.priceUsdDisplay,
+    required this.includedEn,
+    required this.includedTh,
+  });
+  factory Quote.fromJson(Json j) {
+    final p = _o(j, 'product') ?? const {};
+    final inc = _l(p, 'included');
+    return Quote(
+      pax: _i(j, 'pax', 1),
+      pricePerPerson: _i(j, 'pricePerPerson'),
+      total: _i(j, 'total'),
+      parkFeeDueOnSite: _i(j, 'parkFeeDueOnSite'),
+      priceUsdDisplay: _i(p, 'priceUsdDisplay'),
+      includedEn: inc.map((e) => _s(e, 'en')).toList(),
+      includedTh: inc.map((e) => _s(e, 'th')).toList(),
+    );
+  }
+}
+
+class NewPassenger {
+  final String fullName;
+  final String idNumber;
+  final String nationality; // TH | INTL
+  const NewPassenger(this.fullName, this.idNumber, this.nationality);
+  Json toJson() => {'fullName': fullName, 'idNumber': idNumber, 'nationality': nationality};
+}
+
+class PayResult {
+  final String status; // successful | pending | failed | ...
+  final String? authorizeUri;
+  final String? qrImageUrl;
+  final String? failureMessage;
+  const PayResult(this.status, this.authorizeUri, this.qrImageUrl, this.failureMessage);
+}
