@@ -215,18 +215,25 @@ export function AdminConsole({
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Seatoo Operations</p>
           <h1 className="text-2xl font-bold text-slate-900">Operations Console</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
           <Button size="sm" variant="outline" loading={busy === "flight-sync"} onClick={syncLiveFlights}>
             <RefreshCw className="h-3.5 w-3.5" />
             {t("ซิงค์ไฟลต์ดีเลย์สด (HDY)", "Sync live HDY flights")}
           </Button>
           {advisory && (
-            <Badge tone={advisory.level === "calm" ? "success" : advisory.level === "moderate" ? "warning" : "danger"} dot>
-              {t("ทะเลหลีเป๊ะ", "Koh Lipe")}: {l(advisory.note)}
+            <Badge
+              tone={advisory.level === "calm" ? "success" : advisory.level === "moderate" ? "warning" : "danger"}
+              dot
+              className="max-w-full"
+            >
+              {/* A long sea note wraps inside the pill instead of pushing the page wider. */}
+              <span className="min-w-0 whitespace-normal">
+                {t("ทะเลหลีเป๊ะ", "Koh Lipe")}: {l(advisory.note)}
+              </span>
             </Badge>
           )}
         </div>
@@ -299,34 +306,42 @@ export function AdminConsole({
         </button>
       )}
 
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
-          { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
-          { value: "applications", label: t("ใบสมัครพาร์ทเนอร์", "Partner applications") },
-          { value: "accounts", label: t("บัญชีทีมงาน", "Staff & partner accounts") },
-          { value: "delays", label: t("บันทึกดีเลย์", "Delay log") },
-          { value: "overview", label: t("ภาพรวม", "Overview") },
-          { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: trips.length },
-          { value: "dispatch", label: t("ตารางจ่ายงาน", "Dispatch") },
-          { value: "advisory", label: t("สภาพทะเล", "Sea Advisory") },
-          { value: "payouts", label: t("โอนเงิน & กำไร", "Payouts & Unit Econ"), count: pendingPayouts.length },
-        ]}
-      />
+      {/* The tab row scrolls sideways inside its own box; the page never gets wider. */}
+      <div className="min-w-0">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
+            { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
+            { value: "applications", label: t("ใบสมัครพาร์ทเนอร์", "Partner applications") },
+            { value: "accounts", label: t("บัญชีทีมงาน", "Staff & partner accounts") },
+            { value: "delays", label: t("บันทึกดีเลย์", "Delay log") },
+            { value: "overview", label: t("ภาพรวม", "Overview") },
+            { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: trips.length },
+            { value: "dispatch", label: t("ตารางจ่ายงาน", "Dispatch") },
+            { value: "advisory", label: t("สภาพทะเล", "Sea Advisory") },
+            { value: "payouts", label: t("โอนเงิน & กำไร", "Payouts & Unit Econ"), count: pendingPayouts.length },
+          ]}
+        />
+      </div>
 
       {tab === "guarantee" && (
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-          <OpsGuaranteeCases refreshKey={casesRefresh} />
-          <ForceMajeurePanel
-            bookings={conciergeBookings}
-            onOpened={() => {
-              setCasesRefresh((n) => n + 1);
-              ops.reload();
-              router.refresh();
-            }}
-          />
+        // Force-majeure panel sits beside the cases only on wide screens (xl); below that it stacks underneath.
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0">
+            <OpsGuaranteeCases refreshKey={casesRefresh} />
+          </div>
+          <div className="min-w-0">
+            <ForceMajeurePanel
+              bookings={conciergeBookings}
+              onOpened={() => {
+                setCasesRefresh((n) => n + 1);
+                ops.reload();
+                router.refresh();
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -507,8 +522,8 @@ export function AdminConsole({
         <div className="space-y-3">
           {dispatchLegs.map(({ trip, leg }) => (
             <Card key={`${trip.code}-${leg.id}`} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-bold text-brand-800">{trip.code}</span>
                   <span className="text-xs text-slate-500 tabular">
                     {fmtDate(leg.date, lang)} · {leg.time}
@@ -520,7 +535,7 @@ export function AdminConsole({
                   {trip.contact.name} ({trip.travelers} pax)
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <select
                   value={leg.partnerId}
                   onChange={(e) =>
@@ -529,7 +544,7 @@ export function AdminConsole({
                       t("มอบหมายผู้ให้บริการใหม่แล้ว", "Provider reassigned"),
                     )
                   }
-                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium"
+                  className="h-9 w-full max-w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium sm:w-auto"
                 >
                   {PARTNERS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -600,14 +615,14 @@ export function AdminConsole({
               {payouts.slice(0, 15).map((p) => {
                 const partner = findPartner(p.partnerId);
                 return (
-                  <div key={p.id} className="flex items-center justify-between px-5 py-3.5 text-sm">
-                    <div>
+                  <div key={p.id} className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm">
+                    <div className="min-w-0">
                       <p className="font-semibold text-slate-900">{partner?.name ?? p.partnerId}</p>
                       <p className="text-xs text-slate-500 font-mono">
                         {p.tripCode} · {partner?.bankAccount}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-3">
                       <span className="font-bold tabular">{thb(p.amount)}</span>
                       {p.status === "paid" ? (
                         <Badge tone="success">{t("โอนแล้ว", "Paid")}</Badge>

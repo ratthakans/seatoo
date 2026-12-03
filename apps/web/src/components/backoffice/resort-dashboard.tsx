@@ -329,12 +329,12 @@ function Kpi({
   valueClass?: string;
 }) {
   return (
-    <Card className="p-3 sm:p-4">
+    <Card className="min-w-0 p-3 sm:p-4">
       <p className="flex items-center gap-1.5 text-[11px] text-slate-500 sm:text-xs">
         {icon}
         {label}
       </p>
-      <p className={cn("mt-1 text-xl font-bold text-slate-900 tabular sm:text-2xl", valueClass)}>{value}</p>
+      <p className={cn("mt-1 text-lg font-bold break-words text-slate-900 tabular sm:text-2xl", valueClass)}>{value}</p>
       {sub && <p className="mt-0.5 text-[11px] text-slate-400">{sub}</p>}
     </Card>
   );

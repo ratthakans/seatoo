@@ -172,7 +172,14 @@ export function ForceMajeurePanel({ bookings, onOpened }: { bookings: FmBookingR
         onChange={(e) => setNote(e.target.value)}
         placeholder={t("บันทึก เช่น ประกาศกรมเจ้าท่า เลขที่…", "Note, e.g. Marine Dept notice no.…")}
       />
-      <Button variant="danger" block loading={busy} disabled={selected.size === 0 || busy} onClick={submit}>
+      {/* Nothing selected → neutral grey; red only when the action can run. */}
+      <Button
+        variant={selected.size === 0 ? "outline" : "danger"}
+        block
+        loading={busy}
+        disabled={selected.size === 0 || busy}
+        onClick={submit}
+      >
         <CloudLightning className="h-4 w-4" />
         {t(`เปิดเคสเหตุสุดวิสัย (${selected.size})`, `Open force-majeure cases (${selected.size})`)}
       </Button>

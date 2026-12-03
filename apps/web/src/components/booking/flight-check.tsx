@@ -84,10 +84,11 @@ export function EligibilityResult({ result, list }: { result: FlightAvailability
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-white/70 px-2 py-2">
-      <dt className="flex items-center justify-center gap-1 text-[11px] text-emerald-800/80">
+    <div className="min-w-0 rounded-lg bg-white/70 px-1 py-2">
+      {/* D-1: icon above the label so "เรือปากบารา" / "ลงหาดใหญ่" fit one line at 375px. */}
+      <dt className="flex flex-col items-center gap-0.5 text-[11px] leading-tight text-emerald-800/80">
         {icon}
-        {label}
+        <span className="nobr">{label}</span>
       </dt>
       <dd className="mt-0.5 text-base font-bold tabular text-emerald-950">{value}</dd>
     </div>

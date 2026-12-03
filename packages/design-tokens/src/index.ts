@@ -162,6 +162,10 @@ export const strings = {
     "en": "Send code",
     "th": "ส่งรหัส"
   },
+  "ticket.qr_caption": {
+    "en": "Show this to your SEATOO Host",
+    "th": "แสดง QR นี้ให้ SEATOO Host"
+  },
   "action.book_now": {
     "en": "Book now",
     "th": "จองเลย"

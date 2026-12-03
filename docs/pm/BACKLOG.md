@@ -133,4 +133,10 @@
 | S-7 | เบอร์โทรรูปแบบเดียว (`@seatoo/domain/phone`: 08… = +66 8…) ใช้ตอน login / หา user / `/api/v1/me` รวมการจองก่อน login ด้วยเบอร์เดียวกัน | PM | `ci:platform` เขียว | done |
 | W-4 | เว็บใช้ได้ทุก flow: `/planner` → จองเลย → เลือกรีสอร์ต → `/r/[slug]?flight&date` เติมให้, หน้าแรกมีทางจอง, title ไม่ซ้ำ, ปุ่มย้อนกลับ, journal ชี้ `/planner`, smoke +4 | website-dev | `ci:website` เขียว | done |
 | X-1a | ลบหน้าเว็บเก่า search / checkout / trips / flights / split / stays / experiences / destinations + component ที่ใช้เฉพาะหน้าเหล่านั้น + `shared/search-bar`; ลิงก์ที่ตายใน backoffice / SMS เก่าแก้แล้ว | website-dev + PM | `ci:website` + `ci:backoffice` เขียว | done |
+| D-0 | Platform: `Img priority` (โหลดทันที), หัวข้อ `text-wrap: balance`, `.nobr` กันคำไทยแตก, token `ticket.qr_caption`, smoke เปิด `PAYMENTS_SANDBOX` | PM | `ci:platform` เขียว | done |
+| D-1 | เว็บ: รูป hero ขึ้นบนมือถือ, คำไทยไม่ตัดกลางคำ (`keepWords`), QR บนตั๋ว, ช่องเวลาไม่ตัดคำ, การ์ดแขก/รีสอร์ตสมดุล, ปุ่ม hero มือถือ | website-dev | `ci:website` เขียว | done |
+| D-2 | Backoffice: ไม่ล้นจอที่ 1280/375, เอา "(เดิม)" ออก, ปุ่ม disabled เป็นสีเทา | backoffice-dev | `ci:backoffice` เขียว | done |
+| D-3 | Partner App: status bar สว่างบนพื้นกรมท่า, ซ่อน API URL นอก debug | partner-app-dev | `ci:partner-app` เขียว | done |
+| D-4 | SEATOO App: Find กดไม่ได้เมื่อว่าง, SnackBar ไม่ค้างข้ามหน้า, ปุ่มใช้สีแบรนด์ | seatoo-app-dev | `ci:seatoo-app` เขียว | done |
+| D-5 | Brand kit: ไฟล์โลโก้เดียว, ฟอนต์ไทย+อังกฤษชุดเดียว (รวมในแอป), type scale ใน tokens, route graphic | PM + ทุก product | ทุก `ci:*` เขียว | todo |
 | S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | todo |

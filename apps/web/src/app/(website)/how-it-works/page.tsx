@@ -1,6 +1,7 @@
 import { CalendarClock, MapPin, PlaneLanding, ShieldCheck } from "lucide-react";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
+import { keepWords } from "@/components/website/keep-words";
 import { ChatBubble, CtaLink, Kicker, PageHero, PRODUCT, SectionHead } from "@/components/website/marketing";
 
 export const dynamic = "force-dynamic";
@@ -101,7 +102,7 @@ export default async function HowItWorksPage() {
                     <Icon className="h-4 w-4" />
                     <span>{m.kicker}</span>
                   </div>
-                  <h3 className="text-2xl font-bold tracking-tight text-neutral-900">{m.title}</h3>
+                  <h3 className="text-2xl font-bold tracking-tight text-neutral-900">{keepWords(m.title)}</h3>
                   <p className="text-base leading-relaxed text-neutral-600">{m.body}</p>
                 </div>
                 <div className="md:col-span-5">
@@ -123,7 +124,12 @@ export default async function HowItWorksPage() {
               <span>{t("ขากลับ", "THE WAY BACK")}</span>
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-neutral-900">
-              {t(`ยืนยันเวลารับล่วงหน้า ${PRODUCT.returnConfirmHours} ชั่วโมง`, `Pickup time confirmed ${PRODUCT.returnConfirmHours} hours ahead`)}
+              {keepWords(
+                t(
+                  `ยืนยันเวลารับล่วงหน้า ${PRODUCT.returnConfirmHours} ชั่วโมง`,
+                  `Pickup time confirmed ${PRODUCT.returnConfirmHours} hours ahead`,
+                ),
+              )}
             </h2>
             <p className="text-base leading-relaxed text-neutral-600">
               {t(

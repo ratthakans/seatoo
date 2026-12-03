@@ -7,6 +7,7 @@ import { JOURNAL_ARTICLES, JOURNAL_CATEGORIES, JournalCategory } from "@seatoo/d
 import { fmtDate } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { Img, Input, cn } from "@/components/shared/ui";
+import { keepWords } from "./keep-words";
 
 export function JournalList() {
   const { lang, t, l } = useT();
@@ -44,7 +45,7 @@ export function JournalList() {
                 Field notes for <span className="font-editorial italic font-normal">effortless island travel.</span>
               </>
             ) : (
-              "คู่มือและเรื่องราวการเดินทางสู่เกาะใต้"
+              keepWords("คู่มือและเรื่องราวการเดินทางสู่เกาะใต้", ["คู่มือ", "เรื่องราว", "เกาะใต้"])
             )}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-neutral-600 sm:text-base">
@@ -90,7 +91,12 @@ export function JournalList() {
           className="group grid gap-6 overflow-hidden rounded-3xl border border-[#e7e2d8] bg-[#f8f6f1] p-4 transition hover:border-neutral-300 lg:grid-cols-12 lg:items-center lg:p-5"
         >
           <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-neutral-200 lg:col-span-7">
-            <Img src={featured.image} alt={l(featured.title)} className="h-full w-full transition duration-700 group-hover:scale-105" />
+            <Img
+              priority
+              src={featured.image}
+              alt={l(featured.title)}
+              className="h-full w-full transition duration-700 group-hover:scale-105"
+            />
           </div>
           <div className="space-y-4 px-2 py-2 lg:col-span-5 lg:px-4">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
@@ -101,7 +107,7 @@ export function JournalList() {
               </span>
             </div>
             <h2 className="text-2xl font-bold leading-snug tracking-tight text-neutral-900 group-hover:text-brand-700 sm:text-3xl">
-              {l(featured.title)}
+              {keepWords(l(featured.title))}
             </h2>
             <p className="text-sm leading-relaxed text-neutral-600">{l(featured.excerpt)}</p>
             <div className="flex items-center justify-between pt-2 text-xs text-neutral-500">
@@ -133,7 +139,9 @@ export function JournalList() {
                     {article.readMin} {t("นาที", "min")}
                   </span>
                 </div>
-                <h3 className="mt-2 text-lg font-bold leading-snug text-neutral-900 group-hover:text-brand-700">{l(article.title)}</h3>
+                <h3 className="mt-2 text-lg font-bold leading-snug text-neutral-900 group-hover:text-brand-700">
+                  {keepWords(l(article.title))}
+                </h3>
                 <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">{l(article.excerpt)}</p>
                 <div className="mt-auto pt-4 text-xs text-neutral-400">
                   {article.author} · {fmtDate(article.publishedAt, lang)}

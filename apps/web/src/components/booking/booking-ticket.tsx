@@ -12,6 +12,8 @@ import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestGuarant
 import { ConciergePay } from "./concierge-pay";
 import { GuaranteeNote } from "./guarantee-note";
 import { BookingStatusPill } from "./status-pill";
+import { TicketQr } from "./ticket-qr";
+import { keepWords } from "@/components/website/keep-words";
 
 type Data = { booking: GuestBooking; guarantee: GuestGuarantee | null };
 
@@ -53,6 +55,7 @@ export function BookingTicket({ code }: { code: string }) {
 
   const { booking: b, guarantee: g } = data;
   const resort = b.source.type === "resort" ? findStay(b.source.resortSlug) : undefined;
+  const showQr = b.status === "confirmed" || b.status === "completed";
 
   return (
     <div className="space-y-5">
@@ -62,11 +65,22 @@ export function BookingTicket({ code }: { code: string }) {
             <p className="text-xs uppercase tracking-wider text-brand-200">{t("รหัสการจอง", "Booking")}</p>
             <BookingStatusPill booking={b} />
           </div>
-          <p className="mt-1 font-mono text-2xl font-bold tracking-wide">{b.code}</p>
-          <p className="mt-1 text-sm text-brand-100">
-            {t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe")}
-            {resort ? ` · ${resort.name}` : ""}
-          </p>
+          {/* D-1: paid tickets carry the QR — right of the code on desktop, under it on phones. */}
+          <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-mono text-2xl font-bold tracking-wide">{b.code}</p>
+              <p className="mt-1 text-sm text-brand-100">
+                {keepWords(t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe"))}
+                {resort && (
+                  <>
+                    {" · "}
+                    <span className="nobr">{resort.name}</span>
+                  </>
+                )}
+              </p>
+            </div>
+            {showQr && <TicketQr code={b.code} />}
+          </div>
         </div>
 
         <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
@@ -187,10 +201,11 @@ function GuaranteeStatusCard({ g }: { g: GuestGuarantee }) {
 
 function Cell({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="px-2 py-3">
-      <p className="flex items-center justify-center gap-1 text-[11px] text-slate-500">
+    <div className="min-w-0 px-1 py-3">
+      {/* D-1: icon above the label so it never breaks mid-word at 375px. */}
+      <p className="flex flex-col items-center gap-0.5 text-[11px] leading-tight text-slate-500">
         {icon}
-        {label}
+        <span className="nobr">{label}</span>
       </p>
       <p className="mt-0.5 text-lg font-bold tabular text-slate-900">{value}</p>
     </div>

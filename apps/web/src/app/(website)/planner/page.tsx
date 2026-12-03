@@ -1,6 +1,7 @@
 import { today } from "@seatoo/server/db";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
+import { keepWords } from "@/components/website/keep-words";
 import { FlightChecker } from "@/components/booking/flight-checker";
 import { GuaranteeNote } from "@/components/booking/guarantee-note";
 
@@ -17,7 +18,7 @@ export default async function PlannerPage() {
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">{t("เช็กเที่ยวบิน", "Flight checker")}</p>
           <h1 className="font-serif text-3xl font-bold tracking-tight text-neutral-900">
-            {t("เที่ยวบินของคุณต่อเรือไปหลีเป๊ะทันไหม?", "Does your flight make the Koh Lipe boat?")}
+            {keepWords(t("เที่ยวบินของคุณต่อเรือไปหลีเป๊ะทันไหม?", "Does your flight make the Koh Lipe boat?"), ["เที่ยวบิน", "ต่อเรือ"])}
           </h1>
           <p className="text-sm text-neutral-600">
             {t(

@@ -21,6 +21,17 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = false;
   String? _error;
 
+  /// Booking codes are trimmed and upper-cased; "Find" stays disabled while the field is empty.
+  String get _codeValue => _code.text.trim().toUpperCase();
+
+  @override
+  void initState() {
+    super.initState();
+    _code.addListener(_onCodeChanged);
+  }
+
+  void _onCodeChanged() => setState(() {});
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -29,7 +40,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    _code.dispose();
+    _code
+      ..removeListener(_onCodeChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -67,14 +80,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final app = AppScope.of(context);
     await app.rememberCode(code);
     if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripScreen(code: code.trim().toUpperCase())));
     _load();
   }
 
   Future<void> _find() async {
     final app = AppScope.of(context);
-    final code = _code.text.trim().toUpperCase();
+    final code = _codeValue;
     if (code.isEmpty) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     try {
       await app.api.booking(code);
       _code.clear();
@@ -138,6 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _Hero(
               onBook: () async {
+                ScaffoldMessenger.of(context).clearSnackBars();
                 final code = await Navigator.of(context)
                     .push<String>(MaterialPageRoute(builder: (_) => const BookScreen()));
                 if (code != null) await _open(code);
@@ -157,11 +173,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         hintText: 'ST-XXXXXX',
                         prefixIcon: const Icon(Icons.confirmation_number_outlined),
                       ),
-                      onSubmitted: (_) => _find(),
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) {
+                        if (_codeValue.isNotEmpty) _find();
+                      },
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton.tonal(key: const Key('find-btn'), onPressed: _find, child: Text(t('Find', 'ค้นหา'))),
+                  FilledButton(
+                    key: const Key('find-btn'),
+                    style: seaPrimaryButton(),
+                    onPressed: _codeValue.isEmpty ? null : _find,
+                    child: Text(t('Find', 'ค้นหา')),
+                  ),
                 ],
               ),
             ),

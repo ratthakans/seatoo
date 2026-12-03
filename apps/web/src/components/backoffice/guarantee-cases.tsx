@@ -323,7 +323,7 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
           <Button variant="outline" block onClick={onClose}>
             {label("action.back", lang)}
           </Button>
-          <Button block loading={busy} disabled={invalid || busy} onClick={submit}>
+          <Button variant={invalid ? "outline" : "primary"} block loading={busy} disabled={invalid || busy} onClick={submit}>
             {label("action.confirm", lang)}
           </Button>
         </div>

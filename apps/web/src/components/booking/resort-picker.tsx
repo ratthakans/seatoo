@@ -9,15 +9,35 @@ import { PARTNER_RESORTS, resortBookingHref } from "./resort-links";
 /**
  * W-4: pick the partner resort you're staying at → `/r/[slug]` (with the flight and date carried over
  * when known). Used on /planner after an eligible check and on the home page.
+ * `grid`: compact tiles, two columns from `sm` (home page, D-1) instead of one long list.
  */
-export function ResortPicker({ flight, date, dark, className }: { flight?: string; date?: string; dark?: boolean; className?: string }) {
+export function ResortPicker({
+  flight,
+  date,
+  dark,
+  grid,
+  className,
+}: {
+  flight?: string;
+  date?: string;
+  dark?: boolean;
+  grid?: boolean;
+  className?: string;
+}) {
   const { t, l } = useT();
   return (
     <ul
       aria-label={t("รีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ", "Partner resorts on Koh Lipe")}
       className={cn(
-        "divide-y overflow-hidden rounded-xl border",
-        dark ? "divide-white/10 border-white/15" : "divide-slate-100 border-slate-200 bg-white",
+        grid
+          ? cn(
+              "grid gap-2 sm:grid-cols-2 [&>li]:overflow-hidden [&>li]:rounded-xl [&>li]:border",
+              dark ? "[&>li]:border-white/15" : "[&>li]:border-slate-200 [&>li]:bg-white",
+            )
+          : cn(
+              "divide-y overflow-hidden rounded-xl border",
+              dark ? "divide-white/10 border-white/15" : "divide-slate-100 border-slate-200 bg-white",
+            ),
         className,
       )}
     >
@@ -26,7 +46,8 @@ export function ResortPicker({ flight, date, dark, className }: { flight?: strin
           <Link
             href={resortBookingHref(r.slug, { flight, date })}
             className={cn(
-              "flex items-center justify-between gap-3 px-4 py-3 text-left transition",
+              "flex h-full items-center justify-between gap-3 text-left transition",
+              grid ? "px-3.5 py-2.5" : "px-4 py-3",
               dark ? "hover:bg-white/10" : "hover:bg-slate-50",
             )}
           >

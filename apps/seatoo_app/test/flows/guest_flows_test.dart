@@ -15,6 +15,7 @@ void main() {
     final app = await pumpApp(tester, fake);
 
     await tester.enterText(find.byKey(const Key('find-code')), 'st-abc123');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('find-btn')));
     await tester.pumpAndSettle();
 
@@ -34,6 +35,7 @@ void main() {
     });
     await pumpApp(tester, fake);
     await tester.enterText(find.byKey(const Key('find-code')), 'ST-RISK01');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('find-btn')));
     await tester.pumpAndSettle();
 
@@ -132,6 +134,7 @@ void main() {
 
     Future<void> find0(String code) async {
       await tester.enterText(find.byKey(const Key('find-code')), code);
+      await tester.pump();
       await tester.tap(find.byKey(const Key('find-btn')));
       await tester.pumpAndSettle();
     }
@@ -146,5 +149,41 @@ void main() {
     await find0('ST-SLOW00');
     expect(find.widgetWithText(SnackBar, seaErrorText('rate_limited', thai: true)), findsOneWidget);
     expect(app.savedCodes, isEmpty);
+  });
+
+  testWidgets('empty code → Find disabled; error snack bar is a floating toast and is gone after opening Book', (
+    tester,
+  ) async {
+    final fake = FakeApi({
+      'GET /bookings/ST-NOPE00': (dynamic _) => (404, {'error': 'not_found'}),
+      'GET /eligibility': {'flights': []},
+    });
+    await pumpApp(tester, fake);
+
+    FilledButton findBtn() => tester.widget<FilledButton>(find.byKey(const Key('find-btn')));
+    expect(findBtn().onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('find-code')), '   ');
+    await tester.pump();
+    expect(findBtn().onPressed, isNull);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(fake.requests.where((r) => r.url.path.startsWith('/api/v1/bookings/')), isEmpty);
+
+    await tester.enterText(find.byKey(const Key('find-code')), ' st-nope00 ');
+    await tester.pump();
+    expect(findBtn().onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('find-btn')));
+    await tester.pumpAndSettle();
+
+    final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snack.behavior, SnackBarBehavior.floating);
+    expect(snack.backgroundColor, SeaColors.danger);
+    expect(find.widgetWithText(SnackBar, seaErrorText('not_found', thai: false)), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('book-cta')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('flight')), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

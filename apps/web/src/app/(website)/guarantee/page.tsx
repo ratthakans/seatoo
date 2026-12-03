@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BedDouble, CheckCircle2, CloudLightning, Plane, Ship, XCircle } from "lucide-react";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
+import { keepWords } from "@/components/website/keep-words";
 import { CtaLink, Kicker, PageHero, PRODUCT, SectionHead } from "@/components/website/marketing";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +77,7 @@ export default async function GuaranteePage() {
             return (
               <div key={s.title} className="rounded-2xl border border-[#e7e2d8] bg-white p-6">
                 <Icon className="h-6 w-6 text-brand-700" />
-                <h3 className="mt-4 text-base font-bold text-neutral-900">{s.title}</h3>
+                <h3 className="mt-4 text-base font-bold text-neutral-900">{keepWords(s.title)}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-neutral-600">{s.body}</p>
               </div>
             );
@@ -89,7 +90,7 @@ export default async function GuaranteePage() {
           <div>
             <Kicker>{t("สิ่งที่ควรรู้", "GOOD TO KNOW")}</Kicker>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
-              {t("เป็นบริการ ไม่ใช่ประกันภัย", "It's a service, not insurance")}
+              {keepWords(t("เป็นบริการ ไม่ใช่ประกันภัย", "It's a service, not insurance"))}
             </h2>
             <ul className="mt-5 space-y-3 text-sm leading-relaxed text-neutral-700">
               <li className="flex gap-3">
@@ -108,7 +109,7 @@ export default async function GuaranteePage() {
           <div>
             <Kicker>{t("ไม่ครอบคลุม", "NOT COVERED")}</Kicker>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
-              {t("กรณีที่การรับประกันไม่ใช้", "When the guarantee doesn't apply")}
+              {keepWords(t("กรณีที่การรับประกันไม่ใช้", "When the guarantee doesn't apply"))}
             </h2>
             <ul className="mt-5 space-y-3 text-sm leading-relaxed text-neutral-700">
               {notCovered.map((n) => (
@@ -128,7 +129,9 @@ export default async function GuaranteePage() {
             <CloudLightning className="h-4 w-4" />
             <span>{t("เหตุสุดวิสัย", "Force majeure")}</span>
           </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">{t("ถ้าประกาศงดเดินเรือ", "If sailings are suspended")}</h2>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
+            {keepWords(t("ถ้าประกาศงดเดินเรือ", "If sailings are suspended"))}
+          </h2>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-neutral-700">
             {t(
               "หากกรมเจ้าท่าหรือหน่วยงานราชการประกาศงดเดินเรือเนื่องจากคลื่นลมแรง พายุ หรือเหตุสุดวิสัยอื่น SEATOO Host จะเลื่อนรอบรถ–เรือให้โดยไม่คิดค่าบริการเพิ่ม และช่วยจัดหาที่พักในราคาพาร์ทเนอร์ แต่ผู้เดินทางเป็นผู้ชำระค่าที่พักเอง",

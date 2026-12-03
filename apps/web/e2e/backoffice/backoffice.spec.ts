@@ -111,3 +111,42 @@ test("admin approves a resort application and its login works", async ({ page, r
   const { user } = (await r.json()) as { user: { role: string; resortSlug?: string } };
   expect(user).toMatchObject({ role: "resort", resortSlug: "smoke-bay-resort" });
 });
+
+/** D-2: the page itself never scrolls sideways — wide content scrolls inside its own box. */
+async function pageWidth(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth);
+}
+
+// Signs in through the API (no new OTP request): the earlier tests already used ADMIN's
+// 3 OTP requests per 10 minutes. The sandbox code is accepted without a fresh request.
+test("dashboard fits the screen with no sideways page scroll (admin, Host and resort views)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const r = await page.request.post("/api/v1/auth/verify", { data: { phone: ADMIN, otp: "123456", client: "web" } });
+  expect(r.ok()).toBeTruthy();
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "SEATOO Operations" })).toBeVisible();
+  await expect(page.getByText("Force majeure (sailings suspended)")).toBeVisible();
+  expect(await pageWidth(page)).toBeLessThanOrEqual(1280);
+
+  // Every tab of the console, not only the first one.
+  for (const name of ["Partner applications", "Staff & partner accounts", "Delay log", "Overview", "Bookings", "Dispatch"]) {
+    await page.getByRole("button", { name, exact: false }).first().click();
+    expect(await pageWidth(page), `tab "${name}"`).toBeLessThanOrEqual(1280);
+  }
+
+  // Sidebar shows the plain role name, never an internal word.
+  await expect(page.getByRole("link", { name: "Driver", exact: true })).toBeVisible();
+  await expect(page.getByText(/legacy/i)).toHaveCount(0);
+
+  for (const vp of [
+    { width: 1280, height: 800 },
+    { width: 375, height: 812 },
+  ]) {
+    await page.setViewportSize(vp);
+    for (const view of ["pier", "resort"]) {
+      await page.goto(`/dashboard?view=${view}`);
+      await expect(page.getByText("Support mode:").or(page.getByText("Viewing as resort:"))).toBeVisible();
+      expect(await pageWidth(page), `?view=${view} at ${vp.width}px`).toBeLessThanOrEqual(vp.width);
+    }
+  }
+});

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Website smoke (W-3). Runs on a phone viewport against `next start` with a throwaway DB
@@ -119,4 +119,58 @@ test("W-4: legacy pages are gone", async ({ page }) => {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(404);
   }
+});
+
+/** A booking made straight through the API (resort flow), `days` ahead in Bangkok time. */
+async function createBooking(page: Page, days: number) {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const res = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(days),
+      returnDate: ymd(days + 3),
+      resortSlug: "akira-lipe",
+      contact: { name: "QR Guest", phone: newPhone() },
+      passengers: [{ fullName: "QR Guest", idNumber: "AB1234567", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { booking: { code: string } }).booking.code;
+}
+
+test("D-1: home hero image loads eagerly (above the fold)", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator('main img[src="/images/hero-lipe.jpg"]');
+  await expect(hero).toHaveAttribute("loading", "eager");
+  await expect(hero).toHaveAttribute("fetchpriority", "high");
+});
+
+test("D-1: a paid ticket shows a QR of the booking code; an unpaid one doesn't", async ({ page }) => {
+  const paid = await createBooking(page, 2);
+  const pay = await page.request.post(`/api/v1/bookings/${paid}/pay`, { data: { method: "promptpay" } });
+  if (pay.status() === 503) {
+    // `next start` is production: without PAYMENTS_SANDBOX=1 in the smoke server's env there is no way to
+    // pay, so serve the real booking back as confirmed — this test is about the ticket, not payments.
+    await page.route(`**/api/v1/bookings/${paid}`, async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as { booking: { status: string } };
+      body.booking.status = "confirmed";
+      await route.fulfill({ response: res, json: body });
+    });
+  } else {
+    expect(((await pay.json()) as { status: string }).status).toBe("successful");
+  }
+
+  await page.goto(`/booking/${paid}`);
+  const qr = page.getByRole("img", { name: `QR ticket ${paid}` });
+  await expect(qr).toBeVisible({ timeout: 15_000 });
+  const box = await qr.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(160);
+  await expect(page.getByText("แสดง QR นี้ให้ SEATOO Host")).toBeVisible();
+
+  const unpaid = await createBooking(page, 3);
+  await page.goto(`/booking/${unpaid}`);
+  await expect(page.getByText(unpaid, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("img", { name: /QR ticket/ })).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, Ship } from "lucide-react";
+import { keepWords } from "@/components/website/keep-words";
 
 /**
  * Two-column frame for /login, /register and /register/partner: a navy brand panel
@@ -30,12 +31,12 @@ export function AuthLayout({
             <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-200">
               <Ship className="h-4 w-4" /> SEATOO
             </p>
-            <p className="mt-6 text-2xl font-bold leading-snug tracking-[-0.02em]">{aside.title}</p>
+            <p className="mt-6 text-2xl font-bold leading-snug tracking-[-0.02em]">{keepWords(aside.title)}</p>
             <ul className="mt-6 space-y-3 text-sm text-white/80">
               {aside.points.map((p) => (
                 <li key={p} className="flex gap-2">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-200" />
-                  {p}
+                  <span>{keepWords(p)}</span>
                 </li>
               ))}
             </ul>
@@ -45,7 +46,7 @@ export function AuthLayout({
 
         <section className="rounded-3xl border border-[var(--st-hairline)] bg-white p-6 shadow-sm sm:p-8">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">{kicker}</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[var(--st-ink)] sm:text-3xl">{title}</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[var(--st-ink)] sm:text-3xl">{keepWords(title)}</h1>
           {lead && <div className="mt-2 text-sm leading-relaxed text-[var(--st-muted)]">{lead}</div>}
           <div className="mt-6">{children}</div>
         </section>

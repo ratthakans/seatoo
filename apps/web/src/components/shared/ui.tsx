@@ -420,7 +420,16 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
   );
 }
 
-export function Img({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" className={cn("object-cover", className)} />;
+/** `priority` for images above the fold (hero): load at once instead of when scrolled to. */
+export function Img({ src, alt, className, priority = false }: { src: string; alt: string; className?: string; priority?: boolean }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+      className={cn("object-cover", className)}
+    />
+  );
 }

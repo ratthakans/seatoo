@@ -29,6 +29,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/v1/eligibility?flight=FD3102`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { SEATOO_DB_DIR: dbDir, OTP_SANDBOX: "1", NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${PORT}` },
+    env: { SEATOO_DB_DIR: dbDir, OTP_SANDBOX: "1", PAYMENTS_SANDBOX: "1", NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${PORT}` },
   },
 });

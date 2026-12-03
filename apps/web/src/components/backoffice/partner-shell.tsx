@@ -14,15 +14,24 @@ import { Avatar, Button, cn } from "@/components/shared/ui";
 /** A role view of /dashboard. Admin can open any of them with `?view=` for support. */
 export type DashboardView = UserRole;
 
-const VIEW_NAV: { view: DashboardView; dot: string; icon: typeof Grid; label: { th: string; en: string }; adminSwitch: boolean }[] = [
-  { view: "admin", dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" }, adminSwitch: true },
-  { view: "pier", dot: "bg-brand-700", icon: QrCode, label: { th: "SEATOO Host (ท่าเรือ)", en: "SEATOO Host (pier)" }, adminSwitch: true },
-  { view: "resort", dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ต", en: "Resort" }, adminSwitch: true },
-  { view: "driver", dot: "bg-sky-600", icon: Bus, label: { th: "คนขับรถ (เดิม)", en: "Driver (legacy)" }, adminSwitch: true },
-  { view: "captain", dot: "bg-emerald-600", icon: Ship, label: { th: "กัปตันเรือ (เดิม)", en: "Captain (legacy)" }, adminSwitch: false },
-  { view: "shop", dot: "bg-teal-600", icon: Package, label: { th: "ร้านดำน้ำ (เดิม)", en: "Dive shop (legacy)" }, adminSwitch: false },
-  { view: "brand", dot: "bg-indigo-600", icon: Shirt, label: { th: "แบรนด์ (เดิม)", en: "Brand (legacy)" }, adminSwitch: false },
-];
+/** Sidebar label per view. No internal words ("legacy") — role names come from design tokens where one exists. */
+
+export const VIEW_NAV: { view: DashboardView; dot: string; icon: typeof Grid; label: { th: string; en: string }; adminSwitch: boolean }[] =
+  [
+    { view: "admin", dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" }, adminSwitch: true },
+    { view: "pier", dot: "bg-brand-700", icon: QrCode, label: { th: "SEATOO Host (ท่าเรือ)", en: "SEATOO Host (pier)" }, adminSwitch: true },
+    { view: "resort", dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ต", en: "Resort" }, adminSwitch: true },
+    {
+      view: "driver",
+      dot: "bg-sky-600",
+      icon: Bus,
+      label: { th: label("role.driver", "th"), en: label("role.driver", "en") },
+      adminSwitch: true,
+    },
+    { view: "captain", dot: "bg-emerald-600", icon: Ship, label: { th: "กัปตันเรือ", en: "Captain" }, adminSwitch: false },
+    { view: "shop", dot: "bg-teal-600", icon: Package, label: { th: "ร้านดำน้ำ", en: "Dive shop" }, adminSwitch: false },
+    { view: "brand", dot: "bg-indigo-600", icon: Shirt, label: { th: "แบรนด์", en: "Brand" }, adminSwitch: false },
+  ];
 
 export function PartnerShell({
   user,
@@ -163,10 +172,10 @@ export function PartnerShell({
       )}
 
       {/* Main Column */}
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-60">
         {/* Crisp White Top Bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-neutral-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-8">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -201,7 +210,7 @@ export function PartnerShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-7 sm:px-8">{children}</main>
       </div>
     </div>
   );

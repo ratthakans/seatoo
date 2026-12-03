@@ -75,6 +75,22 @@ body {
   font-family: var(--font-display);
 }
 
+/* Headings: even line lengths, no single word left alone on the last line.
+   Thai has no spaces, so also wrap place names and compound words in `.nobr`
+   (e.g. <span className="nobr">เกาะหลีเป๊ะ</span>) — the browser's Thai dictionary
+   doesn't know them and may break inside the word. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+.nobr {
+  white-space: nowrap;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }

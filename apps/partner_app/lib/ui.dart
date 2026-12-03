@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart' show UserRole;
@@ -19,7 +20,13 @@ ThemeData seatooTheme() {
     colorScheme: scheme,
     useMaterial3: true,
     scaffoldBackgroundColor: SeaColors.background,
-    appBarTheme: const AppBarTheme(backgroundColor: SeaColors.navy, foregroundColor: Colors.white, centerTitle: false),
+    // Every app bar is navy → white status-bar icons and clock.
+    appBarTheme: const AppBarTheme(
+      backgroundColor: SeaColors.navy,
+      foregroundColor: Colors.white,
+      centerTitle: false,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+    ),
     cardTheme: CardThemeData(
       margin: const EdgeInsets.symmetric(horizontal: SeaSpace.md, vertical: 6),
       elevation: 0,

@@ -1,6 +1,7 @@
 import { BellRing, ClipboardCheck, Link2, Percent, ShieldCheck, Star } from "lucide-react";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
+import { keepWords } from "@/components/website/keep-words";
 import { CtaLink, Kicker, PageHero, PARTNER_EMAIL, PRODUCT, SectionHead } from "@/components/website/marketing";
 import { ResortInterestForm } from "@/components/website/resort-interest-form";
 
@@ -97,7 +98,7 @@ export default async function ForResortsPage() {
             return (
               <div key={b.title} className="rounded-2xl border border-[#e7e2d8] bg-white p-6">
                 <Icon className="h-6 w-6 text-brand-700" />
-                <h3 className="mt-4 text-lg font-bold text-neutral-900">{b.title}</h3>
+                <h3 className="mt-4 text-lg font-bold text-neutral-900">{keepWords(b.title)}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-neutral-600">{b.body}</p>
               </div>
             );
@@ -114,7 +115,7 @@ export default async function ForResortsPage() {
               return (
                 <li key={s.title} className="space-y-2">
                   <Icon className="h-5 w-5 text-brand-700" />
-                  <h3 className="text-base font-bold text-neutral-900">{s.title}</h3>
+                  <h3 className="text-base font-bold text-neutral-900">{keepWords(s.title)}</h3>
                   <p className="text-sm leading-relaxed text-neutral-600">{s.body}</p>
                 </li>
               );
@@ -127,7 +128,7 @@ export default async function ForResortsPage() {
         <div className="space-y-4 lg:col-span-5">
           <Kicker>{t("แสดงความสนใจ", "REGISTER INTEREST")}</Kicker>
           <h2 className="text-3xl font-bold tracking-[-0.025em] text-neutral-900">
-            {t("คุยกับเราเรื่องช่วงทดลอง", "Talk to us about the pilot")}
+            {keepWords(t("คุยกับเราเรื่องช่วงทดลอง", "Talk to us about the pilot"))}
           </h2>
           <p className="text-sm leading-relaxed text-neutral-600">
             {t(

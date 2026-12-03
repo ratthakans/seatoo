@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
@@ -39,7 +40,13 @@ class _Root extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    if (app.restoring) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (app.restoring) {
+      // Light background, no app bar → dark status-bar icons.
+      return const AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
+    }
     return app.user == null ? const LoginScreen() : HomeScreen(user: app.user!);
   }
 }

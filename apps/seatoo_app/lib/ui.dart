@@ -81,6 +81,37 @@ class Pill extends StatelessWidget {
   );
 }
 
+/// One messenger for the whole app so snack bars can be cleared from anywhere (e.g. on navigation).
+final seaMessenger = GlobalKey<ScaffoldMessengerState>();
+
+/// Clears snack bars whenever a route is pushed or popped, so a message never carries over to another screen.
+class ClearSnacksOnNavigate extends NavigatorObserver {
+  void _clear() => seaMessenger.currentState?.clearSnackBars();
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _clear();
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _clear();
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _clear();
+}
+
+/// Floating toast-style message. Error text should come from `seaErrorText()` / `errorText()`.
 void showSnack(BuildContext context, String text, {bool error = false}) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? SeaColors.danger : null));
+  ..showSnackBar(
+    SnackBar(
+      content: Text(text, style: const TextStyle(color: SeaColors.surface)),
+      backgroundColor: error ? SeaColors.danger : SeaColors.navy,
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(SeaSpace.lg, 0, SeaSpace.lg, SeaSpace.lg),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md))),
+    ),
+  );
+
+/// Primary filled button in our palette: navy when enabled, muted when disabled.
+ButtonStyle seaPrimaryButton() => FilledButton.styleFrom(
+  backgroundColor: SeaColors.navy,
+  foregroundColor: SeaColors.surface,
+  disabledBackgroundColor: SeaColors.hairline,
+  disabledForegroundColor: SeaColors.muted,
+);

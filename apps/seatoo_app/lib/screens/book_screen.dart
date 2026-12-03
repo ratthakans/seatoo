@@ -205,7 +205,12 @@ class _BookScreenState extends State<BookScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(key: const Key('check'), onPressed: _busy ? null : _check, child: Text(t('Check', 'ตรวจ'))),
+              FilledButton(
+                key: const Key('check'),
+                style: seaPrimaryButton(),
+                onPressed: _busy ? null : _check,
+                child: Text(t('Check', 'ตรวจ')),
+              ),
             ],
           ),
           if (_known.isNotEmpty) ...[

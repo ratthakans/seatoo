@@ -15,7 +15,7 @@ export function AdminResortPicker({ slug }: { slug: string }) {
       <Select
         value={slug}
         onChange={(e) => router.push(`/dashboard?view=resort&resort=${encodeURIComponent(e.target.value)}`)}
-        className="h-9 w-auto"
+        className="h-9 w-auto min-w-0 max-w-full"
       >
         {STAYS.map((s) => (
           <option key={s.slug} value={s.slug}>

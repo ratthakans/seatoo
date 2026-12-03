@@ -7,6 +7,7 @@ import { CONCIERGE } from "@seatoo/domain/concierge";
 import { fmtDate, loc, thb } from "@seatoo/domain/format";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
+import { keepWords } from "@/components/website/keep-words";
 import { Button, Img } from "@/components/shared/ui";
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -43,7 +44,9 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
               <Clock className="h-3.5 w-3.5" /> {article.readMin} {t("นาทีในการอ่าน", "min read")}
             </span>
           </div>
-          <h1 className="text-3xl font-bold leading-tight tracking-[-0.025em] text-neutral-900 sm:text-4xl">{loc(article.title, lang)}</h1>
+          <h1 className="text-3xl font-bold leading-tight tracking-[-0.025em] text-neutral-900 sm:text-4xl">
+            {keepWords(loc(article.title, lang))}
+          </h1>
           <p className="text-base leading-relaxed text-neutral-600 sm:text-lg">{loc(article.excerpt, lang)}</p>
           <div className="pt-1 text-xs text-neutral-400">
             {article.author} · {fmtDate(article.publishedAt, lang, { year: true })}
@@ -51,14 +54,14 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
         </header>
 
         <div className="mt-8 aspect-[16/9] overflow-hidden rounded-3xl bg-[#f8f6f1]">
-          <Img src={article.image} alt={loc(article.title, lang)} className="h-full w-full" />
+          <Img priority src={article.image} alt={loc(article.title, lang)} className="h-full w-full" />
         </div>
 
         {/* Body */}
         <div className="mt-10 space-y-8">
           {article.sections.map((sec, idx) => (
             <section key={idx} className="space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-neutral-900">{loc(sec.heading, lang)}</h2>
+              <h2 className="text-xl font-bold tracking-tight text-neutral-900">{keepWords(loc(sec.heading, lang))}</h2>
               <p className="text-base leading-[1.8] text-neutral-700">{loc(sec.body, lang)}</p>
             </section>
           ))}
@@ -73,7 +76,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                   <span>Seamless Arrival Guarantee</span>
                 </div>
                 <h3 className="text-lg font-bold text-neutral-900">
-                  {t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe")}
+                  {keepWords(t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe"))}
                 </h3>
                 <p className="text-sm text-neutral-600">
                   {t(
@@ -107,7 +110,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                   <Img src={r.image} alt={loc(r.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
                 </div>
                 <h3 className="mt-3 text-base font-semibold leading-snug text-neutral-900 group-hover:text-brand-700">
-                  {loc(r.title, lang)}
+                  {keepWords(loc(r.title, lang))}
                 </h3>
                 <p className="mt-1 text-xs text-neutral-500">
                   {r.readMin} {t("นาที", "min read")}
