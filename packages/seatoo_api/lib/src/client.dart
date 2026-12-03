@@ -103,8 +103,10 @@ class SeatooApi {
   // ---------------------------------------------------------------- Ops (pier / admin)
 
   /// Bookings travelling on [date] (YYYY-MM-DD), after any rebooking. IDs masked.
-  Future<OpsBookingsPage> opsBookings({String? date, String? status}) async =>
-      OpsBookingsPage.fromJson(await _send('GET', '/ops/bookings', query: {'date': date, 'status': status}));
+  /// [from]: trips not finished before that day. [q]: support search — code, name or 4+ phone digits (P-22).
+  Future<OpsBookingsPage> opsBookings({String? date, String? status, String? from, String? q, int? limit}) async =>
+      OpsBookingsPage.fromJson(await _send('GET', '/ops/bookings',
+          query: {'date': date, 'status': status, 'from': from, 'q': q, 'limit': limit?.toString()}));
 
   /// Idempotent: safe to retry after a network failure.
   Future<CheckInResult> checkIn(String bookingCode, CheckInPoint point) async {

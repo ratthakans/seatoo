@@ -319,9 +319,13 @@ export interface paths {
          * @description Roles: admin, pier.
          *     Returns bookings whose original date OR effective (post-rebooking) trip date equals `date`,
          *     sorted by trip date + boat. `status` filters on exact booking status (not validated).
+         *     `from` keeps only trips not finished before that day (trip date or return date on/after it).
+         *     `q` is a support search (P-22): booking code or contact/passenger name (case-insensitive substring),
+         *     or 4+ digits of the phone / WhatsApp in any format (0812…, +66 81…).
+         *     `limit` keeps the newest trips: default and max 500, or 50 when `q` is given.
          *     ID numbers are masked; `pier` sees `quote.estimatedCost`, `estimatedContribution` and
-         *     `resortCommission` as 0. `summary.lateRefunds` is always 0 for `pier`.
-         *     Error codes: `unauthorized` (401), `forbidden` (403).
+         *     `resortCommission` as 0. `summary.lateRefunds` counts every booking (ignores the filters) and is always 0 for `pier`.
+         *     Error codes: `invalid_date` (400, bad `from`), `unauthorized` (401), `forbidden` (403).
          */
         get: operations["listOpsBookings"];
         put?: never;
@@ -1736,6 +1740,9 @@ export interface operations {
             query?: {
                 date?: string;
                 status?: components["schemas"]["ConciergeStatus"];
+                from?: string;
+                q?: string;
+                limit?: number;
             };
             header?: never;
             path?: never;

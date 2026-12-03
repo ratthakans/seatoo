@@ -16,7 +16,7 @@ import {
 } from "@seatoo/domain/concierge";
 import { findPartner, findStay } from "@seatoo/domain/catalog";
 import { isReturnBoat } from "@seatoo/domain/schedule";
-import { samePhone } from "@seatoo/domain/phone";
+import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
 import { quoteConcierge } from "./quote";
 import {
   canTransition,
@@ -487,13 +487,43 @@ export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: {
   });
 }
 
-export async function listOpsBookings(opts: { date?: string; status?: string }) {
+export interface OpsBookingsQuery {
+  /** Travelling that day (outbound date, or the rebooked date). */
+  date?: string;
+  status?: string;
+  /** Not finished before this date: the outbound (or rebooked) date or the return date is on/after it. */
+  from?: string;
+  /** Support search (P-22): booking code, contact or passenger name, or phone / WhatsApp digits. */
+  q?: string;
+  /** Max rows; the newest trips are kept. */
+  limit?: number;
+}
+
+/** Does a booking match a support search? Code and names: case-insensitive substring; phone: ≥ 4 digits. */
+export function matchesSearch(b: ConciergeBooking, q: string) {
+  const text = q.trim().toLowerCase();
+  if (!text) return true;
+  if (b.code.toLowerCase().includes(text)) return true;
+  if (b.contact.name.toLowerCase().includes(text)) return true;
+  if (b.passengers.some((p) => p.fullName.toLowerCase().includes(text))) return true;
+  const digits = text.replace(/\D/g, "");
+  if (digits.length < 4 || /[a-z]/.test(text)) return false;
+  // A partial local number ("0812…") has no country code yet: match it without the leading 0.
+  const needle = canonicalPhone(digits).replace(/^0/, "");
+  return [b.contact.phone, b.contact.whatsapp].some((p) => p && canonicalPhone(p).includes(needle));
+}
+
+export async function listOpsBookings(opts: OpsBookingsQuery) {
   const db = await freshDb();
-  return db.bookings
+  let rows = db.bookings
     .filter((b) => !opts.status || b.status === opts.status)
+    .filter((b) => !opts.q || matchesSearch(b, opts.q))
     .map((b) => ({ booking: b, trip: effectiveTrip(b, db.guaranteeCases) }))
     .filter(({ booking, trip }) => !opts.date || booking.date === opts.date || trip.date === opts.date)
+    .filter(({ booking, trip }) => !opts.from || trip.date >= opts.from || booking.returnDate >= opts.from)
     .sort((a, b) => (a.trip.date + a.trip.boat).localeCompare(b.trip.date + b.trip.boat));
+  if (opts.limit && rows.length > opts.limit) rows = rows.slice(rows.length - opts.limit);
+  return rows;
 }
 
 /** Idempotent: checking in twice at the same point keeps the first time (safe to retry on a weak connection). */

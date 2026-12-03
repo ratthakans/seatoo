@@ -1,3 +1,4 @@
+import { addDays } from "@seatoo/domain/clock";
 import { canonicalPhone } from "@seatoo/domain/phone";
 import type { ConciergeStatus } from "@seatoo/domain/concierge";
 
@@ -28,4 +29,39 @@ export function filterBookings<R extends SearchableRow>(rows: R[], query: string
       return phoneNeedle !== "" && canonicalPhone(r.booking.contact.phone).includes(phoneNeedle);
     })
     .sort((a, b) => b.trip.date.localeCompare(a.trip.date) || a.booking.code.localeCompare(b.booking.code));
+}
+
+/** P-22 · the default admin list only loads trips that hadn't finished this many days ago. */
+export const RECENT_DAYS = 30;
+/** P-22 · typed text this long (trimmed) is searched on the server across every booking. */
+export const SERVER_SEARCH_MIN = 3;
+/** P-22 · GET /api/v1/ops/bookings returns at most this many rows when `q` is given. */
+export const SERVER_SEARCH_CAP = 50;
+
+/** `from` for the default list: today (Bangkok) minus RECENT_DAYS. */
+export function recentFrom(today: string): string {
+  return addDays(today, -RECENT_DAYS);
+}
+
+/** The `q` to send to the server, or null to filter the recent list locally instead. */
+export function serverSearchQuery(query: string): string | null {
+  const q = query.trim();
+  return q.length >= SERVER_SEARCH_MIN ? q : null;
+}
+
+/**
+ * P-22 · what the Bookings tab shows. A server search already matched the text (incl. passenger
+ * names and any phone format), so only the status filter applies on top; otherwise the recent list
+ * gets the local text + status filter. `capped` = the server search hit its row cap.
+ */
+export function bookingsView<R extends SearchableRow>(
+  recent: R[],
+  searched: R[] | null,
+  query: string,
+  status: ConciergeStatus | "all",
+): { rows: R[]; source: "server" | "recent"; capped: boolean } {
+  if (serverSearchQuery(query) !== null && searched !== null) {
+    return { rows: filterBookings(searched, "", status), source: "server", capped: searched.length >= SERVER_SEARCH_CAP };
+  }
+  return { rows: filterBookings(recent, query, status), source: "recent", capped: false };
 }

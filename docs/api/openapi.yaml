@@ -517,9 +517,13 @@ paths:
         Roles: admin, pier.
         Returns bookings whose original date OR effective (post-rebooking) trip date equals `date`,
         sorted by trip date + boat. `status` filters on exact booking status (not validated).
+        `from` keeps only trips not finished before that day (trip date or return date on/after it).
+        `q` is a support search (P-22): booking code or contact/passenger name (case-insensitive substring),
+        or 4+ digits of the phone / WhatsApp in any format (0812…, +66 81…).
+        `limit` keeps the newest trips: default and max 500, or 50 when `q` is given.
         ID numbers are masked; `pier` sees `quote.estimatedCost`, `estimatedContribution` and
-        `resortCommission` as 0. `summary.lateRefunds` is always 0 for `pier`.
-        Error codes: `unauthorized` (401), `forbidden` (403).
+        `resortCommission` as 0. `summary.lateRefunds` counts every booking (ignores the filters) and is always 0 for `pier`.
+        Error codes: `invalid_date` (400, bad `from`), `unauthorized` (401), `forbidden` (403).
       security:
         - bearerAuth: []
         - cookieAuth: []
@@ -535,6 +539,25 @@ paths:
           required: false
           schema:
             $ref: "#/components/schemas/ConciergeStatus"
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
       responses:
         "200":
           description: Rows.

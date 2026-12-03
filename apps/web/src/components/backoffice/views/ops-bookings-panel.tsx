@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Undo2 } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
 import type { ConciergeBooking, ConciergeStatus } from "@seatoo/domain/concierge";
@@ -10,15 +10,24 @@ import { useT } from "@/components/shared/providers";
 import { Badge, Button, Card, Input, Select } from "@/components/shared/ui";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 import { apiErrorText, bookingLabel, guaranteeLabel } from "@/components/backoffice/status";
-import { BOOKING_STATUSES, filterBookings } from "@/components/backoffice/views/bookings-filter";
+import {
+  BOOKING_STATUSES,
+  RECENT_DAYS,
+  SERVER_SEARCH_CAP,
+  SERVER_SEARCH_MIN,
+  bookingsView,
+  serverSearchQuery,
+} from "@/components/backoffice/views/bookings-filter";
 import { canRefund, refundState } from "@/components/backoffice/refund";
-import type { OpsRow } from "@/components/backoffice/views/ops-bookings";
+import { opsBookingsQs, useOpsBookings, type OpsRow } from "@/components/backoffice/views/ops-bookings";
 import { RefundDialog } from "@/components/backoffice/views/refund-dialog";
 
 /**
  * X-1b · Ops "Bookings" tab: every Concierge booking from GET /api/v1/ops/bookings (the parent
  * loads it once for all tabs). Search by code / guest name / phone, filter by status.
- * Status words and colours come from design tokens; the date shown is where the guest actually
+ * P-22: `rows` is the recent list (trips from the last 30 days). Typing 3+ characters searches
+ * every booking on the server (`q`, debounced 300 ms, capped at 50 rows); shorter text filters
+ * the recent list locally. Status words and colours come from design tokens; the date shown is where the guest actually
  * travels after any rebooking (`trip.date`).
  * P-20: a paid booking with no completed refund has a "Refund" action (amount + reason, confirm
  * step); a refunded one shows "Refunded ฿X" instead.
@@ -37,7 +46,23 @@ export function OpsBookingsPanel({
   const { lang, t } = useT();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<ConciergeStatus | "all">("all");
-  const shown = useMemo(() => filterBookings(rows ?? [], query, status), [rows, query, status]);
+  const wanted = serverSearchQuery(query);
+  const [debounced, setDebounced] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(wanted), wanted === null ? 0 : 300);
+    return () => clearTimeout(id);
+  }, [wanted]);
+  const search = useOpsBookings({ q: debounced ?? undefined }, debounced !== null);
+  // Only use server rows that answer the text currently typed.
+  const searched = wanted !== null && debounced === wanted && search.loadedQs === opsBookingsQs({ q: wanted }) ? search.rows : null;
+  const searching = wanted !== null && searched === null && !search.error;
+  const view = useMemo(() => bookingsView(rows ?? [], searched, query, status), [rows, searched, query, status]);
+  const shown = view.rows;
+  const shownError = wanted !== null && search.error ? search.error : error;
+  const reloadAll = () => {
+    onReload();
+    if (debounced !== null) search.reload();
+  };
   const [refunding, setRefunding] = useState<ConciergeBooking | null>(null);
 
   return (
@@ -67,12 +92,23 @@ export function OpsBookingsPanel({
             </option>
           ))}
         </Select>
-        <Button size="sm" variant="ghost" loading={loading} onClick={onReload} aria-label={label("action.retry", lang)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          loading={loading || (wanted !== null && search.loading)}
+          onClick={reloadAll}
+          aria-label={label("action.retry", lang)}
+        >
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
 
-      {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
+      {shownError && <p className="text-sm text-red-700">{apiErrorText(shownError, lang)}</p>}
+      {searching && (
+        <p className="text-xs text-slate-500" data-testid="ops-search-pending">
+          {t("กำลังค้นหาการจองทั้งหมด…", "Searching all bookings…")}
+        </p>
+      )}
 
       {rows === null && !error ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
@@ -141,9 +177,31 @@ export function OpsBookingsPanel({
           })}
         </Card>
       )}
-      {rows && rows.length > 0 && (
-        <p className="text-xs text-slate-500">
-          {t(`แสดง ${shown.length} จาก ${rows.length} การจอง`, `Showing ${shown.length} of ${rows.length} bookings`)}
+      {view.source === "server" ? (
+        <p className="text-xs text-slate-500" data-testid="ops-search-note">
+          {t(`พบ ${shown.length} การจองจากทั้งหมด`, `${shown.length} booking(s) found across all dates`)}
+          {view.capped && (
+            <span className="font-medium text-amber-700">
+              {" · "}
+              {t(
+                `แสดง ${SERVER_SEARCH_CAP} รายการแรก — พิมพ์ให้เจาะจงขึ้น`,
+                `Showing the first ${SERVER_SEARCH_CAP} — type something more specific`,
+              )}
+            </span>
+          )}
+        </p>
+      ) : (
+        <p className="text-xs text-slate-500" data-testid="ops-search-note">
+          {rows && rows.length > 0 && (
+            <>
+              {t(`แสดง ${shown.length} จาก ${rows.length} การจอง`, `Showing ${shown.length} of ${rows.length} bookings`)}
+              {" · "}
+            </>
+          )}
+          {t(
+            `รายการนี้แสดงทริป ${RECENT_DAYS} วันล่าสุด — พิมพ์ ${SERVER_SEARCH_MIN} ตัวอักษรขึ้นไปเพื่อค้นหาการจองเก่า`,
+            `This list shows trips from the last ${RECENT_DAYS} days — type ${SERVER_SEARCH_MIN}+ characters to search older bookings`,
+          )}
         </p>
       )}
       {refunding && (
@@ -153,7 +211,7 @@ export function OpsBookingsPanel({
           onClose={() => setRefunding(null)}
           onRefunded={() => {
             setRefunding(null);
-            onReload();
+            reloadAll();
           }}
         />
       )}

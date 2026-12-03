@@ -13,6 +13,7 @@ import { OpsBookingsPanel } from "@/components/backoffice/views/ops-bookings-pan
 import { PartnerApplicationsPanel } from "@/components/backoffice/views/partner-applications";
 import { StaffAccountsPanel } from "@/components/backoffice/views/staff-accounts";
 import { useOpsBookings } from "@/components/backoffice/views/ops-bookings";
+import { recentFrom } from "@/components/backoffice/views/bookings-filter";
 
 type ConsoleTab = "guarantee" | "refunds" | "bookings" | "applications" | "accounts" | "delays";
 
@@ -29,8 +30,10 @@ export function AdminConsole({ user }: { user: User | null }) {
   const [tab, setTab] = useState<ConsoleTab>("guarantee");
 
   // D-3 (c): concierge bookings come from GET /api/v1/ops/bookings (all statuses), loaded once for every tab.
+  // P-22: only recent trips (not finished before today − 30 days); the Bookings tab searches older ones on the server.
   const isAdmin = user?.role === "admin";
-  const ops = useOpsBookings({}, isAdmin);
+  const [recentSince] = useState(() => recentFrom(bangkokToday()));
+  const ops = useOpsBookings({ from: recentSince }, isAdmin);
   const lateRefunds = ops.summary?.lateRefunds ?? 0;
   /** Force-majeure picker: confirmed bookings travelling today or later (after any rebooking). */
   const conciergeBookings: FmBookingRow[] = useMemo(() => {

@@ -83,7 +83,7 @@
 | GET | `/api/v1/ops/guarantee-cases` | admin, pier | `?all=1` | `{ cases: [GuaranteeCase & { booking }] }` |
 | PATCH | `/api/v1/ops/guarantee-cases/:id` | admin, pier | `{ status, note?, newBoat?, newBoatDate?, overnight?{partnerName,rooms,costPerRoom}, extraCost? }` | `{ case, next, overnightCapPerRoom }` |
 | POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
-| GET | `/api/v1/ops/bookings` | admin, pier | `?date=&status=` | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` |
+| GET | `/api/v1/ops/bookings` | admin, pier | `?date=&status=&from=&q=&limit=` | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` — `from` = ทริปที่ยังไม่จบก่อนวันนั้น (วันไปหรือวันกลับ ≥ from) · `q` = ค้นหา support (P-22): รหัสจอง, ชื่อผู้ติดต่อ/ผู้โดยสาร, หรือเบอร์/WhatsApp ≥ 4 หลักรูปแบบไหนก็ได้ · `limit` เก็บทริปล่าสุด (สูงสุด 500, ถ้ามี `q` สูงสุด 50) · `from` ผิด = `invalid_date` 400 |
 | POST | `/api/v1/ops/bookings/:code/check-in` | admin, pier | `{ point: "airport"\|"pier"\|"beach" }` | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed |
 | GET | `/api/v1/ops/returns` | admin, pier | `?date=` (ค่าเริ่มต้นวันนี้) | `{ date, bookings: OpsBooking[], summary: { bookings, pax, unchosen, unconfirmed } }` — แขกที่กลับจากหลีเป๊ะวันนั้น (P-18) |
 | POST | `/api/v1/ops/bookings/:code/return-boat` | admin, pier | `{ returnBoat }` | `{ booking }` — Host ยืนยัน/ตั้งรอบเรือขากลับหลังคุยกับแขก → `returnConfirmed { at, by }` · แขกเปลี่ยนรอบเอง = ล้าง `returnConfirmed` |

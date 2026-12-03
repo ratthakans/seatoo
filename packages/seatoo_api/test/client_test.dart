@@ -43,6 +43,18 @@ void main() {
         api.opsBookings(date: '2026-12-04'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'forbidden')));
   });
 
+  test('opsBookings sends search, from and limit; leaves out the ones not given (P-22)', () async {
+    late Uri url;
+    final api = SeatooApi(
+        baseUrl: 'http://x',
+        httpClient: MockClient((req) async {
+          url = req.url;
+          return http.Response('{"rows":[],"summary":{"bookings":0,"pax":0,"lateRefunds":0}}', 200);
+        }));
+    await api.opsBookings(q: '081 234', from: '2026-11-03', limit: 50);
+    expect(url.queryParameters, {'q': '081 234', 'from': '2026-11-03', 'limit': '50'});
+  });
+
   test('network failure becomes ApiException(network)', () async {
     final api = SeatooApi(baseUrl: 'http://x', httpClient: MockClient((_) async => throw http.ClientException('down')));
     await expectLater(api.me(), throwsA(isA<ApiException>().having((e) => e.isNetwork, 'isNetwork', true)));

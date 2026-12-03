@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConciergeStatus } from "@seatoo/domain/concierge";
-import { filterBookings, type SearchableRow } from "./bookings-filter";
+import { SERVER_SEARCH_CAP, bookingsView, filterBookings, recentFrom, serverSearchQuery, type SearchableRow } from "./bookings-filter";
 
 const row = (code: string, name: string, phone: string, status: ConciergeStatus, date: string): SearchableRow => ({
   booking: { code, status, contact: { name, phone } },
@@ -39,5 +39,47 @@ describe("X-1b · filterBookings", () => {
 
   it("combines search and status", () => {
     expect(filterBookings(rows, "anna", "confirmed")).toEqual([]);
+  });
+});
+
+describe("P-22 · recent list and server search", () => {
+  it("default list starts 30 days before today, across month and year ends", () => {
+    expect(recentFrom("2026-12-03")).toBe("2026-11-03");
+    expect(recentFrom("2027-01-15")).toBe("2026-12-16");
+  });
+
+  it("searches the server from 3 trimmed characters", () => {
+    expect(serverSearchQuery("")).toBeNull();
+    expect(serverSearchQuery(" ab ")).toBeNull();
+    expect(serverSearchQuery(" abc ")).toBe("abc");
+    expect(serverSearchQuery("0875556666")).toBe("0875556666");
+  });
+
+  it("under 3 characters filters the recent list locally", () => {
+    const v = bookingsView(rows, null, "an", "all");
+    expect(v.source).toBe("recent");
+    expect(v.capped).toBe(false);
+    expect(v.rows.map((r) => r.booking.code)).toEqual(["ST-BBB222"]);
+  });
+
+  it("keeps the recent list while the server search hasn't answered yet", () => {
+    expect(bookingsView(rows, null, "anna", "all")).toEqual({ rows: [rows[1]], source: "recent", capped: false });
+  });
+
+  it("shows server results as-is (no second text filter), with the status filter on top", () => {
+    // The server matched a passenger name the local filter can't see.
+    const hit = [rows[0], rows[2]];
+    const v = bookingsView(rows, hit, "passenger x", "all");
+    expect(v.source).toBe("server");
+    expect(v.rows.map((r) => r.booking.code)).toEqual(["ST-AAA111", "ST-CCC333"]);
+    expect(bookingsView(rows, hit, "passenger x", "completed").rows.map((r) => r.booking.code)).toEqual(["ST-CCC333"]);
+  });
+
+  it("flags a search that hit the server cap", () => {
+    const many = Array.from({ length: SERVER_SEARCH_CAP }, (_, i) =>
+      row(`ST-${String(i).padStart(6, "0")}`, "Same Name", "66800000000", "confirmed", "2026-12-10"),
+    );
+    expect(bookingsView([], many, "same", "all").capped).toBe(true);
+    expect(bookingsView([], many.slice(1), "same", "all").capped).toBe(false);
   });
 });

@@ -88,7 +88,7 @@
 | P-19 | AuthModal ใน `shared/shell.tsx` หลังล็อกอิน → `/dashboard` (ตอนนี้ไป `/admin`, `/partner/<role>` แล้วพึ่ง redirect) | todo |
 | P-20 | `POST /api/v1/ops/bookings/:code/refund` (Omise refund + ล้าง `lateRefundRequired`) | done — API + ปุ่มคืนเงินใน Backoffice (แท็บต้องคืนเงิน + แท็บการจอง) + แขกเห็น "คืนเงินแล้ว" · ยังไม่ได้ทดสอบกับ Omise test key จริง |
 | P-21 | `PATCH /api/v1/partner-leads/:id {status}` (new → contacted → closed) | todo |
-| P-22 | ค้นหาการจองใน `ops/bookings` ด้วยรหัส/เบอร์ (support ของ admin) | todo |
+| P-22 | ค้นหาการจองใน `ops/bookings` ด้วยรหัส/เบอร์ (support ของ admin) | done — server `?q=&from=&limit=` (รหัส/ชื่อ/ผู้โดยสาร/เบอร์ทุกรูปแบบ), หลังบ้านโหลด 30 วันล่าสุด + พิมพ์ ≥3 ตัวค้นทั้งหมด (สูงสุด 50), `lateRefunds` นับทุกการจอง |
 | P-23 | `arrivalSyncMinutes` (15), `returnConfirmHours` (24) ย้ายเข้า `@seatoo/domain` | todo |
 | P-24 | `components/booking/trips-list.tsx` ยังพาไป `/trips` → ตัดพร้อม X-1 | done — ลบแล้วใน X-1a |
 

@@ -195,6 +195,13 @@ test("X-1b: admin's Bookings tab lists Concierge bookings with search and status
   await page.getByRole("button", { name: "Bookings" }).click();
   const rows = page.getByTestId("ops-booking-row");
   await expect(rows.first()).toBeVisible();
+  // P-22: the default list is the last 30 days, and says so.
+  await expect(page.getByTestId("ops-search-note")).toContainText("last 30 days");
+
+  // P-22: 3+ characters search every booking on the server — a passenger (not the contact) name is found.
+  await page.getByRole("searchbox", { name: "Search bookings" }).fill("smoke partner");
+  await expect(page.getByTestId("ops-search-note")).toContainText("across all dates");
+  await expect(rows.filter({ hasText: code })).toHaveCount(1);
 
   // Search by the local phone form finds the booking stored in +66 form.
   await page.getByRole("searchbox", { name: "Search bookings" }).fill(BOOKER);
