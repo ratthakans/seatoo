@@ -159,7 +159,7 @@
 ## Phase 7 — เปิดขายจริง + ตอบ pain point แขก (รีวิว 2026-12-04)
 | # | งาน | เจ้าของ | เกณฑ์เสร็จ | สถานะ |
 |---|---|---|---|---|
-| N-1 | อีเมลยืนยันการจอง (TH+EN) ตอนจ่ายสำเร็จ: รหัส, เที่ยวบิน, เรือไป/กลับ, ยอด, ค่าอุทยาน, ลิงก์ตั๋ว + QR; ถ้าแขกไม่ได้กรอกอีเมล ใช้อีเมลจากหน้า Stripe | PM | `ci:platform` เขียว + เจ้าของตั้ง `RESEND_API_KEY` | done (โค้ด) — ใช้บัญชี Resend ของ ORIONS (ไม่ใช้ vaest.orions.agency — เลิกแล้ว) · รอเลือกโดเมนผู้ส่ง + ยืนยันใน Resend, แล้วตั้ง `RESEND_FROM` + `RESEND_API_KEY` |
+| N-1 | อีเมลยืนยันการจอง (TH+EN) ตอนจ่ายสำเร็จ: รหัส, เที่ยวบิน, เรือไป/กลับ, ยอด, ค่าอุทยาน, ลิงก์ตั๋ว + QR; ถ้าแขกไม่ได้กรอกอีเมล ใช้อีเมลจากหน้า Stripe | PM | `ci:platform` เขียว + เจ้าของตั้ง `RESEND_API_KEY` | done (โค้ด) — Resend ของ ORIONS: โดเมน `orions.agency` ยืนยันแล้ว (DNS ใน Namecheap), `RESEND_FROM` = `SEATOO <tickets@orions.agency>` ตั้งแล้ว · รอ `RESEND_API_KEY` |
 | N-2 | เปิดช่องแจ้งเตือนจริง: WhatsApp template (Meta), SMS ThaiBulkSMS (แล้วลบ `OTP_SANDBOX`), `SEATOO_ADMIN_PHONES` | เจ้าของ + PM | แขกทดสอบได้ข้อความครบ 3 ช่อง | todo — รอ key |
 | N-3 | แจ้งเตือนก่อนเดินทาง: D-1 (เวลานัด Host, ทะเล/อากาศ), วันเดินทาง (ไฟลท์ดีเลย์ → รอบเรือใหม่) | PM | cron + test | todo |
 | G-6 | แขกยกเลิก / เลื่อนวันเองในหน้าตั๋ว ตามกติกาคืนเงิน (คืนผ่าน Stripe) | PM + website-dev | `ci:platform` + `ci:website` เขียว | todo — ต้องตกลงกติกาคืนเงินก่อน |
