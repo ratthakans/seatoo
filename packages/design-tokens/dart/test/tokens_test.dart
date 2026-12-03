@@ -18,4 +18,13 @@ void main() {
     expect(seaTone('guarantee', 'at_risk'), SeaColors.warn);
     expect(seaTone('guarantee', 'unknown'), SeaColors.muted);
   });
+
+  test('type scale and brand fonts (D-5)', () {
+    final s = SeaType.style(SeaType.body);
+    expect(s.fontSize, 16);
+    expect(s.height, 1.5);
+    expect(s.fontFamily, 'packages/seatoo_tokens/PlusJakartaSans');
+    expect(s.fontFamilyFallback, ['packages/seatoo_tokens/IBMPlexSansThai']);
+    expect(SeaType.style(SeaType.h1, serif: true).fontFamily, 'packages/seatoo_tokens/InstrumentSerif');
+  });
 }

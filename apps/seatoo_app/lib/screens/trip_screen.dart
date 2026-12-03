@@ -154,7 +154,7 @@ class _PayCard extends StatelessWidget {
           children: [
             Text(
               '${t('Total', 'ยอดชำระ')} ${baht(booking.total)}',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: SeaType.style(SeaType.title, weight: FontWeight.w800),
             ),
             if (hold != null)
               Text(
@@ -177,7 +177,7 @@ class _PayCard extends StatelessWidget {
                 'Opens the SEATOO payment page. Card details never pass through this app.',
                 'จะเปิดหน้าชำระเงินของ SEATOO ข้อมูลบัตรไม่ผ่านแอปนี้',
               ),
-              style: const TextStyle(color: SeaColors.muted, fontSize: 12),
+              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
           ],
         ),

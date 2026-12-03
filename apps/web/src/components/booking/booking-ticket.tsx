@@ -9,6 +9,7 @@ import { fmtDate, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { label, toneOf } from "@seatoo/design-tokens";
 import { Button, Card } from "@/components/shared/ui";
+import { RouteGraphic } from "@/components/shared/route-graphic";
 import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestGuarantee } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
 import { GuaranteeNote } from "./guarantee-note";
@@ -17,7 +18,6 @@ import { TicketQr } from "./ticket-qr";
 import { ReturnBoatCard } from "./return-boat-card";
 import { canChooseReturnBoat, returnBoatNeededSoon } from "./return-boat";
 import { bangkokToday } from "@/components/account/trips";
-import { keepWords } from "@/components/website/keep-words";
 
 type Data = { booking: GuestBooking; guarantee: GuestGuarantee | null };
 
@@ -83,15 +83,13 @@ export function BookingTicket({ code }: { code: string }) {
           <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="font-mono text-2xl font-bold tracking-wide">{b.code}</p>
-              <p className="mt-1 text-sm text-brand-100">
-                {keepWords(t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe"))}
-                {resort && (
-                  <>
-                    {" · "}
-                    <span className="nobr">{resort.name}</span>
-                  </>
-                )}
-              </p>
+              {/* D-5: the shared route graphic replaces the "HDY → Pak Bara → Koh Lipe" line (its aria-label reads the stops). */}
+              <RouteGraphic lang={lang} tone="light" className="mt-7 max-w-sm" />
+              {resort && (
+                <p className="mt-3 text-sm text-brand-100">
+                  {t("ที่พัก:", "Staying at")} <span className="nobr">{resort.name}</span>
+                </p>
+              )}
             </div>
             {showQr && <TicketQr code={b.code} />}
           </div>

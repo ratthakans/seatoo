@@ -15,10 +15,11 @@ export const metadata = {
  * Hosts and drivers don't apply here — ops create their accounts.
  */
 export default async function RegisterPartnerPage() {
-  const { t } = await getT();
+  const { t, lang } = await getT();
   return (
     <SiteShell minimal>
       <AuthLayout
+        lang={lang}
         wide
         kicker={t("สมัครเป็นพาร์ทเนอร์", "Partner sign-up")}
         title={t("สมัครบัญชีรีสอร์ต", "Apply for a resort account")}

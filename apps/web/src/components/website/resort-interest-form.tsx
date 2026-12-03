@@ -100,7 +100,7 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
 
   if (status === "done") {
     return (
-      <div className="space-y-3 rounded-3xl border border-[#e7e2d8] bg-white p-6 sm:p-8" role="status">
+      <div className="space-y-3 rounded-3xl border border-stone-hairline bg-white p-6 sm:p-8" role="status">
         <CheckCircle2 className="h-8 w-8 text-brand-600" />
         <h3 className="text-xl font-bold text-neutral-900">{t("ขอบคุณครับ/ค่ะ — ได้รับข้อมูลแล้ว", "Thank you — we've got your details")}</h3>
         <p className="text-sm leading-relaxed text-neutral-600">
@@ -114,7 +114,7 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
   const sending = status === "sending";
 
   return (
-    <form onSubmit={onSubmit} className="relative space-y-4 rounded-3xl border border-[#e7e2d8] bg-white p-6 sm:p-8" noValidate>
+    <form onSubmit={onSubmit} className="relative space-y-4 rounded-3xl border border-stone-hairline bg-white p-6 sm:p-8" noValidate>
       {/* Honeypot: visually hidden, skipped by keyboard and screen readers. Bots that fill it are ignored server-side. */}
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
         <label>

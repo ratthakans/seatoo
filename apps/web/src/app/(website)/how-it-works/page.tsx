@@ -119,7 +119,7 @@ export default async function HowItWorksPage() {
         </ol>
       </section>
 
-      <section className="border-y border-[#e7e2d8] bg-[#f8f6f1]">
+      <section className="border-y border-stone-hairline bg-linen">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-start">
           <div className="space-y-3 md:col-span-7">
             <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-brand-700">

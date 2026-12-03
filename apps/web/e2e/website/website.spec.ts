@@ -357,3 +357,17 @@ test("P-18: a guest checked in on Koh Lipe picks the boat home on the ticket", a
   await expect(page.getByTestId("return-boat")).toContainText("11:30");
   await expect(card).toContainText("คุณเลือกเรือ 11:30 แล้ว");
 });
+
+test("brand kit page shows the mark, palette and route graphic (D-5)", async ({ page }) => {
+  const res = await page.goto("/brand");
+  expect(res?.ok()).toBeTruthy();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  const marks = page.getByTestId("brand-marks");
+  await expect(marks.locator('svg[viewBox="0 0 100 100"]')).toHaveCount(3);
+  await expect(marks.locator('a[href="/brand/seatoo-mark.svg"]')).toBeVisible();
+  const download = await page.request.get("/brand/seatoo-mark-dark.svg");
+  expect(download.ok()).toBeTruthy();
+  await expect(page.getByTestId("brand-palette").getByText("#072a3e")).toBeVisible();
+  await expect(page.getByTestId("route-graphic")).toHaveCount(2);
+  await expect(page.getByTestId("route-graphic").first()).toHaveAttribute("aria-label", /หาดใหญ่/);
+});

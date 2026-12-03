@@ -11,6 +11,7 @@
     "start": "npm run start -w @seatoo/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "tokens": "npm run generate -w @seatoo/design-tokens",
+    "brand": "node scripts/brand-marks.ts",
     "api:types": "openapi-typescript docs/api/openapi.yaml -o apps/web/src/lib/api-types.ts",
     "format": "prettier --write apps/web/src apps/web/e2e packages/*/src && dart format packages/seatoo_api/lib packages/seatoo_api/test packages/design-tokens/dart apps/seatoo_app/lib apps/seatoo_app/test apps/partner_app/lib apps/partner_app/test",
     "ci:website": "scripts/ci.sh website",

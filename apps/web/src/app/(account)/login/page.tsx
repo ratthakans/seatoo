@@ -15,10 +15,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const user = await getUser();
   if (user) redirect(afterSignIn(next, user.role));
 
-  const { t } = await getT();
+  const { t, lang } = await getT();
   return (
     <SiteShell minimal>
       <AuthLayout
+        lang={lang}
         kicker={t("เข้าสู่ระบบ", "Sign in")}
         title={t("ยินดีต้อนรับกลับมา", "Welcome back")}
         lead={t(

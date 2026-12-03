@@ -53,7 +53,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
           </div>
         </header>
 
-        <div className="mt-8 aspect-[16/9] overflow-hidden rounded-3xl bg-[#f8f6f1]">
+        <div className="mt-8 aspect-[16/9] overflow-hidden rounded-3xl bg-linen">
           <Img priority src={article.image} alt={loc(article.title, lang)} className="h-full w-full" />
         </div>
 
@@ -68,7 +68,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
 
           {/* W-4: the article's legacy embed pointed at the old multi-product search/cart.
               Every article now leads to the one v7.1 product: check your flight, then book via your resort. */}
-          <div className="my-10 rounded-3xl border border-[#e7e2d8] bg-[#f8f6f1] p-6 sm:p-7">
+          <div className="my-10 rounded-3xl border border-stone-hairline bg-linen p-6 sm:p-7">
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
@@ -100,7 +100,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
       </article>
 
       {/* Related Stories */}
-      <section className="border-t border-[#e7e2d8] bg-[#f8f6f1] py-16">
+      <section className="border-t border-stone-hairline bg-linen py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <h2 className="mb-8 text-2xl font-bold tracking-tight text-neutral-900">{t("บทความที่น่าสนใจต่อ", "Continue reading")}</h2>
           <div className="grid gap-6 sm:grid-cols-3">

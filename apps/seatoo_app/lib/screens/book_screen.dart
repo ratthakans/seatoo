@@ -179,7 +179,7 @@ class _BookScreenState extends State<BookScreen> {
         children: [
           Text(
             t('1 · Your flight into Hat Yai (HDY)', '1 · ไฟลท์ที่บินเข้าหาดใหญ่ (HDY)'),
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            style: SeaType.style(SeaType.body, weight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -235,16 +235,13 @@ class _BookScreenState extends State<BookScreen> {
                 'Eligible morning flights (land by the guaranteed cutoff)',
                 'ไฟลท์เช้าที่เข้าเงื่อนไข (ลงจอดทันเวลาตัดรับ)',
               ),
-              style: const TextStyle(color: SeaColors.muted, fontSize: 12),
+              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
           ],
           if (a != null) ...[const SizedBox(height: 12), _AvailabilityCard(a: a)],
           if (ok && _quote != null) ...[
             const SizedBox(height: 20),
-            Text(
-              t('2 · Travellers', '2 · ผู้เดินทาง'),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-            ),
+            Text(t('2 · Travellers', '2 · ผู้เดินทาง'), style: SeaType.style(SeaType.body, weight: FontWeight.w800)),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -254,7 +251,7 @@ class _BookScreenState extends State<BookScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('$_pax', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  child: Text('$_pax', style: SeaType.style(SeaType.title, weight: FontWeight.w800)),
                 ),
                 IconButton.filledTonal(
                   onPressed: _pax < a.seatsLeft.clamp(1, 6) ? () => _setPax(_pax + 1) : null,
@@ -270,7 +267,7 @@ class _BookScreenState extends State<BookScreen> {
                     ),
                     Text(
                       '${baht(_quote!.pricePerPerson)} × $_pax · ${t('round trip', 'ไป–กลับ')}',
-                      style: const TextStyle(color: SeaColors.muted, fontSize: 12),
+                      style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                     ),
                   ],
                 ),
@@ -312,7 +309,7 @@ class _BookScreenState extends State<BookScreen> {
             const SizedBox(height: 20),
             Text(
               t('3 · Contact & return', '3 · ข้อมูลติดต่อและขากลับ'),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              style: SeaType.style(SeaType.body, weight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -380,7 +377,7 @@ class _BookScreenState extends State<BookScreen> {
                 'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site.',
                 'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน',
               ),
-              style: const TextStyle(color: SeaColors.muted, fontSize: 12),
+              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
           ],
           if (_error != null)
@@ -405,7 +402,7 @@ class _BookScreenState extends State<BookScreen> {
             Text(
               t('Seats are held for 30 minutes while you pay.', 'ระบบกันที่นั่งให้ 30 นาทีระหว่างชำระเงิน'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: SeaColors.muted, fontSize: 12),
+              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
           ],
         ],

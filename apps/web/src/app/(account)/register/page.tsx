@@ -15,10 +15,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const user = await getUser();
   if (user) redirect(afterSignIn(next, user.role));
 
-  const { t } = await getT();
+  const { t, lang } = await getT();
   return (
     <SiteShell minimal>
       <AuthLayout
+        lang={lang}
         kicker={t("สมัครสมาชิก", "Create an account")}
         title={t("สมัครด้วยเบอร์โทรศัพท์", "Sign up with your phone")}
         lead={t(

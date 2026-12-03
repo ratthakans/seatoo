@@ -34,6 +34,13 @@
 
 แก้ที่ `packages/design-tokens/tokens.json` / `strings.json` แล้ว `npm run tokens` (CI ตรวจว่าไฟล์ที่ generate ตรงกัน)
 
+## Brand kit (D-5)
+- **โลโก้เดียว:** `components/shared/brand-mark.ts` (เส้น + สี) → React `BrandMark` / `SeatooMark` / `SeatooWordmark` / `SeatooLogo` ใน `shared/brand-logo.tsx` · ไฟล์ SVG `apps/web/public/brand/seatoo-mark{,-dark,-bare}.svg` + favicon `app/icon.svg` สร้างด้วย `npm run brand` (test ตรวจว่าไฟล์ตรงกับโค้ด) · คำ "seatoo" สีน้ำเงิน token (`text-brand-800`)
+- **ฟอนต์ชุดเดียว (OFL):** Plus Jakarta Sans (ละติน), IBM Plex Sans Thai (ไทย, fallback), Instrument Serif (หัวข้อ editorial เท่านั้น) · TTF `packages/design-tokens/dart/fonts/` (แอป Flutter ผ่าน package `seatoo_tokens`) · woff2 `apps/web/src/app/fonts/` (`next/font/local`, build ไม่ต้องใช้เน็ต)
+- **Type scale:** `tokens.json` `type` (caption 12 · small 14 · body 16 · lead 18 · title 20 · h3 24 · h2 30 · h1 36 · display 48) → TS `typeScale`, CSS `--st-text-*` / `--st-leading-*`, Dart `SeaType.style(SeaType.body)` · ขั้นเดียวกับ Tailwind `text-xs … text-5xl`
+- **Flutter theme:** `ThemeData(fontFamily: SeaFonts.themeFamily, fontFamilyFallback: SeaFonts.themeFallback)`
+- **เส้นทาง:** `components/shared/route-graphic.tsx` `<RouteGraphic lang tone compact />` (HDY —รถตู้— ปากบารา —สปีดโบ๊ท— เกาะหลีเป๊ะ, ชั่วโมงรถตู้จาก `CUTOFF_CONFIG.vanMin`)
+
 ## Storage (P-16, P-17)
 - `@seatoo/server/db`: `readDb()` (snapshot, ห้ามแก้) · `mutateDb(db => …)` (อ่าน-แก้-บันทึกใต้ lock เดียว, throw = ไม่บันทึก, ห้ามเรียกซ้อน) · `kvUpdate(key, fn)` (ค่าเล็กๆ มีอายุ: OTP, rate limit)
 - มี `DATABASE_URL` → Postgres (Supabase, transaction pooler port 6543): schema `seatoo` (ไม่เปิดผ่าน REST API ของ Supabase + เปิด RLS ไม่มี policy), ตาราง `users`, `sessions`, `bookings`, `guarantee_cases`, `delay_log`, `partner_leads` (คอลัมน์ `id`, `seq`, `data jsonb`, `updated_at`) + `kv` · สร้างตารางเองตอนเริ่ม · ทุกการเขียนใช้ `pg_advisory_xact_lock` → เช็กโควตาไฟลท์กับสร้างการจองอยู่ใน transaction เดียว

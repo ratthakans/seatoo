@@ -77,7 +77,7 @@ export default async function GuaranteePage() {
           {steps.map((s) => {
             const Icon = s.icon;
             return (
-              <div key={s.title} className="rounded-2xl border border-[#e7e2d8] bg-white p-6">
+              <div key={s.title} className="rounded-2xl border border-stone-hairline bg-white p-6">
                 <Icon className="h-6 w-6 text-brand-700" />
                 <h3 className="mt-4 text-base font-bold text-neutral-900">{keepWords(s.title)}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-neutral-600">{s.body}</p>
@@ -87,7 +87,7 @@ export default async function GuaranteePage() {
         </div>
       </section>
 
-      <section className="border-y border-[#e7e2d8] bg-[#f8f6f1]">
+      <section className="border-y border-stone-hairline bg-linen">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-2">
           <div>
             <Kicker>{t("สิ่งที่ควรรู้", "GOOD TO KNOW")}</Kicker>

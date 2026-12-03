@@ -107,7 +107,7 @@ export function RouteLegs({ t }: { t: T }) {
                 {leg.image ? (
                   <>
                     <Img src={leg.image} alt={leg.place} className="h-full w-full" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#041d2c]/70 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-brand-900/70 via-transparent to-transparent" />
                   </>
                 ) : (
                   <ArrivalsBoard code={leg.code ?? ""} />
@@ -149,7 +149,7 @@ function RouteArrow({ className }: { className: string }) {
 /** Leg 1 visual: a flight-board tile in brand navy (no stock airport photo). */
 function ArrivalsBoard({ code }: { code: string }) {
   return (
-    <div className="flex h-full w-full flex-col justify-center bg-[radial-gradient(120%_90%_at_80%_10%,#1f6f96_0%,#072a3e_55%,#041d2c_100%)] px-6">
+    <div className="flex h-full w-full flex-col justify-center bg-[radial-gradient(120%_90%_at_80%_10%,var(--color-brand-500)_0%,var(--color-brand-800)_55%,var(--color-brand-900)_100%)] px-6">
       <Plane className="h-10 w-10 -rotate-12 text-white/25" aria-hidden />
       <p className="mt-2 font-mono text-6xl font-bold tracking-[0.12em] text-white/90">{code}</p>
       <div aria-hidden className="mt-3 flex gap-1.5">
@@ -172,7 +172,7 @@ export function ResortCards({ lang, t }: { lang: Lang; t: T }) {
       {PARTNER_RESORT_CARDS.map((r) => (
         <li key={r.slug} className="w-[78%] shrink-0 snap-start scroll-ml-4 sm:w-auto">
           <Link href={`/r/${encodeURIComponent(r.slug)}`} className="group block" data-resort-card={r.slug}>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#f8f6f1]">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-linen">
               <Img src={r.image} alt={r.name} className="h-full w-full transition duration-700 ease-out group-hover:scale-105" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-neutral-800 shadow-sm">
                 <MapPin className="h-3 w-3 text-brand-700" />

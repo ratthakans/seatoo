@@ -151,12 +151,12 @@ class _CaseCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 13),
               ),
             if (fm)
-              const Text(
+              Text(
                 'งดเดินเรือ: เลื่อนรอบให้ฟรี · แขกชำระค่าที่พักเอง',
-                style: TextStyle(fontSize: 12, color: SeaColors.warn),
+                style: SeaType.style(SeaType.caption, color: SeaColors.warn),
               ),
             if (c.lastNote != null)
-              Text('บันทึกล่าสุด: ${c.lastNote}', style: const TextStyle(fontSize: 12, color: SeaColors.muted)),
+              Text('บันทึกล่าสุด: ${c.lastNote}', style: SeaType.style(SeaType.caption, color: SeaColors.muted)),
             if (c.next.isNotEmpty) ...[
               const SizedBox(height: 10),
               Wrap(
@@ -252,7 +252,7 @@ class _ActionSheetState extends State<_ActionSheet> {
           children: [
             Text(
               '${widget.guaranteeCase.bookingCode} → ${_actionLabel(widget.status)}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: SeaType.style(SeaType.lead, weight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
             if (_needsBoat) ...[

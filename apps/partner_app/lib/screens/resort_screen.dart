@@ -145,11 +145,11 @@ class _Stat extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: SeaColors.muted, fontSize: 12)),
+        Text(label, style: SeaType.style(SeaType.caption, color: SeaColors.muted)),
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: SeaColors.navy),
+          style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
         ),
       ],
     ),

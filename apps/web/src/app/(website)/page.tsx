@@ -60,7 +60,7 @@ export default async function HomePage() {
       {/* Hero — v3 composition: full-bleed photo, headline, booking bar (W-5) */}
       <section className="relative isolate overflow-hidden bg-brand-900">
         <Img priority src="/images/hero-lipe.jpg" alt="Koh Lipe, Andaman Sea" className="absolute inset-0 -z-10 h-full w-full" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#041d2c]/90 via-[#041d2c]/35 to-[#041d2c]/20" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-900/90 via-brand-900/35 to-brand-900/20" />
 
         <div className="mx-auto flex min-h-[78vh] w-full max-w-6xl flex-col justify-end px-4 pb-10 pt-20 sm:px-6 sm:pb-14 sm:pt-28">
           <div className="max-w-3xl space-y-5 text-white">
@@ -72,7 +72,7 @@ export default async function HomePage() {
               {lang === "en" ? (
                 <>
                   From Hat Yai airport{" "}
-                  <span className="font-editorial italic font-normal text-[#f8f6f1]">to your resort&apos;s front desk.</span>
+                  <span className="font-editorial italic font-normal text-linen">to your resort&apos;s front desk.</span>
                 </>
               ) : (
                 <>
@@ -134,7 +134,7 @@ export default async function HomePage() {
       </section>
 
       {/* Partner resorts — v3 stay cards; the transfer is what we sell, not rooms */}
-      <section className="border-y border-[#e7e2d8] bg-[#f8f6f1] py-20">
+      <section className="border-y border-stone-hairline bg-linen py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <PhotoSectionHead
             kicker={t("รีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ", "PARTNER RESORTS ON KOH LIPE")}
@@ -190,7 +190,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <div className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white">
           <Img src="/images/stay-idyllic.jpg" alt="" className="absolute inset-0 -z-10 h-full w-full" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#041d2c]/95 via-[#041d2c]/80 to-[#041d2c]/40" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-900/95 via-brand-900/80 to-brand-900/40" />
           <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
               <Kicker dark>{t("สำหรับรีสอร์ต", "FOR RESORTS")}</Kicker>
@@ -255,7 +255,7 @@ export default async function HomePage() {
       </section>
 
       {/* FAQ */}
-      <section className="border-t border-[#e7e2d8] bg-[#f8f6f1]">
+      <section className="border-t border-stone-hairline bg-linen">
         <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
           <div className="mb-8 text-center">
             <Kicker>FAQ</Kicker>

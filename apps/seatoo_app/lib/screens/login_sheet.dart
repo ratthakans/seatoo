@@ -69,7 +69,7 @@ class _LoginSheetState extends State<_LoginSheet> {
             children: [
               Text(
                 t('Sign in to see your trips', 'เข้าสู่ระบบเพื่อดูทริปของคุณ'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: SeaType.style(SeaType.lead, weight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(

@@ -78,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   'SEATOO',
                   style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 4),
                 ),
-                const Text('Partner', style: TextStyle(color: Colors.white70, fontSize: 18)),
+                Text('Partner', style: SeaType.style(SeaType.lead, color: Colors.white70)),
                 const SizedBox(height: 8),
                 Text(
                   'สำหรับ ${[UserRole.pier, UserRole.driver, UserRole.resort].map(roleLabel).join(' · ')}',

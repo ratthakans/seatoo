@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { ShieldCheck, Ship } from "lucide-react";
+import type { Lang } from "@seatoo/design-tokens";
+import { RouteGraphic } from "@/components/shared/route-graphic";
 import { keepWords } from "@/components/website/keep-words";
 
 /**
  * Two-column frame for /login, /register and /register/partner: a navy brand panel
- * (route + promise, hidden on small screens) next to the form card.
+ * (promise + route graphic, hidden on small screens) next to the form card.
  */
 export function AuthLayout({
+  lang,
   kicker,
   title,
   lead,
@@ -14,6 +17,7 @@ export function AuthLayout({
   children,
   wide,
 }: {
+  lang: Lang;
   kicker: string;
   title: string;
   lead?: React.ReactNode;
@@ -41,7 +45,8 @@ export function AuthLayout({
               ))}
             </ul>
           </div>
-          <p className="mt-10 text-xs text-white/60">HDY → Pak Bara → Koh Lipe</p>
+          {/* D-5: the shared route graphic (its aria-label reads the three stops). */}
+          <RouteGraphic lang={lang} tone="light" className="mt-12" />
         </aside>
 
         <section className="rounded-3xl border border-[var(--st-hairline)] bg-white p-6 shadow-sm sm:p-8">

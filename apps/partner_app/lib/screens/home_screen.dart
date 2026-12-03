@@ -52,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tabs[i].label),
-            Text(widget.user.name, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+            Text(widget.user.name, style: SeaType.style(SeaType.caption, color: Colors.white70)),
           ],
         ),
         actions: [

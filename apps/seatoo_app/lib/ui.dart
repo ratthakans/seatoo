@@ -8,6 +8,8 @@ export 'package:seatoo_tokens/seatoo_tokens.dart';
 
 ThemeData seaTheme() => ThemeData(
   useMaterial3: true,
+  fontFamily: SeaFonts.themeFamily,
+  fontFamilyFallback: SeaFonts.themeFallback,
   colorScheme: ColorScheme.fromSeed(
     seedColor: SeaColors.sea,
     primary: SeaColors.navy,
@@ -27,7 +29,7 @@ ThemeData seaTheme() => ThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size(64, 50),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md))),
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      textStyle: SeaType.style(SeaType.body, weight: FontWeight.w700),
     ),
   ),
   inputDecorationTheme: const InputDecorationTheme(
@@ -74,7 +76,7 @@ class Pill extends StatelessWidget {
         if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
         Text(
           text,
-          style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
+          style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: color),
         ),
       ],
     ),

@@ -1,25 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Thai, Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/shared/providers";
 import { getLang } from "@/lib/session";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+// D-5: the brand fonts live in the repo (OFL, from github.com/google/fonts) — the same files the Flutter
+// apps bundle (packages/design-tokens/dart/fonts). No network at build time.
+const jakarta = localFont({
+  src: "./fonts/PlusJakartaSans-Variable.woff2",
+  weight: "200 800",
   variable: "--font-jakarta",
   display: "swap",
 });
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
+const serif = localFont({
+  src: [
+    { path: "./fonts/InstrumentSerif-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/InstrumentSerif-Italic.woff2", weight: "400", style: "italic" },
+  ],
   variable: "--font-serif",
   display: "swap",
 });
-const thai = IBM_Plex_Sans_Thai({
-  subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
+const thai = localFont({
+  src: [
+    { path: "./fonts/IBMPlexSansThai-Regular.woff2", weight: "400" },
+    { path: "./fonts/IBMPlexSansThai-Medium.woff2", weight: "500" },
+    { path: "./fonts/IBMPlexSansThai-SemiBold.woff2", weight: "600" },
+    { path: "./fonts/IBMPlexSansThai-Bold.woff2", weight: "700" },
+  ],
   variable: "--font-thai",
   display: "swap",
 });
@@ -31,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A2E5C",
+  themeColor: "#072a3e", // navy token
   width: "device-width",
   initialScale: 1,
 };

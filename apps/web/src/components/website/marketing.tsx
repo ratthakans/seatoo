@@ -93,8 +93,8 @@ export function PageHero({
   return (
     <section className="relative isolate overflow-hidden bg-brand-900 text-white">
       <Img priority src={image} alt={imageAlt} className={cn("absolute inset-0 -z-10 h-full w-full", imageClassName)} />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#041d2c]/95 via-[#041d2c]/65 to-[#041d2c]/35" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#041d2c]/60 to-transparent" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-900/95 via-brand-900/65 to-brand-900/35" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-900/60 to-transparent" />
       <div className={cn("mx-auto max-w-6xl px-4 sm:px-6", compact ? "pb-10 pt-14 sm:pb-14 sm:pt-20" : "pb-14 pt-24 sm:pb-20 sm:pt-32")}>
         <p
           className={cn(

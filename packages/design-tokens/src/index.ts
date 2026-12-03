@@ -52,6 +52,52 @@ export const tones = {
     "rejected": "danger"
   }
 } as const;
+/** D-5: brand font families (loaded by apps/web/src/app/layout.tsx from the repo). */
+export const fonts = {
+  "sans": "Plus Jakarta Sans",
+  "thai": "IBM Plex Sans Thai",
+  "display": "Instrument Serif"
+} as const;
+/** D-5: type scale — [size px, line height px]. */
+export const typeScale = {
+  "caption": [
+    12,
+    16
+  ],
+  "small": [
+    14,
+    20
+  ],
+  "body": [
+    16,
+    24
+  ],
+  "lead": [
+    18,
+    28
+  ],
+  "title": [
+    20,
+    28
+  ],
+  "h3": [
+    24,
+    32
+  ],
+  "h2": [
+    30,
+    36
+  ],
+  "h1": [
+    36,
+    40
+  ],
+  "display": [
+    48,
+    52
+  ]
+} as const;
+export type TypeStep = keyof typeof typeScale;
 
 export type ColorName = keyof typeof colors;
 export const strings = {

@@ -34,9 +34,9 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
     <form
       onSubmit={submit}
       aria-label={t("จองรถ–เรือไปเกาะหลีเป๊ะ", "Book your transfer to Koh Lipe")}
-      className={cn("rounded-3xl border border-[#e7e2d8] bg-white p-2.5 shadow-pill lg:rounded-full lg:p-2", className)}
+      className={cn("rounded-3xl border border-stone-hairline bg-white p-2.5 shadow-pill lg:rounded-full lg:p-2", className)}
     >
-      <div className="grid gap-1 sm:grid-cols-2 lg:flex lg:items-center lg:gap-0 lg:divide-x lg:divide-[#e7e2d8]">
+      <div className="grid gap-1 sm:grid-cols-2 lg:flex lg:items-center lg:gap-0 lg:divide-x lg:divide-stone-hairline">
         <BarField
           icon={Hotel}
           htmlFor="bar-resort"
@@ -142,7 +142,7 @@ function BarField({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("rounded-2xl px-4 py-2 transition focus-within:bg-[#f8f6f1] hover:bg-[#f8f6f1] lg:rounded-full lg:px-5", className)}>
+    <div className={cn("rounded-2xl px-4 py-2 transition focus-within:bg-linen hover:bg-linen lg:rounded-full lg:px-5", className)}>
       <label htmlFor={htmlFor} className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-500">
         <Icon className="h-3 w-3 text-brand-600" />
         {text}

@@ -277,7 +277,7 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
     child: Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: SeaColors.navy),
+      style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
     ),
   );
 }

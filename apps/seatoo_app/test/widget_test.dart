@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
 import 'package:seatoo_app/app_state.dart';
 import 'package:seatoo_app/screens/home_screen.dart';
@@ -19,6 +20,20 @@ GuestBooking _b(String status, {String? reason}) => GuestBooking.fromJson({
 });
 
 void main() {
+  testWidgets('theme uses the brand font family (D-5)', (tester) async {
+    final theme = seaTheme();
+    expect(theme.textTheme.bodyMedium?.fontFamily, SeaFonts.themeFamily);
+    expect(theme.textTheme.bodyMedium?.fontFamilyFallback, SeaFonts.themeFallback);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(body: Text('Hi')),
+      ),
+    );
+    expect(DefaultTextStyle.of(tester.element(find.text('Hi'))).style.fontFamily, SeaFonts.themeFamily);
+    expect(SeaType.style(SeaType.body).fontSize, 16);
+  });
+
   test('bangkokToday is UTC+7', () {
     expect(bangkokToday(DateTime.utc(2026, 12, 3, 18, 0)), '2026-12-04');
   });

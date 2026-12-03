@@ -36,7 +36,7 @@ export function JournalList() {
   return (
     <div className="space-y-12">
       {/* Header + Search */}
-      <div className="flex flex-col justify-between gap-6 border-b border-[#e7e2d8] pb-8 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-6 border-b border-stone-hairline pb-8 md:flex-row md:items-end">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">SEATOO JOURNAL</p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-neutral-900 sm:text-5xl">
@@ -76,7 +76,7 @@ export function JournalList() {
             onClick={() => setCat(c.id)}
             className={cn(
               "shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition",
-              cat === c.id ? "bg-brand-900 text-white" : "border border-[#e7e2d8] bg-white text-neutral-700 hover:bg-[#f8f6f1]",
+              cat === c.id ? "bg-brand-900 text-white" : "border border-stone-hairline bg-white text-neutral-700 hover:bg-linen",
             )}
           >
             {l(c.label)}
@@ -88,7 +88,7 @@ export function JournalList() {
       {showFeaturedHero && (
         <Link
           href={`/journal/${featured.slug}`}
-          className="group grid gap-6 overflow-hidden rounded-3xl border border-[#e7e2d8] bg-[#f8f6f1] p-4 transition hover:border-neutral-300 lg:grid-cols-12 lg:items-center lg:p-5"
+          className="group grid gap-6 overflow-hidden rounded-3xl border border-stone-hairline bg-linen p-4 transition hover:border-neutral-300 lg:grid-cols-12 lg:items-center lg:p-5"
         >
           <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-neutral-200 lg:col-span-7">
             <Img
@@ -128,7 +128,7 @@ export function JournalList() {
           const catObj = JOURNAL_CATEGORIES.find((c) => c.id === article.category);
           return (
             <Link key={article.slug} href={`/journal/${article.slug}`} className="group flex flex-col">
-              <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#f8f6f1]">
+              <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-linen">
                 <Img src={article.image} alt={l(article.title)} className="h-full w-full transition duration-700 group-hover:scale-105" />
               </div>
               <div className="mt-4 flex flex-1 flex-col">

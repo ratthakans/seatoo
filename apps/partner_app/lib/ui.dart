@@ -19,6 +19,8 @@ ThemeData seatooTheme() {
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
+    fontFamily: SeaFonts.themeFamily,
+    fontFamilyFallback: SeaFonts.themeFallback,
     scaffoldBackgroundColor: SeaColors.background,
     // Every app bar is navy → white status-bar icons and clock.
     appBarTheme: const AppBarTheme(
@@ -36,7 +38,7 @@ ThemeData seatooTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SeaRadius.sm)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: SeaType.style(SeaType.body, weight: FontWeight.w600),
       ),
     ),
   );
@@ -97,7 +99,7 @@ class Pill extends StatelessWidget {
         if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
         Text(
           text,
-          style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+          style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: color),
         ),
       ],
     ),

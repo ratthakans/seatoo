@@ -22,4 +22,22 @@
   --st-space-md: 12px;
   --st-space-lg: 16px;
   --st-space-xl: 24px;
+  --st-text-caption: 12px;
+  --st-leading-caption: 16px;
+  --st-text-small: 14px;
+  --st-leading-small: 20px;
+  --st-text-body: 16px;
+  --st-leading-body: 24px;
+  --st-text-lead: 18px;
+  --st-leading-lead: 28px;
+  --st-text-title: 20px;
+  --st-leading-title: 28px;
+  --st-text-h3: 24px;
+  --st-leading-h3: 32px;
+  --st-text-h2: 30px;
+  --st-leading-h2: 36px;
+  --st-text-h1: 36px;
+  --st-leading-h1: 40px;
+  --st-text-display: 48px;
+  --st-leading-display: 52px;
 }

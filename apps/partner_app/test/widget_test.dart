@@ -21,6 +21,13 @@ void main() {
     expect(guaranteeTone('at_risk'), SeaColors.warn);
   });
 
+  test('theme uses the brand fonts from design tokens (D-5)', () {
+    final theme = seatooTheme();
+    expect(theme.textTheme.bodyMedium?.fontFamily, SeaFonts.themeFamily);
+    expect(theme.textTheme.titleLarge?.fontFamilyFallback, SeaFonts.themeFallback);
+    expect(SeaType.style(SeaType.caption).fontSize, 12);
+  });
+
   test('client used by the app reports network errors as isNetwork', () async {
     final api = SeatooApi(baseUrl: 'http://x', httpClient: MockClient((_) async => throw http.ClientException('x')));
     expect(() => api.me(), throwsA(isA<ApiException>().having((e) => e.isNetwork, 'isNetwork', true)));
