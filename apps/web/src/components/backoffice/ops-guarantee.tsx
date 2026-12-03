@@ -8,13 +8,13 @@ import { useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, Input, cn } from "@/components/shared/ui";
 import {
   addDays,
-  apiErrorText,
   bangkokToday,
   CasesHeader,
   GuaranteeCaseList,
   useGuaranteeCases,
   useSortedCases,
 } from "@/components/backoffice/guarantee-cases";
+import { apiErrorText } from "@/components/backoffice/status";
 
 /** Minimal booking row the admin page passes in for the force-majeure picker. */
 export interface FmBookingRow {
@@ -29,7 +29,7 @@ export interface FmBookingRow {
 
 /** R-3: open guarantee cases (same actions as the Host portal). */
 export function OpsGuaranteeCases({ refreshKey }: { refreshKey?: number }) {
-  const { t } = useT();
+  const { lang, t } = useT();
   const { cases, error, loading, reload } = useGuaranteeCases();
   const sorted = useSortedCases(cases);
 
@@ -40,11 +40,7 @@ export function OpsGuaranteeCases({ refreshKey }: { refreshKey?: number }) {
   return (
     <div className="space-y-3">
       <CasesHeader title={t("เคสการันตีที่เปิดอยู่", "Open guarantee cases")} count={sorted.length} loading={loading} onReload={reload} />
-      {error && (
-        <p className="text-sm text-red-700">
-          {apiErrorText(error, t)} ({error})
-        </p>
-      )}
+      {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
       {cases === null && !error ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
       ) : (
@@ -87,7 +83,7 @@ export function ForceMajeurePanel({ bookings, onOpened }: { bookings: FmBookingR
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast("error", apiErrorText(d.error, t) + (d.error ? ` (${d.error})` : ""));
+        toast("error", apiErrorText(d.error, lang));
         return;
       }
       toast("success", t(`เปิดเคสแล้ว ${d.cases?.length ?? 0} เคส`, `Opened ${d.cases?.length ?? 0} case(s)`));
@@ -95,7 +91,7 @@ export function ForceMajeurePanel({ bookings, onOpened }: { bookings: FmBookingR
       setNote("");
       onOpened();
     } catch {
-      toast("error", t("สัญญาณขาด — ลองใหม่", "No connection — try again"));
+      toast("error", apiErrorText("offline", lang));
     } finally {
       setBusy(false);
     }
@@ -249,11 +245,7 @@ export function DelayLogPanel() {
         </Card>
       </div>
 
-      {error && (
-        <p className="text-sm text-red-700">
-          {apiErrorText(error, t)} ({error})
-        </p>
-      )}
+      {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
 
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">

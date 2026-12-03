@@ -3,30 +3,26 @@
 import { useMemo, useState } from "react";
 import { Anchor, CheckCircle2, Download, Plane, RefreshCw, ShieldAlert, Ship, Umbrella, Users, WifiOff } from "lucide-react";
 import { CHECK_IN_POINTS, type CheckInPoint, type ConciergeBooking } from "@seatoo/domain/concierge";
+import { label } from "@seatoo/design-tokens";
 import { fmtDate } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
-import { Badge, Button, Card, EmptyState, Input, cn } from "@/components/shared/ui";
+import { Button, Card, EmptyState, Input, cn } from "@/components/shared/ui";
 import {
   addDays,
-  apiErrorText,
   bangkokToday,
   CasesHeader,
   GuaranteeCaseList,
-  statusLabel,
-  statusTone,
   useGuaranteeCases,
   useSortedCases,
 } from "@/components/backoffice/guarantee-cases";
+import { apiErrorText, checkInLabel, guaranteeLabel } from "@/components/backoffice/status";
+import { StatusBadge } from "@/components/backoffice/status-badge";
 import { postCheckIn, useOpsBookings, type OpsRow } from "@/components/backoffice/views/ops-bookings";
 
 type T = (th: string, en: string) => string;
 
-const POINT_META: Record<CheckInPoint, { icon: typeof Plane; th: string; en: string }> = {
-  airport: { icon: Plane, th: "สนามบิน", en: "Airport" },
-  pier: { icon: Anchor, th: "ท่าเรือ", en: "Pier" },
-  beach: { icon: Umbrella, th: "หน้าหาด", en: "Beach" },
-};
+const POINT_ICON: Record<CheckInPoint, typeof Plane> = { airport: Plane, pier: Anchor, beach: Umbrella };
 
 /**
  * D-2 · SEATOO Host (role `pier`) — phone-first screen for HDY airport + Pak Bara pier.
@@ -89,7 +85,7 @@ export function HostView({ user }: { user: User | null }) {
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Stat label={t("ผู้โดยสาร", "Travellers")} value={rows ? String(pax) : "…"} />
           <Stat label={t("เช็กอินท่าเรือ", "Checked in at pier")} value={rows ? `${atPier}/${pax}` : "…"} />
-          <Stat label={t("เสี่ยงตกเรือ", "At risk")} value={cases ? String(atRisk) : "…"} danger={atRisk > 0} />
+          <Stat label={guaranteeLabel("at_risk", lang)} value={cases ? String(atRisk) : "…"} danger={atRisk > 0} />
         </div>
       </div>
 
@@ -119,11 +115,10 @@ export function HostView({ user }: { user: User | null }) {
         <Card className="flex items-center gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <WifiOff className="h-5 w-5 shrink-0" />
           <span className="flex-1">
-            {error === "offline" ? t("สัญญาณขาด — รายชื่ออาจไม่อัปเดต", "No connection — the list may be stale") : apiErrorText(error, t)} (
-            {error})
+            {error === "offline" ? t("สัญญาณขาด — รายชื่ออาจไม่อัปเดต", "No connection — the list may be stale") : apiErrorText(error, lang)}
           </span>
           <Button size="sm" variant="outline" onClick={reload}>
-            {t("ลองใหม่", "Retry")}
+            {label("action.retry", lang)}
           </Button>
         </Card>
       )}
@@ -156,11 +151,7 @@ export function HostView({ user }: { user: User | null }) {
           loading={casesLoading}
           onReload={reloadCases}
         />
-        {casesError && (
-          <p className="text-sm text-red-700">
-            {apiErrorText(casesError, t)} ({casesError})
-          </p>
-        )}
+        {casesError && <p className="text-sm text-red-700">{apiErrorText(casesError, lang)}</p>}
         {cases === null && !casesError ? (
           <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
         ) : (
@@ -235,7 +226,7 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
     if (r.ok) {
       setFailed((f) => ({ ...f, [point]: undefined }));
       onUpdated(r.booking);
-      toast("success", `${b.code} · ${t(POINT_META[point].th, POINT_META[point].en)} ✓`);
+      toast("success", `${b.code} · ${checkInLabel(point, lang)} ✓`);
     } else {
       setFailed((f) => ({ ...f, [point]: r.error }));
     }
@@ -265,16 +256,16 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
           <p className="mt-0.5 text-xs text-slate-500">{b.passengers.map((p) => p.fullName).join(", ")}</p>
         </div>
         {row.trip.guarantee && (
-          <Badge tone={statusTone(row.trip.guarantee.status)} dot>
-            {statusLabel(row.trip.guarantee.status, t)}
-          </Badge>
+          <StatusBadge kind="guarantee" status={row.trip.guarantee.status}>
+            {guaranteeLabel(row.trip.guarantee.status, lang)}
+          </StatusBadge>
         )}
       </div>
       <div className="grid grid-cols-3 gap-2">
         {CHECK_IN_POINTS.map((point) => {
           const done = b.checkIn?.[point];
           const err = failed[point];
-          const Icon = POINT_META[point].icon;
+          const Icon = POINT_ICON[point];
           return (
             <button
               key={point}
@@ -293,7 +284,7 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
               )}
             >
               {done ? <CheckCircle2 className="h-5 w-5" /> : err ? <RefreshCw className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
-              <span>{t(POINT_META[point].th, POINT_META[point].en)}</span>
+              <span>{checkInLabel(point, lang)}</span>
               <span className="text-[11px] font-normal">
                 {done
                   ? new Date(done.at).toLocaleTimeString(lang === "en" ? "en-GB" : "th-TH", {

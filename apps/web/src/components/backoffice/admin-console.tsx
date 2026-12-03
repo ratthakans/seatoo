@@ -11,7 +11,9 @@ import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, EmptyState, Input, Modal, Tabs } from "@/components/shared/ui";
 import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow } from "@/components/backoffice/ops-guarantee";
 import { bangkokToday } from "@/components/backoffice/guarantee-cases";
-import { LateRefundsPanel, LeadsPanel } from "@/components/backoffice/views/admin-panels";
+import { LateRefundsPanel } from "@/components/backoffice/views/admin-panels";
+import { PartnerApplicationsPanel } from "@/components/backoffice/views/partner-applications";
+import { StaffAccountsPanel } from "@/components/backoffice/views/staff-accounts";
 import { useOpsBookings } from "@/components/backoffice/views/ops-bookings";
 
 export function AdminConsole({
@@ -31,7 +33,7 @@ export function AdminConsole({
   const toast = useToast();
 
   const [tab, setTab] = useState<
-    "guarantee" | "refunds" | "leads" | "delays" | "overview" | "bookings" | "dispatch" | "advisory" | "payouts"
+    "guarantee" | "refunds" | "applications" | "accounts" | "delays" | "overview" | "bookings" | "dispatch" | "advisory" | "payouts"
   >("guarantee");
 
   // D-3 (c): concierge bookings come from GET /api/v1/ops/bookings (all statuses), not readDb().
@@ -304,7 +306,8 @@ export function AdminConsole({
         tabs={[
           { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
           { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
-          { value: "leads", label: t("รีสอร์ตที่สนใจ", "Resort leads") },
+          { value: "applications", label: t("ใบสมัครพาร์ทเนอร์", "Partner applications") },
+          { value: "accounts", label: t("บัญชีทีมงาน", "Staff & partner accounts") },
           { value: "delays", label: t("บันทึกดีเลย์", "Delay log") },
           { value: "overview", label: t("ภาพรวม", "Overview") },
           { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: trips.length },
@@ -330,7 +333,9 @@ export function AdminConsole({
 
       {tab === "refunds" && <LateRefundsPanel rows={ops.rows} error={ops.error} loading={ops.loading} onReload={ops.reload} />}
 
-      {tab === "leads" && <LeadsPanel />}
+      {tab === "applications" && <PartnerApplicationsPanel />}
+
+      {tab === "accounts" && <StaffAccountsPanel />}
 
       {tab === "delays" && <DelayLogPanel />}
 

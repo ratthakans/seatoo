@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { STAYS, findStay } from "@seatoo/domain/catalog";
-import type { User, UserRole } from "@seatoo/domain/types";
-import { getT, getUser } from "@/lib/session";
+import type { User } from "@seatoo/domain/types";
+import { getUser } from "@/lib/session";
 import { PartnerShell, type DashboardView } from "@/components/backoffice/partner-shell";
 import { AdminConsole } from "@/components/backoffice/admin-console";
 import { ResortDashboard } from "@/components/backoffice/resort-dashboard";
@@ -10,57 +11,30 @@ import { CaptainPortal } from "@/components/backoffice/portals/captain-portal";
 import { DriverPortal } from "@/components/backoffice/portals/driver-portal";
 import { ShopPortal } from "@/components/backoffice/portals/shop-portal";
 import { HostView } from "@/components/backoffice/views/host-view";
-import { TravelerView } from "@/components/backoffice/views/traveler-view";
-import { AdminGuestLookup, AdminResortPicker, AdminViewingAs, SignInPrompt } from "@/components/backoffice/views/dashboard-chrome";
+import { AdminResortPicker, AdminViewingAs } from "@/components/backoffice/views/dashboard-chrome";
+import { dashboardDestination } from "./destination";
 import { adminLegacyData, brandData, captainData, driverData, shopData } from "./legacy-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
-/** Role views an admin may open with `?view=` for support. */
-const ADMIN_VIEWS: UserRole[] = ["admin", "pier", "resort", "traveler", "driver"];
-
 /**
- * D-1 · /dashboard — the one place every signed-in user lands. Each role gets one self-contained
- * view (user in, /api/v1 calls inside) that maps 1:1 to a screen in the Flutter apps.
+ * D-1 / B-1 · /dashboard — the Backoffice home for partners and staff. Each role gets one
+ * self-contained view (user in, /api/v1 calls inside) that maps 1:1 to a Partner app screen.
+ * Guests are sent to /account (website); signed-out visitors to /login.
  */
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string; resort?: string }> }) {
-  const [user, { t }, sp] = await Promise.all([getUser(), getT(), searchParams]);
-
-  if (!user) {
-    return (
-      <PartnerShell user={null} portalTitle="SEATOO" portalSubtitle={t("แดชบอร์ด", "Dashboard")}>
-        <SignInPrompt />
-      </PartnerShell>
-    );
-  }
-
-  const view: DashboardView =
-    user.role === "admin" && sp.view && ADMIN_VIEWS.includes(sp.view as UserRole) ? (sp.view as DashboardView) : user.role;
-  const support = user.role === "admin" && view !== "admin";
-
-  return renderView(user, view, support, sp.resort, t);
+  const [user, sp] = await Promise.all([getUser(), searchParams]);
+  const dest = dashboardDestination(user, sp.view);
+  if ("redirect" in dest || !user) redirect("redirect" in dest ? dest.redirect : "/login?next=/dashboard");
+  return renderView(user, dest.view, dest.support, sp.resort);
 }
 
-function renderView(
-  user: User,
-  view: DashboardView,
-  support: boolean,
-  resortParam: string | undefined,
-  t: (th: string, en: string) => string,
-) {
+function renderView(user: User, view: DashboardView, support: boolean, resortParam: string | undefined) {
   switch (view) {
     case "traveler":
-      return (
-        <PartnerShell
-          user={user}
-          activeView={view}
-          portalTitle={t("การจองของฉัน", "My bookings")}
-          portalSubtitle="HDY → Pak Bara → Koh Lipe"
-        >
-          {support ? <AdminGuestLookup /> : <TravelerView user={user} />}
-        </PartnerShell>
-      );
+      // Unreachable: dashboardDestination() redirects guests to /account.
+      redirect("/account");
 
     case "resort": {
       // Resort users always see their own resort; admin picks one with ?resort=<slug>.

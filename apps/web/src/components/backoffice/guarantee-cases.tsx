@@ -13,11 +13,11 @@ import {
   type GuaranteeStatus,
 } from "@seatoo/domain/guarantee";
 import { useT, useToast } from "@/components/shared/providers";
+import { apiErrorText, guaranteeLabel } from "@/components/backoffice/status";
+import { StatusBadge } from "@/components/backoffice/status-badge";
 import { Badge, Button, Card, Field, Input, Modal, Select } from "@/components/shared/ui";
 
 export type CaseWithBooking = GuaranteeCase & { booking: ConciergeBooking | null };
-
-type T = (th: string, en: string) => string;
 
 /** Bangkok calendar date — the ops day for HDY / Pak Bara. */
 export function bangkokToday() {
@@ -31,56 +31,6 @@ export function addDays(date: string, n: number) {
 }
 
 export const BOAT_TIMES = Array.from(new Set(BOAT_SLOTS.map((s) => s.time))).sort();
-
-export function statusLabel(s: GuaranteeStatus, t: T) {
-  switch (s) {
-    case "on_track":
-      return t("ทันเรือ", "On track");
-    case "at_risk":
-      return t("เสี่ยงตกเรือ", "At risk");
-    case "rebooked":
-      return t("ย้ายเรือแล้ว", "Rebooked");
-    case "overnight_provided":
-      return t("จัดที่พักค้างคืน", "Overnight provided");
-    case "force_majeure":
-      return t("เหตุสุดวิสัย", "Force majeure");
-    case "resolved":
-      return t("ปิดเคส", "Resolved");
-  }
-}
-
-export function statusTone(s: GuaranteeStatus): "neutral" | "brand" | "success" | "warning" | "danger" | "coral" {
-  switch (s) {
-    case "at_risk":
-      return "danger";
-    case "force_majeure":
-      return "warning";
-    case "rebooked":
-    case "overnight_provided":
-      return "brand";
-    case "on_track":
-    case "resolved":
-      return "success";
-  }
-}
-
-const ERRORS: Record<string, [string, string]> = {
-  invalid_transition: ["สถานะเคสเปลี่ยนไปแล้ว — รีเฟรชแล้วลองใหม่", "Case status changed — refresh and try again"],
-  new_boat_required: ["ต้องระบุรอบเรือใหม่และวันที่", "New boat and date are required"],
-  overnight_details_required: ["ต้องระบุชื่อที่พัก จำนวนห้อง และราคา", "Partner name, rooms and cost are required"],
-  overnight_over_cap: [
-    `ค่าห้องเกิน ${OVERNIGHT_CAP_PER_ROOM.toLocaleString()}฿/ห้อง`,
-    `Room cost is over the ${OVERNIGHT_CAP_PER_ROOM.toLocaleString()} THB/room cap`,
-  ],
-  case_not_found: ["ไม่พบเคสนี้", "Case not found"],
-  unauthorized: ["กรุณาเข้าสู่ระบบใหม่", "Please sign in again"],
-  forbidden: ["บัญชีนี้ไม่มีสิทธิ์", "This account is not allowed"],
-};
-
-export function apiErrorText(code: string | undefined, t: T) {
-  const e = code ? ERRORS[code] : undefined;
-  return e ? t(e[0], e[1]) : t("ดำเนินการไม่สำเร็จ ลองใหม่อีกครั้ง", "Action failed — please retry");
-}
 
 /** Loads open guarantee cases from GET /api/v1/ops/guarantee-cases (admin / pier). */
 export function useGuaranteeCases() {
@@ -169,9 +119,9 @@ function CaseCard({ c, onAction }: { c: CaseWithBooking; onAction: (to: Guarante
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm font-bold text-brand-800">{c.bookingCode}</span>
-            <Badge tone={statusTone(c.status)} dot>
-              {statusLabel(c.status, t)}
-            </Badge>
+            <StatusBadge kind="guarantee" status={c.status}>
+              {guaranteeLabel(c.status, lang)}
+            </StatusBadge>
             <Badge tone={c.cause === "force_majeure" ? "warning" : "neutral"}>
               {c.cause === "force_majeure" ? <CloudLightning className="h-3 w-3" /> : <Plane className="h-3 w-3" />}
               {c.cause === "force_majeure" ? t("งดเดินเรือ", "Sailings suspended") : t("ไฟลต์ดีเลย์", "Flight delay")}
@@ -235,7 +185,7 @@ function CaseCard({ c, onAction }: { c: CaseWithBooking; onAction: (to: Guarante
               {s === "overnight_provided" && <BedDouble className="h-4 w-4" />}
               {s === "force_majeure" && <CloudLightning className="h-4 w-4" />}
               {s === "resolved" && <CheckCircle2 className="h-4 w-4" />}
-              {statusLabel(s, t)}
+              {guaranteeLabel(s, lang)}
             </Button>
           ))}
         </div>
@@ -254,7 +204,7 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: GuaranteeStatus; onClose: () => void; onDone: () => void }) {
-  const { t } = useT();
+  const { lang, t } = useT();
   const toast = useToast();
   const needsBoat = to === "rebooked" || to === "overnight_provided";
   const isOvernight = to === "overnight_provided";
@@ -292,10 +242,10 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast("error", apiErrorText(d.error, t));
+        toast("error", apiErrorText(d.error, lang));
         return;
       }
-      toast("success", `${c.bookingCode} → ${statusLabel(to, t)}`);
+      toast("success", `${c.bookingCode} → ${guaranteeLabel(to, lang)}`);
       onDone();
     } catch {
       toast("error", t("สัญญาณขาด — ลองใหม่อีกครั้ง", "No connection — try again"));
@@ -305,7 +255,7 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
   }
 
   return (
-    <Modal open onClose={onClose} title={`${c.bookingCode} → ${statusLabel(to, t)}`}>
+    <Modal open onClose={onClose} title={`${c.bookingCode} → ${guaranteeLabel(to, lang)}`}>
       <div className="space-y-4">
         {needsBoat && (
           <div className="grid grid-cols-2 gap-3">
