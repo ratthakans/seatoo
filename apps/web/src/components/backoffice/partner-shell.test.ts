@@ -15,3 +15,9 @@ describe("D-2 · sidebar labels", () => {
     expect(driver?.label).toEqual({ th: label("role.driver", "th"), en: label("role.driver", "en") });
   });
 });
+
+describe("X-1 · cut portals", () => {
+  it("has no captain, shop or brand view in the sidebar", () => {
+    expect(VIEW_NAV.map((v) => v.view)).toEqual(["admin", "pier", "resort", "driver"]);
+  });
+});

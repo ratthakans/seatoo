@@ -3,35 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, Building2, Bus, Globe, Grid, LayoutDashboard, LogOut, Menu, Package, QrCode, Ship, Shirt, X } from "lucide-react";
-import { User, UserRole } from "@seatoo/domain/types";
+import { ArrowUpRight, Building2, Bus, Globe, Grid, LayoutDashboard, LogOut, Menu, QrCode, X } from "lucide-react";
+import type { User } from "@seatoo/domain/types";
 import { label } from "@seatoo/design-tokens";
 import { roleLabel } from "@/components/backoffice/status";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, cn } from "@/components/shared/ui";
 
-/** A role view of /dashboard. Admin can open any of them with `?view=` for support. */
-export type DashboardView = UserRole;
+/** A role view of /dashboard (captain / shop / brand were cut in X-1). Admin can open any of them with `?view=` for support. */
+export type DashboardView = "admin" | "pier" | "resort" | "driver";
 
 /** Sidebar label per view. No internal words ("legacy") — role names come from design tokens where one exists. */
-
-export const VIEW_NAV: { view: DashboardView; dot: string; icon: typeof Grid; label: { th: string; en: string }; adminSwitch: boolean }[] =
-  [
-    { view: "admin", dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" }, adminSwitch: true },
-    { view: "pier", dot: "bg-brand-700", icon: QrCode, label: { th: "SEATOO Host (ท่าเรือ)", en: "SEATOO Host (pier)" }, adminSwitch: true },
-    { view: "resort", dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ต", en: "Resort" }, adminSwitch: true },
-    {
-      view: "driver",
-      dot: "bg-sky-600",
-      icon: Bus,
-      label: { th: label("role.driver", "th"), en: label("role.driver", "en") },
-      adminSwitch: true,
-    },
-    { view: "captain", dot: "bg-emerald-600", icon: Ship, label: { th: "กัปตันเรือ", en: "Captain" }, adminSwitch: false },
-    { view: "shop", dot: "bg-teal-600", icon: Package, label: { th: "ร้านดำน้ำ", en: "Dive shop" }, adminSwitch: false },
-    { view: "brand", dot: "bg-indigo-600", icon: Shirt, label: { th: "แบรนด์", en: "Brand" }, adminSwitch: false },
-  ];
+export const VIEW_NAV: { view: DashboardView; dot: string; icon: typeof Grid; label: { th: string; en: string } }[] = [
+  { view: "admin", dot: "bg-neutral-900", icon: LayoutDashboard, label: { th: "Operations HQ", en: "Operations HQ" } },
+  { view: "pier", dot: "bg-brand-700", icon: QrCode, label: { th: "SEATOO Host (ท่าเรือ)", en: "SEATOO Host (pier)" } },
+  { view: "resort", dot: "bg-amber-600", icon: Building2, label: { th: "รีสอร์ต", en: "Resort" } },
+  { view: "driver", dot: "bg-sky-600", icon: Bus, label: { th: label("role.driver", "th"), en: label("role.driver", "en") } },
+];
 
 export function PartnerShell({
   user,
@@ -65,7 +54,7 @@ export function PartnerShell({
   const visibleNav = !user
     ? []
     : user.role === "admin"
-      ? VIEW_NAV.filter((v) => v.adminSwitch).map((v) => ({ ...v, href: v.view === "admin" ? "/dashboard" : `/dashboard?view=${v.view}` }))
+      ? VIEW_NAV.map((v) => ({ ...v, href: v.view === "admin" ? "/dashboard" : `/dashboard?view=${v.view}` }))
       : VIEW_NAV.filter((v) => v.view === user.role).map((v) => ({ ...v, href: "/dashboard" }));
 
   const activeNav = VIEW_NAV.find((v) => v.view === activeView);

@@ -27,6 +27,21 @@ test("legacy /api/auth is gone", async ({ request }) => {
   expect((await request.get("/api/auth/me")).status()).toBe(404);
 });
 
+test("legacy multi-product APIs are gone (X-1)", async ({ request }) => {
+  for (const path of [
+    "/api/search",
+    "/api/trips",
+    "/api/splits/x",
+    "/api/flights",
+    "/api/misc",
+    "/api/advisory",
+    "/api/admin",
+    "/api/payments/promptpay",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
+
 test("ops creates a Host who can then sign in as pier", async ({ request }) => {
   const admin = await signIn(request, "0800000000");
   const headers = { Authorization: `Bearer ${admin.token}` };

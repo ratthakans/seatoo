@@ -10,6 +10,9 @@ const ADMIN = "0800000000";
 const HOST = "0872223333";
 const GUEST = "0873334444";
 const RESORT = "0874445555";
+const BOOKER = "0875556666";
+/** Seeded legacy captain account (role cut in X-1). */
+const CAPTAIN = "0873315520";
 
 /** English UI so assertions read like the screens. */
 async function useEnglish(page: Page) {
@@ -24,6 +27,16 @@ async function signIn(page: Page, phone: string, next = "/dashboard") {
   await page.locator('form button[type="submit"]').click();
   await page.locator('input[autocomplete="one-time-code"]').fill("123456");
   await page.locator('form button[type="submit"]').click();
+}
+
+/**
+ * Sign in through the API without a new OTP request (the sandbox code is accepted as is), so the
+ * 3-requests-per-10-minutes OTP limit used up by the /login tests doesn't bite.
+ */
+async function apiSignIn(page: Page, phone: string) {
+  const r = await page.request.post("/api/v1/auth/verify", { data: { phone, otp: "123456", client: "web" } });
+  expect(r.ok()).toBeTruthy();
+  return ((await r.json()) as { user: { role: string } }).user;
 }
 
 async function signOut(page: Page) {
@@ -117,19 +130,17 @@ async function pageWidth(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth);
 }
 
-// Signs in through the API (no new OTP request): the earlier tests already used ADMIN's
-// 3 OTP requests per 10 minutes. The sandbox code is accepted without a fresh request.
+// Signs in through the API (no new OTP request): the earlier tests already used ADMIN's OTP requests.
 test("dashboard fits the screen with no sideways page scroll (admin, Host and resort views)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const r = await page.request.post("/api/v1/auth/verify", { data: { phone: ADMIN, otp: "123456", client: "web" } });
-  expect(r.ok()).toBeTruthy();
+  await apiSignIn(page, ADMIN);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "SEATOO Operations" })).toBeVisible();
   await expect(page.getByText("Force majeure (sailings suspended)")).toBeVisible();
   expect(await pageWidth(page)).toBeLessThanOrEqual(1280);
 
   // Every tab of the console, not only the first one.
-  for (const name of ["Partner applications", "Staff & partner accounts", "Delay log", "Overview", "Bookings", "Dispatch"]) {
+  for (const name of ["Refunds due", "Bookings", "Partner applications", "Staff & partner accounts", "Delay log"]) {
     await page.getByRole("button", { name, exact: false }).first().click();
     expect(await pageWidth(page), `tab "${name}"`).toBeLessThanOrEqual(1280);
   }
@@ -148,5 +159,74 @@ test("dashboard fits the screen with no sideways page scroll (admin, Host and re
       await expect(page.getByText("Support mode:").or(page.getByText("Viewing as resort:"))).toBeVisible();
       expect(await pageWidth(page), `?view=${view} at ${vp.width}px`).toBeLessThanOrEqual(vp.width);
     }
+  }
+});
+
+test("X-1b: admin's Bookings tab lists Concierge bookings with search and status filter; old tabs are gone", async ({ page }) => {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const created = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(5),
+      returnDate: ymd(8),
+      resortSlug: "akira-lipe",
+      contact: { name: "Smoke Booker", phone: BOOKER },
+      passengers: [
+        { fullName: "Smoke Booker", idNumber: "AB1234567", nationality: "INTL" },
+        { fullName: "Smoke Partner", idNumber: "AB7654321", nationality: "INTL" },
+      ],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { code } = ((await created.json()) as { booking: { code: string } }).booking;
+
+  await apiSignIn(page, ADMIN);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "SEATOO Operations" })).toBeVisible();
+  for (const gone of ["Overview", "Dispatch", "Sea Advisory", "Payouts"]) {
+    await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
+  }
+  await expect(page.getByRole("button", { name: /Sync live HDY flights/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Bookings" }).click();
+  const rows = page.getByTestId("ops-booking-row");
+  await expect(rows.first()).toBeVisible();
+
+  // Search by the local phone form finds the booking stored in +66 form.
+  await page.getByRole("searchbox", { name: "Search bookings" }).fill(BOOKER);
+  const row = rows.filter({ hasText: code });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Smoke Booker");
+  await expect(row).toContainText("FD3102");
+  await expect(row).toContainText("2 pax");
+  await expect(row).toContainText("Akira");
+  await expect(row.locator('[data-status="pending_payment"]')).toBeVisible();
+
+  // Search by code, then a status the booking doesn't have hides it.
+  await page.getByRole("searchbox", { name: "Search bookings" }).fill(code);
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Status" }).selectOption("cancelled");
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText("No bookings found.")).toBeVisible();
+  await page.getByRole("combobox", { name: "Status" }).selectOption("pending_payment");
+  await expect(rows).toHaveCount(1);
+});
+
+test("X-1b: a leftover captain account gets the no-access screen, not a crash or redirect loop", async ({ page }) => {
+  const r = await page.request.post("/api/v1/auth/verify", { data: { phone: CAPTAIN, otp: "123456", client: "web" } });
+  const role = r.ok() ? ((await r.json()) as { user: { role: string } }).user.role : null;
+  test.skip(role !== "captain", "no seeded captain account in this database");
+
+  for (const path of ["/dashboard", "/dashboard?view=admin"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.getByTestId("no-backoffice-access")).toBeVisible();
+    await expect(page.getByText("This account has no Backoffice access")).toBeVisible();
+  }
+  // The cut portal URLs no longer exist.
+  for (const path of ["/partner/captain", "/partner/shop", "/partner/brand"]) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(404);
   }
 });

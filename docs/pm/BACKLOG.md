@@ -116,7 +116,7 @@
 ## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
 |---|---|---|
-| X-1 | ลบ stays / experiences / destinations / search / split / captain / shop / brand portal + catalog ที่ไม่ใช้ | doing — X-1a หน้าเว็บเก่าลบแล้ว; เหลือ `/api/*` เก่า (backoffice ยังเรียก), portal captain/shop, `/brand`, `journal.ts` embed.target |
+| X-1 | ลบ stays / experiences / destinations / search / split / captain / shop / brand portal + catalog ที่ไม่ใช้ | done — X-1a หน้าเว็บ; X-1b portal captain/shop/brand, แท็บเก่าใน admin (overview/dispatch/advisory/payouts) → แท็บ Bookings จาก `/api/v1/ops/bookings`, API เก่า 8 ตัว (smoke ตรวจ 404). เหลือโดยตั้งใจ: `/api/partner` + หน้าคนขับ (อ่าน trip เดิม), `/api/cron/flight-watch`, `/api/payments/webhook` (URL ใน Omise), `/brand` (แผนบอก keep) → X-2 |
 
 ## Phase 6 — ปรับเป็น PM + 4 product + CI เดียวกัน (`docs/PLAN-4-products.md`) — branch `feat/4-products`
 | # | งาน | เจ้าของ | เสร็จเมื่อ | สถานะ |
@@ -142,5 +142,6 @@
 | W-6 | `/r/[slug]` อ่าน `?pax=` จากแถบจองหน้าแรก (ตอนนี้ส่งไปแต่หน้าไม่ใช้) | website-dev | `ci:website` เขียว | done — แถบจองหน้าแรกส่ง `pax` จริง (เดิมตกหล่น), `/r` เริ่มที่จำนวนนั้น, ค่าผิด → 2, smoke +2 |
 | S-8 | ส่งข้อมูลรีสอร์ตให้ client เฉพาะที่แสดงได้ (ตอนนี้ STAYS ทั้งชุดรวม `costPerNight` / `commissionRate` ถูก bundle ไปฝั่ง browser) | PM | `ci:platform` + `ci:website` เขียว | done — แยก `resorts`/`schedule`/`contact`/`clock` ออกจาก catalog, ต้นทุนย้ายไป `@seatoo/server/quote`, ESLint + `scripts/check-client-bundle.mjs` ตรวจหลัง build |
 | C-1 | รูปจริงของแต่ละรีสอร์ต (ตอนนี้ใช้รูปซ้ำ 4 รูป บางรูปไม่ใช่หลีเป๊ะ) + รูปสนามบิน, คะแนนรีวิวจากแหล่งจริงหรือเอาออก | เจ้าของ + website-dev | รูปได้สิทธิ์ใช้ | todo |
+| X-2 | หน้าคนขับใช้ `/api/v1` (งานรับส่งจาก Concierge booking แทน trip เดิม) แล้วลบ `/api/partner`, trip model, `legacy-data.ts`; ลบ role captain/shop/brand + user seed; ย้าย Omise webhook ไป `/api/v1` แล้วลบ alias | PM + backoffice-dev | ทุก `ci:*` เขียว | todo |
 | D-5 | Brand kit: ไฟล์โลโก้เดียว, ฟอนต์ไทย+อังกฤษชุดเดียว (รวมในแอป), type scale ใน tokens, route graphic | PM + ทุก product | ทุก `ci:*` เขียว | todo |
 | S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | todo |

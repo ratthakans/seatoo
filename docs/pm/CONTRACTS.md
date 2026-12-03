@@ -99,5 +99,5 @@
 - WhatsApp templates ที่ต้องสร้างใน Meta: `seatoo_booking_confirmed`, `seatoo_flight_delay_rebooked`, `seatoo_pier_welcome`, `seatoo_return_pickup_24h`
 - LINE Arrival Sync: ส่งไปที่ `Partner.arrivalSyncLineTo` ของรีสอร์ต (`arrivalSyncText()`)
 
-## API เดิม (legacy — ยังใช้กับหน้าเก่า จะตัดใน X-1) · `/api/auth/*` ลบแล้ว (S-3)
-`/api/trips`, `/api/trips/[code]`, `/api/payments/promptpay`, `/api/partner`, `/api/admin`, `/api/flights`, `/api/search`, `/api/splits/[id]`, `/api/advisory`, `/api/misc`
+## API เดิม (legacy) · `/api/auth/*` ลบแล้ว (S-3) · search / trips / splits / flights / misc / advisory / admin / payments/promptpay ลบแล้ว (X-1, smoke `platform` ตรวจว่า 404)
+ที่ยังเหลือ: `/api/partner` (หน้าคนขับ + สแกน QR, อ่าน trip model เดิม), `/api/cron/flight-watch` (Vercel cron), `/api/payments/webhook` (alias ของ `/api/v1/payments/webhook` ที่ตั้งไว้ใน Omise dashboard — ห้ามลบจนกว่าจะเปลี่ยน URL ใน Omise)

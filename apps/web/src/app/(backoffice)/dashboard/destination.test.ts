@@ -17,11 +17,22 @@ describe("dashboardDestination", () => {
     expect(dashboardDestination({ role: "driver" })).toEqual({ view: "driver", support: false });
   });
 
-  it("lets admin open partner views for support, but not the guest view", () => {
+  it("lets admin open partner views for support, but not the guest view or cut portals", () => {
     expect(dashboardDestination({ role: "admin" })).toEqual({ view: "admin", support: false });
     expect(dashboardDestination({ role: "admin" }, "pier")).toEqual({ view: "pier", support: true });
     expect(dashboardDestination({ role: "admin" }, "resort")).toEqual({ view: "resort", support: true });
+    expect(dashboardDestination({ role: "admin" }, "driver")).toEqual({ view: "driver", support: true });
     expect(dashboardDestination({ role: "admin" }, "traveler")).toEqual({ view: "admin", support: false });
     expect(dashboardDestination({ role: "admin" }, "nonsense")).toEqual({ view: "admin", support: false });
+    for (const cut of ["captain", "shop", "brand"]) {
+      expect(dashboardDestination({ role: "admin" }, cut)).toEqual({ view: "admin", support: false });
+    }
+  });
+
+  it("gives old captain / shop / brand accounts the no-access screen (X-1), never a redirect loop", () => {
+    for (const role of ["captain", "shop", "brand"] as const) {
+      expect(dashboardDestination({ role })).toEqual({ noAccess: true });
+      expect(dashboardDestination({ role }, "admin")).toEqual({ noAccess: true });
+    }
   });
 });
