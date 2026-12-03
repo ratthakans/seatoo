@@ -58,7 +58,7 @@
 | P-12 | `POST /api/v1/ops/bookings/:code/check-in {point}` (idempotent) + `checkIn` บน booking | done |
 | P-13 | `GET /api/v1/ops/manifest?date=&boat=` (+CSV) สำหรับกรมเจ้าท่า — ID เต็มเฉพาะ pier/admin | done (JSON + CSV, กัน formula injection) |
 | P-14 | Privacy: `ops/guarantee-cases` ส่งเลขพาสปอร์ตเต็มให้ Host → ตัดเหลือเท่าที่จำเป็น | done — `server/redact.ts`: ID mask, ไม่มี email/chargeId, Host ไม่เห็นต้นทุน |
-| P-15 | Nav: "Check my flight" → `/planner`, ค้นหาการจองด้วยรหัส · flight-watch ข้อความ "ตรงเวลา" ตอนไม่มีข้อมูลสด | todo |
+| P-15 | Nav: "Check my flight" → `/planner`, ค้นหาการจองด้วยรหัส · flight-watch ข้อความ "ตรงเวลา" ตอนไม่มีข้อมูลสด | done — nav ไป `/planner` แล้ว, ค้นการจองด้วยรหัสอยู่ใน `/account`, flight-watch เดิมถูกลบ (หน้าเช็กไฟลท์ใช้เวลาตามตาราง ไม่อ้างว่า "ตรงเวลา") |
 
 ## Phase 3 — Web: dashboard + รวมงาน (branch `feat/phase3-dashboard`)
 โครงใหม่: `(website)` = การตลาด + จอง (website-dev) · `(dashboard)` = `/dashboard` ตาม role (dashboard-dev)
@@ -85,11 +85,11 @@
 ## จาก D-1–D-3 และ W-2 (รอ PM)
 | # | งาน | สถานะ |
 |---|---|---|
-| P-19 | AuthModal ใน `shared/shell.tsx` หลังล็อกอิน → `/dashboard` (ตอนนี้ไป `/admin`, `/partner/<role>` แล้วพึ่ง redirect) | todo |
+| P-19 | AuthModal ใน `shared/shell.tsx` หลังล็อกอิน → `/dashboard` (ตอนนี้ไป `/admin`, `/partner/<role>` แล้วพึ่ง redirect) | done — AuthModal พาไป `/login?next=` แล้ว `homeFor(role)` → partner/staff ไป `/dashboard` |
 | P-20 | `POST /api/v1/ops/bookings/:code/refund` (Omise refund + ล้าง `lateRefundRequired`) | done — API + ปุ่มคืนเงินใน Backoffice (แท็บต้องคืนเงิน + แท็บการจอง) + แขกเห็น "คืนเงินแล้ว" · ยังไม่ได้ทดสอบกับ Omise test key จริง |
 | P-21 | `PATCH /api/v1/partner-leads/:id {status}` (new → contacted → closed) | todo |
 | P-22 | ค้นหาการจองใน `ops/bookings` ด้วยรหัส/เบอร์ (support ของ admin) | done — server `?q=&from=&limit=` (รหัส/ชื่อ/ผู้โดยสาร/เบอร์ทุกรูปแบบ), หลังบ้านโหลด 30 วันล่าสุด + พิมพ์ ≥3 ตัวค้นทั้งหมด (สูงสุด 50), `lateRefunds` นับทุกการจอง |
-| P-23 | `arrivalSyncMinutes` (15), `returnConfirmHours` (24) ย้ายเข้า `@seatoo/domain` | todo |
+| P-23 | `arrivalSyncMinutes` (15), `returnConfirmHours` (24) ย้ายเข้า `@seatoo/domain` | done — `ARRIVAL_SYNC_MINUTES` (15) ใน `@seatoo/domain/concierge`, ใช้ `RETURN_REMINDER_HOURS` (24) จาก P-18 |
 | P-24 | `components/booking/trips-list.tsx` ยังพาไป `/trips` → ตัดพร้อม X-1 | done — ลบแล้วใน X-1a |
 
 ## Phase 4 — SEATOO Partner app (Flutter) — branch `feat/partner-app`
@@ -129,7 +129,7 @@
 | B-1 | Backoffice เฉพาะ partner/ops: เอา view แขกออก (แขก → `/account`), หน้าอนุมัติ lead + สร้างบัญชี Host/คนขับ, สถานะใช้ token + strings, vitest + Playwright smoke | backoffice-dev | `ci:backoffice` เขียว | done — merged + คำชั่วคราวลบแล้ว (W-3b/B-1b/A-4b/P-25b) |
 | A-4 | SEATOO App ใช้ `seatoo_tokens` (สี + คำ + error) แทนของในแอป, flow tests `test/flows/` (หาการจอง, จอง, ตั๋ว) | seatoo-app-dev | `ci:seatoo-app` เขียว | done — merged + คำชั่วคราวลบแล้ว (W-3b/B-1b/A-4b/P-25b) |
 | P-25 | Partner App ใช้ `seatoo_tokens` แทน `SeatooColors` / label ในแอป, flow tests `test/flows/` (login, check-in + offline, เคส) | partner-app-dev | `ci:partner-app` เขียว | done — merged + คำชั่วคราวลบแล้ว (W-3b/B-1b/A-4b/P-25b) |
-| S-6 | คำที่ยังขาด: `booking.in_progress` (หน้า `/trips` เก่า → X-1), ข้อความเตือนเมื่อบัญชีแขก login แอป Partner | PM | เพิ่มใน strings.json | todo |
+| S-6 | คำที่ยังขาด: `booking.in_progress` (หน้า `/trips` เก่า → X-1), ข้อความเตือนเมื่อบัญชีแขก login แอป Partner | PM | เพิ่มใน strings.json | done — `error.guest_account` (แอป Partner ใช้ `seaErrorText`), `booking.in_progress` ไม่ต้องแล้ว (`/trips` ถูกลบใน X-1) |
 | S-7 | เบอร์โทรรูปแบบเดียว (`@seatoo/domain/phone`: 08… = +66 8…) ใช้ตอน login / หา user / `/api/v1/me` รวมการจองก่อน login ด้วยเบอร์เดียวกัน | PM | `ci:platform` เขียว | done |
 | W-4 | เว็บใช้ได้ทุก flow: `/planner` → จองเลย → เลือกรีสอร์ต → `/r/[slug]?flight&date` เติมให้, หน้าแรกมีทางจอง, title ไม่ซ้ำ, ปุ่มย้อนกลับ, journal ชี้ `/planner`, smoke +4 | website-dev | `ci:website` เขียว | done |
 | X-1a | ลบหน้าเว็บเก่า search / checkout / trips / flights / split / stays / experiences / destinations + component ที่ใช้เฉพาะหน้าเหล่านั้น + `shared/search-bar`; ลิงก์ที่ตายใน backoffice / SMS เก่าแก้แล้ว | website-dev + PM | `ci:website` + `ci:backoffice` เขียว | done |
@@ -146,4 +146,4 @@
 | X-3 | เปลี่ยน webhook URL ใน Omise dashboard เป็น `/api/v1/payments/webhook` แล้วลบ alias `/api/payments/webhook` | เจ้าของ (Omise) + PM | ชำระเงินทดสอบผ่าน webhook ใหม่ | todo — รอเจ้าของ |
 | B-2 | เลือกรอบเรือขากลับ (09:30 / 11:30 / 13:30 จากหลีเป๊ะ) ตอนจองหรือทีหลังในหน้าตั๋ว — `PUT /api/v1/bookings/{code}/return-boat` (เจ้าของหรือเบอร์ตรง), บอกว่าแต่ละรอบทันไฟลท์ไหน, หน้าคนขับเห็นรอบกลับ | PM + website-dev | ทุก `ci:*` เขียว | done |
 | D-5 | Brand kit: ไฟล์โลโก้เดียว, ฟอนต์ไทย+อังกฤษชุดเดียว (รวมในแอป), type scale ใน tokens, route graphic | PM + ทุก product | ทุก `ci:*` เขียว | todo |
-| S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | todo |
+| S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | blocked — GitHub ตอบ 403: repo private บน GitHub Free ตั้ง branch protection ไม่ได้ (ต้อง GitHub Pro หรือเปิด public) · ระหว่างนี้: ห้าม merge ถ้า `all-green` ไม่เขียว |

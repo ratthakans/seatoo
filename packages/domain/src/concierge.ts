@@ -204,6 +204,9 @@ export interface ConciergeBooking {
 /** The return reminder goes out this many hours before the return day starts (Bangkok), once a day by cron (P-18). */
 export const RETURN_REMINDER_HOURS = 24;
 
+/** Arrival Sync service level: the resort front desk is told about this many minutes before guests arrive (P-23). */
+export const ARRIVAL_SYNC_MINUTES = 15;
+
 /** Statuses that still have a return leg to run: paid, before or after the guest reached the island. */
 export const RETURN_LEG_STATUSES: ConciergeStatus[] = ["confirmed", "completed"];
 

@@ -51,7 +51,7 @@ class AppState extends ChangeNotifier {
       final s = await api.verifyOtp(phone, otp);
       if (!s.user.isPartner) {
         await api.logout();
-        return 'บัญชีนี้เป็นบัญชีแขก — ใช้แอป SEATOO สำหรับผู้เดินทาง';
+        return seaErrorText('guest_account', thai: true);
       }
       await _storage.write(key: _tokenKey, value: s.token);
       user = s.user;

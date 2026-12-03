@@ -158,6 +158,7 @@ const Map<String, ({String en, String th})> _strings = {
   'error.refund_failed': (en: 'Omise didn\'t accept the refund. Nothing was changed. Try again.', th: 'Omise ไม่รับการคืนเงิน ยังไม่มีอะไรเปลี่ยน ลองอีกครั้ง'),
   'error.invalid_amount': (en: 'Enter an amount above 0 and no more than the amount paid.', th: 'ใส่ยอดมากกว่า 0 และไม่เกินยอดที่ชำระ'),
   'error.unknown': (en: 'Something went wrong. Try again.', th: 'เกิดข้อผิดพลาด กรุณาลองใหม่'),
+  'error.guest_account': (en: 'This is a guest account — use the SEATOO app for travellers.', th: 'บัญชีนี้เป็นบัญชีแขก — ใช้แอป SEATOO สำหรับผู้เดินทาง'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

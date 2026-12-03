@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { CONCIERGE, CUTOFF_CONFIG, connectionCutoff } from "@seatoo/domain/concierge";
+import { ARRIVAL_SYNC_MINUTES, CONCIERGE, CUTOFF_CONFIG, RETURN_REMINDER_HOURS, connectionCutoff } from "@seatoo/domain/concierge";
 import { OVERNIGHT_CAP_PER_ROOM } from "@seatoo/domain/guarantee";
 import { Img } from "@/components/shared/ui";
 import { keepWords } from "./keep-words";
@@ -29,9 +29,9 @@ export const PRODUCT = {
   overnightCapThb: OVERNIGHT_CAP_PER_ROOM,
   exampleBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
   exampleCutoff: connectionCutoff(CUTOFF_CONFIG.lastGuaranteedBoat),
-  // Ops service levels — not in @seatoo/domain yet.
-  arrivalSyncMinutes: 15,
-  returnConfirmHours: 24,
+  // Ops service levels (P-23).
+  arrivalSyncMinutes: ARRIVAL_SYNC_MINUTES,
+  returnConfirmHours: RETURN_REMINDER_HOURS,
 } as const;
 
 /**

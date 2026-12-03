@@ -442,6 +442,10 @@ export const strings = {
   "error.unknown": {
     "en": "Something went wrong. Try again.",
     "th": "เกิดข้อผิดพลาด กรุณาลองใหม่"
+  },
+  "error.guest_account": {
+    "en": "This is a guest account — use the SEATOO app for travellers.",
+    "th": "บัญชีนี้เป็นบัญชีแขก — ใช้แอป SEATOO สำหรับผู้เดินทาง"
   }
 } as const;
 export type StringKey = keyof typeof strings;
