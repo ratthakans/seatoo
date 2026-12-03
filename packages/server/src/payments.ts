@@ -8,6 +8,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const STRIPE_API = "https://api.stripe.com/v1";
+/**
+ * Pinned so behaviour doesn't change with the account's default version (accounts created after
+ * Sept 2026 default to a version where Checkout no longer accepts `payment_method_types`).
+ */
+export const STRIPE_VERSION = "2026-09-30.endive";
 
 export type ChargeStatus = "successful" | "pending" | "failed" | "expired" | "reversed" | "unknown";
 export type PaymentMethod = "card" | "promptpay";
@@ -39,6 +44,7 @@ async function stripe(path: string, init?: { method?: string; body?: Record<stri
   const headers: Record<string, string> = {
     Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
     "Content-Type": "application/x-www-form-urlencoded",
+    "Stripe-Version": STRIPE_VERSION,
   };
   if (init?.idempotencyKey) headers["Idempotency-Key"] = init.idempotencyKey;
   const res = await fetch(`${STRIPE_API}${path}`, {
@@ -69,7 +75,7 @@ export async function createCheckout(opts: {
 }): Promise<CheckoutResult> {
   const body: Record<string, string> = {
     mode: "payment",
-    "payment_method_types[0]": opts.method,
+    "allowed_payment_method_types[0]": opts.method,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "thb",
     "line_items[0][price_data][unit_amount]": String(Math.round(opts.amountThb * 100)),

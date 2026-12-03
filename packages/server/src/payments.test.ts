@@ -37,11 +37,11 @@ describe("Stripe webhook signature (S-10)", () => {
 describe("Stripe Checkout (S-10)", () => {
   it("creates a THB session for the booking amount and method, with the booking code as metadata", async () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_x";
-    const calls: { url: string; body: string; auth: string }[] = [];
+    const calls: { url: string; body: string; auth: string; version: string }[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init: { body: string; headers: Record<string, string> }) => {
-        calls.push({ url, body: init.body, auth: init.headers.Authorization });
+        calls.push({ url, body: init.body, auth: init.headers.Authorization, version: init.headers["Stripe-Version"] });
         return new Response(JSON.stringify({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }));
       }),
     );
@@ -58,9 +58,12 @@ describe("Stripe Checkout (S-10)", () => {
     const sent = new URLSearchParams(calls[0].body);
     expect(calls[0].url).toBe("https://api.stripe.com/v1/checkout/sessions");
     expect(calls[0].auth).toBe("Bearer sk_test_x");
+    expect(calls[0].version).toBe("2026-09-30.endive");
     expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("340000");
     expect(sent.get("line_items[0][price_data][currency]")).toBe("thb");
-    expect(sent.get("payment_method_types[0]")).toBe("promptpay");
+    // Removed from Checkout in 2026-09-30.endive; the allow-list replaces it
+    expect(sent.get("payment_method_types[0]")).toBeNull();
+    expect(sent.get("allowed_payment_method_types[0]")).toBe("promptpay");
     expect(sent.get("locale")).toBe("th");
     expect(sent.get("metadata[bookingCode]")).toBe("ST-1");
     expect(sent.get("payment_intent_data[metadata][bookingCode]")).toBe("ST-1");
