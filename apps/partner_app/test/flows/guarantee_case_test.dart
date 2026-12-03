@@ -47,7 +47,8 @@ void main() {
 
     expect(find.byKey(const Key('case-GC-1')), findsOneWidget);
     expect(find.text(guaranteeLabel('at_risk')), findsOneWidget); // token status word
-    expect(find.text('ไฟลท์ดีเลย์'), findsOneWidget);
+    expect(find.text(seaLabel('cause.flight_delay', thai: true)), findsOneWidget);
+    expect(find.text(seaLabel('case.to.rebooked', thai: true)), findsOneWidget);
 
     void expectActions(List<String> allowed) {
       for (final s in guaranteeStatuses) {
