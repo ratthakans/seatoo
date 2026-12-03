@@ -44,8 +44,8 @@
 | P-2 | Footer + root metadata ใน `layout.tsx` ให้ตรง v7.1 · เอาลิงก์ `/r/idyllic-concept` ออกจาก footer | PM | done — footer + metadata |
 | P-3 | `POST /api/v1/partner-leads` (บันทึก lead, แจ้ง ops, กัน spam) → แล้วให้ website-dev ต่อฟอร์ม | PM | done (API) — website-dev ต่อฟอร์ม: W-2 |
 | P-4 | ยืนยันว่า mailbox `partners@seatoo.co` มีจริง | เจ้าของ | todo |
-| P-5 | Terms §2 ค่าธรรมเนียม (ค่าท่าเรือรวมแล้ว, ค่าอุทยานจ่ายหน้างาน ไทย 40 / ต่างชาติ 200) + ตัด §3 split charter | website-dev | todo |
-| P-6 | เปลี่ยนค่าใน `PRODUCT` (marketing.tsx) ให้ดึงจาก `@seatoo/domain/concierge` | website-dev | todo — หลัง merge Phase 1 |
+| P-5 | Terms §2 ค่าธรรมเนียม (ค่าท่าเรือรวมแล้ว, ค่าอุทยานจ่ายหน้างาน ไทย 40 / ต่างชาติ 200) + ตัด §3 split charter | website-dev | done (ตรวจ 2026-12-03) — Terms §2: ค่าท่าเรือรวมแล้ว, อุทยานจ่ายหน้างาน ไทย 40 / ต่างชาติ 200 อ่านจาก `PRODUCT` ← `CONCIERGE` · ไม่มี §3 split charter แล้ว (Terms เหลือ 2 หัวข้อ) |
+| P-6 | เปลี่ยนค่าใน `PRODUCT` (marketing.tsx) ให้ดึงจาก `@seatoo/domain/concierge` | website-dev | done — `PRODUCT` อ่านจาก `CONCIERGE` / `CUTOFF_CONFIG` / `OVERNIGHT_CAP_PER_ROOM` (+ P-23) |
 
 ## จาก K-1/K-2 และ R-1–R-3 (รอ PM)
 | # | งาน | สถานะ |
@@ -53,7 +53,7 @@
 | P-7 | Bug: `addDays` ใน `domain/engine.ts` ขาด 1 วันในเขตเวลาไทย → คำนวณแบบ UTC | done |
 | P-8 | การจอง `pending_payment` กินโควตาตลอดไป → หมดอายุ 30 นาที / job ยกเลิก | done — hold 30 นาที, หมดแล้ว → cancelled (payment_timeout); จ่ายช้า: ยืนยันถ้ายังมีที่ ไม่งั้น flag refund |
 | P-9 | Export type booking ฝั่งแขก (public) จาก `@seatoo/domain` · ใส่ last guaranteed boat ใน eligibility รายไฟลท์ | done — `PublicBooking`, `lastGuaranteedBoat` |
-| P-10 | ค่าท่าเรือ: `CONCIERGE.included` vs Terms §2 ให้ตรงกัน (เกี่ยวกับ P-5) | todo |
+| P-10 | ค่าท่าเรือ: `CONCIERGE.included` vs Terms §2 ให้ตรงกัน (เกี่ยวกับ P-5) | done (ตรวจ 2026-12-03) — `CONCIERGE.included` (ค่าท่าเรือรวม) ตรงกับ Terms §2, หน้าแรก, how-it-works, FAQ, หน้าจอง, ตั๋ว · ยอดอุทยานคิดฝั่ง server (`quote.ts` ตามสัญชาติ) |
 | P-11 | `GET /api/v1/ops/bookings?date=&status=` (แทนการอ่าน DB ตรงในหน้า admin) | done |
 | P-12 | `POST /api/v1/ops/bookings/:code/check-in {point}` (idempotent) + `checkIn` บน booking | done |
 | P-13 | `GET /api/v1/ops/manifest?date=&boat=` (+CSV) สำหรับกรมเจ้าท่า — ID เต็มเฉพาะ pier/admin | done (JSON + CSV, กัน formula injection) |
