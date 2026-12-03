@@ -18,6 +18,7 @@ import {
 } from "@/components/backoffice/guarantee-cases";
 import { apiErrorText, checkInLabel, guaranteeLabel } from "@/components/backoffice/status";
 import { StatusBadge } from "@/components/backoffice/status-badge";
+import { HostReturns } from "@/components/backoffice/views/host-returns";
 import { postCheckIn, useOpsBookings, type OpsRow } from "@/components/backoffice/views/ops-bookings";
 
 type T = (th: string, en: string) => string;
@@ -28,7 +29,7 @@ const POINT_ICON: Record<CheckInPoint, typeof Plane> = { airport: Plane, pier: A
  * D-2 · SEATOO Host (role `pier`) — phone-first screen for HDY airport + Pak Bara pier.
  * Today's travellers by boat (after rebooking), check-in airport / pier / beach,
  * open guarantee cases and the Marine Department manifest (CSV) per boat.
- * Maps 1:1 to the Partner app "Host · Today" screen.
+ * Maps 1:1 to the Partner app "Host · Today" screen. P-18: "Going back" list to confirm return boats.
  */
 export function HostView({ user }: { user: User | null }) {
   const { lang, t } = useT();
@@ -143,6 +144,8 @@ export function HostView({ user }: { user: User | null }) {
           </ul>
         </Card>
       )}
+
+      <HostReturns />
 
       <div className="space-y-3">
         <CasesHeader

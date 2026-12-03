@@ -36,3 +36,14 @@ export function apiError(e: unknown) {
 export function appUrl(req: NextRequest) {
   return process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
 }
+
+/**
+ * Cron routes: Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; an admin may also trigger them.
+ * Without CRON_SECRET outside production (dev/CI) anyone may call them.
+ */
+export async function cronAllowed(req: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret && req.headers.get("authorization") === `Bearer ${cronSecret}`) return true;
+  if ((await requestUser(req))?.role === "admin") return true;
+  return !cronSecret && process.env.NODE_ENV !== "production";
+}

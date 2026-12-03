@@ -399,6 +399,22 @@ export const strings = {
     "en": "That phone number doesn't match this booking.",
     "th": "เบอร์โทรนี้ไม่ตรงกับการจองนี้"
   },
+  "return.unchosen": {
+    "en": "No boat yet",
+    "th": "ยังไม่เลือกรอบเรือ"
+  },
+  "return.unconfirmed": {
+    "en": "Waiting for a Host to confirm",
+    "th": "รอ Host ยืนยันกับแขก"
+  },
+  "return.confirmed": {
+    "en": "Confirmed with the guest",
+    "th": "ยืนยันกับแขกแล้ว"
+  },
+  "return.reminder_failed": {
+    "en": "WhatsApp didn't go out — call the guest",
+    "th": "ส่ง WhatsApp ไม่ได้ โทรหาแขก"
+  },
   "error.not_paid": {
     "en": "This booking hasn't been paid, so there's nothing to refund.",
     "th": "การจองนี้ยังไม่ได้ชำระเงิน จึงไม่มียอดให้คืน"

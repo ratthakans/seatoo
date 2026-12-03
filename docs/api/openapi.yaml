@@ -349,7 +349,8 @@ paths:
       operationId: setReturnBoat
       summary: Pick or change the return boat
       description: |
-        B-2. Allowed while the booking is `pending_payment` or `confirmed` and `returnDate` is today or later.
+        B-2. Allowed while the booking is `pending_payment`, `confirmed` or `completed` (guest already on the island)
+        and `returnDate` is today or later. Changing the boat clears a Host's `returnConfirmed`.
         Proof of ownership: the signed-in owner (Bearer / `sid`), or `phone` matching the booking's contact phone
         (any format: `08…`, `+66 8…`).
         Error codes: `invalid_json`, `invalid_return_boat` (400), `phone_mismatch` (403: not the owner and phone doesn't match), `not_found` (404), `booking_closed` (409).
@@ -676,6 +677,107 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
         "500":
           $ref: "#/components/responses/ServerError"
+
+  /api/v1/ops/returns:
+    get:
+      tags: [Ops]
+      operationId: listReturns
+      summary: Guests going back from Koh Lipe on a day (P-18)
+      description: |
+        Roles: admin, pier. Paid bookings (`confirmed`, `completed`) whose `returnDate` is `date`, earliest boat
+        first, no boat yet last. `summary.unchosen` = no boat picked; `summary.unconfirmed` = picked but no Host
+        has confirmed it with the guest. Error codes: `unauthorized` (401), `forbidden` (403), `invalid_date` (400).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: date
+          in: query
+          description: YYYY-MM-DD, default today (Bangkok).
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Return list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, bookings, summary]
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  bookings:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OpsBooking"
+                  summary:
+                    type: object
+                    required: [bookings, pax, unchosen, unconfirmed]
+                    properties:
+                      bookings:
+                        type: integer
+                      pax:
+                        type: integer
+                      unchosen:
+                        type: integer
+                      unconfirmed:
+                        type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/bookings/{code}/return-boat:
+    post:
+      tags: [Ops]
+      operationId: confirmReturnBoat
+      summary: Host confirms or sets the return boat (P-18)
+      description: |
+        Roles: admin, pier. After talking to the guest. Sets `returnBoat` and records `returnConfirmed { at, by }`.
+        Error codes: `invalid_return_boat` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404),
+        `booking_closed` (409: not paid, cancelled, or the return day has passed).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [returnBoat]
+              properties:
+                returnBoat:
+                  type: string
+                  enum: ["09:30", "11:30", "13:30"]
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/OpsBooking"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/v1/ops/manifest:
     get:
@@ -1765,6 +1867,29 @@ components:
           format: date
         returnBoat:
           type: string
+        returnConfirmed:
+          type: object
+          description: A SEATOO Host confirmed the return boat with the guest (P-18). Cleared when the guest changes it.
+          required: [at, by]
+          properties:
+            at:
+              type: string
+              format: date-time
+            by:
+              type: string
+        returnReminder:
+          type: object
+          description: The day-before WhatsApp (P-18). `sent false` = it didn't go out; the Host should call.
+          required: [at, sent, template]
+          properties:
+            at:
+              type: string
+              format: date-time
+            sent:
+              type: boolean
+            template:
+              type: string
+              enum: [return_pickup_24h, return_boat_choose]
         quote:
           $ref: "#/components/schemas/ConciergeQuote"
         holdExpiresAt:

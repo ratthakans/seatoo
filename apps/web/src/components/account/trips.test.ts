@@ -52,12 +52,14 @@ describe("groupTrips", () => {
     b("NOW", "confirmed", "2026-12-08", "2026-12-10"),
     b("UNPAID", "pending_payment", "2026-12-20", "2026-12-23"),
     b("CANC", "cancelled", "2026-12-25", "2026-12-28", "payment_timeout"),
-    b("DONE", "completed", "2026-12-09", "2026-12-12"),
+    b("ISLAND", "completed", "2026-12-09", "2026-12-12"),
+    b("DONE", "completed", "2026-12-04", "2026-12-07"),
   ];
 
   it("splits upcoming and past", () => {
     const { upcoming, past } = groupTrips(list, today);
-    expect(upcoming.map((x) => x.code)).toEqual(["NOW", "SOON", "UNPAID"]);
+    // ISLAND: checked in on Koh Lipe, return still ahead → upcoming (P-18).
+    expect(upcoming.map((x) => x.code)).toEqual(["NOW", "ISLAND", "SOON", "UNPAID"]);
     expect(past.map((x) => x.code)).toEqual(["CANC", "DONE", "PAST"]);
   });
 

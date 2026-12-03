@@ -211,7 +211,8 @@ export interface paths {
         get?: never;
         /**
          * Pick or change the return boat
-         * @description B-2. Allowed while the booking is `pending_payment` or `confirmed` and `returnDate` is today or later.
+         * @description B-2. Allowed while the booking is `pending_payment`, `confirmed` or `completed` (guest already on the island)
+         *     and `returnDate` is today or later. Changing the boat clears a Host's `returnConfirmed`.
          *     Proof of ownership: the signed-in owner (Bearer / `sid`), or `phone` matching the booking's contact phone
          *     (any format: `08…`, `+66 8…`).
          *     Error codes: `invalid_json`, `invalid_return_boat` (400), `phone_mismatch` (403: not the owner and phone doesn't match), `not_found` (404), `booking_closed` (409).
@@ -375,6 +376,50 @@ export interface paths {
          *     declined — nothing recorded, safe to retry), `payments_unavailable` (503), `server_error` (500).
          */
         post: operations["refundBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guests going back from Koh Lipe on a day (P-18)
+         * @description Roles: admin, pier. Paid bookings (`confirmed`, `completed`) whose `returnDate` is `date`, earliest boat
+         *     first, no boat yet last. `summary.unchosen` = no boat picked; `summary.unconfirmed` = picked but no Host
+         *     has confirmed it with the guest. Error codes: `unauthorized` (401), `forbidden` (403), `invalid_date` (400).
+         */
+        get: operations["listReturns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/bookings/{code}/return-boat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Host confirms or sets the return boat (P-18)
+         * @description Roles: admin, pier. After talking to the guest. Sets `returnBoat` and records `returnConfirmed { at, by }`.
+         *     Error codes: `invalid_return_boat` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404),
+         *     `booking_closed` (409: not paid, cancelled, or the return day has passed).
+         */
+        post: operations["confirmReturnBoat"];
         delete?: never;
         options?: never;
         head?: never;
@@ -882,6 +927,20 @@ export interface components {
             /** Format: date */
             returnDate: string;
             returnBoat?: string;
+            /** @description A SEATOO Host confirmed the return boat with the guest (P-18). Cleared when the guest changes it. */
+            returnConfirmed?: {
+                /** Format: date-time */
+                at: string;
+                by: string;
+            };
+            /** @description The day-before WhatsApp (P-18). `sent false` = it didn't go out; the Host should call. */
+            returnReminder?: {
+                /** Format: date-time */
+                at: string;
+                sent: boolean;
+                /** @enum {string} */
+                template: "return_pickup_24h" | "return_boat_choose";
+            };
             quote: components["schemas"]["ConciergeQuote"];
             /** Format: date-time */
             holdExpiresAt?: string;
@@ -1788,6 +1847,79 @@ export interface operations {
                 };
             };
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listReturns: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD, default today (Bangkok). */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        bookings: components["schemas"]["OpsBooking"][];
+                        summary: {
+                            bookings: number;
+                            pax: number;
+                            unchosen: number;
+                            unconfirmed: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    confirmReturnBoat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
+                code: components["parameters"]["BookingCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    returnBoat: "09:30" | "11:30" | "13:30";
+                };
+            };
+        };
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        booking: components["schemas"]["OpsBooking"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getManifest: {

@@ -11,6 +11,7 @@ import type { User } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
 import { Button, Card, EmptyState, Input, Tabs } from "@/components/shared/ui";
 import { BookingStatusPill } from "@/components/booking/status-pill";
+import { canChooseReturnBoat } from "@/components/booking/return-boat";
 import { bangkokToday, groupTrips, normaliseCode } from "./trips";
 
 type Me = { user: User; bookings: PublicBooking[] };
@@ -209,6 +210,11 @@ function TripCard({ booking: b }: { booking: PublicBooking }) {
       {b.status === "pending_payment" && (
         <p className="mt-3 text-xs font-medium text-[var(--st-warn)]">
           {t("ชำระเงินเพื่อยืนยันที่นั่ง แตะเพื่อชำระ", "Pay to keep your seats — tap to pay")}
+        </p>
+      )}
+      {b.status !== "pending_payment" && !b.returnBoat && canChooseReturnBoat(b, bangkokToday()) && (
+        <p className="mt-3 text-xs font-medium text-brand-800" data-testid="trip-pick-return-boat">
+          {t("ยังไม่ได้เลือกเรือขากลับ แตะเพื่อเลือก", "No boat home chosen yet — tap to pick one")}
         </p>
       )}
     </Link>

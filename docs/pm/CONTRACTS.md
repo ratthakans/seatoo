@@ -38,6 +38,8 @@
 - `@seatoo/server/db`: `readDb()` (snapshot, ห้ามแก้) · `mutateDb(db => …)` (อ่าน-แก้-บันทึกใต้ lock เดียว, throw = ไม่บันทึก, ห้ามเรียกซ้อน) · `kvUpdate(key, fn)` (ค่าเล็กๆ มีอายุ: OTP, rate limit)
 - มี `DATABASE_URL` → Postgres (Supabase, transaction pooler port 6543): schema `seatoo` (ไม่เปิดผ่าน REST API ของ Supabase + เปิด RLS ไม่มี policy), ตาราง `users`, `sessions`, `bookings`, `guarantee_cases`, `delay_log`, `partner_leads` (คอลัมน์ `id`, `seq`, `data jsonb`, `updated_at`) + `kv` · สร้างตารางเองตอนเริ่ม · ทุกการเขียนใช้ `pg_advisory_xact_lock` → เช็กโควตาไฟลท์กับสร้างการจองอยู่ใน transaction เดียว
 - ไม่มี `DATABASE_URL` → ไฟล์ `apps/web/data/seatoo-db.json` (dev/CI/smoke, มีบัญชี demo + OTP 123456) · Postgres ไม่มีบัญชี demo: admin มาจาก `SEATOO_ADMIN_PHONES`
+- Cron (Vercel, `Authorization: Bearer $CRON_SECRET` หรือ admin): `/api/cron/flight-watch` ทุก 15 นาที · `/api/cron/return-reminders` ทุกวัน 10:00 น. (P-18): WhatsApp ถึงแขกที่กลับพรุ่งนี้ ครั้งเดียวต่อการจอง — มีรอบเรือ → `return_pickup_24h` {ชื่อ, วันที่, รอบเรือ}, ยังไม่เลือก → `return_boat_choose` {ชื่อ, วันที่, ลิงก์ตั๋ว} · ส่งไม่ได้ → `returnReminder.sent = false` ให้ Host โทร
+- แขกเลือก/เปลี่ยนรอบเรือขากลับได้ทั้งตอน `confirmed` และ `completed` (อยู่บนเกาะแล้ว)
 - OTP, จำกัดส่ง OTP, จำกัดใส่ผิด, rate limit ฟอร์ม lead อยู่ใน `kv` → ใช้ร่วมกันทุก instance
 
 ## Auth
@@ -83,6 +85,8 @@
 | POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
 | GET | `/api/v1/ops/bookings` | admin, pier | `?date=&status=` | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` |
 | POST | `/api/v1/ops/bookings/:code/check-in` | admin, pier | `{ point: "airport"\|"pier"\|"beach" }` | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed |
+| GET | `/api/v1/ops/returns` | admin, pier | `?date=` (ค่าเริ่มต้นวันนี้) | `{ date, bookings: OpsBooking[], summary: { bookings, pax, unchosen, unconfirmed } }` — แขกที่กลับจากหลีเป๊ะวันนั้น (P-18) |
+| POST | `/api/v1/ops/bookings/:code/return-boat` | admin, pier | `{ returnBoat }` | `{ booking }` — Host ยืนยัน/ตั้งรอบเรือขากลับหลังคุยกับแขก → `returnConfirmed { at, by }` · แขกเปลี่ยนรอบเอง = ล้าง `returnConfirmed` |
 | POST | `/api/v1/ops/bookings/:code/refund` | admin | `{ amountThb?, reason? }` | `{ booking }` — คืนผ่าน Omise ครั้งเดียวต่อการจอง (ค่าเริ่มต้น = เต็มจำนวน) · คืนเต็มก่อนเดินทาง → `cancelled` + `cancelReason: "refunded"` · ล้าง `lateRefundRequired` · error: `invalid_amount` 400, `not_paid`/`already_refunded`/`refund_in_progress`/`no_charge` 409, `refund_failed` 502 (ไม่บันทึกอะไร ลองใหม่ได้), `payments_unavailable` 503 · `booking.payment.refund` = `{ status, amountThb, by, requestedAt, refundedAt?, provider, reason?, refundId? }` (reason/refundId เฉพาะ admin) · แขกเห็นคำ `booking.refunded` |
 | GET | `/api/v1/ops/manifest` | admin, pier | `?date=` (required) `&boat=&format=csv` | `{ date, boat, rows[{bookingCode,boatDate,boat,fullName,idNumber,nationality,contactPhone,pierCheckIn}], pax }` — **ID เต็ม**, no-store |
 | GET | `/api/v1/partner-leads` | admin | — | `{ leads }` |

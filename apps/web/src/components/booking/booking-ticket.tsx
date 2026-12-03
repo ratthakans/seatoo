@@ -15,7 +15,7 @@ import { GuaranteeNote } from "./guarantee-note";
 import { BookingStatusPill } from "./status-pill";
 import { TicketQr } from "./ticket-qr";
 import { ReturnBoatCard } from "./return-boat-card";
-import { canChooseReturnBoat } from "./return-boat";
+import { canChooseReturnBoat, returnBoatNeededSoon } from "./return-boat";
 import { bangkokToday } from "@/components/account/trips";
 import { keepWords } from "@/components/website/keep-words";
 
@@ -25,10 +25,15 @@ export function BookingTicket({ code }: { code: string }) {
   const { t, l, lang } = useT();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  // P-18: going home today/tomorrow with no boat yet → the return-boat card comes first (the day-before
+  // WhatsApp lands here). Decided on the first load only, so the card doesn't jump away once saved.
+  const [boatFirst, setBoatFirst] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setData(await conciergeApi.booking(code));
+      const next = await conciergeApi.booking(code);
+      setData(next);
+      setBoatFirst((first) => first ?? returnBoatNeededSoon(next.booking, bangkokToday()));
       setError("");
     } catch (e) {
       setError(e instanceof ApiError ? e.code : "server_error");
@@ -60,9 +65,14 @@ export function BookingTicket({ code }: { code: string }) {
   const { booking: b, guarantee: g } = data;
   const resort = b.source.type === "resort" ? findResort(b.source.resortSlug) : undefined;
   const showQr = b.status === "confirmed" || b.status === "completed";
+  const returnBoatCard = canChooseReturnBoat(b, bangkokToday()) && (
+    <ReturnBoatCard key={b.returnBoat ?? ""} booking={b} onSaved={(booking) => setData((d) => (d ? { ...d, booking } : d))} />
+  );
 
   return (
     <div className="space-y-5">
+      {boatFirst && returnBoatCard}
+
       <Card className="overflow-hidden">
         <div className="bg-brand-900 px-5 py-4 text-white">
           <div className="flex items-center justify-between gap-3">
@@ -118,9 +128,7 @@ export function BookingTicket({ code }: { code: string }) {
         </Card>
       )}
 
-      {canChooseReturnBoat(b, bangkokToday()) && (
-        <ReturnBoatCard key={b.returnBoat ?? ""} booking={b} onSaved={(booking) => setData((d) => (d ? { ...d, booking } : d))} />
-      )}
+      {!boatFirst && returnBoatCard}
 
       {g && <GuaranteeStatusCard g={g} />}
 

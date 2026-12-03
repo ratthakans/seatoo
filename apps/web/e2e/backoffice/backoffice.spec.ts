@@ -11,6 +11,8 @@ const HOST = "0872223333";
 const GUEST = "0873334444";
 const RESORT = "0874445555";
 const BOOKER = "0875556666";
+/** Seeded pier Host account. */
+const PIER = "0748821900";
 /** Seeded driver account. */
 const DRIVER = "0819902145";
 const RIDER = "0876667777";
@@ -81,7 +83,7 @@ test("admin creates a Host, who then signs in and sees today's Host view", async
   await signOut(page);
   await signIn(page, HOST);
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Today", exact: true })).toBeVisible();
   await expect(page.getByText("Checked in at pier")).toBeVisible();
   // A Host has no ops console.
   await expect(page.getByRole("button", { name: "Staff & partner accounts" })).toHaveCount(0);
@@ -325,4 +327,59 @@ test("P-20: admin refunds a paid booking from the Bookings tab; a second refund 
   const again = await page.request.post(`/api/v1/ops/bookings/${code}/refund`, { data: {} });
   expect(again.status()).toBe(409);
   expect(((await again.json()) as { error: string }).error).toBe("already_refunded");
+});
+
+test("P-18: a Host confirms tomorrow's return boat from the Going back list", async ({ page }) => {
+  const RETURNER = "0871112222";
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const created = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(0),
+      returnDate: ymd(1),
+      resortSlug: "akira-lipe",
+      contact: { name: "Return Guest", phone: RETURNER },
+      passengers: [
+        { fullName: "Return Guest", idNumber: "AB9081726", nationality: "INTL" },
+        { fullName: "Return Friend", idNumber: "AB6271809", nationality: "INTL" },
+      ],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { code } = ((await created.json()) as { booking: { code: string } }).booking;
+  const pay = await page.request.post(`/api/v1/bookings/${code}/pay`, { data: { method: "promptpay" } });
+  expect(pay.ok(), "PAYMENTS_SANDBOX=1 must be set for smoke").toBeTruthy();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const user = await apiSignIn(page, PIER);
+  expect(user.role).toBe("pier");
+  await page.goto("/dashboard");
+  const section = page.getByTestId("host-returns");
+  await expect(section.getByRole("heading", { name: /Going back/ })).toBeVisible();
+  await section.getByRole("button", { name: "Back today" }).click();
+  await section.getByRole("button", { name: "Back tomorrow" }).click();
+  await expect(section.getByRole("button", { name: "Back tomorrow" })).toHaveAttribute("aria-pressed", "true");
+
+  const row = section.getByTestId("return-row").filter({ hasText: code });
+  await expect(row).toContainText("Return Guest");
+  await expect(row).toContainText("2 pax");
+  await expect(row.getByTestId("return-state")).toContainText("No boat yet");
+  await expect(row).toHaveAttribute("data-state", "unchosen");
+  await expect(row.getByRole("link", { name: /Call/ })).toHaveAttribute("href", /^tel:/);
+  await expect(row.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/66/);
+
+  await row.getByRole("radio", { name: /^11:30/ }).click();
+  await row.getByTestId("return-confirm").click();
+  await expect(row).toHaveAttribute("data-state", "confirmed");
+  await expect(row.getByTestId("return-state")).toContainText("Confirmed with the guest");
+  await expect(row.getByTestId("return-boat")).toHaveText("11:30");
+  expect(await pageWidth(page)).toBeLessThanOrEqual(375);
+
+  // Stays confirmed after a reload (the server saved it).
+  await page.reload();
+  await page.getByTestId("host-returns").getByRole("button", { name: "Back tomorrow" }).click();
+  const again = page.getByTestId("host-returns").getByTestId("return-row").filter({ hasText: code });
+  await expect(again).toHaveAttribute("data-state", "confirmed");
+  await expect(again.getByTestId("return-boat")).toHaveText("11:30");
 });

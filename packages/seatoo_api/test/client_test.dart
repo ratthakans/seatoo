@@ -181,4 +181,55 @@ void main() {
     );
     expect(seatooReturnBoats, ['09:30', '11:30', '13:30']);
   });
+
+  test('returns + confirmReturnBoat (P-18)', () async {
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        if (req.method == 'GET') {
+          expect(req.url.path, '/api/v1/ops/returns');
+          expect(req.url.queryParameters['date'], '2099-03-10');
+          return http.Response(
+              jsonEncode({
+                'date': '2099-03-10',
+                'bookings': [
+                  {
+                    'code': 'SC1',
+                    'status': 'completed',
+                    'returnBoat': '11:30',
+                    'returnConfirmed': {'at': '2099-03-09T03:00:00Z', 'by': 'Mind'},
+                    'quote': {'pax': 2, 'total': 6800},
+                  },
+                  {
+                    'code': 'SC2',
+                    'status': 'confirmed',
+                    'returnReminder': {'at': '2099-03-09T03:00:00Z', 'sent': false, 'template': 'return_boat_choose'},
+                  },
+                ],
+                'summary': {'bookings': 2, 'pax': 3, 'unchosen': 1, 'unconfirmed': 0},
+              }),
+              200);
+        }
+        expect(req.url.path, '/api/v1/ops/bookings/SC2/return-boat');
+        expect((jsonDecode(req.body) as Map)['returnBoat'], '09:30');
+        return http.Response(
+            jsonEncode({
+              'booking': {
+                'code': 'SC2',
+                'returnBoat': '09:30',
+                'returnConfirmed': {'at': 'x', 'by': 'Mind'}
+              }
+            }),
+            200);
+      }),
+    );
+    final day = await api.returns(date: '2099-03-10');
+    expect(day.unchosen, 1);
+    expect(day.bookings.first.returnConfirmedBy, 'Mind');
+    expect(day.bookings.last.returnBoat, isNull);
+    expect(day.bookings.last.returnReminderFailed, isTrue);
+    final b = await api.confirmReturnBoat('SC2', '09:30');
+    expect(b.returnBoat, '09:30');
+    expect(b.returnConfirmedBy, 'Mind');
+  });
 }

@@ -17,8 +17,10 @@ export const WHATSAPP_TEMPLATES = {
   flight_delay_rebooked: "seatoo_flight_delay_rebooked",
   /** {{1}} name, {{2}} where to find the Host */
   pier_welcome: "seatoo_pier_welcome",
-  /** {{1}} name, {{2}} pickup date/time, {{3}} boat time */
+  /** {{1}} name, {{2}} return date, {{3}} boat time — sent the day before (P-18) */
   return_pickup_24h: "seatoo_return_pickup_24h",
+  /** {{1}} name, {{2}} return date, {{3}} link to pick the boat — sent the day before when none is chosen (P-18) */
+  return_boat_choose: "seatoo_return_boat_choose",
 } as const;
 
 export type WhatsAppTemplate = keyof typeof WHATSAPP_TEMPLATES;

@@ -91,6 +91,15 @@ class OpsBooking {
   final Map<CheckInPoint, CheckInMark> checkIn;
   final bool lateRefundRequired;
 
+  /// Return boat leaving Koh Lipe (B-2), null until the guest or a Host picks one.
+  final String? returnBoat;
+
+  /// Name of the Host who confirmed the return boat with the guest (P-18), null if not confirmed.
+  final String? returnConfirmedBy;
+
+  /// The day-before WhatsApp didn't go out (P-18): the Host should call the guest.
+  final bool returnReminderFailed;
+
   const OpsBooking({
     required this.code,
     required this.status,
@@ -109,6 +118,9 @@ class OpsBooking {
     required this.resortSlug,
     required this.checkIn,
     required this.lateRefundRequired,
+    this.returnBoat,
+    this.returnConfirmedBy,
+    this.returnReminderFailed = false,
   });
 
   factory OpsBooking.fromJson(Json j) {
@@ -139,6 +151,9 @@ class OpsBooking {
           if (ci[p.name] is Map) p: CheckInMark.fromJson(Map<String, dynamic>.from(ci[p.name] as Map)),
       },
       lateRefundRequired: payment['lateRefundRequired'] == true,
+      returnBoat: j['returnBoat'] as String?,
+      returnConfirmedBy: (_o(j, 'returnConfirmed') ?? const {})['by'] as String?,
+      returnReminderFailed: (_o(j, 'returnReminder') ?? const {})['sent'] == false,
     );
   }
 }
@@ -187,6 +202,35 @@ class OpsBookingsPage {
       bookings: _i(s, 'bookings'),
       pax: _i(s, 'pax'),
       lateRefunds: _i(s, 'lateRefunds'),
+    );
+  }
+}
+
+/// Guests going back from Koh Lipe on one day (P-18).
+class ReturnsDay {
+  final String date;
+  final List<OpsBooking> bookings;
+  final int pax;
+
+  /// No return boat picked yet.
+  final int unchosen;
+
+  /// Picked, but no Host has confirmed it with the guest.
+  final int unconfirmed;
+  const ReturnsDay(
+      {required this.date,
+      required this.bookings,
+      required this.pax,
+      required this.unchosen,
+      required this.unconfirmed});
+  factory ReturnsDay.fromJson(Json j) {
+    final s = _o(j, 'summary') ?? const {};
+    return ReturnsDay(
+      date: _s(j, 'date'),
+      bookings: _l(j, 'bookings').map(OpsBooking.fromJson).toList(),
+      pax: _i(s, 'pax'),
+      unchosen: _i(s, 'unchosen'),
+      unconfirmed: _i(s, 'unconfirmed'),
     );
   }
 }

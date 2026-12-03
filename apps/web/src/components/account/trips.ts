@@ -27,14 +27,16 @@ type TripFields = Pick<PublicBooking, "status" | "date" | "returnDate" | "create
 
 /**
  * Split a guest's bookings into upcoming and past.
- * Upcoming = not cancelled, not completed, and the return date is today or later (YYYY-MM-DD, Bangkok date).
+ * Upcoming = not cancelled and the return date is today or later (YYYY-MM-DD, Bangkok date). A completed
+ * booking (Host checked the guest in on Koh Lipe) stays upcoming until the return date: the trip home is
+ * still ahead and the guest may still pick their return boat (P-18).
  * Upcoming is soonest first; past is most recent first.
  */
 export function groupTrips<T extends TripFields>(bookings: T[], today: string): { upcoming: T[]; past: T[] } {
   const upcoming: T[] = [];
   const past: T[] = [];
   for (const b of bookings) {
-    const done = b.status === "cancelled" || b.status === "completed" || b.returnDate < today;
+    const done = b.status === "cancelled" || b.returnDate < today;
     (done ? past : upcoming).push(b);
   }
   upcoming.sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));

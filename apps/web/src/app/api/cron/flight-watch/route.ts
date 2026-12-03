@@ -2,20 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { nowIso } from "@seatoo/server/db";
 import { fetchAirportSchedule } from "@seatoo/server/flights-api";
 import { recordArrival } from "@seatoo/server/bookings";
-import { requestUser } from "@/lib/api";
+import { cronAllowed } from "@/lib/api";
 
 /**
  * Flight watch (Vercel Cron every 15 mins): logs live AeroDataBox HDY arrivals and opens
  * Seamless Arrival Guarantee cases for late flights (C-6).
  */
 export async function GET(req: NextRequest) {
-  // Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; Admin HQ calls it with an admin session.
-  const cronSecret = process.env.CRON_SECRET;
-  const fromCron = Boolean(cronSecret) && req.headers.get("authorization") === `Bearer ${cronSecret}`;
-  const fromAdmin = (await requestUser(req))?.role === "admin";
-  if (!fromCron && !fromAdmin && (cronSecret || process.env.NODE_ENV === "production")) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  if (!(await cronAllowed(req))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   let board;
   try {

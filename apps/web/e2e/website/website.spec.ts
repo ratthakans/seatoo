@@ -307,3 +307,53 @@ test("B-2: choose later, then set the return boat on the ticket with the contact
   await page.reload();
   await expect(page.getByTestId("return-boat")).toContainText("13:30", { timeout: 15_000 });
 });
+
+test("P-18: a guest checked in on Koh Lipe picks the boat home on the ticket", async ({ page, request }) => {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const phone = newPhone();
+  // Arrived today, going home tomorrow, no boat chosen yet.
+  const res = await request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(0),
+      returnDate: ymd(1),
+      resortSlug: "akira-lipe",
+      contact: { name: "Island Guest", phone },
+      passengers: [{ fullName: "Island Guest", idNumber: "AB1234567", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(res.status()).toBe(201);
+  const code = ((await res.json()) as { booking: { code: string } }).booking.code;
+  const pay = await request.post(`/api/v1/bookings/${code}/pay`, { data: { method: "promptpay" } });
+  expect(((await pay.json()) as { status: string }).status).toBe("successful");
+
+  // The seeded SEATOO Host checks the guest in at the beach → completed.
+  await request.post("/api/v1/auth/otp", { data: { phone: "0748821900" } });
+  const auth = await request.post("/api/v1/auth/verify", { data: { phone: "0748821900", otp: "123456", client: "app" } });
+  expect(auth.ok()).toBeTruthy();
+  const { token } = (await auth.json()) as { token: string };
+  const checkIn = await request.post(`/api/v1/ops/bookings/${code}/check-in`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { point: "beach" },
+  });
+  expect(checkIn.ok()).toBeTruthy();
+  expect(((await checkIn.json()) as { booking: { status: string } }).booking.status).toBe("completed");
+
+  // Going home tomorrow without a boat → the card comes first, above the ticket.
+  await page.goto(`/booking/${code}`);
+  const card = page.locator("[data-return-boat-card]");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  const cardTop = (await card.boundingBox())!.y;
+  const codeTop = (await page.getByText(code, { exact: true }).boundingBox())!.y;
+  expect(cardTop).toBeLessThan(codeTop);
+  // Completed: the QR stays, no pay form.
+  await expect(page.getByRole("img", { name: `QR ticket ${code}` })).toBeVisible();
+  await expect(page.getByText("ชำระเงินเพื่อยืนยันการจอง")).toHaveCount(0);
+
+  await card.getByRole("radio", { name: /เรือ 11:30/ }).click();
+  await card.locator('input[type="tel"]').fill(phone);
+  await card.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect(page.getByTestId("return-boat")).toContainText("11:30");
+  await expect(card).toContainText("คุณเลือกเรือ 11:30 แล้ว");
+});

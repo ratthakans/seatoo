@@ -468,7 +468,7 @@ export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[]) {
 
 /**
  * Guest picks or changes the return boat (B-2). Allowed until the return day while the booking is
- * pending payment or confirmed. Proof of ownership: the signed-in owner, or the contact phone on the booking.
+ * pending payment, confirmed or completed (on the island). Proof of ownership: the signed-in owner, or the contact phone on the booking.
  */
 export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: { userId?: string; phone?: string }) {
   if (!isReturnBoat(returnBoat)) return Promise.reject(new BookingError("invalid_return_boat"));
@@ -477,8 +477,11 @@ export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: {
     if (!b) throw new BookingError("not_found", 404);
     const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
     if (!owner) throw new BookingError("phone_mismatch", 403);
-    if ((b.status !== "pending_payment" && b.status !== "confirmed") || b.returnDate < today())
+    // completed = the guest already reached the island: the return leg is still ahead (P-18)
+    if (!["pending_payment", "confirmed", "completed"].includes(b.status) || b.returnDate < today())
       throw new BookingError("booking_closed", 409);
+    // a Host's confirmation was for the old boat
+    if (b.returnBoat !== returnBoat) delete b.returnConfirmed;
     b.returnBoat = returnBoat;
     return b;
   });

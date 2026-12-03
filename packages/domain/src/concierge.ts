@@ -193,9 +193,19 @@ export interface ConciergeBooking {
     refund?: BookingRefund;
   };
   guaranteeCaseId?: string;
+  /** A SEATOO Host confirmed the return boat with the guest (P-18). Cleared if the guest changes the boat. */
+  returnConfirmed?: { at: string; by: string };
+  /** The day-before reminder (P-18): sent once; `sent: false` means WhatsApp didn't go out and the Host should call. */
+  returnReminder?: { at: string; sent: boolean; template: "return_pickup_24h" | "return_boat_choose" };
   /** Host check-ins along the route (P-12). Set once per point; repeat calls are no-ops. */
   checkIn?: Partial<Record<CheckInPoint, { at: string; by: string }>>;
 }
+
+/** The return reminder goes out this many hours before the return day starts (Bangkok), once a day by cron (P-18). */
+export const RETURN_REMINDER_HOURS = 24;
+
+/** Statuses that still have a return leg to run: paid, before or after the guest reached the island. */
+export const RETURN_LEG_STATUSES: ConciergeStatus[] = ["confirmed", "completed"];
 
 /** A refund made by ops through Omise (P-20). `pending` while the request to Omise is in flight. */
 export interface BookingRefund {

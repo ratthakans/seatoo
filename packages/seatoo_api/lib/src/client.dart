@@ -113,6 +113,17 @@ class SeatooApi {
     return CheckInResult(OpsBooking.fromJson(j['booking'] as Json? ?? const {}), j['alreadyCheckedIn'] == true);
   }
 
+  /// Guests going back from Koh Lipe on [date] (YYYY-MM-DD, default today), pier/admin (P-18).
+  Future<ReturnsDay> returns({String? date}) async =>
+      ReturnsDay.fromJson(await _send('GET', '/ops/returns', query: {'date': date}));
+
+  /// Host confirms (or sets) the return boat after talking to the guest (P-18).
+  /// Errors: invalid_return_boat, not_found (404), booking_closed (409).
+  Future<OpsBooking> confirmReturnBoat(String bookingCode, String returnBoat) async =>
+      OpsBooking.fromJson((await _send('POST', '/ops/bookings/${Uri.encodeComponent(bookingCode)}/return-boat',
+              body: {'returnBoat': returnBoat}))['booking'] as Json? ??
+          const {});
+
   /// Marine Department manifest with FULL ID numbers (pier/admin only).
   Future<List<ManifestRow>> manifest({required String date, String? boat}) async =>
       ((await _send('GET', '/ops/manifest', query: {'date': date, 'boat': boat}))['rows'] as List? ?? const [])

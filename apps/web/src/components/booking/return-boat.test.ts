@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { RETURN_FLIGHTS } from "@seatoo/domain/schedule";
-import { RETURN_BOATS, canChooseReturnBoat, earliestFlight, flightsForBoat, returnBoatFlightCodes, returnBoatHint } from "./return-boat";
+import {
+  RETURN_BOATS,
+  canChooseReturnBoat,
+  returnBoatNeededSoon,
+  earliestFlight,
+  flightsForBoat,
+  returnBoatFlightCodes,
+  returnBoatHint,
+} from "./return-boat";
 
 describe("return boat hints (B-2)", () => {
   it("offers the three boats leaving Koh Lipe", () => {
@@ -26,12 +34,27 @@ describe("return boat hints (B-2)", () => {
     expect(returnBoatHint("23:00", "en")).toBe("No return flight fits this boat");
   });
 
-  it("only open bookings that haven't come home yet can pick a boat", () => {
+  it("only bookings that haven't come home yet can pick a boat — including guests already on Koh Lipe (P-18)", () => {
     const today = "2026-12-03";
     expect(canChooseReturnBoat({ status: "pending_payment", returnDate: "2026-12-06" }, today)).toBe(true);
     expect(canChooseReturnBoat({ status: "confirmed", returnDate: today }, today)).toBe(true);
     expect(canChooseReturnBoat({ status: "confirmed", returnDate: "2026-12-02" }, today)).toBe(false);
     expect(canChooseReturnBoat({ status: "cancelled", returnDate: "2026-12-06" }, today)).toBe(false);
-    expect(canChooseReturnBoat({ status: "completed", returnDate: "2026-12-06" }, today)).toBe(false);
+    expect(canChooseReturnBoat({ status: "cancelled", returnDate: today }, today)).toBe(false);
+    expect(canChooseReturnBoat({ status: "completed", returnDate: "2026-12-06" }, today)).toBe(true);
+    expect(canChooseReturnBoat({ status: "completed", returnDate: today }, today)).toBe(true);
+    expect(canChooseReturnBoat({ status: "completed", returnDate: "2026-12-02" }, today)).toBe(false);
+  });
+
+  it("puts the boat card first for paid guests going home today or tomorrow without a boat (P-18)", () => {
+    const today = "2026-12-03";
+    expect(returnBoatNeededSoon({ status: "completed", returnDate: today }, today)).toBe(true);
+    expect(returnBoatNeededSoon({ status: "completed", returnDate: "2026-12-04", returnBoat: null }, today)).toBe(true);
+    expect(returnBoatNeededSoon({ status: "confirmed", returnDate: "2026-12-04" }, today)).toBe(true);
+    expect(returnBoatNeededSoon({ status: "completed", returnDate: "2026-12-05" }, today)).toBe(false);
+    expect(returnBoatNeededSoon({ status: "completed", returnDate: "2026-12-04", returnBoat: "11:30" }, today)).toBe(false);
+    expect(returnBoatNeededSoon({ status: "pending_payment", returnDate: "2026-12-04" }, today)).toBe(false);
+    expect(returnBoatNeededSoon({ status: "cancelled", returnDate: "2026-12-04" }, today)).toBe(false);
+    expect(returnBoatNeededSoon({ status: "completed", returnDate: "2026-12-02" }, today)).toBe(false);
   });
 });
