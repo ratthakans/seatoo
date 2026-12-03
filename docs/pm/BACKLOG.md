@@ -155,3 +155,19 @@
 | A-5 | comment ใน `trip_screen.dart` (Omise.js → Stripe Checkout) | seatoo-app-dev | `ci:seatoo-app` เขียว | done |
 | X-3 | ~~Omise webhook~~ — ยกเลิก: ใช้ Stripe แทน (S-10) | — | — | cancelled |
 
+
+## Phase 7 — เปิดขายจริง + ตอบ pain point แขก (รีวิว 2026-12-04)
+| # | งาน | เจ้าของ | เกณฑ์เสร็จ | สถานะ |
+|---|---|---|---|---|
+| N-1 | อีเมลยืนยันการจอง (TH+EN) ตอนจ่ายสำเร็จ: รหัส, เที่ยวบิน, เรือไป/กลับ, ยอด, ค่าอุทยาน, ลิงก์ตั๋ว + QR; ถ้าแขกไม่ได้กรอกอีเมล ใช้อีเมลจากหน้า Stripe | PM | `ci:platform` เขียว + เจ้าของตั้ง `RESEND_API_KEY` / `RESEND_FROM` + ยืนยันโดเมนใน Resend | done (โค้ด) — ส่งจริงเมื่อมี key + โดเมน |
+| N-2 | เปิดช่องแจ้งเตือนจริง: WhatsApp template (Meta), SMS ThaiBulkSMS (แล้วลบ `OTP_SANDBOX`), `SEATOO_ADMIN_PHONES` | เจ้าของ + PM | แขกทดสอบได้ข้อความครบ 3 ช่อง | todo — รอ key |
+| N-3 | แจ้งเตือนก่อนเดินทาง: D-1 (เวลานัด Host, ทะเล/อากาศ), วันเดินทาง (ไฟลท์ดีเลย์ → รอบเรือใหม่) | PM | cron + test | todo |
+| G-6 | แขกยกเลิก / เลื่อนวันเองในหน้าตั๋ว ตามกติกาคืนเงิน (คืนผ่าน Stripe) | PM + website-dev | `ci:platform` + `ci:website` เขียว | todo — ต้องตกลงกติกาคืนเงินก่อน |
+| G-7 | ราคาเด็ก / ทารก (ทารกไม่เสียค่าเรือ?) + กลุ่มเกิน 6 คน → ติดต่อทีม | เจ้าของ (ราคา) + PM | ราคาใน `domain/concierge` | todo — รอราคา |
+| G-8 | เตือนมรสุม / ทะเลปิด (พ.ค.–ต.ค.) ตอนเลือกวัน + ในหน้าตั๋ว, ถ้าเรือไม่ออก → แผนสำรอง | PM + website-dev | `ci:website` เขียว | todo |
+| W-9 | ความน่าเชื่อถือ: รูปจริง (C-1), รีวิวจริง, เบอร์ฉุกเฉิน/LINE บนตั๋ว, ชื่อบริษัท + ใบอนุญาต ททท. เมื่อได้ | website-dev | `ci:website` เขียว | todo |
+| W-10 | เขียนบทความ journal ใหม่ทั้ง 8 เรื่อง: ยังพูดถึงสินค้าที่ตัดแล้ว (Hong Move / โค้ดส่วนลด / หารค่าเรือ / เช่าอุปกรณ์ / ฟรีไดฟ์) → เนื้อหาเรื่องการเดินทาง HDY → ปากบารา → หลีเป๊ะ จริง; ปุ่มท้ายบทความชี้ `/planner` แล้ว (W-4) และลบข้อมูล `embed` เก่าแล้ว | website-dev + เจ้าของ (ตรวจเนื้อหา) | `ci:website` เขียว | todo |
+| W-11 | SEO: structured data (FAQPage, Article, Product/Offer 3,400฿), หน้าเครื่องมือ "เวลาเรือปากบารา–หลีเป๊ะวันนี้" + "ไฟลท์ไหนทันเรือ", หน้าเปรียบเทียบ (รถตู้จอย vs SEATOO), Google Business Profile | website-dev + เจ้าของ | `ci:website` เขียว + Rich Results Test ผ่าน | todo |
+| G-9 | Add-on ระหว่างทาง: จ่ายค่าอุทยานล่วงหน้า, eSIM, ประกันเดินทาง, เหมาหางยาว — แนะนำทริปของรีสอร์ต (ไม่ขายทริปเอง) | เจ้าของ (เลือก) + PM | ตกลงรายการก่อน | todo — idea |
+| S-11 | ก่อนเปิดขาย: ใส่ live key Stripe SEATOO, redeploy, เปิดหน้าจ่ายจริงเช็กชื่อ SEATOO, ลบการจองทดสอบ ST-8B65CF / ST-H4J8Y6 / ST-LPWY4D, หมุนรหัส DB Supabase, ต่อโดเมน seatoo.co + แก้ `NEXT_PUBLIC_APP_URL` | เจ้าของ + PM | จ่ายจริงได้บน seatoo.co | doing — webhook live สร้างแล้ว รอ key |
+| S-12 | ลบ webhook ทดสอบในบัญชี ØRIONS แล้ว; บัญชี SEATOO แยก (`acct_1UiXXi…`) ใช้นิติบุคคล ORIONS เดียวกัน | PM | — | done |

@@ -115,6 +115,8 @@ export async function retrieveCheckout(sessionId: string): Promise<{
   method: PaymentMethod;
   /** PaymentIntent id (`pi_…`) — what refunds use. */
   paymentIntentId: string | null;
+  /** Email the guest typed on Stripe's page, if any. */
+  email: string | null;
 } | null> {
   if (!paymentsConfigured() || !SESSION_ID.test(sessionId)) return null;
   const { ok, data } = await stripe(`/checkout/sessions/${sessionId}`);
@@ -136,6 +138,7 @@ export async function retrieveCheckout(sessionId: string): Promise<{
     metadata: (data.metadata ?? {}) as Record<string, string>,
     method: (data.payment_method_types ?? [])[0] === "promptpay" ? "promptpay" : "card",
     paymentIntentId: pi && INTENT_ID.test(pi) ? pi : null,
+    email: typeof data.customer_details?.email === "string" ? data.customer_details.email : null,
   };
 }
 

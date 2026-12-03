@@ -30,6 +30,8 @@ import type { Database, FlightDelayRecord, PassengerManifestEntry } from "@seato
 import type { LiveFlightItem } from "@seatoo/domain/flights";
 import { code, mutateDb, nowIso, readDb, today } from "./db";
 import { pushLine, sendWhatsAppTemplate } from "./messaging";
+import { sendBookingEmail } from "./notifications";
+import { bookingConfirmedEmail } from "./emails";
 
 export class BookingError extends Error {
   constructor(
@@ -214,8 +216,12 @@ export function attachCharge(bookingCode: string, method: "card" | "promptpay", 
   });
 }
 
-/** Idempotent: a second call for an already-confirmed booking changes nothing. */
-export async function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string) {
+/**
+ * Idempotent: a second call for an already-confirmed booking changes nothing.
+ * `payerEmail` (what the guest typed on Stripe's page) fills in a missing contact email, so the
+ * confirmation email has somewhere to go.
+ */
+export async function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string, payerEmail?: string) {
   const { b, confirmedNow } = await mutateDb((db) => {
     expireIn(db);
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
@@ -229,6 +235,7 @@ export async function markBookingPaid(bookingCode: string, method: "card" | "pro
       return { b, confirmedNow: false };
     }
     b.status = "confirmed";
+    if (!b.contact.email && payerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payerEmail)) b.contact.email = payerEmail.slice(0, 200);
     b.cancelReason = undefined;
     b.holdExpiresAt = undefined;
     b.payment = paid;
@@ -237,6 +244,10 @@ export async function markBookingPaid(bookingCode: string, method: "card" | "pro
   if (!b || !confirmedNow) return b;
   const to = b.contact.whatsapp || b.contact.phone;
   sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat]).catch(() => {});
+  if (b.contact.email) {
+    const mail = bookingConfirmedEmail(b, process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co");
+    await sendBookingEmail(b.contact.email, mail.subject, mail.html).catch(() => {});
+  }
   return b;
 }
 

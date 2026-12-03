@@ -13,21 +13,12 @@ export interface JournalArticle {
   author: string;
   featured?: boolean;
   sections: { heading: LText; body: LText }[];
-  embed: {
-    type: "search" | "experience" | "stay" | "destination";
-    target: string;
-    badge: LText;
-    title: LText;
-    subtitle: LText;
-    cta: LText;
-    priceHint?: string;
-  };
 }
 
 export const JOURNAL_CATEGORIES: { id: "all" | JournalCategory; label: LText }[] = [
   { id: "all", label: { th: "ทั้งหมด", en: "All stories" } },
   { id: "planning", label: { th: "วางแผนเดินทาง", en: "Trip Planning" } },
-  { id: "mobility", label: { th: "Hong Move EV & เรือ", en: "Hong Move EV & Boats" } },
+  { id: "mobility", label: { th: "รถ & เรือ", en: "Transfers & Boats" } },
   { id: "stays", label: { th: "คู่มือที่พักหน้าหาด", en: "Beachfront Stays" } },
   { id: "diving", label: { th: "ดำน้ำ & ทะเล", en: "Diving & Reefs" } },
   { id: "lifestyle", label: { th: "เที่ยวแบบตัวเบา", en: "Travel Light" } },
@@ -73,18 +64,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "search",
-      target: "/search?from=hdy&to=koh-lipe&flight=FD3102&time=08:05",
-      badge: { th: "FLIGHT-SYNCED TRANSFER", en: "FLIGHT-SYNCED TRANSFER" },
-      title: { th: "เช็กรอบ Hong Move EV + สปีดโบ๊ทตามเวลาไฟล์ทของคุณ", en: "Match your flight to Hong Move EV + Speedboat" },
-      subtitle: {
-        th: "รวมรถรับสนามบิน HDY + 1-QR Fast-Track + หางยาวส่งหน้าหาด",
-        en: "Includes HDY pickup, 1-QR pier fast-track & beachfront longtail",
-      },
-      cta: { th: "เช็กรอบเวลาเลย", en: "Check live schedules" },
-      priceHint: "฿1,900",
-    },
   },
   {
     slug: "hong-move-ev-airport-taxi-hat-yai-to-pak-bara",
@@ -117,18 +96,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "search",
-      target: "/search?from=hdy&to=koh-lipe&van=hongmove-ev",
-      badge: { th: "OFFICIAL EV PARTNER · CODE: HONGMOVE", en: "OFFICIAL EV PARTNER · CODE: HONGMOVE" },
-      title: { th: "จอง Hong Move 100% EV + สปีดโบ๊ทปากบารา", en: "Book Hong Move 100% EV + Pak Bara Speedboat" },
-      subtitle: {
-        th: "รถไฟฟ้า 100% ส่วนตัว ออกทันทีที่รับกระเป๋า ใส่โค้ด HONGMOVE ลด ฿300",
-        en: "Private 100% electric ride straight from HDY Arrivals · Use code HONGMOVE",
-      },
-      cta: { th: "เลือก Hong Move EV", en: "Select Hong Move EV" },
-      priceHint: "฿2,400 / คัน",
-    },
   },
   {
     slug: "sunrise-vs-pattaya-vs-sunset-beach-koh-lipe",
@@ -167,15 +134,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "stay",
-      target: "/stays/idyllic-concept",
-      badge: { th: "DIRECT BEACHFRONT DROP-OFF", en: "DIRECT BEACHFRONT DROP-OFF" },
-      title: { th: "Idyllic Concept Resort · หาดซันไรส์", en: "Idyllic Concept Resort · Sunrise Beach" },
-      subtitle: { th: "เรือหางยาวเทียบส่งหน้าบีชบาร์ เดิน 20 เมตรถึงล็อบบี้", en: "Longtail drops you right at the beach bar, 20m from lobby" },
-      cta: { th: "ดูห้องพัก & จองพร้อมเรือ", en: "View stay" },
-      priceHint: "฿4,500 / คืน",
-    },
   },
   {
     slug: "inner-vs-outer-reef-snorkeling-koh-lipe",
@@ -208,18 +166,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "experience",
-      target: "/experiences/private-longtail-4-islands",
-      badge: { th: "PRIVATE LONGTAIL · SPLITTABLE", en: "PRIVATE LONGTAIL · SPLITTABLE" },
-      title: { th: "เหมาเรือหางยาวส่วนตัว 4 เกาะกับบังหมัด", en: "Private 4-Island Longtail with Captain Mad" },
-      subtitle: {
-        th: "ออกเช้า 08:30 หลบคน รับ-ส่งตรงหน้าหาดที่พัก หารได้สูงสุด 6 คน",
-        en: "08:30 early start, resort beach pickup, split up to 6 guests",
-      },
-      cta: { th: "ดูรายละเอียดทริป", en: "View trip" },
-      priceHint: "฿2,200 / ลำ",
-    },
   },
   {
     slug: "split-sunset-catamaran-with-friends",
@@ -245,15 +191,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "experience",
-      target: "/experiences/sunset-catamaran",
-      badge: { th: "SPLIT PAYMENT READY", en: "SPLIT PAYMENT READY" },
-      title: { th: "ล่องเรือคาตามารันชมพระอาทิตย์ตก", en: "Sunset Catamaran Sail" },
-      subtitle: { th: "เปิดโหมดหารค่าเรือได้สูงสุด 10 คน เริ่มต้น ~฿1,450/คน", en: "Split up to 10 ways — from ~฿1,450 per person" },
-      cta: { th: "สร้างลิงก์หารค่าเรือ", en: "Book or split boat" },
-      priceHint: "฿14,500 / ลำ",
-    },
   },
   {
     slug: "pack-carry-on-only-for-island-trips",
@@ -279,15 +216,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "destination",
-      target: "/destinations/koh-lipe",
-      badge: { th: "ZERO-STOCK RENTAL", en: "ZERO-STOCK RENTAL" },
-      title: { th: "เลือกเช่าอุปกรณ์ดำน้ำ & กล้อง Action Cam", en: "Browse sanitised dive gear & action cams" },
-      subtitle: { th: "เริ่มต้น ฿60–฿300/วัน ส่งถึงหน้าหาดรีสอร์ท", en: "From ฿60–฿300/day, delivered right to your beach" },
-      cta: { th: "ดูรายการอุปกรณ์เช่า", en: "Explore rentals" },
-      priceHint: "฿150 / วัน",
-    },
   },
   {
     slug: "andaman-season-calendar-when-to-visit-lipe",
@@ -313,14 +241,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "destination",
-      target: "/destinations/koh-lipe",
-      badge: { th: "LIVE SEA ADVISORY", en: "LIVE SEA ADVISORY" },
-      title: { th: "ดูสภาพทะเลเกาะหลีเป๊ะวันนี้ & คู่มือเกาะ", en: "Check today's Koh Lipe sea report" },
-      subtitle: { th: "อัปเดตตรงจากกัปตันหน้างานทุกเช้าเวลา 07:30 น.", en: "Updated daily at 07:30 by local captains" },
-      cta: { th: "ดูสภาพทะเลวันนี้", en: "View live report" },
-    },
   },
   {
     slug: "first-time-freediving-koh-adang-guide",
@@ -346,15 +266,6 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
         },
       },
     ],
-    embed: {
-      type: "experience",
-      target: "/experiences/beginner-freedive",
-      badge: { th: "SSI CERTIFIED · MAX 4 GUESTS", en: "SSI CERTIFIED · MAX 4 GUESTS" },
-      title: { th: "Freedive สำหรับมือใหม่ ครึ่งวัน (ครูนีน่า)", en: "Beginner Freediving Half-Day" },
-      subtitle: { th: "รวมชุดฟรีไดฟ์ครบชุด + เรือ + คลิป 4K ใต้น้ำ", en: "Full freediving kit, boat & 4K underwater clips included" },
-      cta: { th: "จองรอบเรียน", en: "Book session" },
-      priceHint: "฿3,800 / ท่าน",
-    },
   },
 ];
 

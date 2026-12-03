@@ -97,6 +97,7 @@ describe("Stripe Checkout (S-10)", () => {
       metadata: { bookingCode: "ST-1" },
       method: "card",
       paymentIntentId: "pi_123",
+      email: null,
     });
     expect(await retrieveCheckout("../charges/x")).toBeNull();
   });

@@ -17,7 +17,7 @@ export async function confirmCheckout(sessionId: string): Promise<{ confirmed: b
   const b = await getBooking(bookingCode);
   if (!b) return { confirmed: false, reason: "booking_not_found" };
   if (Math.abs(b.quote.total - session.amountThb) > 0.001) return { confirmed: false, reason: "amount_mismatch" };
-  await markBookingPaid(b.code, session.method, session.paymentIntentId ?? session.id);
+  await markBookingPaid(b.code, session.method, session.paymentIntentId ?? session.id, session.email ?? undefined);
   return { confirmed: true, ref: b.code };
 }
 
