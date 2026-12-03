@@ -39,8 +39,10 @@ web_stage() {
 
 flutter_stage() {
   local dir="$1"
+  # pub get first: analysis_options.yaml includes flutter_lints and sets page_width 120,
+  # which dart format cannot read until packages resolve (fresh CI checkouts).
   case "$stage_now" in
-    format)   (cd "$dir" && dart format --output=none --set-exit-if-changed lib test) ;;
+    format)   (cd "$dir" && flutter pub get >/dev/null && dart format --output=none --set-exit-if-changed lib test) ;;
     lint)     (cd "$dir" && flutter pub get >/dev/null && flutter analyze) ;;
     test)     (cd "$dir" && flutter test) ;;
     contract) npm run --silent check -w @seatoo/design-tokens
@@ -57,7 +59,7 @@ flutter_stage() {
 platform_stage() {
   case "$stage_now" in
     format)   npx prettier --check "${PLATFORM_TS[@]}"
-              for p in "${FLUTTER_PKGS[@]}"; do (cd "$p" && dart format --output=none --set-exit-if-changed lib test); done ;;
+              for p in "${FLUTTER_PKGS[@]}"; do (cd "$p" && flutter pub get >/dev/null && dart format --output=none --set-exit-if-changed lib test); done ;;
     lint)     npx eslint "${PLATFORM_TS[@]}" packages/design-tokens/scripts
               npm run --silent typecheck -w @seatoo/domain -w @seatoo/server -w @seatoo/design-tokens
               (cd packages/seatoo_api && dart pub get >/dev/null && dart analyze --fatal-infos)
