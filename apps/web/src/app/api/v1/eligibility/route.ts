@@ -13,5 +13,5 @@ export async function GET(req: NextRequest) {
   const date = req.nextUrl.searchParams.get("date") || today();
   if (!isCalendarDate(date)) return NextResponse.json({ error: "invalid_date" }, { status: 400 });
   if (!flight) return NextResponse.json({ config: CUTOFF_CONFIG, flights: eligibleFlights() });
-  return NextResponse.json({ date, ...flightAvailability(date, flight) });
+  return NextResponse.json({ date, ...(await flightAvailability(date, flight)) });
 }

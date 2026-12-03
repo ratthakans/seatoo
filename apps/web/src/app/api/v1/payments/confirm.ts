@@ -14,10 +14,10 @@ export async function confirmCharge(chargeId: string): Promise<{ confirmed: bool
 
   const bookingCode = charge.metadata.bookingCode?.toUpperCase();
   if (bookingCode) {
-    const b = getBooking(bookingCode);
+    const b = await getBooking(bookingCode);
     if (!b) return { confirmed: false, reason: "booking_not_found" };
     if (Math.abs(b.quote.total - charge.amountThb) > 0.001) return { confirmed: false, reason: "amount_mismatch" };
-    markBookingPaid(b.code, charge.method, charge.id);
+    await markBookingPaid(b.code, charge.method, charge.id);
     return { confirmed: true, ref: b.code };
   }
 

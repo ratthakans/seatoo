@@ -10,12 +10,12 @@ import { requireRole } from "@/lib/api";
  * Each case carries `next`: the statuses it may move to, so apps don't duplicate the rules.
  */
 export async function GET(req: NextRequest) {
-  const user = requireRole(req, ["admin", "pier"]);
+  const user = await requireRole(req, ["admin", "pier"]);
   if (user instanceof NextResponse) return user;
   const all = req.nextUrl.searchParams.get("all") === "1";
-  const bookings = readDb().bookings;
+  const bookings = (await readDb()).bookings;
   const role = user.role === "admin" ? "admin" : "pier";
-  const cases = listGuaranteeCases(!all).map((c) => {
+  const cases = (await listGuaranteeCases(!all)).map((c) => {
     const b = bookings.find((x) => x.code === c.bookingCode);
     return { ...c, next: allowedNextStatuses(c.status), booking: b ? opsCaseBooking(b, role) : null };
   });

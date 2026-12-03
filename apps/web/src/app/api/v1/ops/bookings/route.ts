@@ -9,13 +9,15 @@ import { requireRole } from "@/lib/api";
  * Each row: { booking, trip: { boat, date, guarantee } }
  */
 export async function GET(req: NextRequest) {
-  const user = requireRole(req, ["admin", "pier"]);
+  const user = await requireRole(req, ["admin", "pier"]);
   if (user instanceof NextResponse) return user;
   const role = user.role === "admin" ? "admin" : "pier";
-  const rows = listOpsBookings({
-    date: req.nextUrl.searchParams.get("date") || undefined,
-    status: req.nextUrl.searchParams.get("status") || undefined,
-  }).map((r) => ({ booking: opsCaseBooking(r.booking, role), trip: r.trip }));
+  const rows = (
+    await listOpsBookings({
+      date: req.nextUrl.searchParams.get("date") || undefined,
+      status: req.nextUrl.searchParams.get("status") || undefined,
+    })
+  ).map((r) => ({ booking: opsCaseBooking(r.booking, role), trip: r.trip }));
   const lateRefunds = role === "admin" ? rows.filter((r) => r.booking.payment?.lateRefundRequired).length : 0;
   return NextResponse.json({
     rows,

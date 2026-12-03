@@ -8,12 +8,12 @@ import { requireRole } from "@/lib/api";
  * Resort users see only their own resort (user.resortSlug); admin may pass ?resort=slug.
  */
 export async function GET(req: NextRequest) {
-  const user = requireRole(req, ["resort", "admin"]);
+  const user = await requireRole(req, ["resort", "admin"]);
   if (user instanceof NextResponse) return user;
   const slug = user.role === "admin" ? req.nextUrl.searchParams.get("resort") || "" : user.resortSlug || "";
   if (!slug) return NextResponse.json({ error: "resort_not_linked" }, { status: 400 });
-  const cases = readDb().guaranteeCases;
-  const arrivals = bookingsForResort(slug).map((b) => {
+  const cases = (await readDb()).guaranteeCases;
+  const arrivals = (await bookingsForResort(slug)).map((b) => {
     const c = cases.find((x) => x.id === b.guaranteeCaseId);
     return {
       code: b.code,

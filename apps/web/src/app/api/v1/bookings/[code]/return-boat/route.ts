@@ -13,7 +13,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ code: strin
   const body = await readJson<{ returnBoat?: unknown; phone?: string }>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   try {
-    const booking = setReturnBoat(code, body.returnBoat, { userId: requestUser(req)?.id, phone: body.phone });
+    const booking = await setReturnBoat(code, body.returnBoat, { userId: (await requestUser(req))?.id, phone: body.phone });
     return NextResponse.json({ booking: publicBooking(booking) });
   } catch (e) {
     return apiError(e);

@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const body = await readJson<Omit<CreateBookingInput, "userId">>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   try {
-    const booking = createConciergeBooking({ ...body, userId: requestUser(req)?.id });
+    const booking = await createConciergeBooking({ ...body, userId: (await requestUser(req))?.id });
     return NextResponse.json({ booking: publicBooking(booking) }, { status: 201 });
   } catch (e) {
     return apiError(e);

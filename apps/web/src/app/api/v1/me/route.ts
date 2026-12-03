@@ -10,11 +10,11 @@ import { publicBooking } from "../bookings/serialize";
  * Includes bookings made before login with the same phone (guests book first, sign in later).
  */
 export async function GET(req: NextRequest) {
-  const user = requestUser(req);
+  const user = await requestUser(req);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  expireUnpaidBookings();
-  const bookings = readDb()
-    .bookings.filter((b) => b.userId === user.id || samePhone(b.contact?.phone, user.phone))
+  await expireUnpaidBookings();
+  const bookings = (await readDb()).bookings
+    .filter((b) => b.userId === user.id || samePhone(b.contact?.phone, user.phone))
     .map(publicBooking);
   return NextResponse.json({ user, bookings });
 }

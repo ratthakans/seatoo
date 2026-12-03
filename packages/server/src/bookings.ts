@@ -26,9 +26,9 @@ import {
   overnightWithinCap,
   seatooPaysAccommodation,
 } from "@seatoo/domain/guarantee";
-import type { FlightDelayRecord, PassengerManifestEntry } from "@seatoo/domain/types";
+import type { Database, FlightDelayRecord, PassengerManifestEntry } from "@seatoo/domain/types";
 import type { LiveFlightItem } from "@seatoo/domain/flights";
-import { code, nowIso, readDb, today, writeDb } from "./db";
+import { code, mutateDb, nowIso, readDb, today } from "./db";
 import { pushLine, sendWhatsAppTemplate } from "./messaging";
 
 export class BookingError extends Error {
@@ -60,38 +60,56 @@ function holdUntil(fromMs = Date.now()) {
  * Release seats held by unpaid bookings whose hold has passed (P-8).
  * Runs lazily wherever quota or a booking is read, so no cron is needed.
  */
-export function expireUnpaidBookings(now = Date.now()) {
-  const db = readDb();
+function holdLapsed(b: ConciergeBooking, now: number) {
+  // bookings created before holds existed: give them one hold window from creation
+  return b.status === "pending_payment" && Date.parse(b.holdExpiresAt ?? holdUntil(Date.parse(b.createdAt))) <= now;
+}
+
+function expireIn(db: Database, now = Date.now()) {
   let changed = 0;
   for (const b of db.bookings) {
-    if (b.status !== "pending_payment") continue;
-    // bookings created before holds existed: give them one hold window from creation
-    const until = Date.parse(b.holdExpiresAt ?? holdUntil(Date.parse(b.createdAt)));
-    if (until <= now) {
-      b.status = "cancelled";
-      b.cancelReason = "payment_timeout";
-      changed++;
-    }
+    if (!holdLapsed(b, now)) continue;
+    b.status = "cancelled";
+    b.cancelReason = "payment_timeout";
+    changed++;
   }
-  if (changed) writeDb(db);
   return changed;
+}
+
+/** Current data with lapsed holds released. Takes the write lock only when something has lapsed. */
+async function freshDb(now = Date.now()): Promise<Database> {
+  const db = await readDb();
+  if (!db.bookings.some((b) => holdLapsed(b, now))) return db;
+  return mutateDb((d) => {
+    expireIn(d, now);
+    return d;
+  });
+}
+
+export async function expireUnpaidBookings(now = Date.now()) {
+  const db = await readDb();
+  if (!db.bookings.some((b) => holdLapsed(b, now))) return 0;
+  return mutateDb((d) => expireIn(d, now));
 }
 
 // ---------------------------------------------------------------------------
 // Quota
 // ---------------------------------------------------------------------------
 
-export function bookedPaxOnFlight(date: string, flightCode: string, exceptCode?: string) {
-  expireUnpaidBookings();
+function bookedPaxIn(db: Database, date: string, flightCode: string, exceptCode?: string) {
   const fc = normalizeFlightCode(flightCode);
-  return readDb()
-    .bookings.filter((b) => b.date === date && b.flight.code === fc && b.status !== "cancelled" && b.code !== exceptCode)
+  return db.bookings
+    .filter((b) => b.date === date && b.flight.code === fc && b.status !== "cancelled" && b.code !== exceptCode)
     .reduce((s, b) => s + b.quote.pax, 0);
 }
 
-export function flightAvailability(date: string, flightCode: string) {
+export async function bookedPaxOnFlight(date: string, flightCode: string, exceptCode?: string) {
+  return bookedPaxIn(await freshDb(), date, flightCode, exceptCode);
+}
+
+export async function flightAvailability(date: string, flightCode: string) {
   const eligibility = eligibilityFor(flightCode);
-  const booked = bookedPaxOnFlight(date, flightCode);
+  const booked = await bookedPaxOnFlight(date, flightCode);
   return {
     eligibility,
     lastGuaranteedBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
@@ -118,7 +136,7 @@ export interface CreateBookingInput {
   pdpaAccepted: boolean;
 }
 
-export function createConciergeBooking(input: CreateBookingInput): ConciergeBooking {
+export async function createConciergeBooking(input: CreateBookingInput): Promise<ConciergeBooking> {
   const { flightCode, date, returnDate, contact, passengers } = input;
   if (!input.pdpaAccepted) throw new BookingError("pdpa_required");
   if (typeof flightCode !== "string" || !flightCode.trim() || flightCode.length > 12) throw new BookingError("invalid_flight");
@@ -137,7 +155,6 @@ export function createConciergeBooking(input: CreateBookingInput): ConciergeBook
     throw new BookingError(eligibility.reason ?? "not_eligible");
 
   const pax = passengers.length;
-  if (seatsLeftOnFlight(bookedPaxOnFlight(date, eligibility.flightCode)) < pax) throw new BookingError("flight_quota_full", 409);
 
   let source: BookingSource = { type: "direct" };
   if (input.resortSlug) {
@@ -169,59 +186,62 @@ export function createConciergeBooking(input: CreateBookingInput): ConciergeBook
     quote: quoteConcierge(pax, source, passengers),
     holdExpiresAt: holdUntil(),
   };
-  const db = readDb();
-  db.bookings.unshift(booking);
-  writeDb(db);
-  return booking;
+  // quota check and insert under one lock, so two instances can't both sell the last seats
+  return mutateDb((db) => {
+    expireIn(db);
+    if (seatsLeftOnFlight(bookedPaxIn(db, date, eligibility.flightCode)) < pax) throw new BookingError("flight_quota_full", 409);
+    db.bookings.unshift(booking);
+    return booking;
+  });
 }
 
-export function getBooking(bookingCode: string) {
-  expireUnpaidBookings();
-  return readDb().bookings.find((b) => b.code === bookingCode.toUpperCase()) ?? null;
+export async function getBooking(bookingCode: string) {
+  return (await freshDb()).bookings.find((b) => b.code === bookingCode.toUpperCase()) ?? null;
 }
 
 export function attachCharge(bookingCode: string, method: "card" | "promptpay", chargeId: string | null) {
-  const db = readDb();
-  const b = db.bookings.find((x) => x.code === bookingCode);
-  if (!b) return null;
-  b.payment = { ...b.payment, method, chargeId: chargeId ?? undefined };
-  // A real charge in progress (3-D Secure page, PromptPay QR) extends the hold so seats aren't released
-  // mid-payment — but never past MAX_HOLD_MINUTES from creation, so retrying can't hold a flight forever.
-  if (b.status === "pending_payment" && chargeId) {
-    const cap = Date.parse(b.createdAt) + MAX_HOLD_MINUTES * 60000;
-    b.holdExpiresAt = new Date(Math.min(Date.parse(holdUntil()), cap)).toISOString();
-  }
-  writeDb(db);
-  return b;
+  return mutateDb((db) => {
+    const b = db.bookings.find((x) => x.code === bookingCode);
+    if (!b) return null;
+    b.payment = { ...b.payment, method, chargeId: chargeId ?? undefined };
+    // A real charge in progress (3-D Secure page, PromptPay QR) extends the hold so seats aren't released
+    // mid-payment — but never past MAX_HOLD_MINUTES from creation, so retrying can't hold a flight forever.
+    if (b.status === "pending_payment" && chargeId) {
+      const cap = Date.parse(b.createdAt) + MAX_HOLD_MINUTES * 60000;
+      b.holdExpiresAt = new Date(Math.min(Date.parse(holdUntil()), cap)).toISOString();
+    }
+    return b;
+  });
 }
 
 /** Idempotent: a second call for an already-confirmed booking changes nothing. */
-export function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string) {
-  const db = readDb();
-  const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
-  if (!b) return null;
-  const late = b.status === "cancelled" && b.cancelReason === "payment_timeout";
-  if (b.status !== "pending_payment" && !late) return b;
-  const paid = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
-  if (late && seatsLeftOnFlight(bookedPaxOnFlight(b.date, b.flight.code, b.code)) < b.quote.pax) {
-    // paid after the hold lapsed and the seats are gone: keep it cancelled and flag the refund for ops
-    b.payment = { ...paid, lateRefundRequired: true };
-    writeDb(db);
-    return b;
-  }
-  b.status = "confirmed";
-  b.cancelReason = undefined;
-  b.holdExpiresAt = undefined;
-  b.payment = paid;
-  writeDb(db);
+export async function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string) {
+  const { b, confirmedNow } = await mutateDb((db) => {
+    expireIn(db);
+    const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
+    if (!b) return { b: null, confirmedNow: false };
+    const late = b.status === "cancelled" && b.cancelReason === "payment_timeout";
+    if (b.status !== "pending_payment" && !late) return { b, confirmedNow: false };
+    const paid = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
+    if (late && seatsLeftOnFlight(bookedPaxIn(db, b.date, b.flight.code, b.code)) < b.quote.pax) {
+      // paid after the hold lapsed and the seats are gone: keep it cancelled and flag the refund for ops
+      b.payment = { ...paid, lateRefundRequired: true };
+      return { b, confirmedNow: false };
+    }
+    b.status = "confirmed";
+    b.cancelReason = undefined;
+    b.holdExpiresAt = undefined;
+    b.payment = paid;
+    return { b, confirmedNow: true };
+  });
+  if (!b || !confirmedNow) return b;
   const to = b.contact.whatsapp || b.contact.phone;
   sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat]).catch(() => {});
   return b;
 }
 
-export function bookingsForResort(resortSlug: string, fromDate = today()) {
-  expireUnpaidBookings();
-  return readDb().bookings.filter(
+export async function bookingsForResort(resortSlug: string, fromDate = today()) {
+  return (await freshDb()).bookings.filter(
     (b) => b.source.type === "resort" && b.source.resortSlug === resortSlug && b.status !== "cancelled" && b.returnDate >= fromDate,
   );
 }
@@ -235,77 +255,75 @@ export function bookingsForResort(resortSlug: string, fromDate = today()) {
  * Fallback (simulated) schedules must not be passed here — they'd pollute the field data.
  */
 export function recordArrival(live: LiveFlightItem, source: FlightDelayRecord["source"]) {
-  const db = readDb();
-  const date = live.scheduledDate || today();
-  const flightCode = normalizeFlightCode(live.number);
-  const key = `${date}|${flightCode}`;
-  const revised = live.revisedTime && live.revisedTime !== "--:--" ? live.revisedTime : undefined;
-  const now = nowIso();
-  const existing = db.delayLog.find((r) => r.key === key);
-  const row: FlightDelayRecord = {
-    key,
-    date,
-    flightCode,
-    airline: live.airline,
-    scheduledArrival: live.scheduledTime,
-    revisedArrival: revised,
-    delayMin: Math.max(0, live.delayedMinutes || 0),
-    status: live.status,
-    source,
-    firstSeenAt: existing?.firstSeenAt ?? now,
-    updatedAt: now,
-  };
-  if (existing) Object.assign(existing, row);
-  else db.delayLog.push(row);
+  return mutateDb((db) => {
+    const date = live.scheduledDate || today();
+    const flightCode = normalizeFlightCode(live.number);
+    const key = `${date}|${flightCode}`;
+    const revised = live.revisedTime && live.revisedTime !== "--:--" ? live.revisedTime : undefined;
+    const now = nowIso();
+    const existing = db.delayLog.find((r) => r.key === key);
+    const row: FlightDelayRecord = {
+      key,
+      date,
+      flightCode,
+      airline: live.airline,
+      scheduledArrival: live.scheduledTime,
+      revisedArrival: revised,
+      delayMin: Math.max(0, live.delayedMinutes || 0),
+      status: live.status,
+      source,
+      firstSeenAt: existing?.firstSeenAt ?? now,
+      updatedAt: now,
+    };
+    if (existing) Object.assign(existing, row);
+    else db.delayLog.push(row);
 
-  const opened: string[] = [];
-  const cancelled = /cancel/i.test(live.status);
-  for (const b of db.bookings) {
-    if (b.status !== "confirmed" || b.date !== date || b.flight.code !== flightCode) continue;
-    const verdict = cancelled ? "missed" : revised ? evaluateDelay(b.boat, b.cutoff, revised) : "on_track";
-    if (verdict === "on_track") continue;
-    let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
-    if (!c) {
-      c = {
-        id: code("GC-"),
-        bookingCode: b.code,
-        cause: "flight_delay",
-        status: "at_risk",
-        openedAt: now,
-        updatedAt: now,
-        flightCode,
-        scheduledArrival: b.flight.scheduledArrival,
-        revisedArrival: revised,
-        originalBoat: b.boat,
-        costAbsorbed: 0,
-        notes: [],
-      };
-      db.guaranteeCases.unshift(c);
-      b.guaranteeCaseId = c.id;
-      opened.push(c.id);
+    const opened: string[] = [];
+    const cancelled = /cancel/i.test(live.status);
+    for (const b of db.bookings) {
+      if (b.status !== "confirmed" || b.date !== date || b.flight.code !== flightCode) continue;
+      const verdict = cancelled ? "missed" : revised ? evaluateDelay(b.boat, b.cutoff, revised) : "on_track";
+      if (verdict === "on_track") continue;
+      let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
+      if (!c) {
+        c = {
+          id: code("GC-"),
+          bookingCode: b.code,
+          cause: "flight_delay",
+          status: "at_risk",
+          openedAt: now,
+          updatedAt: now,
+          flightCode,
+          scheduledArrival: b.flight.scheduledArrival,
+          revisedArrival: revised,
+          originalBoat: b.boat,
+          costAbsorbed: 0,
+          notes: [],
+        };
+        db.guaranteeCases.unshift(c);
+        b.guaranteeCaseId = c.id;
+        opened.push(c.id);
+      }
+      if (c.status === "on_track" || c.status === "at_risk") {
+        c.revisedArrival = revised;
+        c.updatedAt = now;
+        c.notes.push({
+          at: now,
+          by: "flight-watch",
+          text: cancelled
+            ? `Flight ${flightCode} ${live.status}: rebook or overnight needed`
+            : verdict === "missed"
+              ? `Lands ${revised} — will miss the ${b.boat} boat: rebook or overnight needed`
+              : `Lands ${revised} — inside delay buffer for the ${b.boat} boat: Host on standby`,
+        });
+      }
     }
-    if (c.status === "on_track" || c.status === "at_risk") {
-      c.revisedArrival = revised;
-      c.updatedAt = now;
-      c.notes.push({
-        at: now,
-        by: "flight-watch",
-        text: cancelled
-          ? `Flight ${flightCode} ${live.status}: rebook or overnight needed`
-          : verdict === "missed"
-            ? `Lands ${revised} — will miss the ${b.boat} boat: rebook or overnight needed`
-            : `Lands ${revised} — inside delay buffer for the ${b.boat} boat: Host on standby`,
-      });
-    }
-  }
-  writeDb(db);
-  return { row, opened };
+    return { row, opened };
+  });
 }
 
-export function delayLog(fromDate?: string) {
-  return readDb()
-    .delayLog.filter((r) => !fromDate || r.date >= fromDate)
-    .sort((a, b) => (a.key < b.key ? 1 : -1));
+export async function delayLog(fromDate?: string) {
+  return (await readDb()).delayLog.filter((r) => !fromDate || r.date >= fromDate).sort((a, b) => (a.key < b.key ? 1 : -1));
 }
 
 // ---------------------------------------------------------------------------
@@ -322,82 +340,82 @@ export interface CaseUpdate {
   extraCost?: number;
 }
 
-export function listGuaranteeCases(open = true) {
-  return readDb().guaranteeCases.filter((c) => !open || c.status !== "resolved");
+export async function listGuaranteeCases(open = true) {
+  return (await readDb()).guaranteeCases.filter((c) => !open || c.status !== "resolved");
 }
 
 /** Open a force-majeure case for a booking (ops, when the Marine Department suspends sailings). */
-export function openForceMajeure(bookingCode: string, by: string, note?: string): GuaranteeCase {
-  const db = readDb();
-  const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
-  if (!b || b.status !== "confirmed") throw new BookingError("booking_not_confirmed", 404);
-  const now = nowIso();
-  let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
-  if (c && !canTransition(c.status, "force_majeure")) throw new BookingError("invalid_transition", 409);
-  if (!c) {
-    c = {
-      id: code("GC-"),
-      bookingCode: b.code,
-      cause: "force_majeure",
-      status: "force_majeure",
-      openedAt: now,
-      updatedAt: now,
-      flightCode: b.flight.code,
-      scheduledArrival: b.flight.scheduledArrival,
-      originalBoat: b.boat,
-      costAbsorbed: 0,
-      notes: [],
-    };
-    db.guaranteeCases.unshift(c);
-    b.guaranteeCaseId = c.id;
-  } else {
-    c.cause = "force_majeure";
-    c.status = "force_majeure";
-    c.updatedAt = now;
-  }
-  c.notes.push({ at: now, by, text: note || "Sailings suspended — free rebooking, guest pays accommodation" });
-  writeDb(db);
-  return c;
+export function openForceMajeure(bookingCode: string, by: string, note?: string): Promise<GuaranteeCase> {
+  return mutateDb((db) => {
+    const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
+    if (!b || b.status !== "confirmed") throw new BookingError("booking_not_confirmed", 404);
+    const now = nowIso();
+    let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
+    if (c && !canTransition(c.status, "force_majeure")) throw new BookingError("invalid_transition", 409);
+    if (!c) {
+      c = {
+        id: code("GC-"),
+        bookingCode: b.code,
+        cause: "force_majeure",
+        status: "force_majeure",
+        openedAt: now,
+        updatedAt: now,
+        flightCode: b.flight.code,
+        scheduledArrival: b.flight.scheduledArrival,
+        originalBoat: b.boat,
+        costAbsorbed: 0,
+        notes: [],
+      };
+      db.guaranteeCases.unshift(c);
+      b.guaranteeCaseId = c.id;
+    } else {
+      c.cause = "force_majeure";
+      c.status = "force_majeure";
+      c.updatedAt = now;
+    }
+    c.notes.push({ at: now, by, text: note || "Sailings suspended — free rebooking, guest pays accommodation" });
+    return c;
+  });
 }
 
-export function updateGuaranteeCase(id: string, u: CaseUpdate): GuaranteeCase {
-  const db = readDb();
-  const c = db.guaranteeCases.find((x) => x.id === id);
-  if (!c) throw new BookingError("case_not_found", 404);
-  if (!canTransition(c.status, u.status)) throw new BookingError("invalid_transition", 409);
-  const now = nowIso();
+export async function updateGuaranteeCase(id: string, u: CaseUpdate): Promise<GuaranteeCase> {
+  const { c, b } = await mutateDb((db) => {
+    const c = db.guaranteeCases.find((x) => x.id === id);
+    if (!c) throw new BookingError("case_not_found", 404);
+    if (!canTransition(c.status, u.status)) throw new BookingError("invalid_transition", 409);
+    const now = nowIso();
 
-  if (u.newBoat !== undefined && !TIME_RE.test(String(u.newBoat))) throw new BookingError("invalid_new_boat");
-  if (u.newBoatDate !== undefined && !isCalendarDate(u.newBoatDate)) throw new BookingError("invalid_new_boat_date");
-  if (u.extraCost !== undefined && (typeof u.extraCost !== "number" || !Number.isFinite(u.extraCost) || u.extraCost < 0))
-    throw new BookingError("invalid_extra_cost");
-  if (u.overnight && (typeof u.overnight.costPerRoom !== "number" || typeof u.overnight.rooms !== "number"))
-    throw new BookingError("overnight_details_required");
+    if (u.newBoat !== undefined && !TIME_RE.test(String(u.newBoat))) throw new BookingError("invalid_new_boat");
+    if (u.newBoatDate !== undefined && !isCalendarDate(u.newBoatDate)) throw new BookingError("invalid_new_boat_date");
+    if (u.extraCost !== undefined && (typeof u.extraCost !== "number" || !Number.isFinite(u.extraCost) || u.extraCost < 0))
+      throw new BookingError("invalid_extra_cost");
+    if (u.overnight && (typeof u.overnight.costPerRoom !== "number" || typeof u.overnight.rooms !== "number"))
+      throw new BookingError("overnight_details_required");
 
-  if (u.status === "rebooked") {
-    if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
-    c.newBoat = u.newBoat;
-    c.newBoatDate = u.newBoatDate;
-  }
-  if (u.status === "overnight_provided") {
-    const o = u.overnight;
-    if (!o || !o.partnerName?.trim() || !(o.rooms >= 1)) throw new BookingError("overnight_details_required");
-    // The 1,500/room cap is what SEATOO pays; under force majeure the guest pays, so no cap.
-    if (seatooPaysAccommodation(c.cause) && !overnightWithinCap(o.costPerRoom)) throw new BookingError("overnight_over_cap");
-    if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
-    c.overnight = { partnerName: o.partnerName.trim(), rooms: Math.floor(o.rooms), costPerRoom: o.costPerRoom };
-    c.newBoat = u.newBoat;
-    c.newBoatDate = u.newBoatDate;
-    if (seatooPaysAccommodation(c.cause)) c.costAbsorbed += c.overnight.rooms * c.overnight.costPerRoom;
-  }
-  if (u.extraCost && u.extraCost > 0) c.costAbsorbed += u.extraCost;
+    if (u.status === "rebooked") {
+      if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
+      c.newBoat = u.newBoat;
+      c.newBoatDate = u.newBoatDate;
+    }
+    if (u.status === "overnight_provided") {
+      const o = u.overnight;
+      if (!o || !o.partnerName?.trim() || !(o.rooms >= 1)) throw new BookingError("overnight_details_required");
+      // The 1,500/room cap is what SEATOO pays; under force majeure the guest pays, so no cap.
+      if (seatooPaysAccommodation(c.cause) && !overnightWithinCap(o.costPerRoom)) throw new BookingError("overnight_over_cap");
+      if (!u.newBoat || !u.newBoatDate) throw new BookingError("new_boat_required");
+      c.overnight = { partnerName: o.partnerName.trim(), rooms: Math.floor(o.rooms), costPerRoom: o.costPerRoom };
+      c.newBoat = u.newBoat;
+      c.newBoatDate = u.newBoatDate;
+      if (seatooPaysAccommodation(c.cause)) c.costAbsorbed += c.overnight.rooms * c.overnight.costPerRoom;
+    }
+    if (u.extraCost && u.extraCost > 0) c.costAbsorbed += u.extraCost;
 
-  c.status = u.status;
-  c.updatedAt = now;
-  c.notes.push({ at: now, by: u.by, text: u.note || `→ ${u.status}` });
-  writeDb(db);
+    c.status = u.status;
+    c.updatedAt = now;
+    c.notes.push({ at: now, by: u.by, text: u.note || `→ ${u.status}` });
+    return { c, b: db.bookings.find((x) => x.code === c.bookingCode) };
+  });
 
-  const b = db.bookings.find((x) => x.code === c.bookingCode);
   if (b && (u.status === "rebooked" || u.status === "overnight_provided")) {
     const plan =
       u.status === "rebooked"
@@ -429,7 +447,7 @@ export function resortLineTarget(resortSlug: string) {
 }
 
 export async function notifyResortArrival(bookingCode: string, etaHHMM: string, text: string) {
-  const b = getBooking(bookingCode);
+  const b = await getBooking(bookingCode);
   if (!b || b.source.type !== "resort") return { sent: false, provider: "no_resort" };
   return pushLine(resortLineTarget(b.source.resortSlug), text.replace("{eta}", etaHHMM));
 }
@@ -439,7 +457,7 @@ export async function notifyResortArrival(bookingCode: string, etaHHMM: string, 
 // ---------------------------------------------------------------------------
 
 /** Boat and date the guests will actually travel on, after any guarantee rebooking. */
-export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[] = readDb().guaranteeCases) {
+export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[]) {
   const c = cases.find((x) => x.id === b.guaranteeCaseId);
   return {
     boat: c?.newBoat ?? b.boat,
@@ -453,21 +471,21 @@ export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[] = read
  * pending payment or confirmed. Proof of ownership: the signed-in owner, or the contact phone on the booking.
  */
 export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: { userId?: string; phone?: string }) {
-  if (!isReturnBoat(returnBoat)) throw new BookingError("invalid_return_boat");
-  const db = readDb();
-  const b = db.bookings.find((x) => x.code === String(bookingCode).toUpperCase());
-  if (!b) throw new BookingError("not_found", 404);
-  const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
-  if (!owner) throw new BookingError("phone_mismatch", 403);
-  if ((b.status !== "pending_payment" && b.status !== "confirmed") || b.returnDate < today()) throw new BookingError("booking_closed", 409);
-  b.returnBoat = returnBoat;
-  writeDb(db);
-  return b;
+  if (!isReturnBoat(returnBoat)) return Promise.reject(new BookingError("invalid_return_boat"));
+  return mutateDb((db) => {
+    const b = db.bookings.find((x) => x.code === String(bookingCode).toUpperCase());
+    if (!b) throw new BookingError("not_found", 404);
+    const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
+    if (!owner) throw new BookingError("phone_mismatch", 403);
+    if ((b.status !== "pending_payment" && b.status !== "confirmed") || b.returnDate < today())
+      throw new BookingError("booking_closed", 409);
+    b.returnBoat = returnBoat;
+    return b;
+  });
 }
 
-export function listOpsBookings(opts: { date?: string; status?: string }) {
-  expireUnpaidBookings();
-  const db = readDb();
+export async function listOpsBookings(opts: { date?: string; status?: string }) {
+  const db = await freshDb();
   return db.bookings
     .filter((b) => !opts.status || b.status === opts.status)
     .map((b) => ({ booking: b, trip: effectiveTrip(b, db.guaranteeCases) }))
@@ -477,18 +495,18 @@ export function listOpsBookings(opts: { date?: string; status?: string }) {
 
 /** Idempotent: checking in twice at the same point keeps the first time (safe to retry on a weak connection). */
 export function checkInBooking(bookingCode: string, point: CheckInPoint, by: string) {
-  const db = readDb();
-  const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
-  if (!b) throw new BookingError("not_found", 404);
-  if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
-  b.checkIn ??= {};
-  const already = Boolean(b.checkIn[point]);
-  if (!already) {
-    b.checkIn[point] = { at: nowIso(), by };
-    if (point === "beach") b.status = "completed";
-    writeDb(db);
-  }
-  return { booking: b, alreadyCheckedIn: already };
+  return mutateDb((db) => {
+    const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
+    if (!b) throw new BookingError("not_found", 404);
+    if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
+    b.checkIn ??= {};
+    const already = Boolean(b.checkIn[point]);
+    if (!already) {
+      b.checkIn[point] = { at: nowIso(), by };
+      if (point === "beach") b.status = "completed";
+    }
+    return { booking: b, alreadyCheckedIn: already };
+  });
 }
 
 export interface ManifestRow {
@@ -506,9 +524,9 @@ export interface ManifestRow {
  * Passenger manifest for the Marine Department: FULL ID numbers. Only expose to pier/admin.
  * Includes confirmed bookings travelling on that date (after rebooking), optionally one boat.
  */
-export function manifest(date: string, boat?: string): ManifestRow[] {
+export async function manifest(date: string, boat?: string): Promise<ManifestRow[]> {
   const rows: ManifestRow[] = [];
-  for (const { booking: b, trip } of listOpsBookings({ date })) {
+  for (const { booking: b, trip } of await listOpsBookings({ date })) {
     if (b.status !== "confirmed" && b.status !== "completed") continue;
     if (trip.date !== date || (boat && trip.boat !== boat)) continue;
     for (const p of b.passengers)

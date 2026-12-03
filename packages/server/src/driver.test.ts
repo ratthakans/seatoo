@@ -44,19 +44,19 @@ function booking(code: string, over: Partial<ConciergeBooking>): ConciergeBookin
 beforeAll(async () => {
   db = await import("./db");
   driver = await import("./driver");
-  const d = db.readDb();
-  d.bookings.push(
-    booking("SC1", { checkIn: { airport: { at: "2026-12-10T01:10:00.000Z", by: "u-pier" } } }),
-    booking("SC2", { flight: { code: "VZ320", scheduledArrival: "08:40" }, contact: { name: "ปภาวี ศรีสุข", phone: "0899999999" } }),
-    booking("SC3", { status: "pending_payment" }),
-    booking("SC4", { date: "2026-12-07", returnDate: "2026-12-10", returnBoat: "09:30" }),
-  );
-  db.writeDb(d);
+  await db.mutateDb((d) => {
+    d.bookings.push(
+      booking("SC1", { checkIn: { airport: { at: "2026-12-10T01:10:00.000Z", by: "u-pier" } } }),
+      booking("SC2", { flight: { code: "VZ320", scheduledArrival: "08:40" }, contact: { name: "ปภาวี ศรีสุข", phone: "0899999999" } }),
+      booking("SC3", { status: "pending_payment", holdExpiresAt: "2099-01-01T00:00:00.000Z" }),
+      booking("SC4", { date: "2026-12-07", returnDate: "2026-12-10", returnBoat: "09:30" }),
+    );
+  });
 });
 
 describe("driver runs (X-2)", () => {
-  it("groups confirmed outbound bookings by boat, earliest flight first", () => {
-    const runs = driver.driverRuns("2026-12-10");
+  it("groups confirmed outbound bookings by boat, earliest flight first", async () => {
+    const runs = await driver.driverRuns("2026-12-10");
     const out = runs.find((r) => r.direction === "to_pier")!;
     expect(out.boat).toBe("13:30");
     expect(out.pax).toBe(4);
@@ -65,14 +65,14 @@ describe("driver runs (X-2)", () => {
     expect(out.bookings[1].leadName).toBe("ปภาวี");
   });
 
-  it("includes return runs and skips unpaid bookings", () => {
-    const runs = driver.driverRuns("2026-12-10");
+  it("includes return runs and skips unpaid bookings", async () => {
+    const runs = await driver.driverRuns("2026-12-10");
     expect(runs.find((r) => r.direction === "to_airport")?.bookings.map((b) => b.code)).toEqual(["SC4"]);
     expect(runs.flatMap((r) => r.bookings).some((b) => b.code === "SC3")).toBe(false);
   });
 
-  it("never exposes phone, IDs or money", () => {
-    const json = JSON.stringify(driver.driverRuns("2026-12-10"));
+  it("never exposes phone, IDs or money", async () => {
+    const json = JSON.stringify(await driver.driverRuns("2026-12-10"));
     for (const secret of ["0812345678", "X1234567", "Schneider", "6800"]) expect(json).not.toContain(secret);
   });
 });
@@ -80,11 +80,11 @@ describe("driver runs (X-2)", () => {
 describe("return boat (B-2)", () => {
   it("owner by phone can set it; it shows on the return run", async () => {
     const bookings = await import("./bookings");
-    expect(() => bookings.setReturnBoat("SC1", "10:00", { phone: "0812345678" })).toThrow("invalid_return_boat");
-    expect(() => bookings.setReturnBoat("SC1", "11:30", { phone: "0899999999" })).toThrow("phone_mismatch");
-    expect(() => bookings.setReturnBoat("NOPE", "11:30", { phone: "0812345678" })).toThrow("not_found");
-    expect(bookings.setReturnBoat("sc1", "11:30", { phone: "+66 81 234 5678" }).returnBoat).toBe("11:30");
-    const back = driver.driverRuns("2026-12-13").find((r) => r.direction === "to_airport");
+    await expect(bookings.setReturnBoat("SC1", "10:00", { phone: "0812345678" })).rejects.toThrow("invalid_return_boat");
+    await expect(bookings.setReturnBoat("SC1", "11:30", { phone: "0899999999" })).rejects.toThrow("phone_mismatch");
+    await expect(bookings.setReturnBoat("NOPE", "11:30", { phone: "0812345678" })).rejects.toThrow("not_found");
+    expect((await bookings.setReturnBoat("sc1", "11:30", { phone: "+66 81 234 5678" })).returnBoat).toBe("11:30");
+    const back = (await driver.driverRuns("2026-12-13")).find((r) => r.direction === "to_airport");
     expect(back?.boat).toBe("11:30");
   });
 

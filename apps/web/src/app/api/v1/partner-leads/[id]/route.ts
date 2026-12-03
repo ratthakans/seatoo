@@ -8,12 +8,12 @@ import { apiError, readJson, requireRole } from "@/lib/api";
  * → 200 { lead } · 400 invalid_status | phone_required | invalid_phone | invalid_resort_slug · 404 not_found · 409 cannot_change_admin
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const user = requireRole(req, ["admin"]);
+  const user = await requireRole(req, ["admin"]);
   if (user instanceof NextResponse) return user;
   const body = await readJson<LeadUpdate>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   try {
-    const lead = updatePartnerLead((await params).id, body);
+    const lead = await updatePartnerLead((await params).id, body);
     return NextResponse.json({ lead });
   } catch (e) {
     return apiError(e);

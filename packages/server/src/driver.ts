@@ -38,8 +38,8 @@ function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? "";
 }
 
-export function driverRuns(date: string): DriverRun[] {
-  const db = readDb();
+export async function driverRuns(date: string): Promise<DriverRun[]> {
+  const db = await readDb();
   const runs = new Map<string, DriverRun>();
   const add = (direction: DriverRun["direction"], boat: string | null, item: DriverRunBooking) => {
     const key = `${direction}|${boat ?? ""}`;

@@ -4,13 +4,12 @@
  */
 import { randomBytes } from "crypto";
 import type { AuthSession, User } from "@seatoo/domain/types";
-import { nowIso, readDb, writeDb } from "./db";
+import { mutateDb, nowIso, readDb } from "./db";
 
 export const SESSION_DAYS = 30;
 export const SESSION_COOKIE = "sid";
 
-export function createSession(userId: string, client: AuthSession["client"] = "web"): AuthSession {
-  const db = readDb();
+export async function createSession(userId: string, client: AuthSession["client"] = "web"): Promise<AuthSession> {
   const now = Date.now();
   const session: AuthSession = {
     token: randomBytes(32).toString("base64url"),
@@ -19,27 +18,27 @@ export function createSession(userId: string, client: AuthSession["client"] = "w
     expiresAt: new Date(now + SESSION_DAYS * 86400000).toISOString(),
     client,
   };
-  // drop expired sessions while we're here
-  db.sessions = db.sessions.filter((s) => Date.parse(s.expiresAt) > now);
-  db.sessions.push(session);
-  writeDb(db);
+  await mutateDb((db) => {
+    // drop expired sessions while we're here
+    db.sessions = db.sessions.filter((s) => Date.parse(s.expiresAt) > now);
+    db.sessions.push(session);
+  });
   return session;
 }
 
-export function userFromToken(token: string | undefined | null): User | null {
+export async function userFromToken(token: string | undefined | null): Promise<User | null> {
   if (!token) return null;
-  const db = readDb();
+  const db = await readDb();
   const s = db.sessions.find((x) => x.token === token);
   if (!s || Date.parse(s.expiresAt) <= Date.now()) return null;
   return db.users.find((u) => u.id === s.userId) ?? null;
 }
 
-export function revokeSession(token: string | undefined | null) {
+export async function revokeSession(token: string | undefined | null) {
   if (!token) return;
-  const db = readDb();
-  const before = db.sessions.length;
-  db.sessions = db.sessions.filter((s) => s.token !== token);
-  if (db.sessions.length !== before) writeDb(db);
+  await mutateDb((db) => {
+    db.sessions = db.sessions.filter((s) => s.token !== token);
+  });
 }
 
 /** Token from `Authorization: Bearer …` first, then the `sid` cookie value. */

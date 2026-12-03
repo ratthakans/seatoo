@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   // Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; Admin HQ calls it with an admin session.
   const cronSecret = process.env.CRON_SECRET;
   const fromCron = Boolean(cronSecret) && req.headers.get("authorization") === `Bearer ${cronSecret}`;
-  const fromAdmin = requestUser(req)?.role === "admin";
+  const fromAdmin = (await requestUser(req))?.role === "admin";
   if (!fromCron && !fromAdmin && (cronSecret || process.env.NODE_ENV === "production")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   // Guests and Hosts hear about it through the guarantee case, not this job (X-2: legacy trip alerts removed).
   const guaranteeCasesOpened: string[] = [];
   if (board.source === "aerodatabox-live") {
-    for (const f of board.arrivals) guaranteeCasesOpened.push(...recordArrival(f, "aerodatabox-live").opened);
+    for (const f of board.arrivals) guaranteeCasesOpened.push(...(await recordArrival(f, "aerodatabox-live")).opened);
   }
 
   return NextResponse.json({

@@ -9,11 +9,11 @@ import { apiError, readJson, requireRole } from "@/lib/api";
  */
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (rateLimited(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  if (await rateLimited(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const body = await readJson<LeadInput>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   try {
-    createPartnerLead(body);
+    await createPartnerLead(body);
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (e) {
     return apiError(e);
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
 /** GET → all leads (admin). */
 export async function GET(req: NextRequest) {
-  const user = requireRole(req, ["admin"]);
+  const user = await requireRole(req, ["admin"]);
   if (user instanceof NextResponse) return user;
-  return NextResponse.json({ leads: listPartnerLeads() });
+  return NextResponse.json({ leads: await listPartnerLeads() });
 }

@@ -2,9 +2,9 @@
  * Production Notification & OTP Adapters (ThaiBulkSMS + Resend Email).
  * Automatically activates when env vars are set; gracefully no-ops in local mode.
  */
+import { timingSafeEqual } from "crypto";
 import { canonicalPhone } from "@seatoo/domain/phone";
-
-const otpStore = new Map<string, { code: string; expiresAt: number }>();
+import { kvUpdate } from "./db";
 
 function normalizeThaiPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
@@ -75,53 +75,65 @@ function smsConfigured() {
   return Boolean(process.env.THAIBULKSMS_API_KEY && process.env.THAIBULKSMS_API_SECRET);
 }
 
-// Brute-force limits (per process; move to the database with P-16).
+// Brute-force limits, shared by every server instance through the database (P-17).
 const ISSUE_WINDOW_MS = 10 * 60 * 1000;
+const OTP_TTL_MS = 10 * 60 * 1000;
 const MAX_ISSUES_PER_WINDOW = 3;
 const MAX_VERIFY_ATTEMPTS = 5;
-const issueLog = new Map<string, number[]>();
-const verifyAttempts = new Map<string, { count: number; resetAt: number }>();
+
+/** One record per phone: when codes were sent, the current code and wrong tries. */
+interface OtpState {
+  issued: number[];
+  code?: string;
+  codeExpiresAt?: number;
+  attempts: number;
+}
+
+function sameCode(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 export type OtpIssueResult = { mode: "live_sms" | "sandbox" | "unavailable" | "rate_limited"; sent: boolean };
 
 export async function issueOtp(phone: string): Promise<OtpIssueResult> {
   const digits = canonicalPhone(phone);
   const now = Date.now();
-  const recent = (issueLog.get(digits) ?? []).filter((t) => now - t < ISSUE_WINDOW_MS);
-  if (recent.length >= MAX_ISSUES_PER_WINDOW) return { mode: "rate_limited", sent: false };
-  recent.push(now);
-  issueLog.set(digits, recent);
-  verifyAttempts.delete(digits);
+  const live = smsConfigured();
+  const code = live ? String(Math.floor(100000 + Math.random() * 900000)) : undefined;
+  const allowed = await kvUpdate<OtpState, boolean>(`otp:${digits}`, (cur) => {
+    const issued = (cur?.issued ?? []).filter((t) => now - t < ISSUE_WINDOW_MS);
+    if (issued.length >= MAX_ISSUES_PER_WINDOW) return { next: cur, ttlMs: ISSUE_WINDOW_MS, result: false };
+    issued.push(now);
+    // a new code resets the wrong-try counter
+    return {
+      next: { issued, code, codeExpiresAt: code ? now + OTP_TTL_MS : undefined, attempts: 0 },
+      ttlMs: ISSUE_WINDOW_MS,
+      result: true,
+    };
+  });
+  if (!allowed) return { mode: "rate_limited", sent: false };
 
-  if (!smsConfigured()) {
+  if (!live || !code) {
     return otpSandboxAllowed() ? { mode: "sandbox", sent: false } : { mode: "unavailable", sent: false };
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000));
-  otpStore.set(digits, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
   const res = await sendSmsAlert(digits, `Seatoo verification code: ${code} (valid for 10 mins)`);
   return { mode: "live_sms", sent: res.sent };
 }
 
-export function verifyOtpCode(phone: string, code: string): boolean {
+export function verifyOtpCode(phone: string, code: string): Promise<boolean> {
   const digits = canonicalPhone(phone);
   const now = Date.now();
-  const a = verifyAttempts.get(digits);
-  const attempts = a && a.resetAt > now ? a : { count: 0, resetAt: now + ISSUE_WINDOW_MS };
-  if (attempts.count >= MAX_VERIFY_ATTEMPTS) return false;
-  attempts.count++;
-  verifyAttempts.set(digits, attempts);
-
-  if (!smsConfigured()) {
-    const ok = otpSandboxAllowed() && code === "123456";
-    if (ok) verifyAttempts.delete(digits);
-    return ok;
-  }
-
-  const record = otpStore.get(digits);
-  if (!record || Date.now() > record.expiresAt) return false;
-  if (record.code !== code) return false;
-  otpStore.delete(digits);
-  verifyAttempts.delete(digits);
-  return true;
+  const live = smsConfigured();
+  return kvUpdate<OtpState, boolean>(`otp:${digits}`, (cur) => {
+    const state: OtpState = cur ?? { issued: [], attempts: 0 };
+    if (state.attempts >= MAX_VERIFY_ATTEMPTS) return { next: state, ttlMs: ISSUE_WINDOW_MS, result: false };
+    const ok = live
+      ? Boolean(state.code && state.codeExpiresAt && now <= state.codeExpiresAt && sameCode(state.code, String(code)))
+      : otpSandboxAllowed() && code === "123456";
+    if (ok) return { next: { issued: state.issued, attempts: 0 }, ttlMs: ISSUE_WINDOW_MS, result: true }; // code used up
+    return { next: { ...state, attempts: state.attempts + 1 }, ttlMs: ISSUE_WINDOW_MS, result: false };
+  });
 }

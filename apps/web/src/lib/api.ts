@@ -4,7 +4,7 @@ import { BookingError } from "@seatoo/server/bookings";
 import type { User, UserRole } from "@seatoo/domain/types";
 
 /** User from `Authorization: Bearer <token>` (SEATOO App) or the `sid` cookie (web). */
-export function requestUser(req: NextRequest): User | null {
+export async function requestUser(req: NextRequest): Promise<User | null> {
   return userFromToken(tokenFrom(req.headers.get("authorization"), req.cookies.get(SESSION_COOKIE)?.value));
 }
 
@@ -12,8 +12,8 @@ export function requestToken(req: NextRequest) {
   return tokenFrom(req.headers.get("authorization"), req.cookies.get(SESSION_COOKIE)?.value);
 }
 
-export function requireRole(req: NextRequest, roles: UserRole[]): User | NextResponse {
-  const user = requestUser(req);
+export async function requireRole(req: NextRequest, roles: UserRole[]): Promise<User | NextResponse> {
+  const user = await requestUser(req);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!roles.includes(user.role)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   return user;

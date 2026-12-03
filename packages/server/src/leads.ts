@@ -4,18 +4,19 @@
  */
 import type { PartnerLead } from "@seatoo/domain/types";
 import { BookingError } from "./bookings";
-import { code, nowIso, readDb, writeDb } from "./db";
+import { code, kvUpdate, mutateDb, nowIso, readDb } from "./db";
 import { pushLine } from "./messaging";
 
-const hits = new Map<string, number[]>();
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 
-export function rateLimited(ip: string, now = Date.now()) {
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
+/** Per-IP limit on lead submissions, shared by every server instance (P-17). */
+export function rateLimited(ip: string, now = Date.now()): Promise<boolean> {
+  return kvUpdate<number[], boolean>(`lead-ip:${ip}`, (cur) => {
+    const recent = (cur ?? []).filter((t) => now - t < WINDOW_MS);
+    recent.push(now);
+    return { next: recent, ttlMs: WINDOW_MS, result: recent.length > MAX_PER_WINDOW };
+  });
 }
 
 export interface LeadInput {
@@ -34,7 +35,7 @@ export interface LeadInput {
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Returns null for a honeypot hit (pretend success, store nothing). */
-export function createPartnerLead(input: LeadInput): PartnerLead | null {
+export async function createPartnerLead(input: LeadInput): Promise<PartnerLead | null> {
   if (input.website) return null;
   const resort = clip(input.resort, 120);
   const contact = clip(input.contact, 120);
@@ -56,9 +57,9 @@ export function createPartnerLead(input: LeadInput): PartnerLead | null {
     message: clip(input.message, 2000) || undefined,
     status: "new",
   };
-  const db = readDb();
-  db.partnerLeads.unshift(lead);
-  writeDb(db);
+  await mutateDb((db) => {
+    db.partnerLeads.unshift(lead);
+  });
   pushLine(
     process.env.OPS_LINE_TO,
     `[SEATOO Lead] ${lead.resort} (${lead.rooms ?? "?"} ห้อง) · ${lead.contact} · ${lead.email} · ${lead.intent.toUpperCase()}`,
@@ -66,6 +67,6 @@ export function createPartnerLead(input: LeadInput): PartnerLead | null {
   return lead;
 }
 
-export function listPartnerLeads() {
-  return readDb().partnerLeads;
+export async function listPartnerLeads() {
+  return (await readDb()).partnerLeads;
 }

@@ -10,14 +10,14 @@ import { apiError, readJson, requireRole } from "@/lib/api";
  * Errors: case_not_found (404) | invalid_transition (409) | overnight_over_cap | *_required
  */
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const user = requireRole(req, ["admin", "pier"]);
+  const user = await requireRole(req, ["admin", "pier"]);
   if (user instanceof NextResponse) return user;
   const { id } = await ctx.params;
   const body = await readJson<Omit<CaseUpdate, "by">>(req);
   if (!body?.status) return NextResponse.json({ error: "status_required" }, { status: 400 });
   if (body.extraCost !== undefined && user.role !== "admin") return NextResponse.json({ error: "forbidden_extra_cost" }, { status: 403 });
   try {
-    const c = updateGuaranteeCase(id, { ...body, by: user.name });
+    const c = await updateGuaranteeCase(id, { ...body, by: user.name });
     return NextResponse.json({ case: c, next: allowedNextStatuses(c.status), overnightCapPerRoom: OVERNIGHT_CAP_PER_ROOM });
   } catch (e) {
     return apiError(e);

@@ -5,7 +5,7 @@ import { Lang, User } from "@seatoo/domain/types";
 /** Logged-in user for server components and legacy routes (cookie = opaque session token). */
 export async function getUser(): Promise<User | null> {
   const store = await cookies();
-  return userFromToken(store.get(SESSION_COOKIE)?.value);
+  return await userFromToken(store.get(SESSION_COOKIE)?.value);
 }
 
 export async function getLang(): Promise<Lang> {

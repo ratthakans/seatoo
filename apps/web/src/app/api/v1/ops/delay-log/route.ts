@@ -4,9 +4,9 @@ import { requireRole } from "@/lib/api";
 
 /** GET ?from=YYYY-MM-DD → recorded HDY arrivals (scheduled vs revised) for cutoff calibration. Admin. */
 export async function GET(req: NextRequest) {
-  const user = requireRole(req, ["admin"]);
+  const user = await requireRole(req, ["admin"]);
   if (user instanceof NextResponse) return user;
-  const rows = delayLog(req.nextUrl.searchParams.get("from") || undefined);
+  const rows = await delayLog(req.nextUrl.searchParams.get("from") || undefined);
   const delayed = rows.filter((r) => r.delayMin >= 15).length;
   return NextResponse.json({ rows, summary: { observed: rows.length, delayed15: delayed } });
 }

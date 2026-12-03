@@ -78,8 +78,8 @@
 | S-2 | `/me` ส่งเลขพาสปอร์ตเต็ม + ต้นทุน → `PublicBooking`, 401 `{error}` | done |
 | S-3 | กด pay ซ้ำต่อ hold ได้ไม่จำกัด → ต่อเฉพาะเมื่อมี charge จริง, สูงสุด 60 นาทีจากตอนจอง | done |
 | S-4 | Validation: pax NaN, วันที่ที่ไม่มีจริง, flightCode ไม่ใช่ string, newBoat/newBoatDate/extraCost, force majeure ไม่ atomic, extraCost เฉพาะ admin, resort arrivals ไม่ expire hold | done |
-| **P-16** | **🔴 Blocker ก่อนเปิดจริง: DB เป็นไฟล์ JSON (`/tmp` บน Vercel) แยกต่อ instance → การจอง/session/OTP/rate-limit หายหรือไม่ตรงกันข้าม instance** → ย้ายไป Supabase Postgres (ตาราง bookings, sessions, guarantee_cases, delay_log, partner_leads, otp) | todo |
-| P-17 | rate limit / OTP store ย้ายเข้า DB (ทำพร้อม P-16) · `x-forwarded-for` เชื่อได้บน Vercel เท่านั้น | todo |
+| **P-16** | **🔴 Blocker ก่อนเปิดจริง: DB เป็นไฟล์ JSON (`/tmp` บน Vercel) แยกต่อ instance → การจอง/session/OTP/rate-limit หายหรือไม่ตรงกันข้าม instance** → ย้ายไป Supabase Postgres (ตาราง bookings, sessions, guarantee_cases, delay_log, partner_leads, otp) | review — โค้ดเสร็จ (`DATABASE_URL` → Postgres, ทดสอบกับ PGlite) · รอเจ้าของสร้าง Supabase project + ตั้ง env บน Vercel |
+| P-17 | rate limit / OTP store ย้ายเข้า DB (ทำพร้อม P-16) · `x-forwarded-for` เชื่อได้บน Vercel เท่านั้น | done — ตาราง `seatoo.kv` |
 | P-18 | `returnBoat` ไม่เคยถูกตั้ง → Host ยืนยันรอบเรือขากลับ 24 ชม. ก่อน (endpoint + WhatsApp `return_pickup_24h`) | todo |
 
 ## จาก D-1–D-3 และ W-2 (รอ PM)
@@ -122,7 +122,7 @@
 | # | งาน | เจ้าของ | เสร็จเมื่อ | สถานะ |
 |---|---|---|---|---|
 | S-1 | ย้ายโฟลเดอร์: `(dashboard)`→`(backoffice)`, `components/dashboard`→`backoffice`, `apps/client_app`→`apps/seatoo_app`, เพิ่ม `(account)` + `components/account`; CLAUDE.md, agents 4 ตัว | PM | typecheck + build ผ่าน, URL เดิมไม่เปลี่ยน | done |
-| S-2 | CI: `scripts/ci.sh` 6 ขั้น, `ci:*` scripts, `.github/workflows/{ci,product}.yml`, eslint (รวมกฎห้าม import ข้าม product) / prettier / vitest / Playwright, format ทั้ง repo, test ของ domain + accounts + API smoke | PM | `ci:platform` เขียวบนเครื่อง · workflow เขียวบน PR | doing — เขียวบนเครื่องครบ 5 ตัว, รอรันบน GitHub |
+| S-2 | CI: `scripts/ci.sh` 6 ขั้น, `ci:*` scripts, `.github/workflows/{ci,product}.yml`, eslint (รวมกฎห้าม import ข้าม product) / prettier / vitest / Playwright, format ทั้ง repo, test ของ domain + accounts + API smoke | PM | `ci:platform` เขียวบนเครื่อง · workflow เขียวบน PR | done — `all-green` เขียวบน PR #7 |
 | S-3 | Login เดียว: ลบ `/api/auth/*`, shell ใช้ `/api/v1`, `openAuth()` → `/login`, `LoginForm` (ไม่กรอก OTP ให้), `/api/v1/ops/staff`, `PATCH /api/v1/partner-leads/{id}` + OpenAPI | PM | smoke platform ผ่าน | done |
 | S-4 | `packages/design-tokens`: `tokens.json` + `strings.json` → TS / CSS / Dart (`seatoo_tokens`), ใช้สีเว็บเป็นหลัก | PM | `--check` ผ่าน, test TS + Dart ผ่าน | done |
 | W-3 | `/login` (ปรับจาก scaffold), `/register` (แขก), `/register/partner` (ฟอร์มรีสอร์ต → partner-leads), `/account` (ทริปของฉัน ย้ายจาก traveler-view), ใช้ token + strings, vitest + Playwright smoke | website-dev | `ci:website` เขียว | done — merged + คำชั่วคราวลบแล้ว (W-3b/B-1b/A-4b/P-25b) |

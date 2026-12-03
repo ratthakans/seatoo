@@ -12,7 +12,7 @@ import { sandboxPayments } from "../../../payments/confirm";
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
   const { code } = await ctx.params;
-  const booking = getBooking(code);
+  const booking = await getBooking(code);
   if (!booking) return NextResponse.json({ error: "not_found" }, { status: 404 });
   if (booking.status !== "pending_payment") return NextResponse.json({ error: "not_payable", status: booking.status }, { status: 409 });
 
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
 
   if (!paymentsConfigured()) {
     if (!sandboxPayments()) return NextResponse.json({ error: "payments_unavailable" }, { status: 503 });
-    markBookingPaid(booking.code, method);
+    await markBookingPaid(booking.code, method);
     return NextResponse.json({ status: "successful", provider: "sandbox" });
   }
 
@@ -38,12 +38,12 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
       metadata,
       returnUri: `${appUrl(req)}/api/v1/payments/return?booking=${booking.code}`,
     });
-    attachCharge(booking.code, "card", r.chargeId);
-    if (r.status === "successful") markBookingPaid(booking.code, "card", r.chargeId ?? undefined);
+    await attachCharge(booking.code, "card", r.chargeId);
+    if (r.status === "successful") await markBookingPaid(booking.code, "card", r.chargeId ?? undefined);
     return NextResponse.json({ status: r.status, authorizeUri: r.authorizeUri ?? null, failureMessage: r.failureMessage ?? null });
   }
 
   const r = await chargePromptPay({ amountThb: booking.quote.total, description, metadata });
-  attachCharge(booking.code, "promptpay", r.chargeId);
+  await attachCharge(booking.code, "promptpay", r.chargeId);
   return NextResponse.json({ status: r.status, qrImageUrl: r.qrImageUrl ?? null, failureMessage: r.failureMessage ?? null });
 }

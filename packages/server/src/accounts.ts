@@ -5,10 +5,10 @@
  * - Hosts (pier) and drivers are created by ops here;
  * - admin is never granted through the API (seed / env only).
  */
-import type { PartnerLead, User, UserRole } from "@seatoo/domain/types";
+import type { Database, PartnerLead, User, UserRole } from "@seatoo/domain/types";
 import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
 import { BookingError } from "./bookings";
-import { code, nowIso, readDb, writeDb } from "./db";
+import { code, mutateDb, nowIso, readDb } from "./db";
 
 /** Roles ops may grant. `traveler` removes partner access. */
 export const ASSIGNABLE_ROLES = ["pier", "driver", "resort", "traveler"] as const;
@@ -27,7 +27,11 @@ export interface StaffInput {
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Create the user if needed and set their role. Returns the saved user. */
-export function setUserRole(input: StaffInput): User {
+export function setUserRole(input: StaffInput): Promise<User> {
+  return mutateDb((db) => setUserRoleIn(db, input));
+}
+
+function setUserRoleIn(db: Database, input: StaffInput): User {
   const phone = String(input.phone ?? "").replace(/\D/g, ""); // stored as typed; matched with samePhone()
   if (canonicalPhone(phone).length < 9 || phone.length > 15) throw new BookingError("invalid_phone");
   const role = input.role as AssignableRole;
@@ -36,7 +40,6 @@ export function setUserRole(input: StaffInput): User {
   if (role === "resort" && !SLUG_RE.test(resortSlug)) throw new BookingError("invalid_resort_slug");
   const name = clip(input.name, 120);
 
-  const db = readDb();
   let user = db.users.find((u) => samePhone(u.phone, phone));
   if (user?.role === "admin") throw new BookingError("cannot_change_admin", 409);
   if (!user) {
@@ -47,14 +50,13 @@ export function setUserRole(input: StaffInput): User {
   if (name) user.name = name;
   if (role === "resort") user.resortSlug = resortSlug;
   else delete user.resortSlug;
-  writeDb(db);
   return user;
 }
 
 /** Everyone with partner or staff access (not plain guests). */
-export function listStaff(): User[] {
-  return readDb()
-    .users.filter((u) => u.role !== "traveler")
+export async function listStaff(): Promise<User[]> {
+  return (await readDb()).users
+    .filter((u) => u.role !== "traveler")
     .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
 }
 
@@ -67,29 +69,21 @@ export interface LeadUpdate {
 }
 
 /** Move a lead along. Approving creates (or upgrades) the resort's login account. */
-export function updatePartnerLead(id: string, update: LeadUpdate): PartnerLead {
+export function updatePartnerLead(id: string, update: LeadUpdate): Promise<PartnerLead> {
   const status = update.status as PartnerLead["status"];
-  if (!LEAD_STATUSES.includes(status)) throw new BookingError("invalid_status");
-  const lead = readDb().partnerLeads.find((l) => l.id === id);
-  if (!lead) throw new BookingError("not_found", 404);
-
-  let userId = lead.userId;
-  let resortSlug = lead.resortSlug;
-  if (status === "approved") {
-    const phone = update.phone || lead.phone;
-    if (!phone) throw new BookingError("phone_required");
-    const user = setUserRole({ phone, name: lead.contact, role: "resort", resortSlug: update.resortSlug });
-    userId = user.id;
-    resortSlug = user.resortSlug;
-  }
-
-  // re-read: setUserRole wrote the db
-  const db = readDb();
-  const saved = db.partnerLeads.find((l) => l.id === id)!;
-  saved.status = status;
-  saved.updatedAt = nowIso();
-  if (userId) saved.userId = userId;
-  if (resortSlug) saved.resortSlug = resortSlug;
-  writeDb(db);
-  return saved;
+  if (!LEAD_STATUSES.includes(status)) return Promise.reject(new BookingError("invalid_status"));
+  return mutateDb((db) => {
+    const lead = db.partnerLeads.find((l) => l.id === id);
+    if (!lead) throw new BookingError("not_found", 404);
+    if (status === "approved") {
+      const phone = update.phone || lead.phone;
+      if (!phone) throw new BookingError("phone_required");
+      const user = setUserRoleIn(db, { phone, name: lead.contact, role: "resort", resortSlug: update.resortSlug });
+      lead.userId = user.id;
+      if (user.resortSlug) lead.resortSlug = user.resortSlug;
+    }
+    lead.status = status;
+    lead.updatedAt = nowIso();
+    return lead;
+  });
 }

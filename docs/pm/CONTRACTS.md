@@ -34,6 +34,12 @@
 
 แก้ที่ `packages/design-tokens/tokens.json` / `strings.json` แล้ว `npm run tokens` (CI ตรวจว่าไฟล์ที่ generate ตรงกัน)
 
+## Storage (P-16, P-17)
+- `@seatoo/server/db`: `readDb()` (snapshot, ห้ามแก้) · `mutateDb(db => …)` (อ่าน-แก้-บันทึกใต้ lock เดียว, throw = ไม่บันทึก, ห้ามเรียกซ้อน) · `kvUpdate(key, fn)` (ค่าเล็กๆ มีอายุ: OTP, rate limit)
+- มี `DATABASE_URL` → Postgres (Supabase, transaction pooler port 6543): schema `seatoo` (ไม่เปิดผ่าน REST API ของ Supabase + เปิด RLS ไม่มี policy), ตาราง `users`, `sessions`, `bookings`, `guarantee_cases`, `delay_log`, `partner_leads` (คอลัมน์ `id`, `seq`, `data jsonb`, `updated_at`) + `kv` · สร้างตารางเองตอนเริ่ม · ทุกการเขียนใช้ `pg_advisory_xact_lock` → เช็กโควตาไฟลท์กับสร้างการจองอยู่ใน transaction เดียว
+- ไม่มี `DATABASE_URL` → ไฟล์ `apps/web/data/seatoo-db.json` (dev/CI/smoke, มีบัญชี demo + OTP 123456) · Postgres ไม่มีบัญชี demo: admin มาจาก `SEATOO_ADMIN_PHONES`
+- OTP, จำกัดส่ง OTP, จำกัดใส่ผิด, rate limit ฟอร์ม lead อยู่ใน `kv` → ใช้ร่วมกันทุก instance
+
 ## Auth
 - Login: `POST /api/v1/auth/otp {phone}` → `POST /api/v1/auth/verify {phone, otp, name?, client?}` → `{ token, expiresAt, user }`
   - เว็บ: ได้ cookie `sid` (httpOnly) อัตโนมัติ · แอป: ส่ง `client: "app"` แล้วเก็บ `token` ไว้ส่งเป็น `Authorization: Bearer <token>`
