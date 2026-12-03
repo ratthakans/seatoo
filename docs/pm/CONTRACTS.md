@@ -22,9 +22,9 @@
 ### `@seatoo/design-tokens` (ใช้ได้ทุกที่) · Dart: `package:seatoo_tokens`
 | TS | Dart | ใช้ทำอะไร |
 |---|---|---|
-| `label(key, lang)` | `seaLabel(key, thai:)` | คำที่ผู้ใช้เห็น: `booking.*`, `guarantee.*`, `checkin.*`, `role.*`, `lead.*`, `action.*` |
+| `label(key, lang)` | `seaLabel(key, thai:)` | คำที่ผู้ใช้เห็น: `booking.*`, `guarantee.*`, `case.to.*` (ปุ่มเปลี่ยนสถานะเคส), `cause.*`, `checkin.*`, `role.*`, `lead.*`, `action.*` |
 | `errorText(code, lang)` | `seaErrorText(code, thai:)` | ข้อความของ error code จาก API (ไม่รู้จัก → `error.unknown`) |
-| `toneOf(kind, status)` | `seaTone(kind, status)` | สีของสถานะ `booking` / `guarantee` |
+| `toneOf(kind, status)` | `seaTone(kind, status)` | สีของสถานะ `booking` / `guarantee` / `lead` |
 | `colors`, CSS `--st-*` | `SeaColors`, `SeaRadius`, `SeaSpace` | สี ระยะ มุมโค้ง |
 
 แก้ที่ `packages/design-tokens/tokens.json` / `strings.json` แล้ว `npm run tokens` (CI ตรวจว่าไฟล์ที่ generate ตรงกัน)

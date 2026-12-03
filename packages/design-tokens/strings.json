@@ -1,57 +1,327 @@
 {
   "$comment": "Words users see for statuses, errors and common actions on all 4 products. Keys are stable; edit here, then `npm run tokens`.",
-  "booking.pending_payment": { "en": "Pay to confirm", "th": "รอชำระเงิน" },
-  "booking.confirmed": { "en": "Confirmed", "th": "ยืนยันแล้ว" },
-  "booking.completed": { "en": "Arrived", "th": "ถึงแล้ว" },
-  "booking.cancelled": { "en": "Cancelled", "th": "ยกเลิกแล้ว" },
-  "booking.expired": { "en": "Expired", "th": "หมดเวลาชำระ" },
-
-  "guarantee.on_track": { "en": "On track", "th": "ทันเรือ" },
-  "guarantee.at_risk": { "en": "At risk", "th": "เสี่ยงตกเรือ" },
-  "guarantee.rebooked": { "en": "Rebooked", "th": "เลื่อนรอบแล้ว" },
-  "guarantee.overnight_provided": { "en": "Overnight stay", "th": "จัดที่พักค้างคืน" },
-  "guarantee.force_majeure": { "en": "Sailings suspended", "th": "งดเดินเรือ" },
-  "guarantee.resolved": { "en": "Closed", "th": "ปิดเคส" },
-
-  "checkin.airport": { "en": "Airport", "th": "สนามบิน" },
-  "checkin.pier": { "en": "Pier", "th": "ท่าเรือ" },
-  "checkin.beach": { "en": "Beach", "th": "หน้าหาด" },
-
-  "role.traveler": { "en": "Guest", "th": "แขก" },
-  "role.pier": { "en": "SEATOO Host", "th": "SEATOO Host" },
-  "role.driver": { "en": "Driver", "th": "คนขับ" },
-  "role.resort": { "en": "Resort", "th": "รีสอร์ต" },
-  "role.admin": { "en": "Operations", "th": "ทีมปฏิบัติการ" },
-
-  "lead.new": { "en": "New", "th": "ใหม่" },
-  "lead.contacted": { "en": "Contacted", "th": "ติดต่อแล้ว" },
-  "lead.closed": { "en": "Closed", "th": "ปิดแล้ว" },
-  "lead.approved": { "en": "Approved", "th": "อนุมัติแล้ว" },
-  "lead.rejected": { "en": "Not a fit", "th": "ไม่ผ่าน" },
-
-  "action.sign_in": { "en": "Sign in", "th": "เข้าสู่ระบบ" },
-  "action.sign_out": { "en": "Sign out", "th": "ออกจากระบบ" },
-  "action.send_code": { "en": "Send code", "th": "ส่งรหัส" },
-  "action.back": { "en": "Back", "th": "ย้อนกลับ" },
-  "action.retry": { "en": "Try again", "th": "ลองใหม่" },
-  "action.pay": { "en": "Pay now", "th": "ชำระเงิน" },
-  "action.close": { "en": "Close", "th": "ปิด" },
-  "action.save": { "en": "Save", "th": "บันทึก" },
-
-  "error.network": { "en": "No connection. Check your signal and try again.", "th": "ไม่มีสัญญาณ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่" },
-  "error.unauthorized": { "en": "Please sign in again.", "th": "กรุณาเข้าสู่ระบบอีกครั้ง" },
-  "error.forbidden": { "en": "This account can't do that.", "th": "บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้" },
-  "error.not_found": { "en": "Not found.", "th": "ไม่พบข้อมูล" },
-  "error.rate_limited": { "en": "Too many tries. Wait a moment and try again.", "th": "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่" },
-  "error.server_error": { "en": "Something went wrong on our side. Try again.", "th": "ระบบขัดข้อง กรุณาลองใหม่" },
-  "error.invalid_phone": { "en": "Enter a valid phone number.", "th": "กรุณากรอกเบอร์โทรให้ถูกต้อง" },
-  "error.invalid_otp": { "en": "Incorrect code.", "th": "รหัสไม่ถูกต้อง" },
-  "error.otp_unavailable": { "en": "We can't send codes right now. Try again shortly.", "th": "ส่งรหัสไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง" },
-  "error.invalid_email": { "en": "Enter a valid email.", "th": "กรุณากรอกอีเมลให้ถูกต้อง" },
-  "error.invalid_date": { "en": "Pick a valid date.", "th": "กรุณาเลือกวันที่ให้ถูกต้อง" },
-  "error.invalid_transition": { "en": "That status change isn't allowed.", "th": "เปลี่ยนสถานะแบบนี้ไม่ได้" },
-  "error.overnight_over_cap": { "en": "Over the overnight cap.", "th": "เกินวงเงินค่าที่พัก" },
-  "error.invalid_resort_slug": { "en": "Use lowercase letters, numbers and dashes for the resort link.", "th": "ลิงก์รีสอร์ตใช้ได้เฉพาะ a-z, 0-9 และ -" },
-  "error.cannot_change_admin": { "en": "Operations accounts can't be changed here.", "th": "แก้ไขบัญชีทีมปฏิบัติการที่นี่ไม่ได้" },
-  "error.unknown": { "en": "Something went wrong. Try again.", "th": "เกิดข้อผิดพลาด กรุณาลองใหม่" }
+  "booking.pending_payment": {
+    "en": "Pay to confirm",
+    "th": "รอชำระเงิน"
+  },
+  "booking.confirmed": {
+    "en": "Confirmed",
+    "th": "ยืนยันแล้ว"
+  },
+  "booking.completed": {
+    "en": "Arrived",
+    "th": "ถึงแล้ว"
+  },
+  "booking.cancelled": {
+    "en": "Cancelled",
+    "th": "ยกเลิกแล้ว"
+  },
+  "booking.expired": {
+    "en": "Expired",
+    "th": "หมดเวลาชำระ"
+  },
+  "guarantee.on_track": {
+    "en": "On track",
+    "th": "ทันเรือ"
+  },
+  "guarantee.at_risk": {
+    "en": "At risk",
+    "th": "เสี่ยงตกเรือ"
+  },
+  "guarantee.rebooked": {
+    "en": "Rebooked",
+    "th": "เลื่อนรอบแล้ว"
+  },
+  "guarantee.overnight_provided": {
+    "en": "Overnight stay",
+    "th": "จัดที่พักค้างคืน"
+  },
+  "guarantee.force_majeure": {
+    "en": "Sailings suspended",
+    "th": "งดเดินเรือ"
+  },
+  "guarantee.resolved": {
+    "en": "Closed",
+    "th": "ปิดเคส"
+  },
+  "checkin.airport": {
+    "en": "Airport",
+    "th": "สนามบิน"
+  },
+  "checkin.pier": {
+    "en": "Pier",
+    "th": "ท่าเรือ"
+  },
+  "checkin.beach": {
+    "en": "Beach",
+    "th": "หน้าหาด"
+  },
+  "role.traveler": {
+    "en": "Guest",
+    "th": "แขก"
+  },
+  "role.pier": {
+    "en": "SEATOO Host",
+    "th": "SEATOO Host"
+  },
+  "role.driver": {
+    "en": "Driver",
+    "th": "คนขับ"
+  },
+  "role.resort": {
+    "en": "Resort",
+    "th": "รีสอร์ต"
+  },
+  "role.admin": {
+    "en": "Operations",
+    "th": "ทีมปฏิบัติการ"
+  },
+  "lead.new": {
+    "en": "New",
+    "th": "ใหม่"
+  },
+  "lead.contacted": {
+    "en": "Contacted",
+    "th": "ติดต่อแล้ว"
+  },
+  "lead.closed": {
+    "en": "Closed",
+    "th": "ปิดแล้ว"
+  },
+  "lead.approved": {
+    "en": "Approved",
+    "th": "อนุมัติแล้ว"
+  },
+  "lead.rejected": {
+    "en": "Not a fit",
+    "th": "ไม่ผ่าน"
+  },
+  "action.sign_in": {
+    "en": "Sign in",
+    "th": "เข้าสู่ระบบ"
+  },
+  "action.sign_out": {
+    "en": "Sign out",
+    "th": "ออกจากระบบ"
+  },
+  "action.send_code": {
+    "en": "Send code",
+    "th": "ส่งรหัส"
+  },
+  "action.back": {
+    "en": "Back",
+    "th": "ย้อนกลับ"
+  },
+  "action.retry": {
+    "en": "Try again",
+    "th": "ลองใหม่"
+  },
+  "action.pay": {
+    "en": "Pay now",
+    "th": "ชำระเงิน"
+  },
+  "action.close": {
+    "en": "Close",
+    "th": "ปิด"
+  },
+  "action.save": {
+    "en": "Save",
+    "th": "บันทึก"
+  },
+  "error.network": {
+    "en": "No connection. Check your signal and try again.",
+    "th": "ไม่มีสัญญาณ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
+  },
+  "error.unauthorized": {
+    "en": "Please sign in again.",
+    "th": "กรุณาเข้าสู่ระบบอีกครั้ง"
+  },
+  "error.forbidden": {
+    "en": "This account can't do that.",
+    "th": "บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้"
+  },
+  "error.not_found": {
+    "en": "Not found.",
+    "th": "ไม่พบข้อมูล"
+  },
+  "error.rate_limited": {
+    "en": "Too many tries. Wait a moment and try again.",
+    "th": "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่"
+  },
+  "error.server_error": {
+    "en": "Something went wrong on our side. Try again.",
+    "th": "ระบบขัดข้อง กรุณาลองใหม่"
+  },
+  "error.invalid_phone": {
+    "en": "Enter a valid phone number.",
+    "th": "กรุณากรอกเบอร์โทรให้ถูกต้อง"
+  },
+  "error.invalid_otp": {
+    "en": "Incorrect code.",
+    "th": "รหัสไม่ถูกต้อง"
+  },
+  "error.otp_unavailable": {
+    "en": "We can't send codes right now. Try again shortly.",
+    "th": "ส่งรหัสไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง"
+  },
+  "error.invalid_email": {
+    "en": "Enter a valid email.",
+    "th": "กรุณากรอกอีเมลให้ถูกต้อง"
+  },
+  "error.invalid_date": {
+    "en": "Pick a valid date.",
+    "th": "กรุณาเลือกวันที่ให้ถูกต้อง"
+  },
+  "error.invalid_transition": {
+    "en": "That status change isn't allowed.",
+    "th": "เปลี่ยนสถานะแบบนี้ไม่ได้"
+  },
+  "error.overnight_over_cap": {
+    "en": "Over the overnight cap.",
+    "th": "เกินวงเงินค่าที่พัก"
+  },
+  "error.invalid_resort_slug": {
+    "en": "Use lowercase letters, numbers and dashes for the resort link.",
+    "th": "ลิงก์รีสอร์ตใช้ได้เฉพาะ a-z, 0-9 และ -"
+  },
+  "error.cannot_change_admin": {
+    "en": "Operations accounts can't be changed here.",
+    "th": "แก้ไขบัญชีทีมปฏิบัติการที่นี่ไม่ได้"
+  },
+  "cause.flight_delay": {
+    "en": "Flight delay",
+    "th": "ไฟลท์ดีเลย์"
+  },
+  "cause.force_majeure": {
+    "en": "Sailings suspended",
+    "th": "งดเดินเรือ"
+  },
+  "case.to.on_track": {
+    "en": "Back on track",
+    "th": "ทันเรือแล้ว"
+  },
+  "case.to.at_risk": {
+    "en": "Mark at risk",
+    "th": "แจ้งเสี่ยงตกเรือ"
+  },
+  "case.to.rebooked": {
+    "en": "Rebook to next boat",
+    "th": "เลื่อนรอบเรือ"
+  },
+  "case.to.overnight_provided": {
+    "en": "Arrange overnight stay",
+    "th": "จัดที่พักค้างคืน"
+  },
+  "case.to.force_majeure": {
+    "en": "Sailings suspended",
+    "th": "แจ้งงดเดินเรือ"
+  },
+  "case.to.resolved": {
+    "en": "Close case",
+    "th": "ปิดเคส"
+  },
+  "action.confirm": {
+    "en": "Confirm",
+    "th": "ยืนยัน"
+  },
+  "error.invalid_json": {
+    "en": "The request was incomplete. Try again.",
+    "th": "ข้อมูลที่ส่งไม่ครบ กรุณาลองใหม่"
+  },
+  "error.unknown_flight": {
+    "en": "We don't know this flight into Hat Yai. Check the flight number.",
+    "th": "ไม่พบเที่ยวบินนี้เข้าหาดใหญ่ ตรวจสอบเลขไฟลท์อีกครั้ง"
+  },
+  "error.lands_after_cutoff": {
+    "en": "This flight lands too late for a guaranteed boat that day.",
+    "th": "ไฟลท์นี้ลงช้าเกินเวลาตัดรับเรือที่รับประกันของวันนั้น"
+  },
+  "error.flight_quota_full": {
+    "en": "No seats left on this flight for that day.",
+    "th": "ที่นั่งของไฟลท์นี้ในวันนั้นเต็มแล้ว"
+  },
+  "error.date_in_past": {
+    "en": "Pick a date from today onwards.",
+    "th": "กรุณาเลือกวันที่ตั้งแต่วันนี้เป็นต้นไป"
+  },
+  "error.return_before_outbound": {
+    "en": "The return date must be after the arrival date.",
+    "th": "วันกลับต้องหลังวันเดินทางไป"
+  },
+  "error.invalid_contact": {
+    "en": "Enter a contact name and a valid phone or email.",
+    "th": "กรุณากรอกชื่อผู้ติดต่อและเบอร์หรืออีเมลให้ถูกต้อง"
+  },
+  "error.invalid_passengers": {
+    "en": "Check each traveller's name, nationality and passport number.",
+    "th": "ตรวจสอบชื่อ สัญชาติ และเลขพาสปอร์ตของผู้เดินทางทุกคน"
+  },
+  "error.pdpa_required": {
+    "en": "Please accept the privacy notice to continue.",
+    "th": "กรุณายอมรับนโยบายความเป็นส่วนตัวก่อนดำเนินการต่อ"
+  },
+  "error.not_payable": {
+    "en": "This booking can't be paid now. It may be paid already or expired.",
+    "th": "ชำระการจองนี้ไม่ได้ อาจชำระแล้วหรือหมดเวลา"
+  },
+  "error.unknown_resort": {
+    "en": "We don't recognise this resort link.",
+    "th": "ไม่พบลิงก์รีสอร์ตนี้"
+  },
+  "error.invalid_card_token": {
+    "en": "The card couldn't be read. Enter it again.",
+    "th": "อ่านข้อมูลบัตรไม่ได้ กรุณากรอกใหม่"
+  },
+  "error.payments_unavailable": {
+    "en": "Payments are unavailable right now. Try again shortly.",
+    "th": "ระบบชำระเงินขัดข้องชั่วคราว ลองใหม่อีกครั้ง"
+  },
+  "error.resort_and_contact_required": {
+    "en": "Enter the resort name and a contact name.",
+    "th": "กรุณากรอกชื่อรีสอร์ตและชื่อผู้ติดต่อ"
+  },
+  "error.new_boat_required": {
+    "en": "Choose the new boat time.",
+    "th": "กรุณาเลือกรอบเรือใหม่"
+  },
+  "error.invalid_new_boat": {
+    "en": "Enter the boat time as HH:MM.",
+    "th": "กรอกเวลาเรือเป็น HH:MM"
+  },
+  "error.invalid_new_boat_date": {
+    "en": "Pick a valid date for the new boat.",
+    "th": "กรุณาเลือกวันที่ของรอบเรือใหม่ให้ถูกต้อง"
+  },
+  "error.overnight_details_required": {
+    "en": "Add the hotel and cost per room for the overnight stay.",
+    "th": "กรุณากรอกโรงแรมและค่าที่พักต่อห้อง"
+  },
+  "error.booking_not_confirmed": {
+    "en": "This booking isn't paid and confirmed yet.",
+    "th": "การจองนี้ยังไม่ได้ชำระและยืนยัน"
+  },
+  "error.resort_not_linked": {
+    "en": "This account isn't linked to a resort yet. Contact SEATOO.",
+    "th": "บัญชีนี้ยังไม่ได้ผูกกับรีสอร์ต กรุณาติดต่อ SEATOO"
+  },
+  "error.case_not_found": {
+    "en": "Case not found.",
+    "th": "ไม่พบเคสนี้"
+  },
+  "error.phone_required": {
+    "en": "A phone number is needed to create the login.",
+    "th": "ต้องมีเบอร์โทรเพื่อสร้างบัญชีเข้าสู่ระบบ"
+  },
+  "error.invalid_role": {
+    "en": "Choose a valid role.",
+    "th": "กรุณาเลือกบทบาทให้ถูกต้อง"
+  },
+  "error.invalid_status": {
+    "en": "That status isn't allowed.",
+    "th": "สถานะนี้ใช้ไม่ได้"
+  },
+  "error.unknown": {
+    "en": "Something went wrong. Try again.",
+    "th": "เกิดข้อผิดพลาด กรุณาลองใหม่"
+  }
 }
