@@ -1,15 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { RefreshCw, Undo2 } from "lucide-react";
+import type { ConciergeBooking } from "@seatoo/domain/concierge";
 import { fmtDate, fmtDateTime, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { Badge, Button, Card } from "@/components/shared/ui";
 import { apiErrorText } from "@/components/backoffice/status";
+import { canRefund } from "@/components/backoffice/refund";
 import type { OpsRow } from "@/components/backoffice/views/ops-bookings";
+import { RefundDialog } from "@/components/backoffice/views/refund-dialog";
 
 /**
  * D-3 (b): bookings paid after their hold expired on a full flight (`payment.lateRefundRequired`).
- * Ops refunds them in the Omise dashboard (no refund API yet).
+ * P-20: admin refunds the full amount here (POST /api/v1/ops/bookings/{code}/refund, through Omise)
+ * after a confirm step; the server clears `lateRefundRequired`, so the row leaves the list on reload.
  */
 export function LateRefundsPanel({
   rows,
@@ -24,6 +29,7 @@ export function LateRefundsPanel({
 }) {
   const { lang, t } = useT();
   const late = (rows ?? []).filter((r) => r.booking.payment?.lateRefundRequired);
+  const [refunding, setRefunding] = useState<ConciergeBooking | null>(null);
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -39,8 +45,8 @@ export function LateRefundsPanel({
       {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
       <p className="text-xs text-slate-500">
         {t(
-          "ลูกค้าชำระเงินหลังที่นั่งถูกปล่อยและไฟลต์เต็มแล้ว — คืนเงินเต็มจำนวนใน Omise แล้วแจ้งลูกค้า",
-          "The guest paid after their seats were released and the flight had filled up — refund in full in Omise, then contact the guest.",
+          "ลูกค้าชำระเงินหลังที่นั่งถูกปล่อยและไฟลต์เต็มแล้ว — กดคืนเงินเต็มจำนวน (คืนผ่าน Omise ทันที) แล้วแจ้งลูกค้า",
+          "The guest paid after their seats were released and the flight had filled up — refund in full here (sent through Omise right away), then contact the guest.",
         )}
       </p>
       {rows === null && !error ? (
@@ -50,7 +56,7 @@ export function LateRefundsPanel({
       ) : (
         <Card className="divide-y divide-slate-100">
           {late.map(({ booking: b }) => (
-            <div key={b.code} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+            <div key={b.code} data-testid="late-refund-row" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
               <div className="min-w-0">
                 <p className="font-semibold text-slate-900">
                   <a href={`/booking/${b.code}`} className="font-mono hover:underline">
@@ -68,13 +74,30 @@ export function LateRefundsPanel({
                   </a>
                 </p>
               </div>
-              <div className="text-right">
+              <div className="flex flex-col items-end gap-1.5 text-right">
                 <p className="text-base font-bold text-red-700 tabular">{thb(b.quote.total)}</p>
-                <Badge tone="danger">{t("ต้องคืนเงิน", "Refund")}</Badge>
+                {canRefund(b) ? (
+                  <Button size="sm" variant="danger" onClick={() => setRefunding(b)}>
+                    <Undo2 className="h-4 w-4" />
+                    {t(`คืนเงินเต็มจำนวน ${thb(b.quote.total)}`, `Refund in full ${thb(b.quote.total)}`)}
+                  </Button>
+                ) : (
+                  <Badge tone="danger">{t("ต้องคืนเงิน", "Refund")}</Badge>
+                )}
               </div>
             </div>
           ))}
         </Card>
+      )}
+      {refunding && (
+        <RefundDialog
+          booking={refunding}
+          onClose={() => setRefunding(null)}
+          onRefunded={() => {
+            setRefunding(null);
+            onReload();
+          }}
+        />
       )}
     </div>
   );

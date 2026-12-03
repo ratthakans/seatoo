@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { label } from "@seatoo/design-tokens";
-import { bangkokToday, bookingStatusKey, groupTrips, normaliseCode } from "./trips";
+import { colors, label, toneOf } from "@seatoo/design-tokens";
+import { bangkokToday, bookingStatusKey, bookingStatusTone, groupTrips, normaliseCode } from "./trips";
 
-const b = (code: string, status: string, date: string, returnDate: string, cancelReason?: "payment_timeout" | "ops") =>
+const b = (code: string, status: string, date: string, returnDate: string, cancelReason?: "payment_timeout" | "ops" | "refunded") =>
   ({ code, status, date, returnDate, createdAt: `${date}T00:00:00Z`, cancelReason }) as {
     code: string;
     status: "pending_payment" | "confirmed" | "completed" | "cancelled";
     date: string;
     returnDate: string;
     createdAt: string;
-    cancelReason?: "payment_timeout" | "ops";
+    cancelReason?: "payment_timeout" | "ops" | "refunded";
   };
 
 describe("bookingStatusKey", () => {
@@ -23,6 +23,17 @@ describe("bookingStatusKey", () => {
     const key = bookingStatusKey({ status: "cancelled", cancelReason: "payment_timeout" });
     expect(key).toBe("booking.expired");
     expect(label(key, "en")).toBe("Expired");
+  });
+
+  it("shows a refunded booking as refunded, in a neutral colour", () => {
+    const b = { status: "cancelled", cancelReason: "refunded" } as const;
+    const key = bookingStatusKey(b);
+    expect(key).toBe("booking.refunded");
+    expect(label(key, "en")).toBe("Refunded");
+    expect(label(key, "th")).toBe("คืนเงินแล้ว");
+    expect(bookingStatusTone(b)).toBe(colors.muted);
+    expect(bookingStatusTone(b)).not.toBe(toneOf("booking", "cancelled"));
+    expect(bookingStatusTone({ status: "cancelled", cancelReason: "ops" })).toBe(toneOf("booking", "cancelled"));
   });
 
   it("every key exists in the design tokens", () => {

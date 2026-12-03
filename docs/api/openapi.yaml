@@ -614,6 +614,69 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /api/v1/ops/bookings/{code}/refund:
+    post:
+      tags: [Ops]
+      operationId: refundBooking
+      summary: Refund a booking through Omise (P-20)
+      description: |
+        Role: admin. One refund per booking; full amount paid by default, or `amountThb` (> 0, ≤ total).
+        A full refund of a `confirmed` / `pending_payment` booking cancels it (`cancelReason: refunded`) and
+        frees the seats; `payment.lateRefundRequired` is cleared. Safe against double clicks: a second request
+        while the first is with Omise gets `refund_in_progress`.
+        Error codes: `unauthorized` (401), `forbidden` (403), `invalid_amount` (400), `not_found` (404),
+        `not_paid`, `already_refunded`, `refund_in_progress`, `no_charge` (409), `refund_failed` (502, Omise
+        declined — nothing recorded, safe to retry), `payments_unavailable` (503), `server_error` (500).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountThb:
+                  type: number
+                  exclusiveMinimum: 0
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: Refunded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/OpsBooking"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "502":
+          description: "Omise declined the refund: `{\"error\":\"refund_failed\"}`. Nothing was recorded."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
   /api/v1/ops/manifest:
     get:
       tags: [Ops]
@@ -1528,7 +1591,7 @@ components:
 
     CancelReason:
       type: string
-      enum: [payment_timeout, ops]
+      enum: [payment_timeout, ops, refunded]
 
     PaymentMethod:
       type: string
@@ -1720,10 +1783,38 @@ components:
               format: date-time
             lateRefundRequired:
               type: boolean
+            refund:
+              $ref: "#/components/schemas/BookingRefund"
         guaranteeCaseId:
           type: string
         checkIn:
           $ref: "#/components/schemas/CheckIns"
+
+    BookingRefund:
+      type: object
+      description: Refund made by ops (P-20). `reason` and `refundId` are only sent to admin.
+      required: [status, amountThb, by, requestedAt, provider]
+      properties:
+        status:
+          type: string
+          enum: [pending, done]
+        amountThb:
+          type: number
+        reason:
+          type: string
+        by:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        refundedAt:
+          type: string
+          format: date-time
+        refundId:
+          type: string
+        provider:
+          type: string
+          enum: [omise, local]
 
     OpsTrip:
       type: object

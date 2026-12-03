@@ -1,17 +1,18 @@
 "use client";
 
-import { label, toneOf } from "@seatoo/design-tokens";
+import { label } from "@seatoo/design-tokens";
 import type { PublicBooking } from "@seatoo/domain/concierge";
 import { useT } from "@/components/shared/providers";
-import { bookingStatusKey } from "@/components/account/trips";
+import { bookingStatusKey, bookingStatusTone } from "@/components/account/trips";
 
 /** Booking status pill: words and colour from @seatoo/design-tokens (same as the apps and Backoffice). */
 export function BookingStatusPill({ booking, className }: { booking: Pick<PublicBooking, "status" | "cancelReason">; className?: string }) {
   const { lang } = useT();
-  const color = toneOf("booking", booking.status);
+  const color = bookingStatusTone(booking);
   return (
     <span
       data-status={booking.status}
+      data-reason={booking.cancelReason}
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-tight ${className ?? ""}`}
       style={{
         color,

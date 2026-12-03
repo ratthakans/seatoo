@@ -83,6 +83,7 @@
 | POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
 | GET | `/api/v1/ops/bookings` | admin, pier | `?date=&status=` | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` |
 | POST | `/api/v1/ops/bookings/:code/check-in` | admin, pier | `{ point: "airport"\|"pier"\|"beach" }` | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed |
+| POST | `/api/v1/ops/bookings/:code/refund` | admin | `{ amountThb?, reason? }` | `{ booking }` — คืนผ่าน Omise ครั้งเดียวต่อการจอง (ค่าเริ่มต้น = เต็มจำนวน) · คืนเต็มก่อนเดินทาง → `cancelled` + `cancelReason: "refunded"` · ล้าง `lateRefundRequired` · error: `invalid_amount` 400, `not_paid`/`already_refunded`/`refund_in_progress`/`no_charge` 409, `refund_failed` 502 (ไม่บันทึกอะไร ลองใหม่ได้), `payments_unavailable` 503 · `booking.payment.refund` = `{ status, amountThb, by, requestedAt, refundedAt?, provider, reason?, refundId? }` (reason/refundId เฉพาะ admin) · แขกเห็นคำ `booking.refunded` |
 | GET | `/api/v1/ops/manifest` | admin, pier | `?date=` (required) `&boat=&format=csv` | `{ date, boat, rows[{bookingCode,boatDate,boat,fullName,idNumber,nationality,contactPhone,pierCheckIn}], pax }` — **ID เต็ม**, no-store |
 | GET | `/api/v1/partner-leads` | admin | — | `{ leads }` |
 | GET | `/api/v1/ops/delay-log` | admin | `?from=YYYY-MM-DD` | `{ rows: FlightDelayRecord[], summary }` |

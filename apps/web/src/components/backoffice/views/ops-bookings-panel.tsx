@@ -1,23 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, Undo2 } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
-import type { ConciergeStatus } from "@seatoo/domain/concierge";
-import { fmtDate } from "@seatoo/domain/format";
+import type { ConciergeBooking, ConciergeStatus } from "@seatoo/domain/concierge";
+import { fmtDate, thb } from "@seatoo/domain/format";
 import { findResort } from "@seatoo/domain/resorts";
 import { useT } from "@/components/shared/providers";
-import { Button, Card, Input, Select } from "@/components/shared/ui";
+import { Badge, Button, Card, Input, Select } from "@/components/shared/ui";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 import { apiErrorText, bookingLabel, guaranteeLabel } from "@/components/backoffice/status";
 import { BOOKING_STATUSES, filterBookings } from "@/components/backoffice/views/bookings-filter";
+import { canRefund, refundState } from "@/components/backoffice/refund";
 import type { OpsRow } from "@/components/backoffice/views/ops-bookings";
+import { RefundDialog } from "@/components/backoffice/views/refund-dialog";
 
 /**
  * X-1b · Ops "Bookings" tab: every Concierge booking from GET /api/v1/ops/bookings (the parent
  * loads it once for all tabs). Search by code / guest name / phone, filter by status.
  * Status words and colours come from design tokens; the date shown is where the guest actually
  * travels after any rebooking (`trip.date`).
+ * P-20: a paid booking with no completed refund has a "Refund" action (amount + reason, confirm
+ * step); a refunded one shows "Refunded ฿X" instead.
  */
 export function OpsBookingsPanel({
   rows,
@@ -34,6 +38,7 @@ export function OpsBookingsPanel({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<ConciergeStatus | "all">("all");
   const shown = useMemo(() => filterBookings(rows ?? [], query, status), [rows, query, status]);
+  const [refunding, setRefunding] = useState<ConciergeBooking | null>(null);
 
   return (
     <div className="space-y-4">
@@ -117,6 +122,19 @@ export function OpsBookingsPanel({
                   <StatusBadge kind="booking" status={b.status}>
                     {bookingLabel(b.status, lang)}
                   </StatusBadge>
+                  {refundState(b) === "done" && (
+                    <Badge tone="neutral" className="tabular">
+                      <span data-testid="refunded-badge">
+                        {label("booking.refunded", lang)} {thb(b.payment?.refund?.amountThb ?? 0)}
+                      </span>
+                    </Badge>
+                  )}
+                  {canRefund(b) && (
+                    <Button size="sm" variant="outline" onClick={() => setRefunding(b)}>
+                      <Undo2 className="h-4 w-4 text-red-600" />
+                      {t("คืนเงิน", "Refund")}
+                    </Button>
+                  )}
                 </div>
               </div>
             );
@@ -127,6 +145,17 @@ export function OpsBookingsPanel({
         <p className="text-xs text-slate-500">
           {t(`แสดง ${shown.length} จาก ${rows.length} การจอง`, `Showing ${shown.length} of ${rows.length} bookings`)}
         </p>
+      )}
+      {refunding && (
+        <RefundDialog
+          booking={refunding}
+          editable
+          onClose={() => setRefunding(null)}
+          onRefunded={() => {
+            setRefunding(null);
+            onReload();
+          }}
+        />
       )}
     </div>
   );

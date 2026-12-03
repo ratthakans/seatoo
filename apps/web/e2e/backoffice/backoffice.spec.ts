@@ -273,3 +273,56 @@ test("X-2: a driver sees the day's runs from /api/v1/driver/runs (first name, pa
   await page.getByLabel("Date").fill(ymd(200));
   await expect(page.getByTestId("driver-no-runs")).toBeVisible();
 });
+
+test("P-20: admin refunds a paid booking from the Bookings tab; a second refund is refused", async ({ page }) => {
+  const REFUNDEE = "0878889999";
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const created = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(7),
+      returnDate: ymd(10),
+      resortSlug: "akira-lipe",
+      contact: { name: "Refund Guest", phone: REFUNDEE },
+      passengers: [{ fullName: "Refund Guest", idNumber: "AB2468024", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { code } = ((await created.json()) as { booking: { code: string } }).booking;
+  const pay = await page.request.post(`/api/v1/bookings/${code}/pay`, { data: { method: "promptpay" } });
+  expect(pay.ok(), "PAYMENTS_SANDBOX=1 must be set for smoke").toBeTruthy();
+
+  await apiSignIn(page, ADMIN);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Bookings" }).click();
+  await page.getByRole("searchbox", { name: "Search bookings" }).fill(code);
+  const row = page.getByTestId("ops-booking-row").filter({ hasText: code });
+  await expect(row.locator('[data-status="confirmed"]')).toBeVisible();
+
+  // Confirm step: shows the booking, guest, amount and that it can't be undone.
+  await row.getByRole("button", { name: "Refund" }).click();
+  const dialog = page.getByTestId("refund-dialog");
+  await expect(dialog).toContainText(code);
+  await expect(dialog).toContainText("Refund Guest");
+  await expect(dialog).toContainText("can't be undone");
+
+  // Amount over the total is refused before anything is sent.
+  await dialog.locator('input[name="amountThb"]').fill("999999");
+  await expect(dialog).toContainText("no more than the amount paid");
+  await expect(dialog.getByRole("button", { name: /Confirm/ })).toBeDisabled();
+  await dialog.locator('input[name="amountThb"]').fill("");
+  await dialog.locator('input[name="reason"]').fill("Smoke refund");
+  await dialog.getByRole("button", { name: /Confirm refund/ }).click();
+  await expect(dialog).toBeHidden();
+
+  // Full refund → cancelled + "Refunded ฿X", and no refund button any more.
+  await expect(row.getByTestId("refunded-badge")).toContainText("Refunded ฿");
+  await expect(row.locator('[data-status="cancelled"]')).toBeVisible();
+  await expect(row.getByRole("button", { name: "Refund" })).toHaveCount(0);
+
+  // A second refund is refused by the server.
+  const again = await page.request.post(`/api/v1/ops/bookings/${code}/refund`, { data: {} });
+  expect(again.status()).toBe(409);
+  expect(((await again.json()) as { error: string }).error).toBe("already_refunded");
+});

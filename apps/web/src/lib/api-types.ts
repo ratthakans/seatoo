@@ -355,6 +355,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/bookings/{code}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a booking through Omise (P-20)
+         * @description Role: admin. One refund per booking; full amount paid by default, or `amountThb` (> 0, ≤ total).
+         *     A full refund of a `confirmed` / `pending_payment` booking cancels it (`cancelReason: refunded`) and
+         *     frees the seats; `payment.lateRefundRequired` is cleared. Safe against double clicks: a second request
+         *     while the first is with Omise gets `refund_in_progress`.
+         *     Error codes: `unauthorized` (401), `forbidden` (403), `invalid_amount` (400), `not_found` (404),
+         *     `not_paid`, `already_refunded`, `refund_in_progress`, `no_charge` (409), `refund_failed` (502, Omise
+         *     declined — nothing recorded, safe to retry), `payments_unavailable` (503), `server_error` (500).
+         */
+        post: operations["refundBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/manifest": {
         parameters: {
             query?: never;
@@ -762,7 +788,7 @@ export interface components {
         /** @enum {string} */
         ConciergeStatus: "pending_payment" | "confirmed" | "completed" | "cancelled";
         /** @enum {string} */
-        CancelReason: "payment_timeout" | "ops";
+        CancelReason: "payment_timeout" | "ops" | "refunded";
         /** @enum {string} */
         PaymentMethod: "card" | "promptpay";
         /** @enum {string} */
@@ -865,9 +891,25 @@ export interface components {
                 /** Format: date-time */
                 paidAt?: string;
                 lateRefundRequired?: boolean;
+                refund?: components["schemas"]["BookingRefund"];
             };
             guaranteeCaseId?: string;
             checkIn?: components["schemas"]["CheckIns"];
+        };
+        /** @description Refund made by ops (P-20). `reason` and `refundId` are only sent to admin. */
+        BookingRefund: {
+            /** @enum {string} */
+            status: "pending" | "done";
+            amountThb: number;
+            reason?: string;
+            by: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            refundedAt?: string;
+            refundId?: string;
+            /** @enum {string} */
+            provider: "omise" | "local";
         };
         /** @description Boat and date the guests actually travel on, after any guarantee rebooking. */
         OpsTrip: {
@@ -1698,6 +1740,54 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["ServerError"];
+        };
+    };
+    refundBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
+                code: components["parameters"]["BookingCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    amountThb?: number;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Refunded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        booking: components["schemas"]["OpsBooking"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["ServerError"];
+            /** @description Omise declined the refund: `{"error":"refund_failed"}`. Nothing was recorded. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getManifest: {

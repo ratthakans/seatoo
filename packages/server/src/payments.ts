@@ -120,3 +120,33 @@ export async function retrieveCharge(chargeId: string): Promise<{
     method: data?.source?.type === "promptpay" ? "promptpay" : "card",
   };
 }
+
+/** Local/dev only: no Omise key and not production (or PAYMENTS_SANDBOX=1). */
+export function sandboxPayments() {
+  if (paymentsConfigured()) return false;
+  return process.env.NODE_ENV !== "production" || process.env.PAYMENTS_SANDBOX === "1";
+}
+
+/**
+ * Refund part or all of a charge (P-20). Omise refunds are not idempotent, so first read how much
+ * the charge has already had refunded: if a previous attempt went through but we never recorded it,
+ * return that refund instead of paying out twice.
+ */
+export async function refundCharge(
+  chargeId: string,
+  amountThb: number,
+  metadata: Record<string, string>,
+): Promise<{ ok: true; refundId: string } | { ok: false; error: string }> {
+  if (!/^chrg_[A-Za-z0-9_]+$/.test(chargeId)) return { ok: false, error: "invalid_charge" };
+  const satang = Math.round(amountThb * 100);
+  const charge = await omise(`/charges/${chargeId}`);
+  if (!charge.ok || !charge.data?.id) return { ok: false, error: charge.data?.message ?? "charge_not_found" };
+  const refunds: Array<{ id: string; amount: number; metadata?: Record<string, string> }> = charge.data.refunds?.data ?? [];
+  const earlier = refunds.find((r) => r.metadata?.booking === metadata.booking && r.amount === satang);
+  if (earlier) return { ok: true, refundId: earlier.id };
+  const body: Record<string, string> = { amount: String(satang) };
+  for (const [k, v] of Object.entries(metadata)) body[`metadata[${k}]`] = v;
+  const { ok, data } = await omise(`/charges/${chargeId}/refunds`, { method: "POST", body });
+  if (!ok || !data?.id) return { ok: false, error: data?.message ?? "refund_failed" };
+  return { ok: true, refundId: String(data.id) };
+}

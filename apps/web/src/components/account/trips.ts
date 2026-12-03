@@ -1,14 +1,26 @@
+import { toneOf } from "@seatoo/design-tokens";
 import type { PublicBooking } from "@seatoo/domain/concierge";
 
 type StatusFields = Pick<PublicBooking, "status" | "cancelReason">;
 
 /**
  * Key into `@seatoo/design-tokens` strings for a booking's status pill.
- * An unpaid booking that timed out shows as "expired", not "cancelled".
+ * An unpaid booking that timed out shows as "expired", and one ops refunded shows as "refunded" —
+ * not a plain "cancelled". Used by the ticket (`/booking/[code]`) and `/account` alike.
  */
 export function bookingStatusKey(b: StatusFields): string {
   if (b.status === "cancelled" && b.cancelReason === "payment_timeout") return "booking.expired";
+  if (b.status === "cancelled" && b.cancelReason === "refunded") return "booking.refunded";
   return `booking.${b.status}`;
+}
+
+/**
+ * Pill colour for a booking. A refunded booking is not an error, so it uses the neutral
+ * `tone.booking.refunded` (muted) from design-tokens instead of cancelled red.
+ */
+export function bookingStatusTone(b: StatusFields): string {
+  if (b.status === "cancelled" && b.cancelReason === "refunded") return toneOf("booking", "refunded");
+  return toneOf("booking", b.status);
 }
 
 type TripFields = Pick<PublicBooking, "status" | "date" | "returnDate" | "createdAt">;

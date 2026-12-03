@@ -182,17 +182,32 @@ export interface ConciergeBooking {
   quote: ConciergeQuote;
   /** While pending_payment: seats are released after this time (status → cancelled, reason payment_timeout). */
   holdExpiresAt?: string;
-  cancelReason?: "payment_timeout" | "ops";
+  /** `refunded`: ops refunded the full amount before the trip (P-20). */
+  cancelReason?: "payment_timeout" | "ops" | "refunded";
   payment?: {
     method: "card" | "promptpay";
     chargeId?: string;
     paidAt?: string;
     /** Money arrived after the hold expired and the flight was already full: ops must refund. */
     lateRefundRequired?: boolean;
+    refund?: BookingRefund;
   };
   guaranteeCaseId?: string;
   /** Host check-ins along the route (P-12). Set once per point; repeat calls are no-ops. */
   checkIn?: Partial<Record<CheckInPoint, { at: string; by: string }>>;
+}
+
+/** A refund made by ops through Omise (P-20). `pending` while the request to Omise is in flight. */
+export interface BookingRefund {
+  status: "pending" | "done";
+  amountThb: number;
+  reason?: string;
+  by: string;
+  requestedAt: string;
+  refundedAt?: string;
+  /** Omise refund id (`rfnd_…`), or `local_…` in sandbox. */
+  refundId?: string;
+  provider: "omise" | "local";
 }
 
 export type CheckInPoint = "airport" | "pier" | "beach";

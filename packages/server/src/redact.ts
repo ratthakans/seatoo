@@ -21,7 +21,14 @@ export function opsCaseBooking(b: ConciergeBooking, role: "pier" | "admin"): Con
     passengers: b.passengers.map((p) => ({ ...p, idNumber: maskId(p.idNumber) })),
     quote,
     payment: b.payment
-      ? { method: b.payment.method, paidAt: b.payment.paidAt, lateRefundRequired: b.payment.lateRefundRequired }
+      ? {
+          method: b.payment.method,
+          paidAt: b.payment.paidAt,
+          lateRefundRequired: b.payment.lateRefundRequired,
+          // admin sees the refund; the Host only needs to know the money went back
+          refund:
+            b.payment.refund && (role === "admin" ? b.payment.refund : { ...b.payment.refund, reason: undefined, refundId: undefined }),
+        }
       : undefined,
   };
 }

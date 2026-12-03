@@ -41,6 +41,7 @@ const Map<String, Map<String, Color>> _tones = {
     'confirmed': SeaColors.ok,
     'completed': SeaColors.sea,
     'cancelled': SeaColors.danger,
+    'refunded': SeaColors.muted,
   },
   'guarantee': {
     'on_track': SeaColors.ok,
@@ -64,6 +65,7 @@ const Map<String, ({String en, String th})> _strings = {
   'booking.confirmed': (en: 'Confirmed', th: 'ยืนยันแล้ว'),
   'booking.completed': (en: 'Arrived', th: 'ถึงแล้ว'),
   'booking.cancelled': (en: 'Cancelled', th: 'ยกเลิกแล้ว'),
+  'booking.refunded': (en: 'Refunded', th: 'คืนเงินแล้ว'),
   'booking.expired': (en: 'Expired', th: 'หมดเวลาชำระ'),
   'guarantee.on_track': (en: 'On track', th: 'ทันเรือ'),
   'guarantee.at_risk': (en: 'At risk', th: 'เสี่ยงตกเรือ'),
@@ -145,6 +147,12 @@ const Map<String, ({String en, String th})> _strings = {
   'error.invalid_return_boat': (en: 'Choose one of the return boats: 09:30, 11:30 or 13:30.', th: 'กรุณาเลือกรอบเรือขากลับ 09:30, 11:30 หรือ 13:30'),
   'error.booking_closed': (en: 'This booking can\'t be changed any more.', th: 'การจองนี้แก้ไขไม่ได้แล้ว'),
   'error.phone_mismatch': (en: 'That phone number doesn\'t match this booking.', th: 'เบอร์โทรนี้ไม่ตรงกับการจองนี้'),
+  'error.not_paid': (en: 'This booking hasn\'t been paid, so there\'s nothing to refund.', th: 'การจองนี้ยังไม่ได้ชำระเงิน จึงไม่มียอดให้คืน'),
+  'error.already_refunded': (en: 'This booking has already been refunded.', th: 'การจองนี้คืนเงินไปแล้ว'),
+  'error.refund_in_progress': (en: 'A refund for this booking is already being processed. Check again in a minute.', th: 'กำลังคืนเงินของการจองนี้อยู่ รอสักครู่แล้วตรวจอีกครั้ง'),
+  'error.no_charge': (en: 'There\'s no Omise payment on this booking. Refund it in the Omise dashboard.', th: 'การจองนี้ไม่มีรายการชำระเงินใน Omise ให้คืนเงินจากหน้า Omise แทน'),
+  'error.refund_failed': (en: 'Omise didn\'t accept the refund. Nothing was changed. Try again.', th: 'Omise ไม่รับการคืนเงิน ยังไม่มีอะไรเปลี่ยน ลองอีกครั้ง'),
+  'error.invalid_amount': (en: 'Enter an amount above 0 and no more than the amount paid.', th: 'ใส่ยอดมากกว่า 0 และไม่เกินยอดที่ชำระ'),
   'error.unknown': (en: 'Something went wrong. Try again.', th: 'เกิดข้อผิดพลาด กรุณาลองใหม่'),
 };
 

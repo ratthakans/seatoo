@@ -24,8 +24,4 @@ export async function confirmCharge(chargeId: string): Promise<{ confirmed: bool
   return { confirmed: false, reason: "no_reference" };
 }
 
-/** Local/dev only: no Omise key and not production (or PAYMENTS_SANDBOX=1). */
-export function sandboxPayments() {
-  if (process.env.OMISE_SECRET_KEY) return false;
-  return process.env.NODE_ENV !== "production" || process.env.PAYMENTS_SANDBOX === "1";
-}
+export { sandboxPayments } from "@seatoo/server/payments";
