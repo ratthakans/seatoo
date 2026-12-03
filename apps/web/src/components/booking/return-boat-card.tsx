@@ -47,7 +47,8 @@ export function ReturnBoatCard({ booking: b, onSaved }: { booking: GuestBooking;
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="return-boat-title" className="flex items-center gap-2 font-semibold text-slate-900">
-            <Ship className="h-4 w-4 shrink-0 text-brand-700" /> {keepWords(t("รอบเรือขากลับจากเกาะหลีเป๊ะ", "Your boat back from Koh Lipe"))}
+            <Ship className="h-4 w-4 shrink-0 text-brand-700" />{" "}
+            <span>{keepWords(t("รอบเรือขากลับจากเกาะหลีเป๊ะ", "Your boat back from Koh Lipe"))}</span>
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             {b.returnBoat
