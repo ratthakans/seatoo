@@ -78,7 +78,7 @@
 | S-2 | `/me` ส่งเลขพาสปอร์ตเต็ม + ต้นทุน → `PublicBooking`, 401 `{error}` | done |
 | S-3 | กด pay ซ้ำต่อ hold ได้ไม่จำกัด → ต่อเฉพาะเมื่อมี charge จริง, สูงสุด 60 นาทีจากตอนจอง | done |
 | S-4 | Validation: pax NaN, วันที่ที่ไม่มีจริง, flightCode ไม่ใช่ string, newBoat/newBoatDate/extraCost, force majeure ไม่ atomic, extraCost เฉพาะ admin, resort arrivals ไม่ expire hold | done |
-| **P-16** | **🔴 Blocker ก่อนเปิดจริง: DB เป็นไฟล์ JSON (`/tmp` บน Vercel) แยกต่อ instance → การจอง/session/OTP/rate-limit หายหรือไม่ตรงกันข้าม instance** → ย้ายไป Supabase Postgres (ตาราง bookings, sessions, guarantee_cases, delay_log, partner_leads, otp) | review — โค้ดเสร็จ (`DATABASE_URL` → Postgres, ทดสอบกับ PGlite) · รอเจ้าของสร้าง Supabase project + ตั้ง env บน Vercel |
+| **P-16** | **🔴 Blocker ก่อนเปิดจริง: DB เป็นไฟล์ JSON (`/tmp` บน Vercel) แยกต่อ instance → การจอง/session/OTP/rate-limit หายหรือไม่ตรงกันข้าม instance** → ย้ายไป Supabase Postgres (ตาราง bookings, sessions, guarantee_cases, delay_log, partner_leads, otp) | review — โค้ดเสร็จ (`DATABASE_URL` → Postgres, ทดสอบกับ PGlite) · Supabase project `SEATOO` (Singapore, `hjlgzuaareugemsjxznp`) สร้างแล้ว + ตาราง/RLS แล้ว · รอเจ้าของตั้ง `DATABASE_URL` + `SEATOO_ADMIN_PHONES` บน Vercel |
 | P-17 | rate limit / OTP store ย้ายเข้า DB (ทำพร้อม P-16) · `x-forwarded-for` เชื่อได้บน Vercel เท่านั้น | done — ตาราง `seatoo.kv` |
 | P-18 | `returnBoat` ไม่เคยถูกตั้ง → Host ยืนยันรอบเรือขากลับ 24 ชม. ก่อน (endpoint + WhatsApp `return_pickup_24h`) | todo |
 
