@@ -1,4 +1,5 @@
 import fs from "fs";
+import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
 import path from "path";
 import { EXPERIENCES, STAYS, findExperience, findStay } from "@seatoo/domain/catalog";
 import { addDays, applyDiscount, inventoryKey, priceCart, scheduleFor, toMin, toTime } from "@seatoo/domain/engine";
@@ -600,14 +601,13 @@ export function addEvent(trip: Trip, event: TripEvent) {
 }
 
 export function findUserByPhone(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  return readDb().users.find((u) => u.phone === digits);
+  return readDb().users.find((u) => samePhone(u.phone, phone));
 }
 
 export function upsertTraveler(phone: string, name?: string, email?: string) {
   const db = readDb();
-  const digits = phone.replace(/\D/g, "");
-  let user = db.users.find((u) => u.phone === digits);
+  const digits = canonicalPhone(phone);
+  let user = db.users.find((u) => samePhone(u.phone, digits));
   if (!user) {
     user = { id: code("u-", 8), phone: digits, name: name || "Traveler", email, role: "traveler", points: 0, createdAt: nowIso() };
     db.users.push(user);

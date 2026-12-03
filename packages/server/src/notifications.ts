@@ -2,6 +2,7 @@
  * Production Notification & OTP Adapters (ThaiBulkSMS + Resend Email).
  * Automatically activates when env vars are set; gracefully no-ops in local mode.
  */
+import { canonicalPhone } from "@seatoo/domain/phone";
 
 const otpStore = new Map<string, { code: string; expiresAt: number }>();
 
@@ -84,7 +85,7 @@ const verifyAttempts = new Map<string, { count: number; resetAt: number }>();
 export type OtpIssueResult = { mode: "live_sms" | "sandbox" | "unavailable" | "rate_limited"; sent: boolean };
 
 export async function issueOtp(phone: string): Promise<OtpIssueResult> {
-  const digits = phone.replace(/\D/g, "");
+  const digits = canonicalPhone(phone);
   const now = Date.now();
   const recent = (issueLog.get(digits) ?? []).filter((t) => now - t < ISSUE_WINDOW_MS);
   if (recent.length >= MAX_ISSUES_PER_WINDOW) return { mode: "rate_limited", sent: false };
@@ -103,7 +104,7 @@ export async function issueOtp(phone: string): Promise<OtpIssueResult> {
 }
 
 export function verifyOtpCode(phone: string, code: string): boolean {
-  const digits = phone.replace(/\D/g, "");
+  const digits = canonicalPhone(phone);
   const now = Date.now();
   const a = verifyAttempts.get(digits);
   const attempts = a && a.resetAt > now ? a : { count: 0, resetAt: now + ISSUE_WINDOW_MS };

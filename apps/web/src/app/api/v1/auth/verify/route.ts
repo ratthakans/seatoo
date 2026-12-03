@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDb, upsertTraveler } from "@seatoo/server/db";
+import { findUserByPhone, upsertTraveler } from "@seatoo/server/db";
 import { verifyOtpCode } from "@seatoo/server/notifications";
 import { SESSION_COOKIE, createSession, sessionCookieOptions } from "@seatoo/server/auth";
 import { readJson } from "@/lib/api";
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (digits.length < 9) return NextResponse.json({ error: "invalid_phone" }, { status: 400 });
   if (!verifyOtpCode(digits, String(body?.otp ?? ""))) return NextResponse.json({ error: "invalid_otp" }, { status: 400 });
 
-  const user = readDb().users.find((u) => u.phone === digits) ?? upsertTraveler(digits, body?.name);
+  const user = findUserByPhone(digits) ?? upsertTraveler(digits, body?.name);
   const client = body?.client === "app" ? "app" : "web";
   const session = createSession(user.id, client);
   const res = NextResponse.json({ token: session.token, expiresAt: session.expiresAt, user });

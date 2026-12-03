@@ -6,6 +6,7 @@
  * - admin is never granted through the API (seed / env only).
  */
 import type { PartnerLead, User, UserRole } from "@seatoo/domain/types";
+import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
 import { BookingError } from "./bookings";
 import { code, nowIso, readDb, writeDb } from "./db";
 
@@ -27,7 +28,7 @@ const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slic
 
 /** Create the user if needed and set their role. Returns the saved user. */
 export function setUserRole(input: StaffInput): User {
-  const phone = String(input.phone ?? "").replace(/\D/g, "");
+  const phone = canonicalPhone(input.phone);
   if (phone.length < 9 || phone.length > 15) throw new BookingError("invalid_phone");
   const role = input.role as AssignableRole;
   if (!ASSIGNABLE_ROLES.includes(role)) throw new BookingError("invalid_role");
@@ -36,7 +37,7 @@ export function setUserRole(input: StaffInput): User {
   const name = clip(input.name, 120);
 
   const db = readDb();
-  let user = db.users.find((u) => u.phone === phone);
+  let user = db.users.find((u) => samePhone(u.phone, phone));
   if (user?.role === "admin") throw new BookingError("cannot_change_admin", 409);
   if (!user) {
     user = { id: code("u-", 8), phone, name: name || "Partner", role: role as UserRole, points: 0, createdAt: nowIso() };
