@@ -17,7 +17,7 @@ async function useEnglish(page: Page) {
   await page.context().addCookies([{ name: "lang", value: "en", domain: url.hostname, path: "/" }]);
 }
 
-/** Phone + OTP on /login (owned by Website). Only relies on the form's inputs and submit button. */
+/** Phone + OTP on Website's /login (W-3). Only relies on the form's tel / one-time-code inputs and submit button. */
 async function signIn(page: Page, phone: string, next = "/dashboard") {
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.locator('input[type="tel"]').fill(phone);
@@ -77,8 +77,10 @@ test("a guest is sent from /dashboard to /account", async ({ page }) => {
   await signIn(page, GUEST, "/account");
   await page.waitForURL(/\/account/);
   await page.goto("/dashboard");
-  // /account belongs to Website (W-3) and may 404 until merged — assert the URL only.
   await expect(page).toHaveURL(/\/account$/);
+  // /account is Website's "My trips" (W-3).
+  await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Staff & partner accounts" })).toHaveCount(0);
 });
 
 test("admin approves a resort application and its login works", async ({ page, request }) => {
