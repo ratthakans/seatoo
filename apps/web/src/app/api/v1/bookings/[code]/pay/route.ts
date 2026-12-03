@@ -34,6 +34,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     successUrl: `${base}/api/v1/payments/return?booking=${booking.code}`,
     cancelUrl: `${base}/booking/${booking.code}`,
     email: booking.contact.email,
+    // Same language as the site (cookie `lang`, Thai by default), not the browser's
+    locale: req.cookies.get("lang")?.value === "en" ? "en" : "th",
   });
   if (r.sessionId) await attachCharge(booking.code, method, r.sessionId);
   return NextResponse.json({ status: r.status, checkoutUrl: r.checkoutUrl, failureMessage: r.failureMessage ?? null });

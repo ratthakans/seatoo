@@ -64,6 +64,8 @@ export async function createCheckout(opts: {
   successUrl: string;
   cancelUrl: string;
   email?: string;
+  /** Language of Stripe's page — the site's language, so the guest doesn't switch mid-booking. */
+  locale?: "th" | "en";
 }): Promise<CheckoutResult> {
   const body: Record<string, string> = {
     mode: "payment",
@@ -79,7 +81,7 @@ export async function createCheckout(opts: {
     success_url: opts.successUrl,
     cancel_url: opts.cancelUrl,
     expires_at: String(Math.floor(Date.now() / 1000) + 30 * 60 + 30),
-    locale: "auto",
+    locale: opts.locale ?? "auto",
   };
   if (opts.email) body.customer_email = opts.email;
   const { ok, data } = await stripe("/checkout/sessions", { method: "POST", body });

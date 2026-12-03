@@ -52,6 +52,7 @@ describe("Stripe Checkout (S-10)", () => {
       bookingCode: "ST-1",
       successUrl: "https://x/ok",
       cancelUrl: "https://x/no",
+      locale: "th",
     });
     expect(r).toMatchObject({ sessionId: "cs_test_1", status: "pending", checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1" });
     const sent = new URLSearchParams(calls[0].body);
@@ -60,6 +61,7 @@ describe("Stripe Checkout (S-10)", () => {
     expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("340000");
     expect(sent.get("line_items[0][price_data][currency]")).toBe("thb");
     expect(sent.get("payment_method_types[0]")).toBe("promptpay");
+    expect(sent.get("locale")).toBe("th");
     expect(sent.get("metadata[bookingCode]")).toBe("ST-1");
     expect(sent.get("payment_intent_data[metadata][bookingCode]")).toBe("ST-1");
   });
