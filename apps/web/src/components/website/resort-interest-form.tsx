@@ -27,7 +27,7 @@ const EMPTY = {
  * Resort interest / LOI form → `POST /api/v1/partner-leads` (see docs/pm/CONTRACTS.md).
  * 201 → thank-you state · 400 → field errors · 429 → try again later.
  */
-export function ResortInterestForm() {
+export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
   const { t } = useT();
   const [form, setForm] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
@@ -112,6 +112,7 @@ export function ResortInterestForm() {
         <p className="text-sm leading-relaxed text-neutral-600">
           {t(`ทีม SEATOO จะติดต่อกลับทาง ${form.email} เร็ว ๆ นี้`, `The SEATOO team will get back to you at ${form.email} soon.`)}
         </p>
+        {doneNote && <p className="text-sm leading-relaxed text-neutral-600">{doneNote}</p>}
       </div>
     );
   }

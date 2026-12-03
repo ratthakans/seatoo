@@ -29,7 +29,7 @@ function bangkokToday() {
 type Step = "flight" | "details" | "pay";
 
 export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; resortName: string }) {
-  const { t, l } = useT();
+  const { t, l, lang } = useT();
   const router = useRouter();
   const minDate = bangkokToday();
 
@@ -130,7 +130,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
     if (!avail) return;
     setFormError("");
     if (!pdpa) {
-      setFormError(errorText("pdpa_required", t));
+      setFormError(errorText("pdpa_required", lang));
       return;
     }
     setSubmitting(true);
@@ -154,7 +154,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "server_error";
-      setFormError(errorText(code, t));
+      setFormError(errorText(code, lang));
       if (code === "flight_quota_full" || code === "lands_after_cutoff" || code === "unknown_flight") {
         // Re-check live availability and send the guest back to pick again.
         setStep("flight");
@@ -211,7 +211,7 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
               <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังตรวจสอบเที่ยวบิน…", "Checking your flight…")}
             </p>
           )}
-          {checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(checkError, t)}</p>}
+          {checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(checkError, lang)}</p>}
           {formError && !checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
           {avail && <EligibilityResult result={avail} list={list} />}
 

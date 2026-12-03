@@ -4,7 +4,8 @@
  */
 import type { CUTOFF_CONFIG, Eligibility, PublicBooking } from "@seatoo/domain/concierge";
 import type { GuaranteeStatus } from "@seatoo/domain/guarantee";
-import type { Flight, LText, PassengerManifestEntry } from "@seatoo/domain/types";
+import type { Flight, Lang, LText, PassengerManifestEntry } from "@seatoo/domain/types";
+import { errorText as tokenErrorText } from "@seatoo/design-tokens";
 
 export interface FlightAvailability {
   date: string;
@@ -91,13 +92,16 @@ export const conciergeApi = {
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
 };
 
-/** Guest-facing text for API error codes. */
-export function errorText(code: string, t: (th: string, en: string) => string): string {
+/**
+ * Guest-facing text for API error codes.
+ * Generic codes (network, rate_limited, invalid_date, not_found, server_error, …) come from
+ * `@seatoo/design-tokens`; booking-only codes are local until the PM adds them to strings.json.
+ */
+export function errorText(code: string, lang: Lang): string {
+  const t = (th: string, en: string) => (lang === "en" ? en : th);
   switch (code) {
     case "pdpa_required":
       return t("กรุณายอมรับนโยบายความเป็นส่วนตัวก่อนจอง", "Please accept the privacy policy to continue.");
-    case "invalid_date":
-      return t("วันที่ไม่ถูกต้อง", "Please enter a valid date.");
     case "date_in_past":
       return t("วันเดินทางต้องไม่เป็นวันที่ผ่านมาแล้ว", "The travel date can't be in the past.");
     case "return_before_outbound":
@@ -124,11 +128,7 @@ export function errorText(code: string, t: (th: string, en: string) => string): 
       return t("ข้อมูลบัตรไม่ถูกต้อง กรุณาลองใหม่", "We couldn't read the card details. Please try again.");
     case "payments_unavailable":
       return t("ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อเรา", "Payments are not available right now. Please contact us.");
-    case "not_found":
-      return t("ไม่พบการจองนี้", "We couldn't find this booking.");
-    case "network_error":
-      return t("เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่", "Connection problem. Check your internet and try again.");
     default:
-      return t("เกิดข้อผิดพลาด กรุณาลองใหม่", "Something went wrong. Please try again.");
+      return tokenErrorText(code === "network_error" ? "network" : code, lang);
   }
 }

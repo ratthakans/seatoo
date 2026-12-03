@@ -24,6 +24,7 @@ import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TRY_ON, findDestination, findPartner }
 import { fmtDate, fmtDateTime, thb } from "@seatoo/domain/format";
 import { Advisory, Split, Trip } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
+import { label } from "@seatoo/design-tokens";
 import { Badge, Button, Card, Input, Modal } from "@/components/shared/ui";
 
 const LEG_BADGE: Record<string, { tone: "neutral" | "brand" | "success" | "warning" | "danger"; th: string; en: string }> = {
@@ -235,15 +236,7 @@ export function TripTicket({
               <span>Seatoo Boarding Pass</span>
             </div>
             <Badge tone={trip.status === "cancelled" ? "danger" : "success"} dot>
-              {trip.status === "confirmed"
-                ? t("ยืนยันแล้ว", "Confirmed")
-                : trip.status === "in_progress"
-                  ? t("กำลังเดินทาง", "In progress")
-                  : trip.status === "completed"
-                    ? t("เสร็จสิ้น", "Completed")
-                    : trip.status === "cancelled"
-                      ? t("ยกเลิกแล้ว", "Cancelled")
-                      : t("รอชำระเงิน", "Pending")}
+              {trip.status === "in_progress" ? t("กำลังเดินทาง", "In progress") : label(`booking.${trip.status}`, lang)}
             </Badge>
           </div>
 

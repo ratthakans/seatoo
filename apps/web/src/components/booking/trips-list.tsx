@@ -5,17 +5,20 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Calendar, Search, Ticket, Users } from "lucide-react";
 import { findDestination } from "@seatoo/domain/catalog";
 import { fmtDate, thb } from "@seatoo/domain/format";
-import { Trip, User } from "@seatoo/domain/types";
+import { label } from "@seatoo/design-tokens";
+import { Lang, Trip, User } from "@seatoo/domain/types";
 import { useAuthModal, useT } from "@/components/shared/providers";
 import { Badge, Button, Card, EmptyState, Input, Tabs } from "@/components/shared/ui";
 
-const STATUS_BADGE: Record<Trip["status"], { tone: "brand" | "success" | "warning" | "danger" | "neutral"; th: string; en: string }> = {
-  pending_payment: { tone: "warning", th: "รอชำระเงิน", en: "Pending payment" },
-  confirmed: { tone: "brand", th: "ยืนยันแล้ว", en: "Confirmed" },
-  in_progress: { tone: "success", th: "กำลังเดินทาง", en: "In progress" },
-  completed: { tone: "neutral", th: "เสร็จสิ้น", en: "Completed" },
-  cancelled: { tone: "danger", th: "ยกเลิกแล้ว", en: "Cancelled" },
-};
+/** Status words come from @seatoo/design-tokens; `in_progress` (legacy trips only) has no token yet. */
+const STATUS_BADGE: Record<Trip["status"], { tone: "brand" | "success" | "warning" | "danger" | "neutral"; text: (lang: Lang) => string }> =
+  {
+    pending_payment: { tone: "warning", text: (lang) => label("booking.pending_payment", lang) },
+    confirmed: { tone: "brand", text: (lang) => label("booking.confirmed", lang) },
+    in_progress: { tone: "success", text: (lang) => (lang === "en" ? "In progress" : "กำลังเดินทาง") },
+    completed: { tone: "neutral", text: (lang) => label("booking.completed", lang) },
+    cancelled: { tone: "danger", text: (lang) => label("booking.cancelled", lang) },
+  };
 
 export function TripsList({ user, trips }: { user: User | null; trips: Trip[] }) {
   const router = useRouter();
@@ -67,7 +70,7 @@ export function TripsList({ user, trips }: { user: User | null; trips: Trip[] })
             "ดู E-Ticket ติดตามสถานะรถ-เรือ และจัดการการจองทั้งหมดได้ในที่เดียว",
             "Access your E-Tickets, track live transfers and manage bookings.",
           )}
-          action={<Button onClick={() => openAuth("/trips")}>{t("เข้าสู่ระบบ", "Sign in")}</Button>}
+          action={<Button onClick={() => openAuth("/trips")}>{label("action.sign_in", lang)}</Button>}
         />
       ) : (
         <>
@@ -102,7 +105,7 @@ export function TripsList({ user, trips }: { user: User | null; trips: Trip[] })
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-sm font-bold text-brand-800">{trip.code}</span>
                           <Badge tone={st.tone} dot>
-                            {lang === "en" ? st.en : st.th}
+                            {st.text(lang)}
                           </Badge>
                           {trip.splitIds.length > 0 && (
                             <Badge tone="coral">
