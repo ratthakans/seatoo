@@ -4,6 +4,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
+import 'package:seatoo_tokens/seatoo_tokens.dart';
 
 /// API base URL. Override at build time:
 ///   flutter run --dart-define=API_BASE_URL=https://seatoo.co
@@ -111,15 +112,15 @@ class AppState extends ChangeNotifier {
   }
 }
 
+/// User-facing text for an API error. Shared codes come from `seaErrorText` (same words as the website);
+/// network failures → `error.network`.
 String errorText(ApiException e, AppState s) {
+  if (e.isNetwork) return seaLabel('error.network', thai: s.thai);
+  if (seaLabel('error.${e.code}', thai: s.thai) != 'error.${e.code}') return seaErrorText(e.code, thai: s.thai);
+  // Booking codes not yet in packages/design-tokens/strings.json (requested from the PM in A-4).
+  // Remove each line once the token exists — the check above will then pick it up.
   final t = s.t;
   return switch (e.code) {
-    'network' => t('No connection — please try again.', 'ไม่มีสัญญาณ — ลองใหม่อีกครั้ง'),
-    'invalid_phone' => t('Please check the phone number.', 'เบอร์โทรไม่ถูกต้อง'),
-    'invalid_otp' => t('That code is wrong or expired.', 'รหัสไม่ถูกต้องหรือหมดอายุ'),
-    'rate_limited' => t('Too many requests — wait a few minutes.', 'ขอบ่อยเกินไป รอสักครู่แล้วลองใหม่'),
-    'otp_unavailable' => t('SMS sign-in is unavailable right now.', 'ระบบ SMS ยังไม่พร้อม'),
-    'not_found' => t('No booking with that code.', 'ไม่พบการจองรหัสนี้'),
     'lands_after_cutoff' => t(
       'This flight lands too late for the guaranteed boat.',
       'ไฟลท์นี้ลงจอดช้าเกินกว่ารอบเรือที่รับประกัน',
@@ -128,7 +129,6 @@ String errorText(ApiException e, AppState s) {
     'flight_quota_full' => t('This flight is full for that date.', 'ไฟลท์นี้เต็มแล้วในวันดังกล่าว'),
     'date_in_past' => t('That date has passed.', 'วันที่นี้ผ่านไปแล้ว'),
     'return_before_outbound' => t('The return date must be after the outbound date.', 'วันกลับต้องหลังวันไป'),
-    'invalid_date' => t('Please check the dates.', 'วันที่ไม่ถูกต้อง'),
     'invalid_contact' => t('Please add your name and phone number.', 'กรอกชื่อและเบอร์โทร'),
     'invalid_passengers' => t(
       'Every traveller needs a full name and passport/ID number.',
@@ -139,7 +139,7 @@ String errorText(ApiException e, AppState s) {
       'This booking can’t be paid anymore — the 30-minute hold may have expired.',
       'การจองนี้ชำระไม่ได้แล้ว อาจหมดเวลากันที่ 30 นาที',
     ),
-    _ => t('Something went wrong (${e.code}).', 'เกิดข้อผิดพลาด (${e.code})'),
+    _ => seaErrorText(e.code, thai: s.thai),
   };
 }
 
