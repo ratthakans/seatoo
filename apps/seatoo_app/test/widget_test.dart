@@ -34,10 +34,26 @@ void main() {
     expect(statusOf(_b('cancelled', reason: 'ops'), s).$1, 'Cancelled');
   });
 
-  test('error text covers quota and cutoff in both languages', () {
-    final s = AppState()..thai = true;
-    expect(errorText(const ApiException(409, 'flight_quota_full'), s), contains('เต็ม'));
-    s.thai = false;
-    expect(errorText(const ApiException(400, 'lands_after_cutoff'), s), contains('too late'));
+  test('every booking error code uses the shared token text (EN and TH)', () {
+    const codes = [
+      'lands_after_cutoff',
+      'unknown_flight',
+      'flight_quota_full',
+      'date_in_past',
+      'return_before_outbound',
+      'invalid_contact',
+      'invalid_passengers',
+      'pdpa_required',
+      'not_payable',
+    ];
+    for (final thai in [false, true]) {
+      final s = AppState()..thai = thai;
+      for (final code in codes) {
+        final text = errorText(ApiException(400, code), s);
+        expect(text, seaErrorText(code, thai: thai), reason: code);
+        expect(text, isNot(seaErrorText('unknown', thai: thai)), reason: '$code has its own token');
+      }
+      expect(errorText(const ApiException(0, 'network'), s), seaLabel('error.network', thai: thai));
+    }
   });
 }
