@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { errorText } from "@seatoo/design-tokens";
 import { useT } from "@/components/shared/providers";
 import { Field, Input, Select } from "@/components/shared/ui";
 import { PARTNER_EMAIL } from "@/components/website/marketing";
@@ -28,7 +29,7 @@ const EMPTY = {
  * 201 → thank-you state · 400 → field errors · 429 → try again later.
  */
 export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [form, setForm] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [error, setError] = useState("");
@@ -72,7 +73,7 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
       });
     } catch {
       setStatus("idle");
-      setError(t("เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่", "Connection problem. Check your internet and try again."));
+      setError(errorText("network", lang));
       return;
     }
 
@@ -83,24 +84,17 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
     setStatus("idle");
     const code = ((await res.json().catch(() => ({}))) as { error?: string }).error;
     if (res.status === 429) {
-      setError(
-        t(
-          `ส่งข้อมูลบ่อยเกินไป กรุณาลองใหม่อีกครั้งในภายหลัง หรืออีเมลถึง ${PARTNER_EMAIL}`,
-          `Too many submissions. Please try again later, or email ${PARTNER_EMAIL}.`,
-        ),
-      );
+      setError(`${errorText("rate_limited", lang)} ${t(`หรืออีเมลถึง ${PARTNER_EMAIL}`, `Or email ${PARTNER_EMAIL}.`)}`);
     } else if (code === "resort_and_contact_required") {
       setFieldErrors({
         resort: form.resort.trim() ? undefined : msg.resort,
         contact: form.contact.trim() ? undefined : msg.contact,
       });
-      setError(t("กรุณากรอกชื่อรีสอร์ตและชื่อผู้ติดต่อ", "Please fill in the resort name and your name."));
+      setError(errorText(code, lang));
     } else if (code === "invalid_email") {
       setFieldErrors({ email: msg.email });
     } else {
-      setError(
-        t(`เกิดข้อผิดพลาด กรุณาลองใหม่ หรืออีเมลถึง ${PARTNER_EMAIL}`, `Something went wrong. Please try again, or email ${PARTNER_EMAIL}.`),
-      );
+      setError(`${errorText(code, lang)} ${t(`หรืออีเมลถึง ${PARTNER_EMAIL}`, `Or email ${PARTNER_EMAIL}.`)}`);
     }
   }
 
