@@ -12,7 +12,6 @@ on:
 
 env:
   FLUTTER_VERSION: "3.50.1"
-  NODE_VERSION: "22"
 
 jobs:
   ci:
@@ -25,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
