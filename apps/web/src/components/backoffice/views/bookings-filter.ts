@@ -46,7 +46,10 @@ export function recentFrom(today: string): string {
 /** The `q` to send to the server, or null to filter the recent list locally instead. */
 export function serverSearchQuery(query: string): string | null {
   const q = query.trim();
-  return q.length >= SERVER_SEARCH_MIN ? q : null;
+  if (q.length < SERVER_SEARCH_MIN) return null;
+  // A phone number is only searched on the server from 4 digits ("081" would find nothing there).
+  if (/^[\d\s+()-]+$/.test(q) && q.replace(/\D/g, "").length < 4) return null;
+  return q;
 }
 
 /**

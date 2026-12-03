@@ -53,6 +53,9 @@ describe("P-22 · recent list and server search", () => {
     expect(serverSearchQuery(" ab ")).toBeNull();
     expect(serverSearchQuery(" abc ")).toBe("abc");
     expect(serverSearchQuery("0875556666")).toBe("0875556666");
+    expect(serverSearchQuery("081")).toBeNull(); // phone needs 4 digits on the server: stay local
+    expect(serverSearchQuery("+66 8")).toBeNull();
+    expect(serverSearchQuery("0812")).toBe("0812");
   });
 
   it("under 3 characters filters the recent list locally", () => {

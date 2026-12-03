@@ -52,9 +52,12 @@ export function OpsBookingsPanel({
     const id = setTimeout(() => setDebounced(wanted), wanted === null ? 0 : 300);
     return () => clearTimeout(id);
   }, [wanted]);
-  const search = useOpsBookings({ q: debounced ?? undefined }, debounced !== null);
-  // Only use server rows that answer the text currently typed.
-  const searched = wanted !== null && debounced === wanted && search.loadedQs === opsBookingsQs({ q: wanted }) ? search.rows : null;
+  // The status goes to the server too, so the 50-row cap applies after it (not before a local filter).
+  const searchStatus = status === "all" ? undefined : status;
+  const search = useOpsBookings({ q: debounced ?? undefined, status: searchStatus }, debounced !== null);
+  // Only use server rows that answer the text and status currently chosen.
+  const searched =
+    wanted !== null && debounced === wanted && search.loadedQs === opsBookingsQs({ q: wanted, status: searchStatus }) ? search.rows : null;
   const searching = wanted !== null && searched === null && !search.error;
   const view = useMemo(() => bookingsView(rows ?? [], searched, query, status), [rows, searched, query, status]);
   const shown = view.rows;
@@ -184,8 +187,8 @@ export function OpsBookingsPanel({
             <span className="font-medium text-amber-700">
               {" · "}
               {t(
-                `แสดง ${SERVER_SEARCH_CAP} รายการแรก — พิมพ์ให้เจาะจงขึ้น`,
-                `Showing the first ${SERVER_SEARCH_CAP} — type something more specific`,
+                `แสดง ${SERVER_SEARCH_CAP} รายการล่าสุด — พิมพ์ให้เจาะจงขึ้น`,
+                `Showing the latest ${SERVER_SEARCH_CAP} — type something more specific`,
               )}
             </span>
           )}
