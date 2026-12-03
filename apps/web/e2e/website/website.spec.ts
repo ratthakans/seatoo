@@ -371,3 +371,27 @@ test("brand kit page shows the mark, palette and route graphic (D-5)", async ({ 
   await expect(page.getByTestId("route-graphic")).toHaveCount(2);
   await expect(page.getByTestId("route-graphic").first()).toHaveAttribute("aria-label", /หาดใหญ่/);
 });
+
+test("W-7: robots.txt and sitemap.xml are served", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const txt = await robots.text();
+  for (const path of ["/dashboard", "/account", "/booking/", "/api/", "/login", "/register"]) {
+    expect(txt).toContain(`Disallow: ${path}\n`);
+  }
+  expect(txt).toContain("Allow: /register/partner");
+  expect(txt).toMatch(/Sitemap: https?:\/\/\S+\/sitemap\.xml/);
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).toContain("<urlset");
+  expect(xml).toMatch(/<loc>https?:\/\/[^<]+\/planner<\/loc>/);
+  expect(xml).toMatch(/<loc>https?:\/\/[^<]+\/journal\/[^<]+<\/loc>/);
+  expect(xml).not.toMatch(/<loc>[^<]*\/(brand|booking|r|login|account)(\/[^<]*)?<\/loc>/);
+});
+
+test("W-7: an unknown booking code is a real 404", async ({ page }) => {
+  const res = await page.goto("/booking/NOPE-0000");
+  expect(res?.status()).toBe(404);
+});

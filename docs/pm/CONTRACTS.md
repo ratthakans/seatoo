@@ -119,5 +119,8 @@
 - WhatsApp templates ที่ต้องสร้างใน Meta: `seatoo_booking_confirmed`, `seatoo_flight_delay_rebooked`, `seatoo_pier_welcome`, `seatoo_return_pickup_24h`
 - LINE Arrival Sync: ส่งไปที่ `Partner.arrivalSyncLineTo` ของรีสอร์ต (`arrivalSyncText()`)
 
+## Security headers (S-9)
+ทุก response (หน้า + API) จาก `apps/web/next.config.ts`: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (ปิด camera / mic / geolocation / payment), ไม่มี `x-powered-by` · ห้ามฝังหน้าเว็บใน iframe — แอปเปิดหน้า `/booking/[code]` ใน browser/webview ได้ตามเดิม · smoke `platform` ตรวจ
+
 ## API เดิม (legacy) · `/api/auth/*` ลบแล้ว (S-3) · search / trips / splits / flights / misc / advisory / admin / payments/promptpay ลบแล้ว (X-1, smoke `platform` ตรวจว่า 404)
 `/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี), `/api/payments/webhook` (alias ของ `/api/v1/payments/webhook` ที่ตั้งไว้ใน Omise dashboard — ห้ามลบจนกว่าจะเปลี่ยน URL ใน Omise)

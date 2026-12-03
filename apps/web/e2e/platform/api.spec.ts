@@ -51,3 +51,14 @@ test("ops creates a Host who can then sign in as pier", async ({ request }) => {
   expect(host.user.role).toBe("pier");
   expect((await request.get("/api/v1/ops/staff", { headers: { Authorization: `Bearer ${host.token}` } })).status()).toBe(403);
 });
+
+test("security headers on pages and API (S-9)", async ({ request }) => {
+  for (const path of ["/", "/api/v1/eligibility"]) {
+    const h = (await request.get(path)).headers();
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(h["x-powered-by"]).toBeUndefined();
+  }
+});

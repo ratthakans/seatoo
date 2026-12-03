@@ -10,7 +10,7 @@ STAGES=(format lint test contract build smoke)
 
 WEBSITE_PATHS=("apps/web/src/app/(website)" "apps/web/src/app/(account)" apps/web/src/components/website apps/web/src/components/booking apps/web/src/components/account)
 BACKOFFICE_PATHS=("apps/web/src/app/(backoffice)" apps/web/src/components/backoffice)
-PLATFORM_TS=(packages/domain/src packages/server/src packages/design-tokens/src apps/web/src/app/api apps/web/src/lib apps/web/src/components/shared apps/web/src/app/layout.tsx)
+PLATFORM_TS=(packages/domain/src packages/server/src packages/design-tokens/src apps/web/src/app/api apps/web/src/lib apps/web/src/components/shared apps/web/src/app/layout.tsx apps/web/src/app/robots.ts apps/web/src/app/sitemap.ts apps/web/next.config.ts)
 FLUTTER_PKGS=(packages/seatoo_api packages/design-tokens/dart)
 
 step() { printf '\n\033[1m▶ %s · %s\033[0m\n' "$product" "$1"; }
