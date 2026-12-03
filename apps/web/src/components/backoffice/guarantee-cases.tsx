@@ -13,7 +13,8 @@ import {
   type GuaranteeStatus,
 } from "@seatoo/domain/guarantee";
 import { useT, useToast } from "@/components/shared/providers";
-import { apiErrorText, guaranteeLabel } from "@/components/backoffice/status";
+import { label } from "@seatoo/design-tokens";
+import { apiErrorText, caseActionLabel, causeLabel, guaranteeLabel } from "@/components/backoffice/status";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 import { Badge, Button, Card, Field, Input, Modal, Select } from "@/components/shared/ui";
 
@@ -124,7 +125,7 @@ function CaseCard({ c, onAction }: { c: CaseWithBooking; onAction: (to: Guarante
             </StatusBadge>
             <Badge tone={c.cause === "force_majeure" ? "warning" : "neutral"}>
               {c.cause === "force_majeure" ? <CloudLightning className="h-3 w-3" /> : <Plane className="h-3 w-3" />}
-              {c.cause === "force_majeure" ? t("งดเดินเรือ", "Sailings suspended") : t("ไฟลต์ดีเลย์", "Flight delay")}
+              {causeLabel(c.cause, lang)}
             </Badge>
           </div>
           <p className="mt-1 truncate text-base font-semibold text-slate-900">
@@ -185,7 +186,7 @@ function CaseCard({ c, onAction }: { c: CaseWithBooking; onAction: (to: Guarante
               {s === "overnight_provided" && <BedDouble className="h-4 w-4" />}
               {s === "force_majeure" && <CloudLightning className="h-4 w-4" />}
               {s === "resolved" && <CheckCircle2 className="h-4 w-4" />}
-              {guaranteeLabel(s, lang)}
+              {caseActionLabel(s, lang)}
             </Button>
           ))}
         </div>
@@ -255,7 +256,7 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
   }
 
   return (
-    <Modal open onClose={onClose} title={`${c.bookingCode} → ${guaranteeLabel(to, lang)}`}>
+    <Modal open onClose={onClose} title={`${c.bookingCode} · ${caseActionLabel(to, lang)}`}>
       <div className="space-y-4">
         {needsBoat && (
           <div className="grid grid-cols-2 gap-3">
@@ -320,10 +321,10 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
 
         <div className="flex gap-2">
           <Button variant="outline" block onClick={onClose}>
-            {t("ยกเลิก", "Cancel")}
+            {label("action.back", lang)}
           </Button>
           <Button block loading={busy} disabled={invalid || busy} onClick={submit}>
-            {t("ยืนยัน", "Confirm")}
+            {label("action.confirm", lang)}
           </Button>
         </div>
       </div>

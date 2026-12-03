@@ -11,7 +11,7 @@ export function StatusBadge({
   children,
   className,
 }: {
-  kind: "booking" | "guarantee";
+  kind: "booking" | "guarantee" | "lead";
   status: string;
   children: React.ReactNode;
   className?: string;

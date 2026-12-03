@@ -8,6 +8,7 @@ import type { PartnerLead } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, Field, Input, Modal } from "@/components/shared/ui";
 import { apiErrorText, leadLabel, type LeadStatus } from "@/components/backoffice/status";
+import { StatusBadge } from "@/components/backoffice/status-badge";
 import { callApi } from "@/components/backoffice/views/api";
 import { approveInputError, leadNextStatuses, normalizePhone, sortLeads, suggestResortSlug } from "@/components/backoffice/views/accounts";
 
@@ -15,14 +16,6 @@ const INTENT_LABEL: Record<PartnerLead["intent"], [string, string]> = {
   info: ["ขอข้อมูล", "Info pack"],
   call: ["ขอนัดคุย", "Wants a call"],
   loi: ["พร้อมเซ็น LOI", "Ready for LOI"],
-};
-
-const LEAD_TONE: Record<LeadStatus, "coral" | "brand" | "success" | "neutral"> = {
-  new: "coral",
-  contacted: "brand",
-  approved: "success",
-  rejected: "neutral",
-  closed: "neutral",
 };
 
 /**
@@ -96,7 +89,9 @@ export function PartnerApplicationsPanel() {
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <Badge tone={LEAD_TONE[l.status]}>{leadLabel(l.status, lang)}</Badge>
+                  <StatusBadge kind="lead" status={l.status}>
+                    {leadLabel(l.status, lang)}
+                  </StatusBadge>
                   <Badge tone={l.intent === "loi" ? "success" : l.intent === "call" ? "brand" : "neutral"}>
                     {t(...INTENT_LABEL[l.intent])}
                   </Badge>
