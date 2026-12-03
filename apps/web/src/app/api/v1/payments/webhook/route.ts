@@ -1,15 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJson } from "@/lib/api";
-import { confirmCharge } from "../confirm";
+import { verifyWebhookSignature } from "@seatoo/server/payments";
+import { confirmCheckout } from "../confirm";
+
+const PAID_EVENTS = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded"]);
 
 /**
- * Omise webhook. The payload is only used to learn the charge id; the charge is
- * re-fetched from Omise before anything is marked paid.
+ * Stripe webhook. The `Stripe-Signature` header must match STRIPE_WEBHOOK_SECRET; even then the
+ * payload is only used to learn the session id — the session is re-read from Stripe before
+ * anything is marked paid.
  */
 export async function POST(req: NextRequest) {
-  const event = await readJson<{ key?: string; data?: { id?: string; object?: string } }>(req);
-  if (!event) return NextResponse.json({ error: "invalid_webhook" }, { status: 400 });
-  if (event.key !== "charge.complete" || event.data?.object !== "charge" || !event.data.id) return NextResponse.json({ received: true });
-  const result = await confirmCharge(event.data.id);
+  const raw = await req.text();
+  if (!verifyWebhookSignature(raw, req.headers.get("stripe-signature")))
+    return NextResponse.json({ error: "invalid_signature" }, { status: 400 });
+  let event: { type?: string; data?: { object?: { id?: string; object?: string } } };
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "invalid_webhook" }, { status: 400 });
+  }
+  const obj = event.data?.object;
+  if (!PAID_EVENTS.has(event.type ?? "") || obj?.object !== "checkout.session" || !obj.id) return NextResponse.json({ received: true });
+  const result = await confirmCheckout(obj.id);
   return NextResponse.json({ received: true, ...result });
 }

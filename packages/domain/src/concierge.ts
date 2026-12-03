@@ -210,7 +210,7 @@ export const ARRIVAL_SYNC_MINUTES = 15;
 /** Statuses that still have a return leg to run: paid, before or after the guest reached the island. */
 export const RETURN_LEG_STATUSES: ConciergeStatus[] = ["confirmed", "completed"];
 
-/** A refund made by ops through Omise (P-20). `pending` while the request to Omise is in flight. */
+/** A refund made by ops through Stripe (P-20). `pending` while the request to Stripe is in flight. */
 export interface BookingRefund {
   status: "pending" | "done";
   amountThb: number;
@@ -218,9 +218,9 @@ export interface BookingRefund {
   by: string;
   requestedAt: string;
   refundedAt?: string;
-  /** Omise refund id (`rfnd_…`), or `local_…` in sandbox. */
+  /** Stripe refund id (`re_…`), or `local_…` in sandbox. */
   refundId?: string;
-  provider: "omise" | "local";
+  provider: "stripe" | "local";
 }
 
 export type CheckInPoint = "airport" | "pier" | "beach";

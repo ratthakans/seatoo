@@ -474,12 +474,12 @@ export const strings = {
     "th": "กำลังคืนเงินของการจองนี้อยู่ รอสักครู่แล้วตรวจอีกครั้ง"
   },
   "error.no_charge": {
-    "en": "There's no Omise payment on this booking. Refund it in the Omise dashboard.",
-    "th": "การจองนี้ไม่มีรายการชำระเงินใน Omise ให้คืนเงินจากหน้า Omise แทน"
+    "en": "There's no Stripe payment on this booking. Refund it in the Stripe dashboard.",
+    "th": "การจองนี้ไม่มีรายการชำระเงินใน Stripe ให้คืนเงินจากหน้า Stripe แทน"
   },
   "error.refund_failed": {
-    "en": "Omise didn't accept the refund. Nothing was changed. Try again.",
-    "th": "Omise ไม่รับการคืนเงิน ยังไม่มีอะไรเปลี่ยน ลองอีกครั้ง"
+    "en": "Stripe didn't accept the refund. Nothing was changed. Try again.",
+    "th": "Stripe ไม่รับการคืนเงิน ยังไม่มีอะไรเปลี่ยน ลองอีกครั้ง"
   },
   "error.invalid_amount": {
     "en": "Enter an amount above 0 and no more than the amount paid.",

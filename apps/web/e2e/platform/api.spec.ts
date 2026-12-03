@@ -62,3 +62,11 @@ test("security headers on pages and API (S-9)", async ({ request }) => {
     expect(h["x-powered-by"]).toBeUndefined();
   }
 });
+
+test("Stripe webhook refuses unsigned events; the Omise alias is gone (S-10)", async ({ request }) => {
+  const forged = { type: "checkout.session.completed", data: { object: { id: "cs_test_forged", object: "checkout.session" } } };
+  const r = await request.post("/api/v1/payments/webhook", { data: forged });
+  expect(r.status()).toBe(400);
+  expect((await r.json()).error).toBe("invalid_signature");
+  expect((await request.post("/api/payments/webhook", { data: forged })).status()).toBe(404);
+});

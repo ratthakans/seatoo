@@ -255,18 +255,15 @@ extension GuestApi on SeatooApi {
     return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
   }
 
-  /// Pay with PromptPay, or a card token from the Omise SDK. Card data never goes through this client.
-  /// In sandbox (no Omise key on a dev server) payment succeeds immediately.
-  Future<PayResult> pay(String code, {required String method, String? cardToken}) async {
-    final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/pay', body: {
-      'method': method,
-      if (cardToken != null) 'cardToken': cardToken,
-    });
-    return PayResult(
-        _str(j['status']) ?? 'unknown', _str(j['authorizeUri']), _str(j['qrImageUrl']), _str(j['failureMessage']));
+  /// Start paying with `card` or `promptpay`. Live: open [PayResult.checkoutUrl] (Stripe's hosted page)
+  /// in the browser — card details never go through this client. In sandbox (no Stripe key on a dev
+  /// server) payment succeeds immediately.
+  Future<PayResult> pay(String code, {required String method}) async {
+    final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/pay', body: {'method': method});
+    return PayResult(_str(j['status']) ?? 'unknown', _str(j['checkoutUrl']), _str(j['failureMessage']));
   }
 
-  /// Web page where the guest can pay / see the ticket (used for card payment via Omise.js).
+  /// Web page where the guest can pay (Stripe Checkout) / see the ticket.
   Uri bookingPageUrl(String code) => Uri.parse('$baseUrl/booking/${Uri.encodeComponent(code)}');
 }
 

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** Guest ticket / status. Omise's 3-D Secure return lands here via /api/v1/payments/return. */
+/** Guest ticket / status. Stripe Checkout returns the guest here via /api/v1/payments/return (or straight here on cancel). */
 export default async function BookingPage(props: { params: Promise<{ code: string }> }) {
   const { code: raw } = await props.params;
   let code: string;

@@ -1,0 +1,104 @@
+import { createHmac } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCheckout, retrieveCheckout, sandboxPayments, verifyWebhookSignature } from "./payments";
+
+afterEach(() => {
+  delete process.env.STRIPE_SECRET_KEY;
+  vi.unstubAllGlobals();
+});
+
+const sign = (body: string, t: number, secret = "whsec_test") =>
+  `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${body}`).digest("hex")}`;
+
+describe("Stripe webhook signature (S-10)", () => {
+  const body = JSON.stringify({ type: "checkout.session.completed" });
+  const now = 1_800_000_000;
+
+  it("accepts a correct, fresh signature", () => {
+    expect(verifyWebhookSignature(body, sign(body, now), { secret: "whsec_test", nowSec: now })).toBe(true);
+    // Stripe may send several v1 values during secret rotation
+    expect(
+      verifyWebhookSignature(body, `${sign(body, now, "old")},v1=${sign(body, now).split("v1=")[1]}`, {
+        secret: "whsec_test",
+        nowSec: now,
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a wrong secret, a changed body, an old timestamp, a missing header or no secret", () => {
+    expect(verifyWebhookSignature(body, sign(body, now, "other"), { secret: "whsec_test", nowSec: now })).toBe(false);
+    expect(verifyWebhookSignature(body + " ", sign(body, now), { secret: "whsec_test", nowSec: now })).toBe(false);
+    expect(verifyWebhookSignature(body, sign(body, now - 301), { secret: "whsec_test", nowSec: now })).toBe(false);
+    expect(verifyWebhookSignature(body, null, { secret: "whsec_test", nowSec: now })).toBe(false);
+    expect(verifyWebhookSignature(body, sign(body, now), { secret: "", nowSec: now })).toBe(false);
+  });
+});
+
+describe("Stripe Checkout (S-10)", () => {
+  it("creates a THB session for the booking amount and method, with the booking code as metadata", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    const calls: { url: string; body: string; auth: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: { body: string; headers: Record<string, string> }) => {
+        calls.push({ url, body: init.body, auth: init.headers.Authorization });
+        return new Response(JSON.stringify({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }));
+      }),
+    );
+    const r = await createCheckout({
+      amountThb: 3400,
+      method: "promptpay",
+      description: "SEATOO ST-1",
+      bookingCode: "ST-1",
+      successUrl: "https://x/ok",
+      cancelUrl: "https://x/no",
+    });
+    expect(r).toMatchObject({ sessionId: "cs_test_1", status: "pending", checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1" });
+    const sent = new URLSearchParams(calls[0].body);
+    expect(calls[0].url).toBe("https://api.stripe.com/v1/checkout/sessions");
+    expect(calls[0].auth).toBe("Bearer sk_test_x");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("340000");
+    expect(sent.get("line_items[0][price_data][currency]")).toBe("thb");
+    expect(sent.get("payment_method_types[0]")).toBe("promptpay");
+    expect(sent.get("metadata[bookingCode]")).toBe("ST-1");
+    expect(sent.get("payment_intent_data[metadata][bookingCode]")).toBe("ST-1");
+  });
+
+  it("reads a paid session as successful with its PaymentIntent; ignores ids that aren't sessions", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              id: "cs_test_1",
+              payment_status: "paid",
+              status: "complete",
+              amount_total: 340000,
+              currency: "thb",
+              metadata: { bookingCode: "ST-1" },
+              payment_method_types: ["card"],
+              payment_intent: "pi_123",
+            }),
+          ),
+      ),
+    );
+    expect(await retrieveCheckout("cs_test_1")).toEqual({
+      id: "cs_test_1",
+      status: "successful",
+      amountThb: 3400,
+      currency: "THB",
+      metadata: { bookingCode: "ST-1" },
+      method: "card",
+      paymentIntentId: "pi_123",
+    });
+    expect(await retrieveCheckout("../charges/x")).toBeNull();
+  });
+
+  it("sandbox only without a Stripe key", () => {
+    expect(sandboxPayments()).toBe(true); // vitest is not production
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    expect(sandboxPayments()).toBe(false);
+  });
+});

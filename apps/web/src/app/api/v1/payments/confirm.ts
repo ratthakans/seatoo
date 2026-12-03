@@ -1,27 +1,24 @@
 import { getBooking, markBookingPaid } from "@seatoo/server/bookings";
-import { retrieveCharge } from "@seatoo/server/payments";
+import { retrieveCheckout } from "@seatoo/server/payments";
 
 /**
- * Confirm a payment by re-reading the charge from Omise (never trust a posted payload).
- * Marks the matching concierge booking (metadata.bookingCode) as paid
- * only if the charge succeeded in THB for the exact amount we expect.
+ * Confirm a payment by re-reading the Checkout Session from Stripe (never trust a posted payload).
+ * Marks the matching booking (metadata.bookingCode) as paid only if the session is paid in THB for
+ * the exact amount we expect. Saves the PaymentIntent id, which refunds use.
  */
-export async function confirmCharge(chargeId: string): Promise<{ confirmed: boolean; ref?: string; reason?: string }> {
-  const charge = await retrieveCharge(chargeId);
-  if (!charge) return { confirmed: false, reason: "charge_not_found" };
-  if (charge.status !== "successful") return { confirmed: false, reason: `status_${charge.status}` };
-  if (charge.currency !== "THB") return { confirmed: false, reason: "currency" };
+export async function confirmCheckout(sessionId: string): Promise<{ confirmed: boolean; ref?: string; reason?: string }> {
+  const session = await retrieveCheckout(sessionId);
+  if (!session) return { confirmed: false, reason: "session_not_found" };
+  if (session.status !== "successful") return { confirmed: false, reason: `status_${session.status}` };
+  if (session.currency !== "THB") return { confirmed: false, reason: "currency" };
 
-  const bookingCode = charge.metadata.bookingCode?.toUpperCase();
-  if (bookingCode) {
-    const b = await getBooking(bookingCode);
-    if (!b) return { confirmed: false, reason: "booking_not_found" };
-    if (Math.abs(b.quote.total - charge.amountThb) > 0.001) return { confirmed: false, reason: "amount_mismatch" };
-    await markBookingPaid(b.code, charge.method, charge.id);
-    return { confirmed: true, ref: b.code };
-  }
-
-  return { confirmed: false, reason: "no_reference" };
+  const bookingCode = session.metadata.bookingCode?.toUpperCase();
+  if (!bookingCode) return { confirmed: false, reason: "no_reference" };
+  const b = await getBooking(bookingCode);
+  if (!b) return { confirmed: false, reason: "booking_not_found" };
+  if (Math.abs(b.quote.total - session.amountThb) > 0.001) return { confirmed: false, reason: "amount_mismatch" };
+  await markBookingPaid(b.code, session.method, session.paymentIntentId ?? session.id);
+  return { confirmed: true, ref: b.code };
 }
 
 export { sandboxPayments } from "@seatoo/server/payments";

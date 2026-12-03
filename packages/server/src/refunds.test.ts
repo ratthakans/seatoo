@@ -34,7 +34,7 @@ function paid(code: string, over: Partial<ConciergeBooking> = {}): ConciergeBook
       estimatedCost: 0,
       estimatedContribution: 0,
     },
-    payment: { method: "card", chargeId: `chrg_test_${code}`, paidAt: "2026-12-01T00:05:00.000Z" },
+    payment: { method: "card", chargeId: `pi_test_${code}`, paidAt: "2026-12-01T00:05:00.000Z" },
     ...over,
   } as ConciergeBooking;
 }
@@ -48,7 +48,7 @@ beforeAll(async () => {
       paid("RF2", {
         status: "cancelled",
         cancelReason: "payment_timeout",
-        payment: { method: "card", chargeId: "chrg_test_RF2", paidAt: "x", lateRefundRequired: true },
+        payment: { method: "card", chargeId: "pi_test_RF2", paidAt: "x", lateRefundRequired: true },
       }),
       paid("RF3", { status: "pending_payment", payment: undefined }),
       paid("RF4"),
@@ -60,24 +60,25 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-  delete process.env.OMISE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
   vi.unstubAllGlobals();
 });
 
 const booking = async (code: string) => (await db.readDb()).bookings.find((b) => b.code === code)!;
 
-/** Fake Omise: GET /charges/:id lists `existing` refunds; POST …/refunds succeeds unless `fail`. */
-function fakeOmise(opts: { existing?: { id: string; amount: number; metadata: Record<string, string> }[]; fail?: boolean } = {}) {
-  process.env.OMISE_SECRET_KEY = "skey_test_x";
-  const calls: { method: string; url: string; body?: string }[] = [];
+/** Fake Stripe: GET /refunds lists `existing` refunds; POST /refunds succeeds unless `fail`. */
+function fakeStripe(
+  opts: { existing?: { id: string; amount: number; status?: string; metadata: Record<string, string> }[]; fail?: boolean } = {},
+) {
+  process.env.STRIPE_SECRET_KEY = "sk_test_x";
+  const calls: { method: string; url: string; body?: string; headers?: Record<string, string> }[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init: { method?: string; body?: string }) => {
-      calls.push({ method: init.method ?? "GET", url, body: init.body });
-      if ((init.method ?? "GET") === "GET")
-        return new Response(JSON.stringify({ id: url.split("/").pop(), refunds: { data: opts.existing ?? [] } }));
-      if (opts.fail) return new Response(JSON.stringify({ message: "insufficient_fund" }), { status: 400 });
-      return new Response(JSON.stringify({ id: "rfnd_test_1" }));
+    vi.fn(async (url: string, init: { method?: string; body?: string; headers?: Record<string, string> }) => {
+      calls.push({ method: init.method ?? "GET", url, body: init.body, headers: init.headers });
+      if ((init.method ?? "GET") === "GET") return new Response(JSON.stringify({ data: opts.existing ?? [] }));
+      if (opts.fail) return new Response(JSON.stringify({ error: { message: "insufficient_funds" } }), { status: 400 });
+      return new Response(JSON.stringify({ id: "re_test_1" }));
     }),
   );
   return calls;
@@ -105,28 +106,31 @@ describe("refunds (P-20)", () => {
   });
 
   it("a double click refunds once", async () => {
-    const calls = fakeOmise();
+    const calls = fakeStripe();
     const results = await Promise.allSettled([refunds.refundBooking("RF4", {}, "Ops"), refunds.refundBooking("RF4", {}, "Ops")]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason.code).toBe("refund_in_progress");
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
     expect(calls.find((c) => c.method === "POST")?.body).toContain("amount=340000");
-    expect((await booking("RF4")).payment?.refund?.refundId).toBe("rfnd_test_1");
+    expect((await booking("RF4")).payment?.refund?.refundId).toBe("re_test_1");
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(post.body).toContain("payment_intent=pi_test_RF4");
+    expect(post.headers?.["Idempotency-Key"]).toBe("refund-RF4-340000");
   });
 
-  it("when Omise says no, nothing is recorded and ops can retry", async () => {
-    fakeOmise({ fail: true });
+  it("when Stripe says no, nothing is recorded and ops can retry", async () => {
+    fakeStripe({ fail: true });
     await expect(refunds.refundBooking("RF5", {}, "Ops")).rejects.toThrow("refund_failed");
     expect((await booking("RF5")).payment?.refund).toBeUndefined();
     expect((await booking("RF5")).status).toBe("confirmed");
-    fakeOmise();
+    fakeStripe();
     expect((await refunds.refundBooking("RF5", {}, "Ops")).payment?.refund?.status).toBe("done");
   });
 
-  it("finds an earlier refund Omise made but we never recorded, instead of paying twice", async () => {
-    const calls = fakeOmise({ existing: [{ id: "rfnd_earlier", amount: 340000, metadata: { booking: "RF6" } }] });
+  it("finds an earlier refund Stripe made but we never recorded, instead of paying twice", async () => {
+    const calls = fakeStripe({ existing: [{ id: "re_earlier", amount: 340000, metadata: { booking: "RF6" } }] });
     const b = await refunds.refundBooking("RF6", {}, "Ops");
-    expect(b.payment?.refund?.refundId).toBe("rfnd_earlier");
+    expect(b.payment?.refund?.refundId).toBe("re_earlier");
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 

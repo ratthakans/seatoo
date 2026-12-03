@@ -60,7 +60,8 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
 
   Future<void> _pay() async {
     final app = AppScope.of(context);
-    // Card details are entered on the SEATOO web page (Omise.js) — never in this app.
+    // Payment happens on Stripe's hosted checkout, opened from the SEATOO web page —
+    // card details are never entered in this app.
     final ok = await launchUrl(app.api.bookingPageUrl(widget.code), mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       showSnack(context, app.t('Couldn’t open the payment page.', 'เปิดหน้าชำระเงินไม่ได้'), error: true);

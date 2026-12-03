@@ -635,8 +635,8 @@ class NewPassenger {
 
 class PayResult {
   final String status; // successful | pending | failed | ...
-  final String? authorizeUri;
-  final String? qrImageUrl;
+  /// Stripe Checkout page (live mode).
+  final String? checkoutUrl;
   final String? failureMessage;
-  const PayResult(this.status, this.authorizeUri, this.qrImageUrl, this.failureMessage);
+  const PayResult(this.status, this.checkoutUrl, this.failureMessage);
 }

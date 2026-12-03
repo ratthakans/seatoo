@@ -52,10 +52,13 @@ export interface CreateBookingBody {
   pdpaAccepted: boolean;
 }
 
+export type PayMethod = "card" | "promptpay";
+
+/** `POST /api/v1/bookings/{code}/pay` — live: Stripe Checkout `checkoutUrl`; sandbox: `provider: "sandbox"`. */
 export interface PayResult {
   status: "successful" | "pending" | "failed";
-  authorizeUri?: string | null;
-  qrImageUrl?: string | null;
+  provider?: "sandbox";
+  checkoutUrl?: string | null;
   failureMessage?: string | null;
 }
 
@@ -95,7 +98,7 @@ export const conciergeApi = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
-  pay: (code: string, body: { method: "card"; cardToken?: string } | { method: "promptpay" }) =>
+  pay: (code: string, body: { method: PayMethod }) =>
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
 };
 

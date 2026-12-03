@@ -71,16 +71,15 @@
 | GET | `/api/v1/quote` | `?pax=2&resort=<slug>` | `{ product, pax, pricePerPerson, total, parkFeeDueOnSite }` |
 | POST | `/api/v1/bookings` | `{ flightCode, date, returnDate, returnBoat? ("09:30"\|"11:30"\|"13:30"), resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`) |
 | GET | `/api/v1/bookings/:code` | — | `{ booking, guarantee: {status,newBoat,newBoatDate,overnight} \| null }` |
-| POST | `/api/v1/bookings/:code/pay` | `{ method: "card", cardToken: "tokn_…" }` หรือ `{ method: "promptpay" }` | `{ status: "successful"\|"pending"\|"failed", authorizeUri?, qrImageUrl? }` |
+| POST | `/api/v1/bookings/:code/pay` | `{ method: "card" \| "promptpay" }` | live: `{ status: "pending", checkoutUrl }` (หรือ `failed` + `failureMessage`) · sandbox: `{ status: "successful", provider: "sandbox" }` |
 | PUT | `/api/v1/bookings/:code/return-boat` | `{ returnBoat, phone? }` — เจ้าของที่ login อยู่ หรือเบอร์ตรงกับผู้ติดต่อ (B-2) | `{ booking }` · error `invalid_return_boat` / `phone_mismatch` (403) / `not_found` / `booking_closed` |
 
 - Booking errors: `pdpa_required`, `invalid_date`, `date_in_past`, `return_before_outbound`, `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `unknown_resort`, `flight_quota_full` (409)
-- บัตร: ใช้ Omise.js สร้าง `cardToken` ฝั่ง browser (public key `NEXT_PUBLIC_OMISE_PUBLIC_KEY`) — ห้ามส่งเลขบัตรมาที่ server
-- ถ้าได้ `authorizeUri` (3-D Secure): redirect ไปหน้านั้น → Omise ส่งกลับมาที่ `/api/v1/payments/return` → redirect ไป **`/booking/:code`** (หน้านี้ client-dev ต้องสร้างใน K-1)
+- จ่ายเงิน (S-10): **Stripe Checkout** — ส่ง browser ไปที่ `checkoutUrl` (หน้าของ Stripe: บัตร + 3-D Secure / PromptPay QR) → Stripe ส่งกลับมาที่ `/api/v1/payments/return?booking=` → redirect ไป **`/booking/:code`** · ยกเลิกที่หน้า Stripe → กลับ `/booking/:code` (ยัง `pending_payment`) · ไม่มีฟอร์มบัตรบนเว็บเรา ไม่มี public key
 - `booking` ที่ส่งให้ guest: ไม่มีต้นทุน/กำไร/ค่าคอม, เลขบัตร/พาสปอร์ตถูก mask
 - Hold: booking `pending_payment` จองที่ไว้ 30 นาที (`holdExpiresAt`, รีเซ็ตเมื่อเริ่มจ่าย) — หมดเวลา → `status: "cancelled"`, `cancelReason: "payment_timeout"`, pay ตอบ 409 `not_payable`
   - จ่ายเข้ามาหลังหมดเวลา (เช่น PromptPay): ถ้ายังมีที่ → confirmed, ถ้าเต็มแล้ว → คง cancelled + `payment.lateRefundRequired: true` ให้ ops คืนเงิน
-- Sandbox: ไม่มี `OMISE_SECRET_KEY` และไม่ใช่ production → pay สำเร็จทันที
+- Sandbox: ไม่มี `STRIPE_SECRET_KEY` และไม่ใช่ production → pay สำเร็จทันที
 
 ## API v1 — Partner (partner-dev)
 | Method | Path | Role | Body / Query | Response |
@@ -94,7 +93,7 @@
 | POST | `/api/v1/ops/bookings/:code/check-in` | admin, pier | `{ point: "airport"\|"pier"\|"beach" }` | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed |
 | GET | `/api/v1/ops/returns` | admin, pier | `?date=` (ค่าเริ่มต้นวันนี้) | `{ date, bookings: OpsBooking[], summary: { bookings, pax, unchosen, unconfirmed } }` — แขกที่กลับจากหลีเป๊ะวันนั้น (P-18) |
 | POST | `/api/v1/ops/bookings/:code/return-boat` | admin, pier | `{ returnBoat }` | `{ booking }` — Host ยืนยัน/ตั้งรอบเรือขากลับหลังคุยกับแขก → `returnConfirmed { at, by }` · แขกเปลี่ยนรอบเอง = ล้าง `returnConfirmed` |
-| POST | `/api/v1/ops/bookings/:code/refund` | admin | `{ amountThb?, reason? }` | `{ booking }` — คืนผ่าน Omise ครั้งเดียวต่อการจอง (ค่าเริ่มต้น = เต็มจำนวน) · คืนเต็มก่อนเดินทาง → `cancelled` + `cancelReason: "refunded"` · ล้าง `lateRefundRequired` · error: `invalid_amount` 400, `not_paid`/`already_refunded`/`refund_in_progress`/`no_charge` 409, `refund_failed` 502 (ไม่บันทึกอะไร ลองใหม่ได้), `payments_unavailable` 503 · `booking.payment.refund` = `{ status, amountThb, by, requestedAt, refundedAt?, provider, reason?, refundId? }` (reason/refundId เฉพาะ admin) · แขกเห็นคำ `booking.refunded` |
+| POST | `/api/v1/ops/bookings/:code/refund` | admin | `{ amountThb?, reason? }` | `{ booking }` — คืนผ่าน Stripe (PaymentIntent + idempotency key) ครั้งเดียวต่อการจอง (ค่าเริ่มต้น = เต็มจำนวน) · คืนเต็มก่อนเดินทาง → `cancelled` + `cancelReason: "refunded"` · ล้าง `lateRefundRequired` · error: `invalid_amount` 400, `not_paid`/`already_refunded`/`refund_in_progress`/`no_charge` 409, `refund_failed` 502 (ไม่บันทึกอะไร ลองใหม่ได้), `payments_unavailable` 503 · `booking.payment.refund` = `{ status, amountThb, by, requestedAt, refundedAt?, provider, reason?, refundId? }` (reason/refundId เฉพาะ admin) · แขกเห็นคำ `booking.refunded` |
 | GET | `/api/v1/ops/manifest` | admin, pier | `?date=` (required) `&boat=&format=csv` | `{ date, boat, rows[{bookingCode,boatDate,boat,fullName,idNumber,nationality,contactPhone,pierCheckIn}], pax }` — **ID เต็ม**, no-store |
 | GET | `/api/v1/partner-leads` | admin | — | `{ leads }` |
 | GET | `/api/v1/ops/delay-log` | admin | `?from=YYYY-MM-DD` | `{ rows: FlightDelayRecord[], summary }` |
@@ -113,7 +112,7 @@
 
 ## Server jobs
 - `GET /api/cron/flight-watch` (Vercel Cron ทุก 15 นาที, `Bearer CRON_SECRET` หรือ admin session): บันทึก delay log + เปิดเคส `at_risk` อัตโนมัติ — **เฉพาะข้อมูลสดจาก AeroDataBox** ไม่บันทึกข้อมูลจำลอง
-- Omise webhook: `/api/v1/payments/webhook` (และ path เดิม `/api/payments/webhook`) — ดึง charge จาก Omise มาตรวจ สถานะ/สกุลเงิน/ยอด ก่อน mark paid
+- Stripe webhook: `/api/v1/payments/webhook` — ต้องผ่านลายเซ็น `Stripe-Signature` (`STRIPE_WEBHOOK_SECRET`) แล้วยังดึง Checkout Session จาก Stripe มาตรวจ สถานะ/สกุลเงิน/ยอด ก่อน mark paid · event: `checkout.session.completed`, `checkout.session.async_payment_succeeded` · env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 
 ## Messaging (ทำงานเมื่อมี env)
 - WhatsApp templates ที่ต้องสร้างใน Meta: `seatoo_booking_confirmed`, `seatoo_flight_delay_rebooked`, `seatoo_pier_welcome`, `seatoo_return_pickup_24h`
@@ -123,4 +122,4 @@
 ทุก response (หน้า + API) จาก `apps/web/next.config.ts`: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (ปิด camera / mic / geolocation / payment), ไม่มี `x-powered-by` · ห้ามฝังหน้าเว็บใน iframe — แอปเปิดหน้า `/booking/[code]` ใน browser/webview ได้ตามเดิม · smoke `platform` ตรวจ
 
 ## API เดิม (legacy) · `/api/auth/*` ลบแล้ว (S-3) · search / trips / splits / flights / misc / advisory / admin / payments/promptpay ลบแล้ว (X-1, smoke `platform` ตรวจว่า 404)
-`/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี), `/api/payments/webhook` (alias ของ `/api/v1/payments/webhook` ที่ตั้งไว้ใน Omise dashboard — ห้ามลบจนกว่าจะเปลี่ยน URL ใน Omise)
+`/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี) · `/api/payments/webhook` (alias ของ Omise) ลบแล้ว (S-10)

@@ -395,3 +395,36 @@ test("W-7: an unknown booking code is a real 404", async ({ page }) => {
   const res = await page.goto("/booking/NOPE-0000");
   expect(res?.status()).toBe(404);
 });
+
+test("W-8: the ticket offers card + PromptPay on Stripe; sandbox pay marks the booking paid", async ({ page }) => {
+  const code = await createBooking(page, 4);
+  await page.goto(`/booking/${code}`);
+  const card = page.locator('button[data-pay-method="card"]');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('button[data-pay-method="promptpay"]')).toBeVisible();
+  await expect(page.getByText(/หน้าที่ปลอดภัยของ Stripe/)).toBeVisible();
+  // No card form on our site any more.
+  await expect(page.locator('input[autocomplete="cc-number"]')).toHaveCount(0);
+
+  await card.click();
+  // Sandbox (smoke server): the API confirms at once and the ticket reloads with its QR.
+  await expect(page.getByRole("img", { name: `QR ticket ${code}` })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("ชำระเงินเพื่อยืนยันการจอง")).toHaveCount(0);
+});
+
+test("W-8: live pay sends the browser to Stripe's checkoutUrl", async ({ page }) => {
+  const code = await createBooking(page, 5);
+  const checkoutUrl = "https://checkout.stripe.com/c/pay/cs_test_w8";
+  await page.route(`**/api/v1/bookings/${code}/pay`, (route) =>
+    route.fulfill({ json: { status: "pending", checkoutUrl, failureMessage: null } }),
+  );
+  await page.route("https://checkout.stripe.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Stripe</h1>" }));
+
+  await page.goto(`/booking/${code}`);
+  const promptpay = page.locator('button[data-pay-method="promptpay"]');
+  await expect(promptpay).toBeVisible({ timeout: 15_000 });
+  const sent = page.waitForRequest((r) => r.url().endsWith(`/api/v1/bookings/${code}/pay`));
+  await promptpay.click();
+  expect((await sent).postDataJSON()).toEqual({ method: "promptpay" });
+  await expect(page).toHaveURL(checkoutUrl);
+});

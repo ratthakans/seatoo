@@ -41,7 +41,7 @@ tags:
   - name: Public
     description: Public website forms.
   - name: Payments
-    description: Omise callbacks. Not for API clients — browser redirect and Omise webhook only.
+    description: Stripe callbacks. Not for API clients — browser redirect and Stripe webhook only.
 
 security: []
 
@@ -401,20 +401,22 @@ paths:
       summary: Start payment for a booking
       description: |
         Public (anyone with the code). The amount always comes from the booking.
-        - `card`: create `cardToken` client-side with Omise.js / Omise SDK. If `status` is `pending` and
-          `authorizeUri` is set, open it (3-D Secure); Omise then sends the browser to
-          `/api/v1/payments/return`, which redirects to `/booking/{code}`. Poll `getBooking` afterwards.
-        - `promptpay`: show `qrImageUrl`; the booking is confirmed later by the Omise webhook. Poll `getBooking`.
-        - Sandbox (no Omise key, non-production or `PAYMENTS_SANDBOX=1`): the booking is marked paid
+        - Live (Stripe): creates a Stripe Checkout Session for `card` or `promptpay` and returns
+          `{ "status": "pending", "checkoutUrl": … }`. Send the guest's browser to `checkoutUrl` (Stripe's
+          hosted page — card details and the PromptPay QR never touch SEATOO). After paying, Stripe sends the
+          browser to `/api/v1/payments/return`, which redirects to `/booking/{code}`; the Stripe webhook
+          confirms as well. Poll `getBooking` afterwards. If Stripe refuses, `status` is `failed` and
+          `checkoutUrl` is null.
+        - Sandbox (no Stripe key, non-production or `PAYMENTS_SANDBOX=1`): the booking is marked paid
           immediately and the response is `{ "status": "successful", "provider": "sandbox" }`.
-        A live attempt that creates an Omise charge extends the seat hold by 30 minutes, but never past
-        60 minutes after the booking was created.
+        A live attempt extends the seat hold by 30 minutes (the Checkout Session also expires after ~30
+        minutes), but never past 60 minutes after the booking was created.
 
         Error codes:
         - 404: `not_found`
         - 409: `not_payable` (body also has `status`, the booking's current status)
-        - 400: `invalid_method`, `invalid_card_token` (live card payments only; token must match `^tokn_[A-Za-z0-9_]+$`)
-        - 503: `payments_unavailable` (no Omise key in production without sandbox)
+        - 400: `invalid_method`
+        - 503: `payments_unavailable` (no Stripe key in production without sandbox)
       security: []
       parameters:
         - $ref: "#/components/parameters/BookingCode"
@@ -427,9 +429,8 @@ paths:
       responses:
         "200":
           description: |
-            Charge result. Shape depends on the path taken: sandbox → `status` + `provider`;
-            card → `status` + `authorizeUri` + `failureMessage`; promptpay → `status` + `qrImageUrl` + `failureMessage`.
-            A declined/failed charge is still HTTP 200 with `status: "failed"`.
+            Sandbox → `status` + `provider`; live → `status` + `checkoutUrl` + `failureMessage`.
+            Stripe refusing to create the session is still HTTP 200 with `status: "failed"`.
           content:
             application/json:
               schema:
@@ -455,10 +456,11 @@ paths:
     get:
       tags: [Payments]
       operationId: paymentReturn
-      summary: Omise 3-D Secure return (browser only)
+      summary: Stripe Checkout return (browser only)
       description: |
-        **Browser only — do not call from API clients.** Omise sends the guest's browser here after
-        3-D Secure. The server re-fetches the charge from Omise (confirming the booking if it succeeded),
+        **Browser only — do not call from API clients.** Stripe Checkout sends the guest's browser here
+        after paying (`success_url`). The server re-reads the Checkout Session from Stripe (confirming the
+        booking if it is paid),
         then redirects (307) to `/booking/{code}`, or to `/` if the booking code is unknown.
         Mobile apps should detect navigation to this URL / `/booking/{code}` in their web view and then
         call `getBooking`.
@@ -483,21 +485,23 @@ paths:
   /api/v1/payments/webhook:
     post:
       tags: [Payments]
-      operationId: omiseWebhook
-      summary: Omise webhook (Omise only)
+      operationId: stripeWebhook
+      summary: Stripe webhook (Stripe only)
       description: |
-        **For Omise only — do not call from API clients.** The payload is used only to learn the charge
-        id; for `charge.complete` events the charge is re-fetched from Omise and the booking (via
-        `metadata.bookingCode`) or legacy trip is marked paid only if it succeeded in THB for the exact
-        amount. Other events are acknowledged with `{ "received": true }`.
-        Error codes: `invalid_webhook` (400, body not JSON).
+        **For Stripe only — do not call from API clients.** The `Stripe-Signature` header must verify
+        against `STRIPE_WEBHOOK_SECRET` (otherwise 400 `invalid_signature`). Even then the payload is used
+        only to learn the Checkout Session id: for `checkout.session.completed` and
+        `checkout.session.async_payment_succeeded` the session is re-read from Stripe and the booking (via
+        `metadata.bookingCode`) is marked paid only if it is paid in THB for the exact amount. Other events
+        are acknowledged with `{ "received": true }`.
+        Error codes: `invalid_signature` (400), `invalid_webhook` (400, body not JSON).
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/OmiseWebhookEvent"
+              $ref: "#/components/schemas/StripeWebhookEvent"
       responses:
         "200":
           description: Acknowledged.
@@ -642,14 +646,14 @@ paths:
     post:
       tags: [Ops]
       operationId: refundBooking
-      summary: Refund a booking through Omise (P-20)
+      summary: Refund a booking through Stripe (P-20)
       description: |
         Role: admin. One refund per booking; full amount paid by default, or `amountThb` (> 0, ≤ total).
         A full refund of a `confirmed` / `pending_payment` booking cancels it (`cancelReason: refunded`) and
         frees the seats; `payment.lateRefundRequired` is cleared. Safe against double clicks: a second request
-        while the first is with Omise gets `refund_in_progress`.
+        while the first is with Stripe gets `refund_in_progress`.
         Error codes: `unauthorized` (401), `forbidden` (403), `invalid_amount` (400), `not_found` (404),
-        `not_paid`, `already_refunded`, `refund_in_progress`, `no_charge` (409), `refund_failed` (502, Omise
+        `not_paid`, `already_refunded`, `refund_in_progress`, `no_charge` (409), `refund_failed` (502, Stripe
         declined — nothing recorded, safe to retry), `payments_unavailable` (503), `server_error` (500).
       security:
         - bearerAuth: []
@@ -691,7 +695,7 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
         "502":
-          description: "Omise declined the refund: `{\"error\":\"refund_failed\"}`. Nothing was recorded."
+          description: "Stripe declined the refund: `{\"error\":\"refund_failed\"}`. Nothing was recorded."
           content:
             application/json:
               schema:
@@ -1962,7 +1966,7 @@ components:
           type: string
         provider:
           type: string
-          enum: [omise, local]
+          enum: [stripe, local]
 
     OpsTrip:
       type: object
@@ -2050,10 +2054,6 @@ components:
       properties:
         method:
           $ref: "#/components/schemas/PaymentMethod"
-        cardToken:
-          type: string
-          description: "Required for live `card` payments: Omise token `tokn_…`."
-          pattern: '^tokn_[A-Za-z0-9_]+$'
 
     ChargeStatus:
       type: string
@@ -2069,17 +2069,13 @@ components:
           type: string
           const: sandbox
           description: Present only in sandbox mode.
-        authorizeUri:
+        checkoutUrl:
           type: [string, "null"]
           format: uri
-          description: Card only. Open for 3-D Secure when set.
+          description: Live mode. Stripe Checkout page to send the guest's browser to.
         failureMessage:
           type: [string, "null"]
-          description: Card and PromptPay (live mode).
-        qrImageUrl:
-          type: [string, "null"]
-          format: uri
-          description: PromptPay only. QR image to show the guest.
+          description: Live mode, when Stripe refused to create the session.
 
     PublicGuarantee:
       type: object
@@ -2480,20 +2476,23 @@ components:
       type: string
       enum: [new, contacted, closed, approved, rejected]
 
-    OmiseWebhookEvent:
+    StripeWebhookEvent:
       type: object
-      description: Omise event payload (only `key` and `data.id` / `data.object` are read).
+      description: Stripe event payload (only `type` and `data.object.id` / `data.object.object` are read).
       properties:
-        key:
+        type:
           type: string
-          examples: [charge.complete]
+          examples: [checkout.session.completed]
         data:
           type: object
           properties:
-            id:
-              type: string
             object:
-              type: string
+              type: object
+              properties:
+                id:
+                  type: string
+                object:
+                  type: string
       additionalProperties: true
 
     WebhookAck:
@@ -2507,9 +2506,9 @@ components:
           type: boolean
         ref:
           type: string
-          description: Booking or legacy trip code that was confirmed.
+          description: Booking code that was confirmed.
         reason:
           type: string
           description: |
-            Why the charge was not confirmed: `charge_not_found`, `status_<chargeStatus>`, `currency`,
-            `booking_not_found`, `trip_not_found`, `amount_mismatch`, `no_reference`.
+            Why the payment was not confirmed: `session_not_found`, `status_<chargeStatus>`, `currency`,
+            `booking_not_found`, `amount_mismatch`, `no_reference`.

@@ -17,7 +17,7 @@ If you need a change there (API field, shared component, new string or colour), 
 
 ## Rules (same for all 4 products)
 - Read `CLAUDE.md`, `docs/PLAN-4-products.md` and `docs/pm/CONTRACTS.md` first.
-- Every decision (eligibility, quota, price, payment, login) comes from `/api/v1` or `@seatoo/domain` — never re-implement. Card data only via Omise.js.
+- Every decision (eligibility, quota, price, payment, login) comes from `/api/v1` or `@seatoo/domain` — never re-implement. Payment only via Stripe Checkout (`checkoutUrl` from the pay API) — no card form on our pages.
 - Status words, error messages, common buttons and colours come from `@seatoo/design-tokens` (`label`, `errorText`, `toneOf`, CSS vars `--st-*`). Never type them again.
 - Login is `/api/v1/auth` only. Never pre-fill or show the test code except when the API says `mode: "sandbox"`.
 - Bilingual via `t("ไทย", "English")`; website defaults to Thai.

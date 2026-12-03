@@ -3,8 +3,8 @@
  *
  * Three steps so a double click or a retry after a timeout can never pay out twice:
  * 1. under the write lock, mark the refund `pending` (a second request now gets `refund_in_progress`);
- * 2. ask Omise (which first checks for an earlier refund of the same booking — see `refundCharge`);
- * 3. under the lock again, record the result — or clear `pending` if Omise said no.
+ * 2. ask Stripe (which first checks for an earlier refund of the same booking — see `refundCharge`);
+ * 3. under the lock again, record the result — or clear `pending` if Stripe said no.
  */
 import type { ConciergeBooking } from "@seatoo/domain/concierge";
 import { BookingError } from "./bookings";
@@ -42,7 +42,7 @@ export async function refundBooking(bookingCode: string, input: RefundInput, by:
     const total = b.quote.total;
     const amount = input.amountThb === undefined ? total : Math.round((input.amountThb as number) * 100) / 100;
     if (amount > total) throw new BookingError("invalid_amount");
-    p.refund = { status: "pending", amountThb: amount, reason, by, requestedAt: nowIso(), provider: live ? "omise" : "local" };
+    p.refund = { status: "pending", amountThb: amount, reason, by, requestedAt: nowIso(), provider: live ? "stripe" : "local" };
     return { chargeId: p.chargeId, amountThb: amount };
   });
 

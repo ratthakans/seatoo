@@ -13,7 +13,7 @@ import { RefundDialog } from "@/components/backoffice/views/refund-dialog";
 
 /**
  * D-3 (b): bookings paid after their hold expired on a full flight (`payment.lateRefundRequired`).
- * P-20: admin refunds the full amount here (POST /api/v1/ops/bookings/{code}/refund, through Omise)
+ * P-20: admin refunds the full amount here (POST /api/v1/ops/bookings/{code}/refund, through Stripe)
  * after a confirm step; the server clears `lateRefundRequired`, so the row leaves the list on reload.
  */
 export function LateRefundsPanel({
@@ -45,8 +45,8 @@ export function LateRefundsPanel({
       {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
       <p className="text-xs text-slate-500">
         {t(
-          "ลูกค้าชำระเงินหลังที่นั่งถูกปล่อยและไฟลต์เต็มแล้ว — กดคืนเงินเต็มจำนวน (คืนผ่าน Omise ทันที) แล้วแจ้งลูกค้า",
-          "The guest paid after their seats were released and the flight had filled up — refund in full here (sent through Omise right away), then contact the guest.",
+          "ลูกค้าชำระเงินหลังที่นั่งถูกปล่อยและไฟลต์เต็มแล้ว — กดคืนเงินเต็มจำนวน (คืนผ่าน Stripe ทันที) แล้วแจ้งลูกค้า",
+          "The guest paid after their seats were released and the flight had filled up — refund in full here (sent through Stripe right away), then contact the guest.",
         )}
       </p>
       {rows === null && !error ? (

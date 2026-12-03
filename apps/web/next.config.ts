@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /**
- * S-9: security headers on every response. No page is meant to be framed (Omise uses a
+ * S-9: security headers on every response. No page is meant to be framed (Stripe Checkout is a
  * redirect, the apps open pages in the system browser/webview, not an iframe).
  */
 export const SECURITY_HEADERS = [

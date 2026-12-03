@@ -4,7 +4,7 @@ import { opsCaseBooking } from "@seatoo/server/redact";
 import { apiError, readJson, requireRole } from "@/lib/api";
 
 /**
- * POST { amountThb?, reason? } → { booking } — refund through Omise (P-20). Admin only.
+ * POST { amountThb?, reason? } → { booking } — refund through Stripe (P-20). Admin only.
  * Full amount by default; one refund per booking. A full refund before the trip cancels the booking.
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {

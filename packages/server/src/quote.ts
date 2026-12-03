@@ -9,7 +9,7 @@ export const CONCIERGE_COSTS = {
   cogsPerPax: 1850,
   delayContingencyPerPax: 50,
   otherVariablePerPax: 25,
-  /** Omise card fee 3.65% + 7% VAT on the fee. */
+  /** Card fee estimate (3.65% + 7% VAT on the fee) — check against the Stripe Thailand rate on the account. */
   paymentFeeRate: 0.0365 * 1.07,
 } as const;
 

@@ -3,7 +3,7 @@ import { callApi, type ApiResult } from "@/components/backoffice/views/api";
 
 /**
  * P-20 · Admin refunds from /dashboard via POST /api/v1/ops/bookings/{code}/refund.
- * The server owns the rules (one refund per booking, Omise, cancelling on a full refund); this
+ * The server owns the rules (one refund per booking, Stripe, cancelling on a full refund); this
  * module only decides what to show and checks the amount field before sending it.
  */
 
