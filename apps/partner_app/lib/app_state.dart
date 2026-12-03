@@ -92,20 +92,9 @@ class AppState extends ChangeNotifier {
 
 /// Thai message for an API error. Codes with a design token use [seaErrorText]
 /// (`network` → `error.network`, unknown codes → `error.unknown`).
-String errorText(ApiException e) => _notInTokensYet[e.code] ?? seaErrorText(_aliases[e.code] ?? e.code, thai: true);
+String errorText(ApiException e) => seaErrorText(_aliases[e.code] ?? e.code, thai: true);
 
 const _aliases = {'forbidden_extra_cost': 'forbidden'};
-
-/// Partner-only API errors that have no `error.*` key in packages/design-tokens/strings.json yet.
-/// TODO(PM): add these to strings.json, then delete this map.
-const _notInTokensYet = {
-  'new_boat_required': 'ต้องระบุรอบเรือและวันที่ใหม่',
-  'invalid_new_boat': 'รอบเรือต้องเป็นเวลา HH:MM',
-  'invalid_new_boat_date': 'วันที่ไม่ถูกต้อง',
-  'overnight_details_required': 'กรอกชื่อที่พัก จำนวนห้อง และราคาต่อห้อง',
-  'booking_not_confirmed': 'การจองนี้ยังไม่ยืนยัน (ยังไม่ชำระเงิน)',
-  'resort_not_linked': 'บัญชีนี้ยังไม่ได้ผูกกับรีสอร์ต',
-};
 
 /// Makes [AppState] available to the widget tree.
 class AppScope extends InheritedNotifier<AppState> {

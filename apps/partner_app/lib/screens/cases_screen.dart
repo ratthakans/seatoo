@@ -127,8 +127,7 @@ class _CaseCard extends StatelessWidget {
                 if (c.status != 'force_majeure') ...[
                   const SizedBox(width: 6),
                   Pill(
-                    // TODO(PM): 'ไฟลท์ดีเลย์' → a `cause.flight_delay` token.
-                    fm ? guaranteeLabel('force_majeure') : 'ไฟลท์ดีเลย์',
+                    seaLabel('cause.${c.cause}', thai: true),
                     icon: fm ? Icons.thunderstorm : Icons.flight,
                     color: fm ? guaranteeTone('force_majeure') : SeaColors.muted,
                   ),
@@ -180,16 +179,8 @@ class _CaseCard extends StatelessWidget {
   }
 }
 
-String _actionLabel(String s) =>
-    const {
-      'on_track': 'ทันเรือแล้ว',
-      'at_risk': 'เสี่ยงตกเรือ',
-      'rebooked': 'เลื่อนรอบเรือ',
-      'overnight_provided': 'จัดที่พักค้างคืน',
-      'force_majeure': 'งดเดินเรือ',
-      'resolved': 'ปิดเคส',
-    }[s] ??
-    s;
+/// Button word for moving a case to [s] (from design tokens).
+String _actionLabel(String s) => seaLabel('case.to.$s', thai: true);
 
 /// Collects what the chosen status needs, then calls PATCH.
 class _ActionSheet extends StatefulWidget {
@@ -339,7 +330,7 @@ class _ActionSheetState extends State<_ActionSheet> {
               onPressed: _busy ? null : _submit,
               child: _busy
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('ยืนยัน'),
+                  : Text(actionLabel('confirm')),
             ),
           ],
         ),
