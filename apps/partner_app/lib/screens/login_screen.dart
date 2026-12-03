@@ -58,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: SeatooColors.navy,
+    backgroundColor: SeaColors.navy,
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -72,7 +72,10 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const Text('Partner', style: TextStyle(color: Colors.white70, fontSize: 18)),
               const SizedBox(height: 8),
-              const Text('สำหรับ SEATOO Host · คนขับ · รีสอร์ตพาร์ทเนอร์', style: TextStyle(color: Colors.white60)),
+              Text(
+                'สำหรับ ${[UserRole.pier, UserRole.driver, UserRole.resort].map(roleLabel).join(' · ')}',
+                style: const TextStyle(color: Colors.white60),
+              ),
               const SizedBox(height: 32),
               Card(
                 margin: EdgeInsets.zero,
@@ -111,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                       if (_error != null) ...[
                         const SizedBox(height: 8),
-                        Text(_error!, style: const TextStyle(color: SeatooColors.danger)),
+                        Text(_error!, style: const TextStyle(color: SeaColors.danger)),
                       ],
                       const SizedBox(height: 16),
                       FilledButton(
@@ -123,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 width: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
-                            : Text(_otpSent ? 'เข้าสู่ระบบ' : 'ขอรหัส OTP'),
+                            : Text(actionLabel(_otpSent ? 'sign_in' : 'send_code')),
                       ),
                       if (_otpSent)
                         TextButton(

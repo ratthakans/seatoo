@@ -30,7 +30,7 @@ class _ManifestScreenState extends State<ManifestScreen> {
           final e = snap.error;
           return MessageView(
             icon: Icons.cloud_off,
-            text: e is ApiException ? errorText(e) : 'โหลดไม่สำเร็จ',
+            text: e is ApiException ? errorText(e) : seaErrorText(null, thai: true),
             onRetry: () => setState(() => _rows = widget.api.manifest(date: widget.date, boat: widget.boat)),
           );
         }
@@ -40,25 +40,25 @@ class _ManifestScreenState extends State<ManifestScreen> {
         return ListView(
           children: [
             Container(
-              color: SeatooColors.warn.withValues(alpha: 0.08),
+              color: SeaColors.warn.withValues(alpha: 0.08),
               padding: const EdgeInsets.all(12),
               child: Text(
                 'ผู้โดยสาร ${rows.length} คน · เช็กอินท่าเรือแล้ว $checked คน\n'
                 'หน้านี้มีเลขบัตร/พาสปอร์ตเต็ม ใช้ยื่นกรมเจ้าท่าเท่านั้น ห้ามแคปหน้าจอส่งต่อ',
-                style: const TextStyle(color: SeatooColors.warn, fontSize: 13),
+                style: const TextStyle(color: SeaColors.warn, fontSize: 13),
               ),
             ),
             for (final (i, r) in rows.indexed)
               ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: r.pierCheckIn != null ? SeatooColors.ok : SeatooColors.muted.withValues(alpha: 0.2),
-                  foregroundColor: r.pierCheckIn != null ? Colors.white : SeatooColors.navy,
+                  backgroundColor: r.pierCheckIn != null ? SeaColors.ok : SeaColors.muted.withValues(alpha: 0.2),
+                  foregroundColor: r.pierCheckIn != null ? Colors.white : SeaColors.navy,
                   child: Text('${i + 1}'),
                 ),
                 title: Text(r.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('${r.idNumber} · ${r.nationality == 'TH' ? 'ไทย' : 'ต่างชาติ'} · ${r.bookingCode}'),
                 trailing: r.pierCheckIn != null
-                    ? Text(hhmm(r.pierCheckIn!), style: const TextStyle(color: SeatooColors.ok))
+                    ? Text(hhmm(r.pierCheckIn!), style: const TextStyle(color: SeaColors.ok))
                     : null,
               ),
           ],

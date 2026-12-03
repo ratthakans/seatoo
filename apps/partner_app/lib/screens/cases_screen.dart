@@ -51,7 +51,7 @@ class _CasesScreenState extends State<CasesScreen> {
       builder: (_) => _ActionSheet(guaranteeCase: c, status: status, api: AppScope.of(context).api),
     );
     if (result != null && mounted) {
-      showSnack(context, '${c.bookingCode} → ${statusLabel(result.status)}');
+      showSnack(context, '${c.bookingCode} → ${guaranteeLabel(result.status)}');
       _load();
     }
   }
@@ -120,16 +120,17 @@ class _CaseCard extends StatelessWidget {
               children: [
                 Text(
                   c.bookingCode,
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: SeatooColors.navy),
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: SeaColors.navy),
                 ),
                 const SizedBox(width: 8),
-                Pill(statusLabel(c.status), color: statusColor(c.status)),
+                Pill(guaranteeLabel(c.status), color: guaranteeTone(c.status)),
                 if (c.status != 'force_majeure') ...[
                   const SizedBox(width: 6),
                   Pill(
-                    fm ? 'งดเดินเรือ' : 'ไฟลท์ดีเลย์',
+                    // TODO(PM): 'ไฟลท์ดีเลย์' → a `cause.flight_delay` token.
+                    fm ? guaranteeLabel('force_majeure') : 'ไฟลท์ดีเลย์',
                     icon: fm ? Icons.thunderstorm : Icons.flight,
-                    color: fm ? SeatooColors.warn : SeatooColors.muted,
+                    color: fm ? guaranteeTone('force_majeure') : SeaColors.muted,
                   ),
                 ],
               ],
@@ -143,7 +144,7 @@ class _CaseCard extends StatelessWidget {
             Text(
               '${c.flightCode} ลง ${c.scheduledArrival}${c.revisedArrival != null ? ' → ${c.revisedArrival}' : ''} · เรือเดิม ${c.originalBoat}'
               '${c.newBoat != null ? ' · เรือใหม่ ${c.newBoat} ${c.newBoatDate != null ? thaiDate(c.newBoatDate!) : ''}' : ''}',
-              style: const TextStyle(color: SeatooColors.muted, fontSize: 13),
+              style: const TextStyle(color: SeaColors.muted, fontSize: 13),
             ),
             if (c.overnight != null)
               Text(
@@ -153,10 +154,10 @@ class _CaseCard extends StatelessWidget {
             if (fm)
               const Text(
                 'งดเดินเรือ: เลื่อนรอบให้ฟรี · แขกชำระค่าที่พักเอง',
-                style: TextStyle(fontSize: 12, color: SeatooColors.warn),
+                style: TextStyle(fontSize: 12, color: SeaColors.warn),
               ),
             if (c.lastNote != null)
-              Text('บันทึกล่าสุด: ${c.lastNote}', style: const TextStyle(fontSize: 12, color: SeatooColors.muted)),
+              Text('บันทึกล่าสุด: ${c.lastNote}', style: const TextStyle(fontSize: 12, color: SeaColors.muted)),
             if (c.next.isNotEmpty) ...[
               const SizedBox(height: 10),
               Wrap(
@@ -330,7 +331,7 @@ class _ActionSheetState extends State<_ActionSheet> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: SeatooColors.danger)),
+              Text(_error!, style: const TextStyle(color: SeaColors.danger)),
             ],
             const SizedBox(height: 16),
             FilledButton(
