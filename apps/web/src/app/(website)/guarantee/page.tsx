@@ -57,6 +57,8 @@ export default async function GuaranteePage() {
   return (
     <SiteShell>
       <PageHero
+        image="/images/exp-longtail.jpg"
+        imageAlt={t("เรือหางยาวจอดในน้ำทะเลใส", "A longtail boat in clear water")}
         kicker="Seamless Arrival Guarantee"
         title={t("เครื่องดีเลย์จนตกเรือ เราพาคุณไปถึงเกาะ", "If a delay makes you miss the boat, we still get you to the island")}
         lead={t(

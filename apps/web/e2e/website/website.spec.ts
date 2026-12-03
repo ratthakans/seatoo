@@ -114,6 +114,53 @@ test("W-4: home page lets a direct guest pick a resort or check a flight", async
   await expect(page.locator('main a[href="/planner"]').first()).toBeVisible();
 });
 
+test("W-5: home booking bar submits to /r/<resort> with flight and date", async ({ page }) => {
+  const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  await page.goto("/");
+  const bar = page.getByRole("form", { name: "จองรถ–เรือไปเกาะหลีเป๊ะ" });
+  await bar.getByLabel("รีสอร์ตที่คุณพัก").selectOption("akira-lipe");
+  await bar.getByLabel("เที่ยวบินขาเข้า HDY").fill("fd3102");
+  await bar.getByLabel("วันที่ลงจอด").fill(date);
+  await bar.getByLabel("ผู้เดินทาง").selectOption("3");
+  await expect(bar).toContainText("฿10,200");
+  await bar.getByRole("button", { name: "จองเลย" }).click();
+
+  // /r/[resort] does not read ?pax=, so only flight and date are carried.
+  await expect(page).toHaveURL(new RegExp(`/r/akira-lipe\\?flight=FD3102&date=${date}$`));
+  await expect(page.getByPlaceholder("FD3102")).toHaveValue("FD3102");
+  await expect(page.locator('input[type="date"]')).toHaveValue(date);
+});
+
+test("W-5: the booking bar needs a resort before it leaves the page", async ({ page }) => {
+  await page.goto("/");
+  const bar = page.getByRole("form", { name: "จองรถ–เรือไปเกาะหลีเป๊ะ" });
+  await bar.getByRole("button", { name: "จองเลย" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(await bar.getByLabel("รีสอร์ตที่คุณพัก").evaluate((el: HTMLSelectElement) => el.validity.valueMissing)).toBe(true);
+});
+
+test("W-5: home shows partner resorts as photo cards with rating, transfer price and no room price", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator("main a[data-resort-card]");
+  expect(await cards.count()).toBeGreaterThanOrEqual(6);
+  const akira = page.locator('main a[data-resort-card="akira-lipe"]');
+  await expect(akira).toHaveAttribute("href", "/r/akira-lipe");
+  await expect(akira.locator("img")).toHaveAttribute("src", /^\/images\/.+\.jpg$/);
+  await expect(akira).toContainText(/\d\.\d+\s*\([\d,]+\)/);
+  await expect(akira).toContainText("จองรับส่ง ฿3,400 / คน");
+  await expect(page.locator("main")).not.toContainText("/ คืน");
+});
+
+test("W-5: inner pages open on a photo hero", async ({ page }) => {
+  for (const path of ["/how-it-works", "/guarantee", "/for-resorts", "/planner"]) {
+    await page.goto(path);
+    const hero = page.locator("main section").first().locator("img").first();
+    await expect(hero, path).toHaveAttribute("src", /^\/images\/.+\.jpg$/);
+    await expect(hero, path).toHaveAttribute("loading", "eager");
+    await expect(page.locator("h1"), path).toBeVisible();
+  }
+});
+
 test("W-4: legacy pages are gone", async ({ page }) => {
   for (const path of ["/search", "/checkout", "/trips", "/flights", "/stays/akira-lipe"]) {
     const res = await page.goto(path);

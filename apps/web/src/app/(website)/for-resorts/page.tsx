@@ -77,6 +77,8 @@ export default async function ForResortsPage() {
   return (
     <SiteShell>
       <PageHero
+        image="/images/stay-idyllic.jpg"
+        imageAlt={t("สระว่ายน้ำรีสอร์ตริมหาด", "A beachfront resort pool")}
         kicker={t("สำหรับรีสอร์ตบนเกาะหลีเป๊ะ", "FOR KOH LIPE RESORTS")}
         title={t("แขกมาถึงแบบอารมณ์ดี ฟร้อนท์รู้ล่วงหน้า", "Guests who arrive happy. A front desk that knows they're coming.")}
         lead={t(

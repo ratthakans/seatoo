@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findStay } from "@seatoo/domain/catalog";
-import { PARTNER_RESORTS, parsePrefill, resortBookingHref } from "./resort-links";
+import { bookingBarHref, PARTNER_RESORT_CARDS, PARTNER_RESORTS, parsePrefill, resortBookingHref } from "./resort-links";
 
 describe("PARTNER_RESORTS", () => {
   it("lists only resorts that /r/[slug] can open", () => {
@@ -10,6 +10,19 @@ describe("PARTNER_RESORTS", () => {
 
   it("exposes no cost or commission fields", () => {
     for (const r of PARTNER_RESORTS) expect(Object.keys(r).sort()).toEqual(["beach", "name", "slug"]);
+  });
+});
+
+describe("PARTNER_RESORT_CARDS", () => {
+  it("has a card for every partner resort, in the same order", () => {
+    expect(PARTNER_RESORT_CARDS.map((r) => r.slug)).toEqual(PARTNER_RESORTS.map((r) => r.slug));
+  });
+
+  it("carries only public fields — no room price, cost or commission", () => {
+    for (const r of PARTNER_RESORT_CARDS) {
+      expect(Object.keys(r).sort()).toEqual(["beach", "image", "name", "rating", "reviews", "slug", "summary"]);
+      expect(r.image).toMatch(/^\/images\/.+\.jpg$/);
+    }
   });
 });
 
@@ -42,5 +55,22 @@ describe("resortBookingHref", () => {
   it("omits empty or invalid params", () => {
     expect(resortBookingHref("mali-resort")).toBe("/r/mali-resort");
     expect(resortBookingHref("mali-resort", { flight: "", date: "nope" })).toBe("/r/mali-resort");
+  });
+});
+
+describe("bookingBarHref", () => {
+  it("goes to the picked resort with the flight and date", () => {
+    expect(bookingBarHref({ resort: "akira-lipe", flight: " fd 3102", date: "2030-01-15" })).toBe(
+      "/r/akira-lipe?flight=FD3102&date=2030-01-15",
+    );
+  });
+
+  it("still goes to the resort when flight or date are left empty", () => {
+    expect(bookingBarHref({ resort: "mali-resort", flight: "", date: "" })).toBe("/r/mali-resort");
+  });
+
+  it("needs a known partner resort", () => {
+    expect(bookingBarHref({ resort: "" })).toBeNull();
+    expect(bookingBarHref({ resort: "not-a-resort", flight: "FD3102" })).toBeNull();
   });
 });

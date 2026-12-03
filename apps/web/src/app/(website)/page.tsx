@@ -1,20 +1,22 @@
 import Link from "next/link";
-import { ArrowUpRight, BellRing, Check, Hotel, Plane, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BellRing, Check, Hotel, Plane, ShieldCheck, UserRound } from "lucide-react";
 import { thb } from "@seatoo/domain/format";
+import { today } from "@seatoo/server/db";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { Img } from "@/components/shared/ui";
-import { ResortPicker } from "@/components/booking/resort-picker";
+import { HomeBookingBar } from "@/components/booking/home-booking-bar";
 import { HomeFaq } from "@/components/website/home-faq";
+import { type Feature, FeatureCards, PhotoSectionHead, ResortCards, RouteLegs } from "@/components/website/home-sections";
 import { keepWords } from "@/components/website/keep-words";
-import { CtaLink, Kicker, PRODUCT, RouteStrip, SectionHead } from "@/components/website/marketing";
+import { CtaLink, Kicker, PRODUCT } from "@/components/website/marketing";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const { lang, t } = await getT();
 
-  const pillars = [
+  const pillars: Feature[] = [
     {
       icon: Plane,
       kicker: "01 · LIVE FLIGHT TRACKING",
@@ -55,12 +57,12 @@ export default async function HomePage() {
 
   return (
     <SiteShell>
-      {/* Hero */}
-      <section className="relative flex min-h-[78vh] flex-col justify-end overflow-hidden bg-brand-900">
-        <Img priority src="/images/hero-lipe.jpg" alt="Koh Lipe, Andaman Sea" className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#041d2c]/90 via-[#041d2c]/35 to-[#041d2c]/20" />
+      {/* Hero — v3 composition: full-bleed photo, headline, booking bar (W-5) */}
+      <section className="relative isolate overflow-hidden bg-brand-900">
+        <Img priority src="/images/hero-lipe.jpg" alt="Koh Lipe, Andaman Sea" className="absolute inset-0 -z-10 h-full w-full" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#041d2c]/90 via-[#041d2c]/35 to-[#041d2c]/20" />
 
-        <div className="relative mx-auto w-full max-w-6xl px-4 pb-14 pt-24 sm:px-6 sm:pb-20">
+        <div className="mx-auto flex min-h-[78vh] w-full max-w-6xl flex-col justify-end px-4 pb-10 pt-20 sm:px-6 sm:pb-14 sm:pt-28">
           <div className="max-w-3xl space-y-5 text-white">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3.5 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-md">
               HDY → {t("ปากบารา", "Pak Bara")} → {t("เกาะหลีเป๊ะ", "Koh Lipe")}
@@ -85,17 +87,16 @@ export default async function HomePage() {
               )}
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-              {keepWords(
-                t(
-                  "รถ เรือ และคนดูแลตลอดทาง ในราคาเดียวไป–กลับ ติดตามเที่ยวบินสด มี SEATOO Host ทุกจุดต่อ และรับประกันการเดินทางถึงเกาะ",
-                  "Van, boat and a person looking after you the whole way — one round-trip price. Live flight tracking, a SEATOO Host at every hand-off, and a guarantee that you get to the island.",
-                ),
-              )}
-            </p>
-
-            <div className="flex flex-wrap items-end gap-x-6 gap-y-3 pt-2">
-              <div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-8">
+              <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+                {keepWords(
+                  t(
+                    "รถ เรือ และคนดูแลตลอดทาง ในราคาเดียวไป–กลับ ติดตามเที่ยวบินสด มี SEATOO Host ทุกจุดต่อ และรับประกันการเดินทางถึงเกาะ",
+                    "Van, boat and a person looking after you the whole way — one round-trip price. Live flight tracking, a SEATOO Host at every hand-off, and a guarantee that you get to the island.",
+                  ),
+                )}
+              </p>
+              <div className="shrink-0">
                 <p className="text-4xl font-bold tabular">{thb(PRODUCT.priceThb)}</p>
                 <p className="text-sm text-white/75">
                   {t("ต่อคน ไป–กลับ", "per person, round trip")} · ≈ US${PRODUCT.priceUsdApprox}
@@ -104,87 +105,71 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* D-1: on phones one full-width CTA with two quiet text links under it; pills side by side from sm. */}
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-            <CtaLink href="/planner" className="w-full sm:w-auto">
-              {t("เช็กเที่ยวบินแล้วจอง", "Check your flight & book")}
-            </CtaLink>
-            <div className="flex items-center justify-center gap-x-8 sm:contents">
-              <HeroLink href="/how-it-works">{t("ดูว่าทำงานอย่างไร", "See how it works")}</HeroLink>
-              <HeroLink href="/guarantee">{t("การรับประกัน", "The guarantee")}</HeroLink>
-            </div>
-          </div>
+          <HomeBookingBar minDate={today()} className="mt-8" />
+
+          <Link
+            href="/planner"
+            className="mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 transition hover:decoration-white"
+          >
+            {t("ไม่แน่ใจว่าทันเรือ? เช็กเที่ยวบิน", "Not sure you'll make the boat? Check your flight")}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </section>
 
-      {/* Route */}
-      <section className="border-b border-[#e7e2d8] bg-[#f8f6f1]">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <SectionHead
-            kicker={t("เส้นทางเดียว ทำให้ดีที่สุด", "ONE ROUTE, DONE PROPERLY")}
-            title={t("หนึ่งการจอง ครบทุกช่วง", "One booking covers every leg")}
-          />
-          <RouteStrip
-            stops={[
-              {
-                label: t("สนามบินหาดใหญ่ (HDY)", "Hat Yai Airport (HDY)"),
-                sub: t("SEATOO Host รอรับที่ขาเข้า พาขึ้นรถไปท่าเรือ", "Your SEATOO Host meets you in arrivals and walks you to the van."),
-              },
-              {
-                label: t("ท่าเรือปากบารา", "Pak Bara pier"),
-                sub: t(
-                  "Host ต้อนรับที่ท่าเรือ จัดการเช็กอินเรือให้ ไม่ต้องต่อคิวเอง",
-                  "A Host welcomes you at the pier and handles boat check-in for you.",
-                ),
-              },
-              {
-                label: t("เกาะหลีเป๊ะ → รีสอร์ต", "Koh Lipe → your resort"),
-                sub: t(
-                  "เราแจ้งรีสอร์ตล่วงหน้าก่อนคุณถึง และพากลับในขากลับอีกด้วย",
-                  "We alert your resort before you arrive — and bring you back on the return leg.",
-                ),
-              },
-            ]}
-          />
-          <p className="mt-6 text-sm text-neutral-600">
-            {t(
-              `รวมทุกอย่างแล้ว ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) ที่ชำระหน้างาน`,
-              `Everything is included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}).`,
-            )}
-          </p>
-        </div>
-      </section>
-
-      {/* Pillars */}
+      {/* Your route — the three legs as photo cards */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <SectionHead kicker={t("ทำไมต้อง SEATOO", "WHY SEATOO")} title={t("การเดินทางที่ไม่ต้องลุ้น", "Island arrival, without the guesswork")} />
-        <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2">
-          {pillars.map((p) => {
-            const Icon = p.icon;
-            return (
-              <div key={p.kicker} className="space-y-2.5">
-                <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-brand-700">
-                  <Icon className="h-4 w-4" />
-                  <span>{p.kicker}</span>
-                </div>
-                <h3 className="text-lg font-bold tracking-tight text-neutral-900">{keepWords(p.title)}</h3>
-                <p className="text-sm leading-relaxed text-neutral-600">{keepWords(p.desc)}</p>
-              </div>
-            );
-          })}
+        <PhotoSectionHead
+          kicker={t("เส้นทางของคุณ", "YOUR ROUTE")}
+          title={t("หนึ่งการจอง ครบทุกช่วง", "One booking covers every leg")}
+          link={{ href: "/how-it-works", text: t("ดูขั้นตอนทั้งหมด", "Walk through the journey") }}
+        />
+        <RouteLegs t={t} />
+        <p className="mt-10 text-sm text-neutral-600">
+          {t(
+            `รวมทุกอย่างแล้ว ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) ที่ชำระหน้างาน`,
+            `Everything is included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}).`,
+          )}
+        </p>
+      </section>
+
+      {/* Partner resorts — v3 stay cards; the transfer is what we sell, not rooms */}
+      <section className="border-y border-[#e7e2d8] bg-[#f8f6f1] py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <PhotoSectionHead
+            kicker={t("รีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ", "PARTNER RESORTS ON KOH LIPE")}
+            title={t("พักที่ไหน เราส่งถึงหน้าหาดที่นั่น", "Wherever you're staying, we land you on its beach")}
+            lead={t(
+              "ได้ลิงก์ SEATOO ในอีเมลยืนยันห้องพักแล้ว? ใช้ลิงก์นั้นได้เลย ไม่มีลิงก์ก็เลือกรีสอร์ตที่คุณพักด้านล่าง",
+              "Got a SEATOO link in your hotel confirmation email? Use it. No link? Pick the resort you're staying at below.",
+            )}
+            link={{ href: "/account", text: t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip") }}
+          />
+          <ResortCards lang={lang} t={t} />
+          <Link
+            href="/account"
+            className="mt-10 inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline sm:hidden"
+          >
+            {t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip")}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-        <div className="mt-10 flex flex-wrap gap-3">
-          <CtaLink href="/how-it-works" variant="outline">
-            {t("ดูขั้นตอนทั้งหมด", "Walk through the journey")}
-          </CtaLink>
-        </div>
+      </section>
+
+      {/* Why SEATOO — four feature cards */}
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <PhotoSectionHead
+          kicker={t("ทำไมต้อง SEATOO", "WHY SEATOO")}
+          title={t("การเดินทางที่ไม่ต้องลุ้น", "Island arrival, without the guesswork")}
+        />
+        <FeatureCards features={pillars} />
       </section>
 
       {/* Guarantee teaser */}
       <section className="bg-brand-900 text-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
-            <Kicker className="text-brand-200">Seamless Arrival Guarantee</Kicker>
+            <Kicker dark>Seamless Arrival Guarantee</Kicker>
             <h2 className="text-3xl font-bold tracking-tight">
               {keepWords(t("เครื่องดีเลย์จนตกเรือ? เราจัดการต่อให้", "Flight delayed and you miss the boat? We sort it."))}
             </h2>
@@ -201,98 +186,69 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* How to book + resorts */}
+      {/* For resorts — photo-backed card */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="flex flex-col rounded-3xl border border-[#e7e2d8] bg-[#f8f6f1] p-6 sm:p-8">
-            <Kicker>{t("สำหรับแขก", "FOR GUESTS")}</Kicker>
-            <h3 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
-              {keepWords(t("จองผ่านลิงก์จากรีสอร์ตของคุณ", "Book through your resort's link"))}
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-              {t(
-                "SEATOO ขายผ่านรีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ มองหาลิงก์ SEATOO ในอีเมลยืนยันการจองห้องพักของคุณ ใส่เลขเที่ยวบิน แล้วเราจะบอกทันทีว่าเที่ยวบินเข้าเงื่อนไขหรือไม่",
-                "SEATOO is offered through partner resorts on Koh Lipe. Look for the SEATOO link in your hotel confirmation email, enter your flight number, and we'll tell you straight away whether it's eligible.",
-              )}
-            </p>
-            <div className="mt-6 space-y-2">
-              <p className="text-sm font-semibold text-neutral-900">
-                {t("ไม่มีลิงก์? เลือกรีสอร์ตที่คุณพักเพื่อจองได้เลย", "No link? Pick the resort you're staying at to book")}
+        <div className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white">
+          <Img src="/images/stay-idyllic.jpg" alt="" className="absolute inset-0 -z-10 h-full w-full" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#041d2c]/95 via-[#041d2c]/80 to-[#041d2c]/40" />
+          <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              <Kicker dark>{t("สำหรับรีสอร์ต", "FOR RESORTS")}</Kicker>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight">{keepWords(t("ให้แขกมาถึงแบบอารมณ์ดี", "Guests who arrive happy"))}</h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80">
+                {keepWords(
+                  t(
+                    "รีสอร์ตบูติกบนเกาะหลีเป๊ะ: ฝังลิงก์ SEATOO ในอีเมลยืนยัน แขกจองและจ่ายกับเราโดยตรง",
+                    "Boutique resorts on Koh Lipe: add the SEATOO link to your confirmation email and guests book and pay us directly.",
+                  ),
+                )}
               </p>
-              <ResortPicker grid />
+              <ul className="mt-6 grid gap-3 text-sm leading-relaxed text-white/90 sm:grid-cols-2">
+                {[
+                  t("ไม่มีงานเพิ่ม: ทีมไม่ต้องรับเงิน ไม่ต้องประสานรถ–เรือ", "Zero admin: no payments to take, no van or boat to arrange"),
+                  t(
+                    `Arrival Sync: ฟร้อนท์รู้ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง`,
+                    `Arrival Sync: your front desk hears about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive`,
+                  ),
+                  t("SEATOO Host ดูแลแขกทุกจุดต่อ ตั้งแต่สนามบินหาดใหญ่", "A SEATOO Host looks after guests at every hand-off from Hat Yai airport"),
+                  t(
+                    "Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",
+                    "The Seamless Arrival Guarantee when an eligible flight is delayed",
+                  ),
+                ].map((x) => (
+                  <li key={x} className="flex gap-3">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-200" />
+                    <span>{keepWords(x)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="mt-auto flex flex-wrap gap-x-6 gap-y-3 pt-6">
-              <Link
-                href="/planner"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline"
-              >
-                {t("เช็กเที่ยวบินก่อนจอง", "Check your flight first")}
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/account"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline"
-              >
-                {t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip")}
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
 
-          <div className="flex flex-col rounded-3xl bg-neutral-900 p-6 text-white sm:p-8">
-            <Kicker className="text-brand-200">{t("สำหรับรีสอร์ต", "FOR RESORTS")}</Kicker>
-            <h3 className="mt-2 text-2xl font-bold tracking-tight">{t("ให้แขกมาถึงแบบอารมณ์ดี", "Guests who arrive happy")}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-white/75">
-              {keepWords(
-                t(
-                  "รีสอร์ตบูติกบนเกาะหลีเป๊ะ: ฝังลิงก์ SEATOO ในอีเมลยืนยัน แขกจองและจ่ายกับเราโดยตรง",
-                  "Boutique resorts on Koh Lipe: add the SEATOO link to your confirmation email and guests book and pay us directly.",
-                ),
-              )}
-            </p>
-
-            {/* D-1: same facts as /for-resorts, so the dark card carries as much as the guest card. */}
-            <div className="mt-6 flex items-end gap-4 border-y border-white/10 py-5">
-              <p className="text-5xl font-bold tabular leading-none tracking-tight">{PRODUCT.commissionPct}%</p>
-              <p className="pb-1 text-sm leading-snug text-white/75">
-                {t("คอมมิชชั่นทุกการจองผ่านลิงก์ของรีสอร์ต", "commission on every booking made through your link")}
-              </p>
-            </div>
-            <ul className="mt-5 space-y-3 text-sm leading-relaxed text-white/85">
-              {[
-                t("ไม่มีงานเพิ่ม: ทีมไม่ต้องรับเงิน ไม่ต้องประสานรถ–เรือ", "Zero admin: no payments to take, no van or boat to arrange"),
-                t(
-                  `Arrival Sync: ฟร้อนท์รู้ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง`,
-                  `Arrival Sync: your front desk hears about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive`,
-                ),
-                t("SEATOO Host ดูแลแขกทุกจุดต่อ ตั้งแต่สนามบินหาดใหญ่", "A SEATOO Host looks after guests at every hand-off from Hat Yai airport"),
-                t(
-                  "Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",
-                  "The Seamless Arrival Guarantee when an eligible flight is delayed",
-                ),
-              ].map((x) => (
-                <li key={x} className="flex gap-3">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-200" />
-                  <span>{keepWords(x)}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-auto flex flex-wrap gap-3 pt-8">
-              <Link
-                href="/for-resorts"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-neutral-900 transition hover:bg-white/90"
-              >
-                <Hotel className="h-4 w-4" />
-                {t("สำหรับเจ้าของรีสอร์ต", "For resort owners")}
-              </Link>
-              <Link
-                href="/register/partner"
-                className="inline-flex h-11 items-center gap-1 px-1 text-sm font-semibold text-white underline-offset-4 hover:underline"
-              >
-                {t("สมัครเป็นพาร์ทเนอร์", "Apply as a partner")}
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-md">
+                <div className="flex items-end gap-4">
+                  <p className="text-5xl font-bold tabular leading-none tracking-tight">{PRODUCT.commissionPct}%</p>
+                  <p className="pb-1 text-sm leading-snug text-white/80">
+                    {t("คอมมิชชั่นทุกการจองผ่านลิงก์ของรีสอร์ต", "commission on every booking made through your link")}
+                  </p>
+                </div>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <Link
+                    href="/for-resorts"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-neutral-900 transition hover:bg-white/90"
+                  >
+                    <Hotel className="h-4 w-4" />
+                    {t("สำหรับเจ้าของรีสอร์ต", "For resort owners")}
+                  </Link>
+                  <Link
+                    href="/register/partner"
+                    className="inline-flex h-11 items-center gap-1 text-sm font-semibold text-white underline-offset-4 hover:underline"
+                  >
+                    {t("สมัครเป็นพาร์ทเนอร์", "Apply as a partner")}
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -311,18 +267,5 @@ export default async function HomePage() {
         </div>
       </section>
     </SiteShell>
-  );
-}
-
-/** Secondary hero link: a quiet underlined text link on phones, a ghost pill from `sm` (D-1). */
-function HeroLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex items-center gap-1 text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 transition sm:h-12 sm:rounded-full sm:border sm:border-white/25 sm:px-6 sm:no-underline sm:hover:bg-white/10"
-    >
-      {children}
-      <ArrowUpRight className="h-4 w-4" />
-    </Link>
   );
 }

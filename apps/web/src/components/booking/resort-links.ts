@@ -19,6 +19,24 @@ export const PARTNER_RESORTS: PartnerResort[] = STAYS.filter((s) => s.destinatio
   beach: s.beach,
 }));
 
+/** What a resort photo card on the home page shows (W-5). Public fields only — no room price, cost or commission. */
+export interface PartnerResortCard extends PartnerResort {
+  summary: LText;
+  image: string;
+  rating: number;
+  reviews: number;
+}
+
+export const PARTNER_RESORT_CARDS: PartnerResortCard[] = STAYS.filter((s) => s.destination === "koh-lipe").map((s) => ({
+  slug: s.slug,
+  name: s.name,
+  beach: s.beach,
+  summary: s.summary,
+  image: s.image,
+  rating: s.rating,
+  reviews: s.reviews,
+}));
+
 export interface BookingPrefill {
   flight: string;
   date: string;
@@ -61,4 +79,14 @@ export function resortBookingHref(slug: string, prefill?: Partial<BookingPrefill
   if (clean.date) q.set("date", clean.date);
   const qs = q.toString();
   return `/r/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
+}
+
+/**
+ * Where the home booking bar sends the guest (W-5): `/r/<resort>?flight=…&date=…`, or `null` until a
+ * resort is picked. Travellers are not carried: `/r/[resort]` does not read `?pax=` (the guest sets it there).
+ */
+export function bookingBarHref(values: { resort: string; flight?: string; date?: string }): string | null {
+  const slug = values.resort.trim();
+  if (!PARTNER_RESORTS.some((r) => r.slug === slug)) return null;
+  return resortBookingHref(slug, { flight: values.flight, date: values.date });
 }

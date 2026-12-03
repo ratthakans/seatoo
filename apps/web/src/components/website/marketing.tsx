@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CONCIERGE, CUTOFF_CONFIG, connectionCutoff } from "@seatoo/domain/concierge";
 import { OVERNIGHT_CAP_PER_ROOM } from "@seatoo/domain/guarantee";
+import { Img } from "@/components/shared/ui";
 import { keepWords } from "./keep-words";
 
 /**
@@ -39,8 +40,16 @@ export const PRODUCT = {
  */
 export const PARTNER_EMAIL = "partners@seatoo.co";
 
-export function Kicker({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700", className)}>{children}</p>;
+/** Thai script reads badly letter-spaced, so the wide tracking is for Latin kickers only. */
+export function kickerTracking(text: React.ReactNode) {
+  return typeof text === "string" && /[\u0E00-\u0E7F]/.test(text) ? "text-xs tracking-normal" : "text-[11px] tracking-[0.16em]";
+}
+
+/** `dark`: on navy/photo backgrounds (no class merging here, so colour is a prop, not a className override). */
+export function Kicker({ children, className, dark }: { children: React.ReactNode; className?: string; dark?: boolean }) {
+  return (
+    <p className={cn("font-bold uppercase", kickerTracking(children), dark ? "text-brand-200" : "text-brand-700", className)}>{children}</p>
+  );
 }
 
 export function SectionHead({ kicker, title, lead, center }: { kicker: string; title: string; lead?: string; center?: boolean }) {
@@ -53,14 +62,50 @@ export function SectionHead({ kicker, title, lead, center }: { kicker: string; t
   );
 }
 
-/** Dark hero used on the inner marketing pages. */
-export function PageHero({ kicker, title, lead, children }: { kicker: string; title: string; lead: string; children?: React.ReactNode }) {
+/**
+ * Photo hero for the inner marketing pages (W-5): an existing photo, loaded eagerly, under a dark
+ * gradient so white copy stays legible at any crop. The copy sets the height.
+ */
+export function PageHero({
+  kicker,
+  title,
+  lead,
+  image,
+  imageAlt,
+  imageClassName,
+  keep = [],
+  compact,
+  children,
+}: {
+  kicker: string;
+  title: string;
+  lead: string;
+  image: string;
+  imageAlt: string;
+  /** Extra classes for the photo, e.g. `object-[center_70%]` to keep the subject in frame on phones. */
+  imageClassName?: string;
+  /** Extra terms for `keepWords()` in the title. */
+  keep?: readonly string[];
+  /** Shorter hero for tool pages (/planner) so the form starts near the fold. */
+  compact?: boolean;
+  children?: React.ReactNode;
+}) {
   return (
-    <section className="bg-brand-900 text-white">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-200">{kicker}</p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-[-0.03em] sm:text-5xl sm:leading-[1.08]">{keepWords(title)}</h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">{keepWords(lead)}</p>
+    <section className="relative isolate overflow-hidden bg-brand-900 text-white">
+      <Img priority src={image} alt={imageAlt} className={cn("absolute inset-0 -z-10 h-full w-full", imageClassName)} />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#041d2c]/95 via-[#041d2c]/65 to-[#041d2c]/35" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#041d2c]/60 to-transparent" />
+      <div className={cn("mx-auto max-w-6xl px-4 sm:px-6", compact ? "pb-10 pt-14 sm:pb-14 sm:pt-20" : "pb-14 pt-24 sm:pb-20 sm:pt-32")}>
+        <p
+          className={cn(
+            "inline-flex rounded-full border border-white/25 bg-black/25 px-3.5 py-1.5 font-bold uppercase text-white backdrop-blur-md",
+            kickerTracking(kicker),
+          )}
+        >
+          {kicker}
+        </p>
+        <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-[-0.03em] sm:text-5xl sm:leading-[1.08]">{keepWords(title, keep)}</h1>
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">{keepWords(lead)}</p>
         {children && <div className="mt-8 flex flex-wrap gap-3">{children}</div>}
       </div>
     </section>
@@ -110,25 +155,5 @@ export function ChatBubble({ from, time, children }: { from: string; time: strin
       <div>{children}</div>
       <p className="mt-2 text-right text-[11px] text-neutral-500">{time}</p>
     </div>
-  );
-}
-
-/** Route strip: HDY → Pak Bara → Koh Lipe. */
-export function RouteStrip({ stops, dark }: { stops: { label: string; sub: string }[]; dark?: boolean }) {
-  return (
-    <ol className="grid gap-4 sm:grid-cols-3">
-      {stops.map((s, i) => (
-        <li
-          key={s.label}
-          className={cn("rounded-2xl p-5", dark ? "bg-white/10 text-white ring-1 ring-white/15" : "border border-[#e7e2d8] bg-white")}
-        >
-          <p className={cn("text-[11px] font-bold tracking-[0.14em]", dark ? "text-brand-200" : "text-brand-700")}>
-            {String(i + 1).padStart(2, "0")}
-          </p>
-          <p className={cn("mt-1 text-base font-bold", dark ? "text-white" : "text-neutral-900")}>{keepWords(s.label)}</p>
-          <p className={cn("mt-1 text-sm leading-relaxed", dark ? "text-white/75" : "text-neutral-600")}>{s.sub}</p>
-        </li>
-      ))}
-    </ol>
   );
 }

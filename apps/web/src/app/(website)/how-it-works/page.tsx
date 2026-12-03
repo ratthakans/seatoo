@@ -72,6 +72,9 @@ export default async function HowItWorksPage() {
   return (
     <SiteShell>
       <PageHero
+        image="/images/dest-koh-kood.jpg"
+        imageAlt={t("ท่าเรือไม้ริมทะเล", "A wooden pier over clear water")}
+        imageClassName="object-[center_65%]"
         kicker={t("ทำงานอย่างไร", "HOW IT WORKS")}
         title={t("สามข้อความ แล้วคุณก็ถึงเกาะ", "Three messages, and you're on the island")}
         lead={t(
@@ -151,7 +154,7 @@ export default async function HowItWorksPage() {
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="rounded-3xl bg-brand-900 p-8 text-white sm:p-10">
-          <Kicker className="text-brand-200">{t("ราคาเดียว", "ONE PRICE")}</Kicker>
+          <Kicker dark>{t("ราคาเดียว", "ONE PRICE")}</Kicker>
           <p className="mt-2 text-2xl font-bold tracking-tight">
             {t(`฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ`, `฿${PRODUCT.priceThb.toLocaleString()} per person, round trip`)}
           </p>
