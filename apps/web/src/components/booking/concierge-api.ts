@@ -92,43 +92,10 @@ export const conciergeApi = {
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
 };
 
-/**
- * Guest-facing text for API error codes.
- * Generic codes (network, rate_limited, invalid_date, not_found, server_error, …) come from
- * `@seatoo/design-tokens`; booking-only codes are local until the PM adds them to strings.json.
- */
+/** Old or client-side codes → the design-token key that has the same meaning. */
+const ERROR_ALIASES: Record<string, string> = { network_error: "network", not_eligible: "lands_after_cutoff" };
+
+/** Guest-facing text for an API error code; every word comes from `@seatoo/design-tokens`. */
 export function errorText(code: string, lang: Lang): string {
-  const t = (th: string, en: string) => (lang === "en" ? en : th);
-  switch (code) {
-    case "pdpa_required":
-      return t("กรุณายอมรับนโยบายความเป็นส่วนตัวก่อนจอง", "Please accept the privacy policy to continue.");
-    case "date_in_past":
-      return t("วันเดินทางต้องไม่เป็นวันที่ผ่านมาแล้ว", "The travel date can't be in the past.");
-    case "return_before_outbound":
-      return t("วันกลับต้องอยู่หลังวันเดินทางไป", "The return date must be after your arrival date.");
-    case "invalid_contact":
-      return t("กรุณากรอกชื่อและเบอร์โทรผู้ติดต่อให้ครบ", "Please enter a contact name and a valid phone number.");
-    case "invalid_passengers":
-      return t(
-        "กรุณากรอกชื่อ เลขพาสปอร์ต/บัตรประชาชน และสัญชาติของผู้เดินทางทุกคน",
-        "Please fill in every traveller's name, passport/ID number and nationality.",
-      );
-    case "unknown_flight":
-      return t("ไม่พบเที่ยวบินนี้ในตารางเที่ยวบินเช้าที่ลงหาดใหญ่", "We couldn't find this flight among the morning arrivals at Hat Yai.");
-    case "lands_after_cutoff":
-    case "not_eligible":
-      return t("เที่ยวบินนี้ลงจอดหลังเวลาตัดรับของเรือรอบสุดท้ายที่เรารับประกัน", "This flight lands after the cutoff for the last guaranteed boat.");
-    case "unknown_resort":
-      return t("ไม่พบรีสอร์ตนี้", "We don't recognise this resort link.");
-    case "flight_quota_full":
-      return t("เที่ยวบินนี้เต็มแล้วสำหรับวันที่เลือก", "This flight is full for that date.");
-    case "not_payable":
-      return t("การจองนี้ชำระเงินแล้วหรือไม่สามารถชำระได้", "This booking is already paid or can no longer be paid.");
-    case "invalid_card_token":
-      return t("ข้อมูลบัตรไม่ถูกต้อง กรุณาลองใหม่", "We couldn't read the card details. Please try again.");
-    case "payments_unavailable":
-      return t("ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อเรา", "Payments are not available right now. Please contact us.");
-    default:
-      return tokenErrorText(code === "network_error" ? "network" : code, lang);
-  }
+  return tokenErrorText(ERROR_ALIASES[code] ?? code, lang);
 }
