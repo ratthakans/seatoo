@@ -112,36 +112,10 @@ class AppState extends ChangeNotifier {
   }
 }
 
-/// User-facing text for an API error. Shared codes come from `seaErrorText` (same words as the website);
-/// network failures → `error.network`.
-String errorText(ApiException e, AppState s) {
-  if (e.isNetwork) return seaLabel('error.network', thai: s.thai);
-  if (seaLabel('error.${e.code}', thai: s.thai) != 'error.${e.code}') return seaErrorText(e.code, thai: s.thai);
-  // Booking codes not yet in packages/design-tokens/strings.json (requested from the PM in A-4).
-  // Remove each line once the token exists — the check above will then pick it up.
-  final t = s.t;
-  return switch (e.code) {
-    'lands_after_cutoff' => t(
-      'This flight lands too late for the guaranteed boat.',
-      'ไฟลท์นี้ลงจอดช้าเกินกว่ารอบเรือที่รับประกัน',
-    ),
-    'unknown_flight' => t('We don’t have this flight on our Hat Yai schedule.', 'ไม่พบไฟลท์นี้ในตารางบินหาดใหญ่'),
-    'flight_quota_full' => t('This flight is full for that date.', 'ไฟลท์นี้เต็มแล้วในวันดังกล่าว'),
-    'date_in_past' => t('That date has passed.', 'วันที่นี้ผ่านไปแล้ว'),
-    'return_before_outbound' => t('The return date must be after the outbound date.', 'วันกลับต้องหลังวันไป'),
-    'invalid_contact' => t('Please add your name and phone number.', 'กรอกชื่อและเบอร์โทร'),
-    'invalid_passengers' => t(
-      'Every traveller needs a full name and passport/ID number.',
-      'ผู้เดินทางทุกคนต้องมีชื่อและเลขพาสปอร์ต/บัตร',
-    ),
-    'pdpa_required' => t('Please accept the terms and privacy policy.', 'กรุณายอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว'),
-    'not_payable' => t(
-      'This booking can’t be paid anymore — the 30-minute hold may have expired.',
-      'การจองนี้ชำระไม่ได้แล้ว อาจหมดเวลากันที่ 30 นาที',
-    ),
-    _ => seaErrorText(e.code, thai: s.thai),
-  };
-}
+/// User-facing text for an API error, from the shared tokens (same words as the website).
+/// Network failures → `error.network`; unknown codes → `error.unknown`.
+String errorText(ApiException e, AppState s) =>
+    e.isNetwork ? seaLabel('error.network', thai: s.thai) : seaErrorText(e.code, thai: s.thai);
 
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
