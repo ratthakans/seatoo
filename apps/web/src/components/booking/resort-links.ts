@@ -3,7 +3,7 @@
  * The resort list is the partner stays on Koh Lipe from @seatoo/domain — the same list `/r/[slug]`
  * resolves with `findStay()`. No eligibility here: `/r/[slug]` re-checks the flight with the API.
  */
-import { STAYS } from "@seatoo/domain/catalog";
+import { RESORTS } from "@seatoo/domain/resorts";
 import type { LText } from "@seatoo/domain/types";
 
 export interface PartnerResort {
@@ -13,7 +13,7 @@ export interface PartnerResort {
 }
 
 /** Partner resorts a guest can book through (only public fields — no cost or commission). */
-export const PARTNER_RESORTS: PartnerResort[] = STAYS.filter((s) => s.destination === "koh-lipe").map((s) => ({
+export const PARTNER_RESORTS: PartnerResort[] = RESORTS.filter((s) => s.destination === "koh-lipe").map((s) => ({
   slug: s.slug,
   name: s.name,
   beach: s.beach,
@@ -27,7 +27,7 @@ export interface PartnerResortCard extends PartnerResort {
   reviews: number;
 }
 
-export const PARTNER_RESORT_CARDS: PartnerResortCard[] = STAYS.filter((s) => s.destination === "koh-lipe").map((s) => ({
+export const PARTNER_RESORT_CARDS: PartnerResortCard[] = RESORTS.filter((s) => s.destination === "koh-lipe").map((s) => ({
   slug: s.slug,
   name: s.name,
   beach: s.beach,

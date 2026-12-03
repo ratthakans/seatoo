@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { STAYS } from "@seatoo/domain/catalog";
+import { RESORTS } from "@seatoo/domain/resorts";
 import { useT } from "@/components/shared/providers";
 import { Select } from "@/components/shared/ui";
 
@@ -17,7 +17,7 @@ export function AdminResortPicker({ slug }: { slug: string }) {
         onChange={(e) => router.push(`/dashboard?view=resort&resort=${encodeURIComponent(e.target.value)}`)}
         className="h-9 w-auto min-w-0 max-w-full"
       >
-        {STAYS.map((s) => (
+        {RESORTS.map((s) => (
           <option key={s.slug} value={s.slug}>
             {s.name}
           </option>

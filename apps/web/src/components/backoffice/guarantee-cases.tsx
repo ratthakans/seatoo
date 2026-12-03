@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BedDouble, CheckCircle2, CloudLightning, Plane, RefreshCw, Ship, Users } from "lucide-react";
-import { BOAT_SLOTS } from "@seatoo/domain/catalog";
+import { BOAT_SLOTS } from "@seatoo/domain/schedule";
 import type { ConciergeBooking } from "@seatoo/domain/concierge";
 import { fmtDate, fmtDateTime, thb } from "@seatoo/domain/format";
 import {

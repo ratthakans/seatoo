@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Clock, Loader2, MessageCircle, Plane, Ship, Users } from "lucide-react";
 import { CONCIERGE } from "@seatoo/domain/concierge";
-import { findStay, SUPPORT_WHATSAPP } from "@seatoo/domain/catalog";
+import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
+import { findResort } from "@seatoo/domain/resorts";
 import { fmtDate, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { label, toneOf } from "@seatoo/design-tokens";
@@ -54,7 +55,7 @@ export function BookingTicket({ code }: { code: string }) {
   }
 
   const { booking: b, guarantee: g } = data;
-  const resort = b.source.type === "resort" ? findStay(b.source.resortSlug) : undefined;
+  const resort = b.source.type === "resort" ? findResort(b.source.resortSlug) : undefined;
   const showQr = b.status === "confirmed" || b.status === "completed";
 
   return (

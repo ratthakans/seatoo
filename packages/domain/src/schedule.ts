@@ -1,0 +1,45 @@
+/**
+ * Public timetable: morning flights into HDY, return flights and the Pak Bara speedboat slots.
+ * No prices or costs here — safe to import from client components (S-8).
+ */
+import type { BoatOperator, Flight } from "./types";
+
+export const FLIGHTS: Flight[] = [
+  { code: "FD3102", airline: "AirAsia", from: "DMK", depart: "06:40", arrive: "08:05" },
+  { code: "VZ320", airline: "Thai VietJet", from: "BKK", depart: "07:15", arrive: "08:40" },
+  { code: "DD500", airline: "Nok Air", from: "DMK", depart: "08:20", arrive: "09:45" },
+  { code: "SL704", airline: "Thai Lion Air", from: "DMK", depart: "09:50", arrive: "11:15" },
+  { code: "TG261", airline: "Thai Airways", from: "BKK", depart: "10:40", arrive: "12:05" },
+  { code: "FD3106", airline: "AirAsia", from: "DMK", depart: "12:30", arrive: "13:55" },
+];
+
+export const RETURN_FLIGHTS: { code: string; airline: string; departHdy: string; recommendedBoat: string }[] = [
+  { code: "FD3109", airline: "AirAsia", departHdy: "15:10", recommendedBoat: "09:30" },
+  { code: "VZ325", airline: "Thai VietJet", departHdy: "16:40", recommendedBoat: "11:30" },
+  { code: "DD507", airline: "Nok Air", departHdy: "18:05", recommendedBoat: "11:30" },
+  { code: "TG266", airline: "Thai Airways", departHdy: "19:30", recommendedBoat: "13:30" },
+  { code: "FD3115", airline: "AirAsia", departHdy: "20:55", recommendedBoat: "13:30" },
+];
+
+export const OPERATORS: BoatOperator[] = [
+  {
+    id: "andaman-express",
+    name: "Andaman Express",
+    vessel: { th: "สปีดโบ๊ท 3 เครื่องยนต์ 45 ที่นั่ง", en: "Triple-engine speedboat · 45 seats" },
+    capacity: 45,
+  },
+  {
+    id: "satun-sea-line",
+    name: "Satun Sea Line",
+    vessel: { th: "สปีดโบ๊ทปรับอากาศ 38 ที่นั่ง", en: "Air-conditioned speedboat · 38 seats" },
+    capacity: 38,
+  },
+];
+
+export const BOAT_SLOTS: { time: string; operatorId: string }[] = [
+  { time: "09:30", operatorId: "andaman-express" },
+  { time: "11:30", operatorId: "satun-sea-line" },
+  { time: "11:30", operatorId: "andaman-express" },
+  { time: "13:30", operatorId: "andaman-express" },
+  { time: "15:30", operatorId: "satun-sea-line" },
+];

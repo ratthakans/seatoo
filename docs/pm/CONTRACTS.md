@@ -9,15 +9,20 @@
 ### `@seatoo/domain` (pure TS — ใช้ได้ทุกที่ รวม `"use client"` และแอปมือถือ)
 | Module | ใช้ทำอะไร |
 |---|---|
-| `concierge` | สินค้าเดียว `CONCIERGE` (3,400฿/คน, คอมรีสอร์ต 10%, สิ่งที่รวม/ไม่รวม), `quoteConcierge()`, `CUTOFF_CONFIG`, `connectionCutoff()`, `eligibilityFor()`, `eligibleFlights()`, `QUOTA_PER_FLIGHT` (=4), type `ConciergeBooking` |
+| `concierge` | สินค้าเดียว `CONCIERGE` (3,400฿/คน, คอมรีสอร์ต 10%, สิ่งที่รวม/ไม่รวม), `guestTotal(pax)` (ราคาที่แขกจ่าย), `clampPax()`, `CUTOFF_CONFIG`, `connectionCutoff()`, `eligibilityFor()`, `eligibleFlights()`, `QUOTA_PER_FLIGHT` (=4), type `ConciergeBooking` |
 | `guarantee` | type `GuaranteeCase` / `GuaranteeStatus`, `allowedNextStatuses()`, `canTransition()`, `evaluateDelay()`, `OVERNIGHT_CAP_PER_ROOM` (=1,500) |
 | `flights` | `GATEWAY_AIRPORTS`, `LiveFlightItem` |
-| `types`, `catalog`, `engine`, `format`, `tides`, `journal` | ของเดิม (จะตัดใน Phase 3) |
+| `resorts` | `RESORTS` / `findResort()` — รีสอร์ตพาร์ตเนอร์เฉพาะข้อมูลที่แขกเห็นได้ (ไม่มีต้นทุน คอม partnerId) |
+| `schedule` | `FLIGHTS`, `RETURN_FLIGHTS`, `OPERATORS`, `BOAT_SLOTS` (ตารางเวลาสาธารณะ) |
+| `contact` | `SUPPORT_PHONE`, `SUPPORT_WHATSAPP`, `TAT_LICENSE` |
+| `clock` | `toMin()`, `toTime()`, `addDays()`, `nightsBetween()` |
+| `types`, `format`, `tides`, `journal` | ใช้ได้ทุกที่ |
+| `catalog`, `engine` | **ข้อมูลภายใน** (ต้นทุน คอม ส่วนลด บัญชีธนาคาร) — ใช้ฝั่ง server / backoffice เท่านั้น, ESLint ห้ามใช้ใน `components/{website,booking,account,shared}` และ `scripts/check-client-bundle.mjs` ตรวจหลัง build ว่าหน้าแขกไม่มีข้อมูลนี้ (S-8) |
 
 **ห้าม** คำนวณราคา / cutoff / eligibility เองในหน้าเว็บ — เรียก domain หรือ API เท่านั้น
 
 ### `@seatoo/server` (server component / route handler เท่านั้น)
-`auth`, `accounts` (สร้าง/เปลี่ยน role, อนุมัติ lead), `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`, `supabase-sync`
+`auth`, `accounts` (สร้าง/เปลี่ยน role, อนุมัติ lead), `quote` (`quoteConcierge()` + `CONCIERGE_COSTS` — ต้นทุน/กำไร), `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`, `supabase-sync`
 
 ### `@seatoo/design-tokens` (ใช้ได้ทุกที่) · Dart: `package:seatoo_tokens`
 | TS | Dart | ใช้ทำอะไร |

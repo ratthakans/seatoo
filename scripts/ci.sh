@@ -31,7 +31,8 @@ web_stage() {
     lint)     npx eslint "${paths[@]}" && npm run --silent typecheck -w @seatoo/web ;;
     test)     npx vitest run "${paths[@]}" ;;
     contract) contract_common && npm run --silent typecheck -w @seatoo/web ;;
-    build)    npm run --silent build -w @seatoo/web ;;
+    build)    npm run --silent build -w @seatoo/web || return 1
+              node scripts/check-client-bundle.mjs ;;
     smoke)    [ -f apps/web/.next/BUILD_ID ] || npm run --silent build -w @seatoo/web
               npx playwright test --project="$project" ;;
   esac
@@ -69,7 +70,8 @@ platform_stage() {
               (cd packages/design-tokens/dart && flutter test) ;;
     contract) npx redocly lint docs/api/openapi.yaml --format=summary
               contract_common ;;
-    build)    npm run --silent build -w @seatoo/web ;;
+    build)    npm run --silent build -w @seatoo/web || return 1
+              node scripts/check-client-bundle.mjs ;;
     smoke)    [ -f apps/web/.next/BUILD_ID ] || npm run --silent build -w @seatoo/web
               npx playwright test --project=platform ;;
   esac

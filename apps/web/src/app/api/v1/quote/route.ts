@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CONCIERGE, quoteConcierge } from "@seatoo/domain/concierge";
+import { CONCIERGE } from "@seatoo/domain/concierge";
+import { quoteConcierge } from "@seatoo/server/quote";
 import { findStay } from "@seatoo/domain/catalog";
 
 /** GET ?pax=2&resort=idyllic-concept → price for guests (internal cost fields stripped). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONCIERGE, connectionCutoff, eligibilityFor, quoteConcierge, seatsLeftOnFlight } from "./concierge";
+import { CONCIERGE, connectionCutoff, eligibilityFor, guestTotal, seatsLeftOnFlight } from "./concierge";
 import { allowedNextStatuses, canTransition, overnightWithinCap } from "./guarantee";
 
 describe("connection cutoff", () => {
@@ -21,7 +21,8 @@ describe("connection cutoff", () => {
 describe("price", () => {
   it("3,400 THB per person, round trip", () => {
     expect(CONCIERGE.pricePerPerson).toBe(3400);
-    expect(quoteConcierge(2, { type: "direct" }).total).toBe(6800);
+    expect(guestTotal(2).total).toBe(6800);
+    expect(guestTotal(99).pax).toBe(CONCIERGE.maxPaxPerBooking);
   });
   it("quota never goes negative", () => {
     expect(seatsLeftOnFlight(10)).toBe(0);

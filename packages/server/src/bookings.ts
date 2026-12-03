@@ -12,10 +12,10 @@ import {
   eligibilityFor,
   normalizeFlightCode,
   QUOTA_PER_FLIGHT,
-  quoteConcierge,
   seatsLeftOnFlight,
 } from "@seatoo/domain/concierge";
 import { findPartner, findStay } from "@seatoo/domain/catalog";
+import { quoteConcierge } from "./quote";
 import {
   canTransition,
   evaluateDelay,

@@ -1,4 +1,8 @@
-import { BoatOperator, Destination, Experience, Flight, Partner, RentalItem, Stay, TryOnItem } from "./types";
+import { Destination, Experience, Partner, RentalItem, Stay, TryOnItem } from "./types";
+import { RESORTS } from "./resorts";
+
+export { FLIGHTS, RETURN_FLIGHTS, OPERATORS, BOAT_SLOTS } from "./schedule";
+export { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "./contact";
 
 export const ORIGINS = [
   { id: "hdy", name: { th: "สนามบินหาดใหญ่ (HDY)", en: "Hat Yai Airport (HDY)" }, short: "HDY" },
@@ -97,46 +101,6 @@ export const DESTINATIONS: Destination[] = [
     reviews: 0,
     bestSeason: { th: "พ.ย. – พ.ค.", en: "Nov – May" },
   },
-];
-
-export const FLIGHTS: Flight[] = [
-  { code: "FD3102", airline: "AirAsia", from: "DMK", depart: "06:40", arrive: "08:05" },
-  { code: "VZ320", airline: "Thai VietJet", from: "BKK", depart: "07:15", arrive: "08:40" },
-  { code: "DD500", airline: "Nok Air", from: "DMK", depart: "08:20", arrive: "09:45" },
-  { code: "SL704", airline: "Thai Lion Air", from: "DMK", depart: "09:50", arrive: "11:15" },
-  { code: "TG261", airline: "Thai Airways", from: "BKK", depart: "10:40", arrive: "12:05" },
-  { code: "FD3106", airline: "AirAsia", from: "DMK", depart: "12:30", arrive: "13:55" },
-];
-
-export const RETURN_FLIGHTS: { code: string; airline: string; departHdy: string; recommendedBoat: string }[] = [
-  { code: "FD3109", airline: "AirAsia", departHdy: "15:10", recommendedBoat: "09:30" },
-  { code: "VZ325", airline: "Thai VietJet", departHdy: "16:40", recommendedBoat: "11:30" },
-  { code: "DD507", airline: "Nok Air", departHdy: "18:05", recommendedBoat: "11:30" },
-  { code: "TG266", airline: "Thai Airways", departHdy: "19:30", recommendedBoat: "13:30" },
-  { code: "FD3115", airline: "AirAsia", departHdy: "20:55", recommendedBoat: "13:30" },
-];
-
-export const OPERATORS: BoatOperator[] = [
-  {
-    id: "andaman-express",
-    name: "Andaman Express",
-    vessel: { th: "สปีดโบ๊ท 3 เครื่องยนต์ 45 ที่นั่ง", en: "Triple-engine speedboat · 45 seats" },
-    capacity: 45,
-  },
-  {
-    id: "satun-sea-line",
-    name: "Satun Sea Line",
-    vessel: { th: "สปีดโบ๊ทปรับอากาศ 38 ที่นั่ง", en: "Air-conditioned speedboat · 38 seats" },
-    capacity: 38,
-  },
-];
-
-export const BOAT_SLOTS: { time: string; operatorId: string }[] = [
-  { time: "09:30", operatorId: "andaman-express" },
-  { time: "11:30", operatorId: "satun-sea-line" },
-  { time: "11:30", operatorId: "andaman-express" },
-  { time: "13:30", operatorId: "andaman-express" },
-  { time: "15:30", operatorId: "satun-sea-line" },
 ];
 
 export const PARTNERS: Partner[] = [
@@ -573,175 +537,19 @@ export const EXPERIENCES: Experience[] = [
   },
 ];
 
-export const STAYS: Stay[] = [
-  {
-    slug: "idyllic-concept",
-    destination: "koh-lipe",
-    name: "Idyllic Concept Resort",
-    beach: { th: "หาดซันไรส์", en: "Sunrise Beach" },
-    summary: { th: "พูลวิลล่าโมเดิร์นติดหาด สระอินฟินิตี้หันหน้าทะเล", en: "Modern beachfront villas with a sea-facing infinity pool" },
-    image: "/images/stay-idyllic.jpg",
-    pricePerNight: 4500,
-    costPerNight: 3825,
-    commissionRate: 0.08,
-    rating: 4.9,
-    reviews: 1320,
-    amenities: [
-      { th: "สระอินฟินิตี้", en: "Infinity pool" },
-      { th: "ติดหาด", en: "Beachfront" },
-      { th: "อาหารเช้า", en: "Breakfast" },
-      { th: "Wi-Fi", en: "Wi-Fi" },
-    ],
-    dropPoint: { th: "เรือหางยาวจอดหน้าบีชบาร์ เดิน 20 เมตรถึงล็อบบี้", en: "Longtail lands at the beach bar, 20 m to the lobby" },
-    partnerId: "res-idyllic",
-  },
-  {
-    slug: "irene-resort",
-    destination: "koh-lipe",
-    name: "Irene Resort Koh Lipe",
-    beach: { th: "หาดซันไรส์", en: "Sunrise Beach" },
-    summary: { th: "ลักชัวรีพูลวิลล่าสุดเอ็กซ์คลูซีฟ 16 หลัง วิวเกาะอาดังเต็มตา", en: "Ultra-private 16-villa luxury sanctuary facing Koh Adang" },
-    image: "/images/stay-idyllic.jpg",
-    pricePerNight: 8900,
-    costPerNight: 7565,
-    commissionRate: 0.08,
-    rating: 4.96,
-    reviews: 418,
-    amenities: [
-      { th: "สระส่วนตัวทุกหลัง", en: "Private pool villas" },
-      { th: "บัตเลอร์ส่วนตัว", en: "Personal host" },
-      { th: "ติดหาดซันไรส์", en: "Sunrise beachfront" },
-    ],
-    dropPoint: { th: "เรือหางยาวเทียบส่งหน้าวิลล่าฝั่งเหนือของหาดซันไรส์", en: "Private landing on northern Sunrise Beach" },
-    partnerId: "res-irene",
-  },
-  {
-    slug: "castaway",
-    destination: "koh-lipe",
-    name: "Castaway Resort",
-    beach: { th: "หาดซันไรส์", en: "Sunrise Beach" },
-    summary: { th: "บังกะโลไม้ริมทะเล บรรยากาศสบายสไตล์สายดำน้ำ", en: "Wooden seafront bungalows with a relaxed diver vibe" },
-    image: "/images/stay-castaway.jpg",
-    pricePerNight: 4200,
-    costPerNight: 3570,
-    commissionRate: 0.08,
-    rating: 4.8,
-    reviews: 986,
-    amenities: [
-      { th: "ติดหาด", en: "Beachfront" },
-      { th: "ร้านดำน้ำในรีสอร์ท", en: "On-site dive shop" },
-      { th: "บาร์ริมหาด", en: "Beach bar" },
-    ],
-    dropPoint: { th: "ส่งหน้าหาดโซน Breezy Bar", en: "Drop-off at Breezy Bar beachfront" },
-    partnerId: "res-castaway",
-  },
-  {
-    slug: "ten-moons",
-    destination: "koh-lipe",
-    name: "Ten Moons Lipe Resort",
-    beach: { th: "หาดซันไรส์", en: "Sunrise Beach" },
-    summary: {
-      th: "วิลล่าสไตล์สเปนริมอ่าวส่วนตัว ปลายสุดหาดซันไรส์เงียบสงบ",
-      en: "Intimate whitewashed villas tucked into the quiet southern tip of Sunrise Beach",
-    },
-    image: "/images/dest-koh-kood.jpg",
-    pricePerNight: 5600,
-    costPerNight: 4760,
-    commissionRate: 0.08,
-    rating: 4.91,
-    reviews: 640,
-    amenities: [
-      { th: "อ่าวส่วนตัวเงียบสงบ", en: "Quiet private cove" },
-      { th: "ดำน้ำตื้นหน้าหาด", en: "House reef snorkeling" },
-      { th: "อาหารเช้าวิวทะเล", en: "Sea-view breakfast" },
-    ],
-    dropPoint: { th: "เรือหางยาวเทียบส่งหน้าหาด Ten Moons โดยตรง", en: "Direct landing on Ten Moons beach cove" },
-    partnerId: "res-tenmoons",
-  },
-  {
-    slug: "akira-lipe",
-    destination: "koh-lipe",
-    name: "Akira Lipe Resort",
-    beach: { th: "หาดพัทยา", en: "Pattaya Beach" },
-    summary: { th: "บูทีครีสอร์ทใกล้ถนนคนเดิน สระยาวติดทะเล", en: "Boutique resort by Walking Street with a long seaside pool" },
-    image: "/images/stay-akira.jpg",
-    pricePerNight: 4800,
-    costPerNight: 4080,
-    commissionRate: 0.08,
-    rating: 4.8,
-    reviews: 1104,
-    amenities: [
-      { th: "สระว่ายน้ำ", en: "Pool" },
-      { th: "สปา", en: "Spa" },
-      { th: "ใกล้ถนนคนเดิน", en: "Near Walking Street" },
-    ],
-    dropPoint: { th: "ท่าจอดเรือหน้ารีสอร์ท หาดพัทยา", en: "Resort landing, Pattaya Beach" },
-    partnerId: "res-akira",
-  },
-  {
-    slug: "mali-resort",
-    destination: "koh-lipe",
-    name: "Mali Resort",
-    beach: { th: "หาดพัทยา", en: "Pattaya Beach" },
-    summary: { th: "วิลล่าสไตล์บาหลี เดินลงทรายได้ทันที", en: "Bali-style villas that open straight onto the sand" },
-    image: "/images/stay-mali.jpg",
-    pricePerNight: 4500,
-    costPerNight: 3825,
-    commissionRate: 0.08,
-    rating: 4.9,
-    reviews: 1452,
-    amenities: [
-      { th: "ติดหาด", en: "Beachfront" },
-      { th: "ร้านอาหาร", en: "Restaurant" },
-      { th: "อาหารเช้า", en: "Breakfast" },
-    ],
-    dropPoint: { th: "เทียบส่งหน้าหาดมาลีโดยตรง", en: "Direct landing at Mali's beach" },
-    partnerId: "res-mali",
-  },
-  {
-    slug: "serendipity-lipe",
-    destination: "koh-lipe",
-    name: "Serendipity Beach Resort",
-    beach: { th: "หาดซันไรส์", en: "Sunrise Beach" },
-    summary: { th: "พูลวิลล่าลดหลั่นบนเนินผา วิวทะเลสีเทอร์ควอยซ์ 180 องศา", en: "Hillside pool villas cascading down to a secluded turquoise bay" },
-    image: "/images/dest-koh-lipe.jpg",
-    pricePerNight: 6200,
-    costPerNight: 5270,
-    commissionRate: 0.08,
-    rating: 4.92,
-    reviews: 785,
-    amenities: [
-      { th: "วิวพาโนรามา 180°", en: "180° sea panorama" },
-      { th: "ร้านอาหาร On The Rocks", en: "On The Rocks dining" },
-      { th: "คายัคฟรี", en: "Complimentary kayaks" },
-    ],
-    dropPoint: { th: "ส่งหน้าหาดโซนใต้ ซันไรส์ พร้อมพนักงานรับกระเป๋า", en: "South Sunrise Beach drop with porter service" },
-    partnerId: "res-serendipity",
-  },
-  {
-    slug: "bulow-casa",
-    destination: "koh-lipe",
-    name: "Bulow Casa Grand View",
-    beach: { th: "หาดพัทยา", en: "Pattaya Beach" },
-    summary: {
-      th: "รีสอร์ทติดหาดพัทยาฝั่งทรายละเอียด ใกล้จุดชมพระอาทิตย์ตก",
-      en: "Expansive beachfront retreat on the quiet white-sand stretch of Pattaya Beach",
-    },
-    image: "/images/dest-koh-lanta.jpg",
-    pricePerNight: 4900,
-    costPerNight: 4165,
-    commissionRate: 0.08,
-    rating: 4.86,
-    reviews: 890,
-    amenities: [
-      { th: "ติดหาดทรายขาว", en: "Powder-sand beachfront" },
-      { th: "ห้องแฟมิลี่สวีท", en: "Family suites" },
-      { th: "บีชคลับ", en: "Beach club" },
-    ],
-    dropPoint: { th: "เทียบส่งหน้าหาด Bulow หาดพัทยาฝั่งตะวันตก", en: "Direct west Pattaya Beach landing" },
-    partnerId: "res-bulow",
-  },
-];
+/** What SEATOO pays and earns per resort. Never import into a client component (S-8). */
+const STAY_TERMS: Record<string, Pick<Stay, "costPerNight" | "commissionRate" | "partnerId">> = {
+  "idyllic-concept": { costPerNight: 3825, commissionRate: 0.08, partnerId: "res-idyllic" },
+  "irene-resort": { costPerNight: 7565, commissionRate: 0.08, partnerId: "res-irene" },
+  castaway: { costPerNight: 3570, commissionRate: 0.08, partnerId: "res-castaway" },
+  "ten-moons": { costPerNight: 4760, commissionRate: 0.08, partnerId: "res-tenmoons" },
+  "akira-lipe": { costPerNight: 4080, commissionRate: 0.08, partnerId: "res-akira" },
+  "mali-resort": { costPerNight: 3825, commissionRate: 0.08, partnerId: "res-mali" },
+  "serendipity-lipe": { costPerNight: 5270, commissionRate: 0.08, partnerId: "res-serendipity" },
+  "bulow-casa": { costPerNight: 4165, commissionRate: 0.08, partnerId: "res-bulow" },
+};
+
+export const STAYS: Stay[] = RESORTS.map((r) => ({ ...r, ...STAY_TERMS[r.slug] }));
 
 export const RENTALS: RentalItem[] = [
   {
@@ -832,11 +640,6 @@ export const DISCOUNT_CODES: Record<string, { type: "percent" | "flat"; value: n
     WELCOME200: { type: "flat", value: 200, label: { th: "ลด ฿200 สำหรับการจองครั้งแรก", en: "฿200 off your first trip" } },
     HONGMOVE: { type: "flat", value: 300, label: { th: "ส่วนลดพิเศษรถไฟฟ้า Hong Move EV ฿300", en: "฿300 off Hong Move 100% EV transfer" } },
   };
-
-export const SUPPORT_PHONE = "02-114-7788";
-export const SUPPORT_WHATSAPP = "https://wa.me/6621147788";
-/** Real TAT licence number only. Empty until the licence is issued — never add a fallback. */
-export const TAT_LICENSE = process.env.NEXT_PUBLIC_TAT_LICENSE?.trim() || "";
 
 export function findPartner(id: string) {
   return PARTNERS.find((p) => p.id === id);

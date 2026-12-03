@@ -1,5 +1,5 @@
 import { LText, VanTier } from "./types";
-import { toMin, toTime } from "./engine";
+import { toMin, toTime } from "./clock";
 
 export type TideLevel = "high" | "mid" | "low" | "spring_low";
 export type TideTrend = "rising" | "falling";

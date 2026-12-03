@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, Hotel, Plane, Users } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
-import { CONCIERGE, quoteConcierge } from "@seatoo/domain/concierge";
+import { CONCIERGE, guestTotal } from "@seatoo/domain/concierge";
 import { thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { cn } from "@/components/shared/ui";
@@ -13,7 +13,7 @@ import { bookingBarHref, PARTNER_RESORTS } from "./resort-links";
 /**
  * W-5: the v3-style booking bar in the home hero. Resort + flight + landing date + travellers → `/r/<resort>`,
  * where the API checks the flight and takes the booking. A white card on phones, one pill row from `lg`.
- * No eligibility or pricing rules here: the total comes from `quoteConcierge()`.
+ * No eligibility or pricing rules here: the total comes from `guestTotal()`.
  */
 export function HomeBookingBar({ minDate, className }: { minDate: string; className?: string }) {
   const router = useRouter();
@@ -22,7 +22,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
   const [flight, setFlight] = useState("");
   const [date, setDate] = useState("");
   const [pax, setPax] = useState(2);
-  const total = quoteConcierge(pax, { type: "direct" }).total;
+  const total = guestTotal(pax).total;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();

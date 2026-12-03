@@ -5,8 +5,8 @@
  * Pure TypeScript: shared by the web app and the future SEATOO App.
  * All money is in THB.
  */
-import { BOAT_SLOTS, FLIGHTS } from "./catalog";
-import { toMin, toTime } from "./engine";
+import { BOAT_SLOTS, FLIGHTS } from "./schedule";
+import { toMin, toTime } from "./clock";
 import type { LText, PassengerManifestEntry } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -34,15 +34,6 @@ export const CONCIERGE = {
   parkFeeThaiOnSite: 40,
 } as const;
 
-/** Variable cost model per passenger (deck Slide 7, base case). Used for contribution estimates only. */
-export const CONCIERGE_COSTS = {
-  cogsPerPax: 1850,
-  delayContingencyPerPax: 50,
-  otherVariablePerPax: 25,
-  /** Omise card fee 3.65% + 7% VAT on the fee. */
-  paymentFeeRate: 0.0365 * 1.07,
-} as const;
-
 export type BookingSource = { type: "direct" } | { type: "resort"; resortSlug: string };
 
 export interface ConciergeQuote {
@@ -57,30 +48,14 @@ export interface ConciergeQuote {
   estimatedContribution: number;
 }
 
-export function quoteConcierge(
-  pax: number,
-  source: BookingSource,
-  passengers?: Pick<PassengerManifestEntry, "nationality">[],
-): ConciergeQuote {
-  const n = Math.max(1, Math.min(CONCIERGE.maxPaxPerBooking, Math.floor(pax)));
-  const total = CONCIERGE.pricePerPerson * n;
-  const resortCommission = source.type === "resort" ? Math.round(total * CONCIERGE.resortCommissionRate) : 0;
-  const thai = passengers ? passengers.slice(0, n).filter((p) => p.nationality === "TH").length : 0;
-  const parkFeeDueOnSite = thai * CONCIERGE.parkFeeThaiOnSite + (n - thai) * CONCIERGE.parkFeeIntlOnSite;
-  const c = CONCIERGE_COSTS;
-  const variable = (c.cogsPerPax + c.delayContingencyPerPax + c.otherVariablePerPax) * n;
-  const paymentFee = Math.round(total * c.paymentFeeRate * 100) / 100;
-  const estimatedCost = Math.round((variable + paymentFee + resortCommission) * 100) / 100;
-  return {
-    productId: CONCIERGE.id,
-    pax: n,
-    pricePerPerson: CONCIERGE.pricePerPerson,
-    total,
-    resortCommission,
-    parkFeeDueOnSite,
-    estimatedCost,
-    estimatedContribution: Math.round((total - estimatedCost) * 100) / 100,
-  };
+/** What the guest pays: price × pax, clamped to 1–maxPaxPerBooking. The full quote with costs is server-only (@seatoo/server/quote). */
+export function guestTotal(pax: number): { pax: number; total: number } {
+  const n = clampPax(pax);
+  return { pax: n, total: CONCIERGE.pricePerPerson * n };
+}
+
+export function clampPax(pax: number) {
+  return Math.max(1, Math.min(CONCIERGE.maxPaxPerBooking, Math.floor(pax)));
 }
 
 // ---------------------------------------------------------------------------

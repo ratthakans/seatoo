@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Globe, LayoutDashboard, LogOut, Menu, MessageCircle, Phone, Ticket, User as UserIcon, X } from "lucide-react";
-import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/catalog";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
 import { User } from "@seatoo/domain/types";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";

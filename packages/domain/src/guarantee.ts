@@ -6,7 +6,7 @@
  *    next-morning boat + 1 night partner room near the pier (≤ OVERNIGHT_CAP_PER_ROOM)
  *  - force majeure (sailings suspended) → free rebooking, guest pays accommodation
  */
-import { toMin } from "./engine";
+import { toMin } from "./clock";
 import { CUTOFF_CONFIG, hardDeadline } from "./concierge";
 
 export const OVERNIGHT_CAP_PER_ROOM = 1500;

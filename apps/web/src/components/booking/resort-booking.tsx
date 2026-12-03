@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Loader2, ShieldCheck } from "lucide-react";
 import { CONCIERGE } from "@seatoo/domain/concierge";
-import { addDays } from "@seatoo/domain/engine";
+import { addDays } from "@seatoo/domain/clock";
 import { thb } from "@seatoo/domain/format";
 import type { PassengerManifestEntry } from "@seatoo/domain/types";
 import { label } from "@seatoo/design-tokens";
