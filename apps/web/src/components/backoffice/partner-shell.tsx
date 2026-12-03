@@ -11,7 +11,7 @@ import { SeatooLogo } from "@/components/shared/brand-logo";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, cn } from "@/components/shared/ui";
 
-/** A role view of /dashboard (captain / shop / brand were cut in X-1). Admin can open any of them with `?view=` for support. */
+/** A role view of /dashboard. Admin can open any of them with `?view=` for support. */
 export type DashboardView = "admin" | "pier" | "resort" | "driver";
 
 /** Sidebar label per view. No internal words ("legacy") — role names come from design tokens where one exists. */

@@ -496,6 +496,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driver/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The day's van runs
+         * @description Roles: driver, admin. Confirmed/completed Concierge bookings only.
+         *     `to_pier` runs (airport → Pak Bara) are grouped by the speedboat the guests must catch (after any
+         *     guarantee rebooking); `to_airport` runs by the return boat (`boat: null` while the guest hasn't picked one).
+         *     Data minimisation: lead guest first name, head count, flight and airport check-in — no phone, IDs or money.
+         *     Error codes: `unauthorized` (401), `forbidden` (403), `invalid_date` (400).
+         */
+        get: operations["listDriverRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partner-leads": {
         parameters: {
             query?: never;
@@ -604,11 +628,34 @@ export interface components {
             th: string;
             en: string;
         };
+        DriverRun: {
+            /** @enum {string} */
+            direction: "to_pier" | "to_airport";
+            /** Format: date */
+            date: string;
+            /** @description HH:MM. to_pier: boat to catch. to_airport: return boat (null = not picked yet). */
+            boat: string | null;
+            pax: number;
+            bookings: components["schemas"]["DriverRunBooking"][];
+        };
+        DriverRunBooking: {
+            code: string;
+            /** @description Lead guest's first name only. */
+            leadName: string;
+            pax: number;
+            flight: {
+                code: string;
+                scheduledArrival: string;
+            } | null;
+            /** @description The Host checked the party in at the airport (to_pier runs). */
+            checkedIn: boolean;
+            guaranteeStatus: string | null;
+        };
         /**
          * @description `pier` = SEATOO Host.
          * @enum {string}
          */
-        UserRole: "traveler" | "driver" | "pier" | "captain" | "shop" | "resort" | "brand" | "admin";
+        UserRole: "traveler" | "driver" | "pier" | "resort" | "admin";
         User: {
             id: string;
             /** @description Digits only. */
@@ -619,7 +666,6 @@ export interface components {
             partnerId?: string;
             /** @description Set for `resort` users. */
             resortSlug?: string;
-            brandName?: string;
             points: number;
             /** Format: date-time */
             createdAt: string;
@@ -1788,6 +1834,37 @@ export interface operations {
                         resort: string;
                         arrivals: components["schemas"]["ResortArrival"][];
                         commissionTotal: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listDriverRuns: {
+        parameters: {
+            query?: {
+                /** @description Travel date (YYYY-MM-DD). Defaults to today in Asia/Bangkok. */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Runs for the date. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        runs: components["schemas"]["DriverRun"][];
+                        pax: number;
                     };
                 };
             };

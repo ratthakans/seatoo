@@ -29,8 +29,9 @@ describe("dashboardDestination", () => {
     }
   });
 
-  it("gives old captain / shop / brand accounts the no-access screen (X-1), never a redirect loop", () => {
-    for (const role of ["captain", "shop", "brand"] as const) {
+  it("gives an account with a role that has no Backoffice view the no-access screen, never a redirect loop", () => {
+    // captain / shop / brand were removed in X-2; an old database row could still carry one.
+    for (const role of ["captain", "shop", "brand", "something_new"]) {
       expect(dashboardDestination({ role })).toEqual({ noAccess: true });
       expect(dashboardDestination({ role }, "admin")).toEqual({ noAccess: true });
     }

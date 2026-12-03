@@ -6,11 +6,10 @@ import { getUser } from "@/lib/session";
 import { PartnerShell } from "@/components/backoffice/partner-shell";
 import { AdminConsole } from "@/components/backoffice/admin-console";
 import { ResortDashboard } from "@/components/backoffice/resort-dashboard";
-import { DriverPortal } from "@/components/backoffice/portals/driver-portal";
+import { DriverView } from "@/components/backoffice/views/driver-view";
 import { HostView } from "@/components/backoffice/views/host-view";
 import { AdminResortPicker, AdminViewingAs, NoBackofficeAccess } from "@/components/backoffice/views/dashboard-chrome";
 import { dashboardDestination, type BackofficeView } from "./destination";
-import { driverData } from "./legacy-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
@@ -19,7 +18,7 @@ export const metadata: Metadata = { title: "Dashboard", robots: { index: false }
  * D-1 / B-1 · /dashboard — the Backoffice home for partners and staff. Each role gets one
  * self-contained view (user in, /api/v1 calls inside) that maps 1:1 to a Partner app screen.
  * Guests are sent to /account (website); signed-out visitors to /login; accounts with a role that
- * has no view any more (captain / shop / brand, cut in X-1) see a "no access" screen.
+ * with no Backoffice view see a "no access" screen.
  */
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string; resort?: string }> }) {
   const [user, sp] = await Promise.all([getUser(), searchParams]);
@@ -62,20 +61,18 @@ function renderView(user: User, view: BackofficeView, support: boolean, resortPa
         </PartnerShell>
       );
 
-    case "driver": {
-      const d = driverData(user);
+    case "driver":
       return (
         <PartnerShell
           user={user}
           activeView={view}
-          portalTitle={`Hong Move EV Fleet · ${d.partner?.name.replace(" (Hong Move EV)", "") ?? "Driver"}`}
-          portalSubtitle={d.partner?.vehicle ?? "Official 100% EV Airport Transfer (HDY ↔ Pak Bara)"}
+          portalTitle={support ? "SEATOO Driver" : user.name || "SEATOO Driver"}
+          portalSubtitle="HDY airport ↔ Pak Bara pier"
         >
           {support && <AdminViewingAs label="Driver" />}
-          <DriverPortal user={user} partner={d.partner} initialJobs={d.jobs} initialPayouts={d.payouts} />
+          <DriverView user={user} />
         </PartnerShell>
       );
-    }
 
     case "admin":
       return (

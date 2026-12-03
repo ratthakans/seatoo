@@ -1,10 +1,9 @@
 import { getBooking, markBookingPaid } from "@seatoo/server/bookings";
-import { payTrip, readDb } from "@seatoo/server/db";
 import { retrieveCharge } from "@seatoo/server/payments";
 
 /**
  * Confirm a payment by re-reading the charge from Omise (never trust a posted payload).
- * Marks the matching concierge booking (metadata.bookingCode) or legacy trip (metadata.tripCode) as paid
+ * Marks the matching concierge booking (metadata.bookingCode) as paid
  * only if the charge succeeded in THB for the exact amount we expect.
  */
 export async function confirmCharge(chargeId: string): Promise<{ confirmed: boolean; ref?: string; reason?: string }> {
@@ -22,14 +21,6 @@ export async function confirmCharge(chargeId: string): Promise<{ confirmed: bool
     return { confirmed: true, ref: b.code };
   }
 
-  const tripCode = charge.metadata.tripCode?.toUpperCase();
-  if (tripCode) {
-    const trip = readDb().trips.find((t) => t.code === tripCode);
-    if (!trip) return { confirmed: false, reason: "trip_not_found" };
-    if (Math.abs(trip.pricing.total - charge.amountThb) > 0.001) return { confirmed: false, reason: "amount_mismatch" };
-    payTrip(tripCode, charge.method);
-    return { confirmed: true, ref: tripCode };
-  }
   return { confirmed: false, reason: "no_reference" };
 }
 

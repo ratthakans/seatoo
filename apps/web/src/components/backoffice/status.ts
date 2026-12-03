@@ -15,7 +15,7 @@ export type GuaranteeCause = GuaranteeCase["cause"];
 export const guaranteeLabel = (s: GuaranteeStatus, lang: Lang) => label(`guarantee.${s}`, lang);
 export const bookingLabel = (s: BookingStatus, lang: Lang) => label(`booking.${s}`, lang);
 export const checkInLabel = (p: CheckInPoint, lang: Lang) => label(`checkin.${p}`, lang);
-/** Legacy roles (captain, shop, brand) have no token → shown as-is. */
+/** A role with no token (e.g. an old one left in a database) is shown as-is. */
 export const roleLabel = (r: string, lang: Lang) => (`role.${r}` in strings ? label(`role.${r}`, lang) : r);
 export const leadLabel = (s: LeadStatus, lang: Lang) => label(`lead.${s}`, lang);
 

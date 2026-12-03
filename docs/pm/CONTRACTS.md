@@ -16,13 +16,13 @@
 | `schedule` | `FLIGHTS`, `RETURN_FLIGHTS`, `OPERATORS`, `BOAT_SLOTS` (ตารางเวลาสาธารณะ) |
 | `contact` | `SUPPORT_PHONE`, `SUPPORT_WHATSAPP`, `TAT_LICENSE` |
 | `clock` | `toMin()`, `toTime()`, `addDays()`, `nightsBetween()` |
-| `types`, `format`, `tides`, `journal` | ใช้ได้ทุกที่ |
-| `catalog`, `engine` | **ข้อมูลภายใน** (ต้นทุน คอม ส่วนลด บัญชีธนาคาร) — ใช้ฝั่ง server / backoffice เท่านั้น, ESLint ห้ามใช้ใน `components/{website,booking,account,shared}` และ `scripts/check-client-bundle.mjs` ตรวจหลัง build ว่าหน้าแขกไม่มีข้อมูลนี้ (S-8) |
+| `types`, `format`, `journal` | ใช้ได้ทุกที่ |
+| `catalog` | **ข้อมูลภายใน** (ต้นทุน คอม ส่วนลด บัญชีธนาคาร) — ใช้ฝั่ง server / backoffice เท่านั้น, ESLint ห้ามใช้ใน `components/{website,booking,account,shared}` และ `scripts/check-client-bundle.mjs` ตรวจหลัง build ว่าหน้าแขกไม่มีข้อมูลนี้ (S-8) |
 
 **ห้าม** คำนวณราคา / cutoff / eligibility เองในหน้าเว็บ — เรียก domain หรือ API เท่านั้น
 
 ### `@seatoo/server` (server component / route handler เท่านั้น)
-`auth`, `accounts` (สร้าง/เปลี่ยน role, อนุมัติ lead), `quote` (`quoteConcierge()` + `CONCIERGE_COSTS` — ต้นทุน/กำไร), `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`, `supabase-sync`
+`auth`, `accounts` (สร้าง/เปลี่ยน role, อนุมัติ lead), `driver` (`driverRuns()`), `quote` (`quoteConcierge()` + `CONCIERGE_COSTS` — ต้นทุน/กำไร), `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`
 
 ### `@seatoo/design-tokens` (ใช้ได้ทุกที่) · Dart: `package:seatoo_tokens`
 | TS | Dart | ใช้ทำอะไร |
@@ -70,6 +70,7 @@
 | Method | Path | Role | Body / Query | Response |
 |---|---|---|---|---|
 | GET | `/api/v1/resort/arrivals` | resort (ของตัวเอง), admin (`?resort=`) | — | `{ resort, arrivals[{code,status,guest,pax,date,flight,boat,boatDate,returnDate,guarantee,commission}], commissionTotal }` |
+| GET | `/api/v1/driver/runs` | driver, admin | `?date=` (ค่าเริ่มต้น วันนี้) | `{ date, runs[{direction: to_pier\|to_airport, date, boat \| null, pax, bookings[{code, leadName (ชื่อแรก), pax, flight \| null, checkedIn, guaranteeStatus}]}], pax }` — ไม่มีเบอร์ / ID / เงิน (X-2) |
 | GET | `/api/v1/ops/guarantee-cases` | admin, pier | `?all=1` | `{ cases: [GuaranteeCase & { booking }] }` |
 | PATCH | `/api/v1/ops/guarantee-cases/:id` | admin, pier | `{ status, note?, newBoat?, newBoatDate?, overnight?{partnerName,rooms,costPerRoom}, extraCost? }` | `{ case, next, overnightCapPerRoom }` |
 | POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
@@ -100,4 +101,4 @@
 - LINE Arrival Sync: ส่งไปที่ `Partner.arrivalSyncLineTo` ของรีสอร์ต (`arrivalSyncText()`)
 
 ## API เดิม (legacy) · `/api/auth/*` ลบแล้ว (S-3) · search / trips / splits / flights / misc / advisory / admin / payments/promptpay ลบแล้ว (X-1, smoke `platform` ตรวจว่า 404)
-ที่ยังเหลือ: `/api/partner` (หน้าคนขับ + สแกน QR, อ่าน trip model เดิม), `/api/cron/flight-watch` (Vercel cron), `/api/payments/webhook` (alias ของ `/api/v1/payments/webhook` ที่ตั้งไว้ใน Omise dashboard — ห้ามลบจนกว่าจะเปลี่ยน URL ใน Omise)
+`/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี), `/api/payments/webhook` (alias ของ `/api/v1/payments/webhook` ที่ตั้งไว้ใน Omise dashboard — ห้ามลบจนกว่าจะเปลี่ยน URL ใน Omise)

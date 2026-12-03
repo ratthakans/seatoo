@@ -11,7 +11,7 @@ Json? _o(Json j, String k) => j[k] is Map ? Map<String, dynamic>.from(j[k] as Ma
 List<Json> _l(Json j, String k) =>
     (j[k] as List? ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
 
-enum UserRole { traveler, driver, pier, captain, shop, resort, brand, admin, unknown }
+enum UserRole { traveler, driver, pier, resort, admin, unknown }
 
 UserRole parseRole(String? v) => UserRole.values.firstWhere((r) => r.name == v, orElse: () => UserRole.unknown);
 

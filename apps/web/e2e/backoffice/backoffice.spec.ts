@@ -11,8 +11,9 @@ const HOST = "0872223333";
 const GUEST = "0873334444";
 const RESORT = "0874445555";
 const BOOKER = "0875556666";
-/** Seeded legacy captain account (role cut in X-1). */
-const CAPTAIN = "0873315520";
+/** Seeded driver account. */
+const DRIVER = "0819902145";
+const RIDER = "0876667777";
 
 /** English UI so assertions read like the screens. */
 async function useEnglish(page: Page) {
@@ -131,7 +132,7 @@ async function pageWidth(page: Page) {
 }
 
 // Signs in through the API (no new OTP request): the earlier tests already used ADMIN's OTP requests.
-test("dashboard fits the screen with no sideways page scroll (admin, Host and resort views)", async ({ page }) => {
+test("dashboard fits the screen with no sideways page scroll (admin, Host, resort and driver views)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await apiSignIn(page, ADMIN);
   await page.goto("/dashboard");
@@ -154,7 +155,7 @@ test("dashboard fits the screen with no sideways page scroll (admin, Host and re
     { width: 375, height: 812 },
   ]) {
     await page.setViewportSize(vp);
-    for (const view of ["pier", "resort"]) {
+    for (const view of ["pier", "resort", "driver"]) {
       await page.goto(`/dashboard?view=${view}`);
       await expect(page.getByText("Support mode:").or(page.getByText("Viewing as resort:"))).toBeVisible();
       expect(await pageWidth(page), `?view=${view} at ${vp.width}px`).toBeLessThanOrEqual(vp.width);
@@ -213,20 +214,62 @@ test("X-1b: admin's Bookings tab lists Concierge bookings with search and status
   await expect(rows).toHaveCount(1);
 });
 
-test("X-1b: a leftover captain account gets the no-access screen, not a crash or redirect loop", async ({ page }) => {
-  const r = await page.request.post("/api/v1/auth/verify", { data: { phone: CAPTAIN, otp: "123456", client: "web" } });
-  const role = r.ok() ? ((await r.json()) as { user: { role: string } }).user.role : null;
-  test.skip(role !== "captain", "no seeded captain account in this database");
-
-  for (const path of ["/dashboard", "/dashboard?view=admin"]) {
-    await page.goto(path);
-    await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByTestId("no-backoffice-access")).toBeVisible();
-    await expect(page.getByText("This account has no Backoffice access")).toBeVisible();
-  }
-  // The cut portal URLs no longer exist.
+test("X-2: cut portal URLs are gone", async ({ page }) => {
   for (const path of ["/partner/captain", "/partner/shop", "/partner/brand"]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(404);
   }
+});
+
+test("X-2: a driver sees the day's runs from /api/v1/driver/runs (first name, pax, flight)", async ({ page }) => {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const date = ymd(6);
+  const returnDate = ymd(9);
+  const created = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date,
+      returnDate,
+      resortSlug: "akira-lipe",
+      contact: { name: "Drivetest Rider", phone: RIDER },
+      passengers: [
+        { fullName: "Drivetest Rider", idNumber: "AB1112223", nationality: "INTL" },
+        { fullName: "Drivetest Friend", idNumber: "AB3332221", nationality: "INTL" },
+        { fullName: "Drivetest Kid", idNumber: "AB5556667", nationality: "INTL" },
+      ],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { code } = ((await created.json()) as { booking: { code: string } }).booking;
+  const pay = await page.request.post(`/api/v1/bookings/${code}/pay`, { data: { method: "promptpay" } });
+  expect(pay.ok(), "PAYMENTS_SANDBOX=1 must be set for smoke").toBeTruthy();
+  expect(((await pay.json()) as { status: string }).status).toBe("successful");
+
+  const user = await apiSignIn(page, DRIVER);
+  expect(user.role).toBe("driver");
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("driver-view")).toBeVisible();
+  // A driver has no ops console and no earnings / actions.
+  await expect(page.getByRole("button", { name: "Staff & partner accounts" })).toHaveCount(0);
+  await expect(page.getByText(/earnings/i)).toHaveCount(0);
+
+  await page.getByLabel("Date").fill(date);
+  const toPier = page.locator('[data-testid="driver-run"][data-direction="to_pier"]');
+  const party = toPier.getByTestId("driver-run-booking").filter({ hasText: code });
+  await expect(party).toHaveCount(1);
+  await expect(party).toContainText("Drivetest");
+  await expect(party).not.toContainText("Rider");
+  await expect(party).toContainText("3 pax");
+  await expect(party).toContainText("FD3102");
+
+  // Return day: the guest hasn't picked a return boat yet.
+  await page.getByLabel("Date").fill(returnDate);
+  const back = page.locator('[data-testid="driver-run"][data-direction="to_airport"]').filter({ hasText: code });
+  await expect(back).toContainText("Return boat not chosen yet");
+  await expect(back).toContainText("Drivetest");
+
+  // A day with nothing booked.
+  await page.getByLabel("Date").fill(ymd(200));
+  await expect(page.getByTestId("driver-no-runs")).toBeVisible();
 });

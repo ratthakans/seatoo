@@ -41,7 +41,7 @@ export function AdminViewingAs({ label }: { label: string }) {
 }
 
 /**
- * X-1 · Signed-in account whose role has no Backoffice view any more (captain / shop / brand were cut).
+ * X-1 · Signed-in account whose role has no Backoffice view (e.g. an old role left in a database).
  * Not a redirect to /login: that page sends signed-in users straight back to /dashboard.
  */
 export function NoBackofficeAccess() {

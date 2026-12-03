@@ -28,7 +28,7 @@ for (const file of files) {
 
 if (leaks.length) {
   console.error("Internal pricing data reaches the browser on guest pages (S-8):\n  " + leaks.join("\n  "));
-  console.error("Import @seatoo/domain/{resorts,schedule,contact,clock} instead of catalog/engine in client components.");
+  console.error("Import @seatoo/domain/{resorts,schedule,contact,clock} instead of catalog in client components.");
   process.exit(1);
 }
 console.log(`check-client-bundle: ${guestPages.length} guest pages, ${files.size} chunks, no internal fields`);

@@ -8,10 +8,10 @@ const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta
 const WEBSITE = ["@/components/website/*", "@/components/booking/*", "@/components/account/*"];
 const BACKOFFICE = ["@/components/backoffice/*"];
 const msg = "Products don't import each other. Ask the PM to move shared code into components/shared.";
-// S-8: catalog/engine carry costs and commissions. Guest-facing components use the public modules
+// S-8: catalog carries costs and commissions. Guest-facing components use the public modules
 // (@seatoo/domain/resorts, schedule, contact, clock, concierge) so none of that reaches the browser.
 const INTERNAL = {
-  group: ["@seatoo/domain/catalog", "@seatoo/domain/engine"],
+  group: ["@seatoo/domain/catalog"],
   message: "Internal pricing data. Use @seatoo/domain/{resorts,schedule,contact,clock} in guest-facing components (S-8).",
 };
 
@@ -61,14 +61,14 @@ export default [
   {
     // Public domain modules never depend on the internal catalog/engine (S-8).
     files: ["packages/domain/src/**"],
-    ignores: ["packages/domain/src/catalog.ts", "packages/domain/src/engine.ts", "packages/domain/src/**/*.test.ts"],
+    ignores: ["packages/domain/src/catalog.ts", "packages/domain/src/**/*.test.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             { group: ["next", "next/*", "@seatoo/server/*", "fs", "node:fs"], message: "packages/domain must stay pure TS." },
-            { group: ["./catalog", "./engine"], message: "Public domain modules must not import internal pricing data (S-8)." },
+            { group: ["./catalog"], message: "Public domain modules must not import internal pricing data (S-8)." },
           ],
         },
       ],
