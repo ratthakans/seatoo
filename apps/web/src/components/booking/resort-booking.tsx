@@ -22,7 +22,7 @@ import {
 } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
 import { EligibilityResult, FlightList } from "./flight-check";
-import { parsePrefill } from "./resort-links";
+import { DEFAULT_PAX, parsePrefill } from "./resort-links";
 
 function bangkokToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
@@ -35,6 +35,7 @@ export function ResortBooking({
   resortName,
   initialFlight = "",
   initialDate = "",
+  initialPax = DEFAULT_PAX,
 }: {
   resortSlug: string;
   resortName: string;
@@ -42,6 +43,8 @@ export function ResortBooking({
   initialFlight?: string;
   /** From `?date=` (W-4). */
   initialDate?: string;
+  /** From `?pax=` (W-6) — still clamped to the seats left on the flight below. */
+  initialPax?: number;
 }) {
   const { t, l, lang } = useT();
   const router = useRouter();
@@ -56,7 +59,7 @@ export function ResortBooking({
   const [checking, setChecking] = useState(false);
   const [avail, setAvail] = useState<FlightAvailability | null>(null);
   const [checkError, setCheckError] = useState("");
-  const [pax, setPax] = useState(2);
+  const [pax, setPax] = useState(() => parsePrefill({ pax: initialPax }).pax);
   const [quote, setQuote] = useState<GuestQuote | null>(null);
 
   // Step 2 — details

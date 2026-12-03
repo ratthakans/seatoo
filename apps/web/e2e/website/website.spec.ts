@@ -114,7 +114,7 @@ test("W-4: home page lets a direct guest pick a resort or check a flight", async
   await expect(page.locator('main a[href="/planner"]').first()).toBeVisible();
 });
 
-test("W-5: home booking bar submits to /r/<resort> with flight and date", async ({ page }) => {
+test("W-5/W-6: home booking bar submits to /r/<resort> with flight, date and travellers", async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   await page.goto("/");
   const bar = page.getByRole("form", { name: "จองรถ–เรือไปเกาะหลีเป๊ะ" });
@@ -125,10 +125,28 @@ test("W-5: home booking bar submits to /r/<resort> with flight and date", async 
   await expect(bar).toContainText("฿10,200");
   await bar.getByRole("button", { name: "จองเลย" }).click();
 
-  // /r/[resort] does not read ?pax=, so only flight and date are carried.
-  await expect(page).toHaveURL(new RegExp(`/r/akira-lipe\\?flight=FD3102&date=${date}$`));
+  // W-6: travellers are carried too, and /r/[resort] starts its counter there.
+  await expect(page).toHaveURL(new RegExp(`/r/akira-lipe\\?flight=FD3102&date=${date}&pax=3$`));
   await expect(page.getByPlaceholder("FD3102")).toHaveValue("FD3102");
   await expect(page.locator('input[type="date"]')).toHaveValue(date);
+  await expect(page.getByText("฿3,400 × 3 ท่าน")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("฿10,200", { exact: true })).toBeVisible();
+});
+
+test("W-6: /r/[slug]?pax=4 starts at 4 travellers and the matching total", async ({ page }) => {
+  const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  await page.goto(`/r/akira-lipe?flight=FD3102&date=${date}&pax=4`);
+  const counter = page.getByRole("button", { name: "decrease" }).locator("xpath=..");
+  await expect(counter.locator("span")).toHaveText("4", { timeout: 15_000 });
+  await expect(page.getByText("฿3,400 × 4 ท่าน")).toBeVisible();
+  await expect(page.getByText("฿13,600", { exact: true })).toBeVisible();
+});
+
+test("W-6: a bad ?pax= starts at 2 travellers", async ({ page }) => {
+  const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  await page.goto(`/r/akira-lipe?flight=FD3102&date=${date}&pax=99`);
+  await expect(page.getByText("฿3,400 × 2 ท่าน")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("฿6,800", { exact: true })).toBeVisible();
 });
 
 test("W-5: the booking bar needs a resort before it leaves the page", async ({ page }) => {

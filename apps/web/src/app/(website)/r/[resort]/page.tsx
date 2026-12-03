@@ -23,10 +23,10 @@ export async function generateMetadata(props: { params: Promise<{ resort: string
 
 export default async function ResortGuestPage(props: {
   params: Promise<{ resort: string }>;
-  searchParams: Promise<{ flight?: string | string[]; date?: string | string[] }>;
+  searchParams: Promise<{ flight?: string | string[]; date?: string | string[]; pax?: string | string[] }>;
 }) {
   const { resort: slug } = await props.params;
-  // W-4: /planner and the home page link here with ?flight=FD3102&date=YYYY-MM-DD.
+  // W-4: /planner and the home page link here with ?flight=FD3102&date=YYYY-MM-DD (W-6: and ?pax=N from the home bar).
   const prefill = parsePrefill(await props.searchParams);
   const stay = findStay(slug);
   if (!stay) notFound();
@@ -58,7 +58,13 @@ export default async function ResortGuestPage(props: {
       </section>
 
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <ResortBooking resortSlug={stay.slug} resortName={stay.name} initialFlight={prefill.flight} initialDate={prefill.date} />
+        <ResortBooking
+          resortSlug={stay.slug}
+          resortName={stay.name}
+          initialFlight={prefill.flight}
+          initialDate={prefill.date}
+          initialPax={prefill.pax}
+        />
         <GuaranteeNote />
       </div>
     </SiteShell>

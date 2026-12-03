@@ -3,6 +3,7 @@
  * The resort list is the partner stays on Koh Lipe from @seatoo/domain — the same list `/r/[slug]`
  * resolves with `findStay()`. No eligibility here: `/r/[slug]` re-checks the flight with the API.
  */
+import { CONCIERGE } from "@seatoo/domain/concierge";
 import { RESORTS } from "@seatoo/domain/resorts";
 import type { LText } from "@seatoo/domain/types";
 
@@ -40,13 +41,28 @@ export const PARTNER_RESORT_CARDS: PartnerResortCard[] = RESORTS.filter((s) => s
 export interface BookingPrefill {
   flight: string;
   date: string;
+  /** Travellers, 1..CONCIERGE.maxPaxPerBooking (W-6). */
+  pax: number;
 }
+
+/** Travellers the booking page starts at when `?pax=` is missing or malformed. */
+export const DEFAULT_PAX = 2;
+
+type Param = string | string[] | undefined | null;
 
 const FLIGHT_RE = /^[A-Z0-9]{3,8}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function first(v: string | string[] | undefined | null): string {
+function first(v: Param): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+/** A whole number of travellers in 1..maxPaxPerBooking, or `null` when malformed or out of range. */
+function readPax(v: Param | number): number | null {
+  const raw = typeof v === "number" ? String(v) : first(v).trim();
+  if (!/^\d{1,2}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= 1 && n <= CONCIERGE.maxPaxPerBooking ? n : null;
 }
 
 function isRealDate(d: string) {
@@ -56,37 +72,37 @@ function isRealDate(d: string) {
 }
 
 /**
- * Read `?flight=` and `?date=` safely. Anything malformed (or a date before `minDate`) is dropped
- * so the guest simply sees an empty field instead of an error.
+ * Read `?flight=`, `?date=` and `?pax=` safely. Anything malformed (or a date before `minDate`) is dropped
+ * so the guest simply sees an empty field instead of an error; a bad `?pax=` falls back to DEFAULT_PAX.
  */
-export function parsePrefill(
-  params: { flight?: string | string[] | null; date?: string | string[] | null },
-  minDate?: string,
-): BookingPrefill {
+export function parsePrefill(params: { flight?: Param; date?: Param; pax?: Param | number }, minDate?: string): BookingPrefill {
   const flight = first(params.flight).replace(/\s+/g, "").toUpperCase();
   const date = first(params.date).trim();
   return {
     flight: FLIGHT_RE.test(flight) ? flight : "",
     date: isRealDate(date) && (!minDate || date >= minDate) ? date : "",
+    pax: readPax(params.pax) ?? DEFAULT_PAX,
   };
 }
 
-/** `/r/<slug>` with the flight and date carried over when we have them. */
+/** `/r/<slug>` with the flight, date and travellers carried over when we have them. */
 export function resortBookingHref(slug: string, prefill?: Partial<BookingPrefill>): string {
   const clean = parsePrefill({ flight: prefill?.flight, date: prefill?.date });
+  const pax = prefill?.pax == null ? null : readPax(prefill.pax);
   const q = new URLSearchParams();
   if (clean.flight) q.set("flight", clean.flight);
   if (clean.date) q.set("date", clean.date);
+  if (pax) q.set("pax", String(pax));
   const qs = q.toString();
   return `/r/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
 }
 
 /**
- * Where the home booking bar sends the guest (W-5): `/r/<resort>?flight=…&date=…`, or `null` until a
- * resort is picked. Travellers are not carried: `/r/[resort]` does not read `?pax=` (the guest sets it there).
+ * Where the home booking bar sends the guest (W-5): `/r/<resort>?flight=…&date=…&pax=…`, or `null` until a
+ * resort is picked. `/r/[resort]` starts its travellers counter at `?pax=` (W-6).
  */
-export function bookingBarHref(values: { resort: string; flight?: string; date?: string }): string | null {
+export function bookingBarHref(values: { resort: string; flight?: string; date?: string; pax?: number }): string | null {
   const slug = values.resort.trim();
   if (!PARTNER_RESORTS.some((r) => r.slug === slug)) return null;
-  return resortBookingHref(slug, { flight: values.flight, date: values.date });
+  return resortBookingHref(slug, { flight: values.flight, date: values.date, pax: values.pax });
 }

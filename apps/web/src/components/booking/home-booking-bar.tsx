@@ -26,7 +26,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const href = bookingBarHref({ resort, flight, date });
+    const href = bookingBarHref({ resort, flight, date, pax });
     if (href) router.push(href);
   }
 

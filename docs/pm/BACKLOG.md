@@ -139,7 +139,7 @@
 | D-3 | Partner App: status bar สว่างบนพื้นกรมท่า, ซ่อน API URL นอก debug | partner-app-dev | `ci:partner-app` เขียว | done |
 | D-4 | SEATOO App: Find กดไม่ได้เมื่อว่าง, SnackBar ไม่ค้างข้ามหน้า, ปุ่มใช้สีแบรนด์ | seatoo-app-dev | `ci:seatoo-app` เขียว | done |
 | W-5 | หน้าเว็บกลับมาใช้หน้าตาแบบ v3: hero รูปเต็มจอ + แถบจอง (รีสอร์ต / เที่ยวบิน / วันที่ / ผู้เดินทาง → `/r/[slug]`), เส้นทาง 3 ช่วงเป็นการ์ดรูป, การ์ดรีสอร์ตพาร์ตเนอร์ 8 แห่ง, hero รูปบน how-it-works / guarantee / for-resorts / planner, smoke +4 | website-dev | `ci:website` เขียว | done |
-| W-6 | `/r/[slug]` อ่าน `?pax=` จากแถบจองหน้าแรก (ตอนนี้ส่งไปแต่หน้าไม่ใช้) | website-dev | `ci:website` เขียว | todo |
+| W-6 | `/r/[slug]` อ่าน `?pax=` จากแถบจองหน้าแรก (ตอนนี้ส่งไปแต่หน้าไม่ใช้) | website-dev | `ci:website` เขียว | done — แถบจองหน้าแรกส่ง `pax` จริง (เดิมตกหล่น), `/r` เริ่มที่จำนวนนั้น, ค่าผิด → 2, smoke +2 |
 | S-8 | ส่งข้อมูลรีสอร์ตให้ client เฉพาะที่แสดงได้ (ตอนนี้ STAYS ทั้งชุดรวม `costPerNight` / `commissionRate` ถูก bundle ไปฝั่ง browser) | PM | `ci:platform` + `ci:website` เขียว | done — แยก `resorts`/`schedule`/`contact`/`clock` ออกจาก catalog, ต้นทุนย้ายไป `@seatoo/server/quote`, ESLint + `scripts/check-client-bundle.mjs` ตรวจหลัง build |
 | C-1 | รูปจริงของแต่ละรีสอร์ต (ตอนนี้ใช้รูปซ้ำ 4 รูป บางรูปไม่ใช่หลีเป๊ะ) + รูปสนามบิน, คะแนนรีวิวจากแหล่งจริงหรือเอาออก | เจ้าของ + website-dev | รูปได้สิทธิ์ใช้ | todo |
 | D-5 | Brand kit: ไฟล์โลโก้เดียว, ฟอนต์ไทย+อังกฤษชุดเดียว (รวมในแอป), type scale ใน tokens, route graphic | PM + ทุก product | ทุก `ci:*` เขียว | todo |
