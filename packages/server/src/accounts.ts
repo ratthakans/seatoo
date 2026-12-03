@@ -28,8 +28,8 @@ const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slic
 
 /** Create the user if needed and set their role. Returns the saved user. */
 export function setUserRole(input: StaffInput): User {
-  const phone = canonicalPhone(input.phone);
-  if (phone.length < 9 || phone.length > 15) throw new BookingError("invalid_phone");
+  const phone = String(input.phone ?? "").replace(/\D/g, ""); // stored as typed; matched with samePhone()
+  if (canonicalPhone(phone).length < 9 || phone.length > 15) throw new BookingError("invalid_phone");
   const role = input.role as AssignableRole;
   if (!ASSIGNABLE_ROLES.includes(role)) throw new BookingError("invalid_role");
   const resortSlug = clip(input.resortSlug, 60).toLowerCase();

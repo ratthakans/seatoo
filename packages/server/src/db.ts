@@ -1,5 +1,5 @@
 import fs from "fs";
-import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
+import { samePhone } from "@seatoo/domain/phone";
 import path from "path";
 import { EXPERIENCES, STAYS, findExperience, findStay } from "@seatoo/domain/catalog";
 import { addDays, applyDiscount, inventoryKey, priceCart, scheduleFor, toMin, toTime } from "@seatoo/domain/engine";
@@ -543,12 +543,12 @@ export function payTrip(tripCode: string, method: "promptpay" | "card") {
     syncTripToSupabase(trip).catch(() => {});
     sendSmsAlert(
       trip.contact.phone,
-      `Seatoo Confirmed: ${trip.code} (${trip.date}). View your 1-QR Boarding Pass at ${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}`,
+      `Seatoo Confirmed: ${trip.code} (${trip.date}). View your 1-QR Boarding Pass at ${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/account`,
     ).catch(() => {});
     sendBookingEmail(
       trip.contact.email,
       `Seatoo E-Ticket Confirmed — ${trip.code}`,
-      `<h2>Booking Confirmed: ${trip.code}</h2><p>Hi ${trip.contact.name}, your Koh Lipe trip (${trip.date} – ${trip.returnDate}) is confirmed. Total paid: THB ${trip.pricing.total.toLocaleString()}.</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/trips/${trip.code}">Open your 1-QR Boarding Pass</a></p>`,
+      `<h2>Booking Confirmed: ${trip.code}</h2><p>Hi ${trip.contact.name}, your Koh Lipe trip (${trip.date} – ${trip.returnDate}) is confirmed. Total paid: THB ${trip.pricing.total.toLocaleString()}.</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co"}/account">Open your 1-QR Boarding Pass</a></p>`,
     ).catch(() => {});
   }
   return trip;
@@ -606,7 +606,7 @@ export function findUserByPhone(phone: string) {
 
 export function upsertTraveler(phone: string, name?: string, email?: string) {
   const db = readDb();
-  const digits = canonicalPhone(phone);
+  const digits = phone.replace(/\D/g, ""); // stored as typed; matched with samePhone()
   let user = db.users.find((u) => samePhone(u.phone, digits));
   if (!user) {
     user = { id: code("u-", 8), phone: digits, name: name || "Traveler", email, role: "traveler", points: 0, createdAt: nowIso() };

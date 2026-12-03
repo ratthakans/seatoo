@@ -5,7 +5,7 @@ import { ResortInterestForm } from "@/components/website/resort-interest-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Partner with SEATOO",
+  title: "Become a partner",
   description: "Apply for a SEATOO partner account for your Koh Lipe resort.",
 };
 

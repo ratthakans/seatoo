@@ -1,6 +1,8 @@
 import { SiteShell } from "@/components/shared/shell";
 import { JournalList } from "@/components/website/journal-list";
 
+export const metadata = { title: "Journal" };
+
 export default function JournalPage() {
   return (
     <SiteShell>

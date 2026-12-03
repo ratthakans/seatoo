@@ -76,3 +76,47 @@ test("/register/partner submits a resort application", async ({ page }) => {
   await page.locator("main form").getByRole("button", { name: "ส่งข้อมูล", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("ได้รับข้อมูลแล้ว");
 });
+
+test("W-4: planner → Book now → pick resort → /r/[slug] prefilled and checked", async ({ page }) => {
+  await page.goto("/planner");
+  await expect(page).toHaveTitle("Flight checker · SEATOO");
+  const date = await page.locator('input[type="date"]').inputValue();
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await page.getByPlaceholder("FD3102").fill("FD3102");
+  await page.getByRole("button", { name: "จองเลย" }).click();
+  await page.getByRole("link", { name: /Akira Lipe Resort/ }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/r/akira-lipe\\?flight=FD3102&date=${date}$`));
+  await expect(page).toHaveTitle("Hat Yai airport → Akira Lipe Resort · SEATOO");
+  await expect(page.getByPlaceholder("FD3102")).toHaveValue("FD3102");
+  await expect(page.locator('input[type="date"]')).toHaveValue(date);
+  // Eligibility runs on load, exactly as if typed.
+  await expect(page.getByText(/FD3102 (เข้าเงื่อนไข|is covered)/)).toBeVisible({ timeout: 15_000 });
+
+  // Step 2: the back button stays on one line next to the submit button.
+  await page.getByRole("button", { name: /ต่อไป: ข้อมูลผู้เดินทาง/ }).click();
+  const back = page.getByRole("button", { name: "ย้อนกลับ" });
+  await expect(back).toBeVisible();
+  const box = await back.boundingBox();
+  expect(box?.height ?? 0).toBeLessThanOrEqual(52);
+});
+
+test("W-4: bad ?flight / ?date are ignored on /r/[slug]", async ({ page }) => {
+  await page.goto("/r/mali-resort?flight=%3Cx%3E&date=2001-01-01");
+  await expect(page.getByPlaceholder("FD3102")).toHaveValue("");
+  await expect(page.locator('input[type="date"]')).toHaveValue("");
+});
+
+test("W-4: home page lets a direct guest pick a resort or check a flight", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/^SEATOO — /);
+  await expect(page.locator('main a[href="/r/bulow-casa"]')).toBeVisible();
+  await expect(page.locator('main a[href="/planner"]').first()).toBeVisible();
+});
+
+test("W-4: legacy pages are gone", async ({ page }) => {
+  for (const path of ["/search", "/checkout", "/trips", "/flights", "/stays/akira-lipe"]) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(404);
+  }
+});

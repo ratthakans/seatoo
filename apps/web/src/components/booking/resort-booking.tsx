@@ -8,6 +8,7 @@ import { CONCIERGE } from "@seatoo/domain/concierge";
 import { addDays } from "@seatoo/domain/engine";
 import { thb } from "@seatoo/domain/format";
 import type { PassengerManifestEntry } from "@seatoo/domain/types";
+import { label } from "@seatoo/design-tokens";
 import { useT } from "@/components/shared/providers";
 import { Button, Card, Counter, Field, Input, Segmented, Stepper } from "@/components/shared/ui";
 import {
@@ -21,6 +22,7 @@ import {
 } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
 import { EligibilityResult, FlightList } from "./flight-check";
+import { parsePrefill } from "./resort-links";
 
 function bangkokToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
@@ -28,7 +30,19 @@ function bangkokToday() {
 
 type Step = "flight" | "details" | "pay";
 
-export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; resortName: string }) {
+export function ResortBooking({
+  resortSlug,
+  resortName,
+  initialFlight = "",
+  initialDate = "",
+}: {
+  resortSlug: string;
+  resortName: string;
+  /** From `?flight=` (W-4) — already validated by the page; checked live like a typed value. */
+  initialFlight?: string;
+  /** From `?date=` (W-4). */
+  initialDate?: string;
+}) {
   const { t, l, lang } = useT();
   const router = useRouter();
   const minDate = bangkokToday();
@@ -36,8 +50,8 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
   const [step, setStep] = useState<Step>("flight");
 
   // Step 1 — flight
-  const [flight, setFlight] = useState("");
-  const [date, setDate] = useState("");
+  const [flight, setFlight] = useState(() => parsePrefill({ flight: initialFlight }).flight);
+  const [date, setDate] = useState(() => parsePrefill({ date: initialDate }, minDate).date);
   const [list, setList] = useState<EligibilityList | null>(null);
   const [checking, setChecking] = useState(false);
   const [avail, setAvail] = useState<FlightAvailability | null>(null);
@@ -404,8 +418,14 @@ export function ResortBooking({ resortSlug, resortName }: { resortSlug: string; 
             {formError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <Button type="button" variant="outline" size="lg" onClick={() => setStep("flight")}>
-                <ArrowLeft className="h-4 w-4" /> {t("ย้อนกลับ", "Back")}
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="shrink-0 whitespace-nowrap sm:min-w-[8.5rem]"
+                onClick={() => setStep("flight")}
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" /> {label("action.back", lang)}
               </Button>
               <Button type="submit" variant="accent" size="lg" block loading={submitting}>
                 {t("ต่อไป: ชำระเงิน", "Next: payment")}

@@ -4,6 +4,7 @@ import { thb } from "@seatoo/domain/format";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { Img } from "@/components/shared/ui";
+import { ResortPicker } from "@/components/booking/resort-picker";
 import { HomeFaq } from "@/components/website/home-faq";
 import { CtaLink, Kicker, PRODUCT, RouteStrip, SectionHead } from "@/components/website/marketing";
 
@@ -97,7 +98,10 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaLink href="/how-it-works">{t("ดูว่าทำงานอย่างไร", "See how it works")}</CtaLink>
+            <CtaLink href="/planner">{t("เช็กเที่ยวบินแล้วจอง", "Check your flight & book")}</CtaLink>
+            <CtaLink href="/how-it-works" variant="ghost">
+              {t("ดูว่าทำงานอย่างไร", "See how it works")}
+            </CtaLink>
             <CtaLink href="/guarantee" variant="ghost">
               {t("การรับประกัน", "The guarantee")}
             </CtaLink>
@@ -203,7 +207,20 @@ export default async function HomePage() {
                 "SEATOO is offered through partner resorts on Koh Lipe. Look for the SEATOO link in your hotel confirmation email, enter your flight number, and we'll tell you straight away whether it's eligible.",
               )}
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 space-y-2">
+              <p className="text-sm font-semibold text-neutral-900">
+                {t("ไม่มีลิงก์? เลือกรีสอร์ตที่คุณพักเพื่อจองได้เลย", "No link? Pick the resort you're staying at to book")}
+              </p>
+              <ResortPicker className="max-h-80 overflow-y-auto" />
+            </div>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
+              <Link
+                href="/planner"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline"
+              >
+                {t("เช็กเที่ยวบินก่อนจอง", "Check your flight first")}
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
               <Link
                 href="/account"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline"

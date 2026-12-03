@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { label } from "@seatoo/design-tokens";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useT } from "@/components/shared/providers";
-import { Card, Field, Input } from "@/components/shared/ui";
+import { Button, Card, Field, Input } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText, type EligibilityList, type FlightAvailability } from "./concierge-api";
 import { EligibilityResult, FlightList } from "./flight-check";
+import { ResortPicker } from "./resort-picker";
 
 /** K-2: is my flight eligible for the guarantee, and are there seats on that date? */
 export function FlightChecker({ defaultDate }: { defaultDate: string }) {
@@ -16,6 +18,8 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
   const [avail, setAvail] = useState<FlightAvailability | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [picking, setPicking] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     conciergeApi
@@ -28,6 +32,7 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
     const code = flight.replace(/\s+/g, "").toUpperCase();
     setAvail(null);
     setError("");
+    setPicking(false);
     if (code.length < 3 || !date) return;
     let cancelled = false;
     const id = window.setTimeout(async () => {
@@ -46,6 +51,8 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
       window.clearTimeout(id);
     };
   }, [flight, date]);
+
+  const bookable = !!avail && avail.eligibility.eligible && avail.seatsLeft > 0;
 
   return (
     <div className="space-y-6">
@@ -70,6 +77,34 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
         )}
         {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(error, lang)}</p>}
         {avail && <EligibilityResult result={avail} list={list} />}
+        {bookable && !picking && (
+          <Button
+            variant="accent"
+            size="lg"
+            block
+            onClick={() => {
+              setPicking(true);
+              window.setTimeout(() => pickerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+            }}
+          >
+            {label("action.book_now", lang)}
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        )}
+        {bookable && picking && (
+          <div ref={pickerRef} className="space-y-2 border-t border-slate-200 pt-4">
+            <p className="text-sm font-semibold text-slate-900">
+              {t("คุณพักรีสอร์ตไหนบนเกาะหลีเป๊ะ?", "Which Koh Lipe resort are you staying at?")}
+            </p>
+            <p className="text-xs text-slate-500">
+              {t(
+                `เราจะพาคุณไปหน้าจองของรีสอร์ต พร้อมเที่ยวบิน ${avail.eligibility.flightCode} วันที่ ${date}`,
+                `We'll take you to your resort's booking page with ${avail.eligibility.flightCode} on ${date} filled in.`,
+              )}
+            </p>
+            <ResortPicker flight={avail.eligibility.flightCode} date={date} />
+          </div>
+        )}
       </Card>
 
       {list && (

@@ -90,7 +90,7 @@
 | P-21 | `PATCH /api/v1/partner-leads/:id {status}` (new → contacted → closed) | todo |
 | P-22 | ค้นหาการจองใน `ops/bookings` ด้วยรหัส/เบอร์ (support ของ admin) | todo |
 | P-23 | `arrivalSyncMinutes` (15), `returnConfirmHours` (24) ย้ายเข้า `@seatoo/domain` | todo |
-| P-24 | `components/booking/trips-list.tsx` ยังพาไป `/trips` → ตัดพร้อม X-1 | todo |
+| P-24 | `components/booking/trips-list.tsx` ยังพาไป `/trips` → ตัดพร้อม X-1 | done — ลบแล้วใน X-1a |
 
 ## Phase 4 — SEATOO Partner app (Flutter) — branch `feat/partner-app`
 | # | งาน | เจ้าของ | สถานะ |
@@ -116,7 +116,7 @@
 ## Phase 3b — ตัดของเก่า — ตัดของเก่า (PM)
 | # | งาน | สถานะ |
 |---|---|---|
-| X-1 | ลบ stays / experiences / destinations / search / split / captain / shop / brand portal + catalog ที่ไม่ใช้ | todo |
+| X-1 | ลบ stays / experiences / destinations / search / split / captain / shop / brand portal + catalog ที่ไม่ใช้ | doing — X-1a หน้าเว็บเก่าลบแล้ว; เหลือ `/api/*` เก่า (backoffice ยังเรียก), portal captain/shop, `/brand`, `journal.ts` embed.target |
 
 ## Phase 6 — ปรับเป็น PM + 4 product + CI เดียวกัน (`docs/PLAN-4-products.md`) — branch `feat/4-products`
 | # | งาน | เจ้าของ | เสร็จเมื่อ | สถานะ |
@@ -130,4 +130,7 @@
 | A-4 | SEATOO App ใช้ `seatoo_tokens` (สี + คำ + error) แทนของในแอป, flow tests `test/flows/` (หาการจอง, จอง, ตั๋ว) | seatoo-app-dev | `ci:seatoo-app` เขียว | done — merged + คำชั่วคราวลบแล้ว (W-3b/B-1b/A-4b/P-25b) |
 | P-25 | Partner App ใช้ `seatoo_tokens` แทน `SeatooColors` / label ในแอป, flow tests `test/flows/` (login, check-in + offline, เคส) | partner-app-dev | `ci:partner-app` เขียว | done — merged + คำชั่วคราวลบแล้ว (W-3b/B-1b/A-4b/P-25b) |
 | S-6 | คำที่ยังขาด: `booking.in_progress` (หน้า `/trips` เก่า → X-1), ข้อความเตือนเมื่อบัญชีแขก login แอป Partner | PM | เพิ่มใน strings.json | todo |
+| S-7 | เบอร์โทรรูปแบบเดียว (`@seatoo/domain/phone`: 08… = +66 8…) ใช้ตอน login / หา user / `/api/v1/me` รวมการจองก่อน login ด้วยเบอร์เดียวกัน | PM | `ci:platform` เขียว | done |
+| W-4 | เว็บใช้ได้ทุก flow: `/planner` → จองเลย → เลือกรีสอร์ต → `/r/[slug]?flight&date` เติมให้, หน้าแรกมีทางจอง, title ไม่ซ้ำ, ปุ่มย้อนกลับ, journal ชี้ `/planner`, smoke +4 | website-dev | `ci:website` เขียว | done |
+| X-1a | ลบหน้าเว็บเก่า search / checkout / trips / flights / split / stays / experiences / destinations + component ที่ใช้เฉพาะหน้าเหล่านั้น + `shared/search-bar`; ลิงก์ที่ตายใน backoffice / SMS เก่าแก้แล้ว | website-dev + PM | `ci:website` + `ci:backoffice` เขียว | done |
 | S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | todo |

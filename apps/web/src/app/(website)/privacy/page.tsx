@@ -3,7 +3,7 @@ import { SiteShell } from "@/components/shared/shell";
 import { SUPPORT_PHONE } from "@seatoo/domain/catalog";
 
 export const metadata = {
-  title: "PDPA Privacy Policy — Seatoo",
+  title: "PDPA Privacy Policy",
   description: "Personal Data Protection Act (PDPA B.E. 2562) privacy policy for Seatoo Co., Ltd.",
 };
 

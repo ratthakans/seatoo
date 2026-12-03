@@ -1,0 +1,64 @@
+/**
+ * Links into the resort booking page `/r/[slug]` (W-4).
+ * The resort list is the partner stays on Koh Lipe from @seatoo/domain — the same list `/r/[slug]`
+ * resolves with `findStay()`. No eligibility here: `/r/[slug]` re-checks the flight with the API.
+ */
+import { STAYS } from "@seatoo/domain/catalog";
+import type { LText } from "@seatoo/domain/types";
+
+export interface PartnerResort {
+  slug: string;
+  name: string;
+  beach: LText;
+}
+
+/** Partner resorts a guest can book through (only public fields — no cost or commission). */
+export const PARTNER_RESORTS: PartnerResort[] = STAYS.filter((s) => s.destination === "koh-lipe").map((s) => ({
+  slug: s.slug,
+  name: s.name,
+  beach: s.beach,
+}));
+
+export interface BookingPrefill {
+  flight: string;
+  date: string;
+}
+
+const FLIGHT_RE = /^[A-Z0-9]{3,8}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function first(v: string | string[] | undefined | null): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+function isRealDate(d: string) {
+  if (!DATE_RE.test(d)) return false;
+  const parsed = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
+}
+
+/**
+ * Read `?flight=` and `?date=` safely. Anything malformed (or a date before `minDate`) is dropped
+ * so the guest simply sees an empty field instead of an error.
+ */
+export function parsePrefill(
+  params: { flight?: string | string[] | null; date?: string | string[] | null },
+  minDate?: string,
+): BookingPrefill {
+  const flight = first(params.flight).replace(/\s+/g, "").toUpperCase();
+  const date = first(params.date).trim();
+  return {
+    flight: FLIGHT_RE.test(flight) ? flight : "",
+    date: isRealDate(date) && (!minDate || date >= minDate) ? date : "",
+  };
+}
+
+/** `/r/<slug>` with the flight and date carried over when we have them. */
+export function resortBookingHref(slug: string, prefill?: Partial<BookingPrefill>): string {
+  const clean = parsePrefill({ flight: prefill?.flight, date: prefill?.date });
+  const q = new URLSearchParams();
+  if (clean.flight) q.set("flight", clean.flight);
+  if (clean.date) q.set("date", clean.date);
+  const qs = q.toString();
+  return `/r/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
+}

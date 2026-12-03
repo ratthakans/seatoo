@@ -7,7 +7,7 @@ import { SUPPORT_PHONE } from "@seatoo/domain/catalog";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Terms & Cancellation Policy — Seatoo",
+  title: "Terms & Cancellation Policy",
   description:
     "Booking terms, 48-hour free cancellation, Seamless Arrival Guarantee, force majeure policy, what's included, and Marine Department boarding rules.",
 };

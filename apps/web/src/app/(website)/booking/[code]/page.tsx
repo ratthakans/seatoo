@@ -3,7 +3,7 @@ import { SiteShell } from "@/components/shared/shell";
 import { BookingTicket } from "@/components/booking/booking-ticket";
 
 export const metadata: Metadata = {
-  title: "Your SEATOO booking",
+  title: "Your booking",
   robots: { index: false },
 };
 

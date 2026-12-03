@@ -85,7 +85,7 @@ export function CaptainPortal({
   const activeCount = jobs.filter((j) => j.leg.status !== "completed" && j.leg.status !== "declined").length;
   const pendingPayout = initialPayouts.filter((p) => p.status === "pending").reduce((s, p) => s + p.amount, 0);
   const totalEarned = initialPayouts.reduce((s, p) => s + p.amount, 0);
-  const affiliateUrl = `/experiences/private-longtail-4-islands?ref=${partner?.id ?? "cap-mad"}`;
+  const affiliateUrl = `/planner?ref=${partner?.id ?? "cap-mad"}`;
 
   return (
     <div className="space-y-6">

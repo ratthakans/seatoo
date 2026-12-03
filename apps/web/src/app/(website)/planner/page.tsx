@@ -5,7 +5,7 @@ import { FlightChecker } from "@/components/booking/flight-checker";
 import { GuaranteeNote } from "@/components/booking/guarantee-note";
 
 export const metadata = {
-  title: "Flight checker — SEATOO",
+  title: "Flight checker",
   description: "Check whether your flight into Hat Yai (HDY) connects to the Koh Lipe boat under the Seamless Arrival Guarantee.",
 };
 

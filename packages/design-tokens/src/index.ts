@@ -162,6 +162,10 @@ export const strings = {
     "en": "Send code",
     "th": "ส่งรหัส"
   },
+  "action.book_now": {
+    "en": "Book now",
+    "th": "จองเลย"
+  },
   "action.back": {
     "en": "Back",
     "th": "ย้อนกลับ"

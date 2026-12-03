@@ -1,11 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock, Sparkles } from "lucide-react";
 import { JOURNAL_ARTICLES, JOURNAL_CATEGORIES, findArticle } from "@seatoo/domain/journal";
-import { fmtDate, loc } from "@seatoo/domain/format";
+import { CONCIERGE } from "@seatoo/domain/concierge";
+import { fmtDate, loc, thb } from "@seatoo/domain/format";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { Button, Img } from "@/components/shared/ui";
+
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await props.params;
+  const article = findArticle(slug);
+  return { title: article ? article.title.en : "Journal" };
+}
 
 export default async function JournalArticlePage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
@@ -55,21 +63,31 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
             </section>
           ))}
 
-          {/* Contextual Shoppable Card — Seamless Jump to Booking */}
+          {/* W-4: the article's legacy embed pointed at the old multi-product search/cart.
+              Every article now leads to the one v7.1 product: check your flight, then book via your resort. */}
           <div className="my-10 rounded-3xl border border-[#e7e2d8] bg-[#f8f6f1] p-6 sm:p-7">
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>{loc(article.embed.badge, lang)}</span>
+                  <span>Seamless Arrival Guarantee</span>
                 </div>
-                <h3 className="text-lg font-bold text-neutral-900">{loc(article.embed.title, lang)}</h3>
-                <p className="text-sm text-neutral-600">{loc(article.embed.subtitle, lang)}</p>
+                <h3 className="text-lg font-bold text-neutral-900">
+                  {t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe")}
+                </h3>
+                <p className="text-sm text-neutral-600">
+                  {t(
+                    "รถตู้ + สปีดโบ๊ท + เรือหางยาว ไป–กลับ พร้อม SEATOO Host ทุกจุดต่อ",
+                    "Van + speedboat + longtail, round trip, with a SEATOO Host at every hand-off",
+                  )}
+                </p>
               </div>
               <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                {article.embed.priceHint && <span className="text-lg font-bold text-neutral-900 tabular">{article.embed.priceHint}</span>}
-                <Button href={article.embed.target} variant="accent" className="rounded-full">
-                  {loc(article.embed.cta, lang)}
+                <span className="text-lg font-bold text-neutral-900 tabular">
+                  {thb(CONCIERGE.pricePerPerson)} <span className="text-xs font-normal text-neutral-500">{t("ต่อคน", "per person")}</span>
+                </span>
+                <Button href="/planner" variant="accent" className="whitespace-nowrap rounded-full">
+                  {t("เช็กเที่ยวบินแล้วจอง", "Check your flight & book")}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, RefreshCw, Search, ShieldAlert, TrendingUp, Waves } from "lucide-react";
 import { PARTNERS, findPartner } from "@seatoo/domain/catalog";
@@ -689,9 +688,6 @@ export function AdminConsole({
                 {fmtDate(selectedTrip.date, lang)} – {fmtDate(selectedTrip.returnDate, lang)} · {selectedTrip.travelers} pax ·{" "}
                 {selectedTrip.contact.phone}
               </span>
-              <Link href={`/trips/${selectedTrip.code}`} className="font-semibold text-brand-700 hover:underline">
-                {t("เปิด E-Ticket →", "Open E-Ticket →")}
-              </Link>
             </div>
 
             <div className="space-y-2">

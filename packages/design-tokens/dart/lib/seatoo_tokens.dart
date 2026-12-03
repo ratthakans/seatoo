@@ -87,6 +87,7 @@ const Map<String, ({String en, String th})> _strings = {
   'action.sign_in': (en: 'Sign in', th: 'เข้าสู่ระบบ'),
   'action.sign_out': (en: 'Sign out', th: 'ออกจากระบบ'),
   'action.send_code': (en: 'Send code', th: 'ส่งรหัส'),
+  'action.book_now': (en: 'Book now', th: 'จองเลย'),
   'action.back': (en: 'Back', th: 'ย้อนกลับ'),
   'action.retry': (en: 'Try again', th: 'ลองใหม่'),
   'action.pay': (en: 'Pay now', th: 'ชำระเงิน'),
