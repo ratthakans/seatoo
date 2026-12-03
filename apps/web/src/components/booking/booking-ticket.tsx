@@ -14,6 +14,9 @@ import { ConciergePay } from "./concierge-pay";
 import { GuaranteeNote } from "./guarantee-note";
 import { BookingStatusPill } from "./status-pill";
 import { TicketQr } from "./ticket-qr";
+import { ReturnBoatCard } from "./return-boat-card";
+import { canChooseReturnBoat } from "./return-boat";
+import { bangkokToday } from "@/components/account/trips";
 import { keepWords } from "@/components/website/keep-words";
 
 type Data = { booking: GuestBooking; guarantee: GuestGuarantee | null };
@@ -92,10 +95,8 @@ export function BookingTicket({ code }: { code: string }) {
 
         <dl className="space-y-2 px-5 py-4 text-sm">
           <Row label={t("วันเดินทางไป", "Arrival")} value={fmtDate(b.date, lang, { weekday: true, year: true })} />
-          <Row
-            label={t("วันเดินทางกลับ", "Return")}
-            value={`${fmtDate(b.returnDate, lang, { weekday: true, year: true })}${b.returnBoat ? ` · ${b.returnBoat}` : ""}`}
-          />
+          <Row label={t("วันเดินทางกลับ", "Return")} value={fmtDate(b.returnDate, lang, { weekday: true, year: true })} />
+          <Row label={t("เรือขากลับ", "Return boat")} value={b.returnBoat ?? t("ยังไม่ได้เลือก", "Not chosen yet")} testId="return-boat" />
           <Row label={t("ผู้ติดต่อ", "Contact")} value={b.contact.name} />
           <Row label={t("ยอดชำระ", "Total")} value={thb(b.quote.total)} />
           <Row label={t("ค่าอุทยานฯ ชำระที่ท่าเรือ", "Park fee, paid on site")} value={thb(b.quote.parkFeeDueOnSite)} />
@@ -115,6 +116,10 @@ export function BookingTicket({ code }: { code: string }) {
           </div>
           <ConciergePay code={b.code} total={b.quote.total} onPaid={load} />
         </Card>
+      )}
+
+      {canChooseReturnBoat(b, bangkokToday()) && (
+        <ReturnBoatCard key={b.returnBoat ?? ""} booking={b} onSaved={(booking) => setData((d) => (d ? { ...d, booking } : d))} />
       )}
 
       {g && <GuaranteeStatusCard g={g} />}
@@ -213,9 +218,9 @@ function Cell({ icon, label, value }: { icon: React.ReactNode; label: string; va
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex items-baseline justify-between gap-3" data-testid={testId}>
       <dt className="text-slate-500">{label}</dt>
       <dd className="text-right font-medium text-slate-900">{value}</dd>
     </div>

@@ -168,7 +168,7 @@ export interface paths {
          *     - 400: `invalid_json`, `pdpa_required`, `invalid_flight` (not a non-empty string ≤ 12 chars),
          *       `invalid_date` (not a real calendar date), `date_in_past`, `return_before_outbound`,
          *       `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `not_eligible`,
-         *       `unknown_resort`
+         *       `unknown_resort`, `invalid_return_boat`
          *     - 409: `flight_quota_full`
          *     - 500: `server_error`
          */
@@ -194,6 +194,29 @@ export interface paths {
          */
         get: operations["getBooking"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{code}/return-boat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pick or change the return boat
+         * @description B-2. Allowed while the booking is `pending_payment` or `confirmed` and `returnDate` is today or later.
+         *     Proof of ownership: the signed-in owner (Bearer / `sid`), or `phone` matching the booking's contact phone
+         *     (any format: `08…`, `+66 8…`).
+         *     Error codes: `invalid_json`, `invalid_return_boat` (400), `phone_mismatch` (403: not the owner and phone doesn't match), `not_found` (404), `booking_closed` (409).
+         */
+        put: operations["setReturnBoat"];
         post?: never;
         delete?: never;
         options?: never;
@@ -874,6 +897,11 @@ export interface components {
              * @description Must be after `date`.
              */
             returnDate: string;
+            /**
+             * @description Optional (B-2). Boat leaving Koh Lipe on `returnDate`; the guest can set it later with `setReturnBoat`.
+             * @enum {string}
+             */
+            returnBoat?: "09:30" | "11:30" | "13:30";
             /** @description Resort slug from the guest's resort link; must be a known resort. */
             resortSlug?: string;
             contact: {
@@ -1463,6 +1491,44 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    setReturnBoat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
+                code: components["parameters"]["BookingCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    returnBoat: "09:30" | "11:30" | "13:30";
+                    /** @description Contact phone on the booking (not needed when signed in as the owner). */
+                    phone?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        booking: components["schemas"]["PublicBooking"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     payBooking: {

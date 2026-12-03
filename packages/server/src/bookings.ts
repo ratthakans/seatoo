@@ -15,6 +15,8 @@ import {
   seatsLeftOnFlight,
 } from "@seatoo/domain/concierge";
 import { findPartner, findStay } from "@seatoo/domain/catalog";
+import { isReturnBoat } from "@seatoo/domain/schedule";
+import { samePhone } from "@seatoo/domain/phone";
 import { quoteConcierge } from "./quote";
 import {
   canTransition,
@@ -108,6 +110,8 @@ export interface CreateBookingInput {
   flightCode: string;
   date: string;
   returnDate: string;
+  /** Boat leaving Koh Lipe on returnDate (B-2). Optional: the guest can pick it later. */
+  returnBoat?: string;
   resortSlug?: string;
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
@@ -121,6 +125,7 @@ export function createConciergeBooking(input: CreateBookingInput): ConciergeBook
   if (!isCalendarDate(date) || !isCalendarDate(returnDate)) throw new BookingError("invalid_date");
   if (date < today()) throw new BookingError("date_in_past");
   if (returnDate <= date) throw new BookingError("return_before_outbound");
+  if (input.returnBoat != null && input.returnBoat !== "" && !isReturnBoat(input.returnBoat)) throw new BookingError("invalid_return_boat");
   if (!contact?.name?.trim() || String(contact.phone ?? "").replace(/\D/g, "").length < 9) throw new BookingError("invalid_contact");
   if (!Array.isArray(passengers) || passengers.length < 1 || passengers.length > CONCIERGE.maxPaxPerBooking)
     throw new BookingError("invalid_passengers");
@@ -160,6 +165,7 @@ export function createConciergeBooking(input: CreateBookingInput): ConciergeBook
     boat: eligibility.boat,
     cutoff: eligibility.cutoff,
     returnDate,
+    returnBoat: isReturnBoat(input.returnBoat) ? input.returnBoat : undefined,
     quote: quoteConcierge(pax, source, passengers),
     holdExpiresAt: holdUntil(),
   };
@@ -440,6 +446,23 @@ export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[] = read
     date: c?.newBoatDate ?? b.date,
     guarantee: c ? { id: c.id, status: c.status, cause: c.cause } : null,
   };
+}
+
+/**
+ * Guest picks or changes the return boat (B-2). Allowed until the return day while the booking is
+ * pending payment or confirmed. Proof of ownership: the signed-in owner, or the contact phone on the booking.
+ */
+export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: { userId?: string; phone?: string }) {
+  if (!isReturnBoat(returnBoat)) throw new BookingError("invalid_return_boat");
+  const db = readDb();
+  const b = db.bookings.find((x) => x.code === String(bookingCode).toUpperCase());
+  if (!b) throw new BookingError("not_found", 404);
+  const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
+  if (!owner) throw new BookingError("phone_mismatch", 403);
+  if ((b.status !== "pending_payment" && b.status !== "confirmed") || b.returnDate < today()) throw new BookingError("booking_closed", 409);
+  b.returnBoat = returnBoat;
+  writeDb(db);
+  return b;
 }
 
 export function listOpsBookings(opts: { date?: string; status?: string }) {

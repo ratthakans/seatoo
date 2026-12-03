@@ -144,6 +144,6 @@
 | C-1 | รูปจริงของแต่ละรีสอร์ต (ตอนนี้ใช้รูปซ้ำ 4 รูป บางรูปไม่ใช่หลีเป๊ะ) + รูปสนามบิน, คะแนนรีวิวจากแหล่งจริงหรือเอาออก | เจ้าของ + website-dev | รูปได้สิทธิ์ใช้ | todo |
 | X-2 | หน้าคนขับใช้ `/api/v1/driver/runs` (รอบไปท่าเรือตามรอบเรือ + รอบกลับสนามบิน, ไม่มีเบอร์/ID/เงิน); ลบ `/api/partner`, trip model, engine/tides, supabase-sync, legacy types, cart provider; ลบ role captain/shop/brand (TS, OpenAPI, Dart) + user seed | PM + backoffice-dev | ทุก `ci:*` เขียว | done — เหลือ: ย้าย Omise webhook URL (X-3) |
 | X-3 | เปลี่ยน webhook URL ใน Omise dashboard เป็น `/api/v1/payments/webhook` แล้วลบ alias `/api/payments/webhook` | เจ้าของ (Omise) + PM | ชำระเงินทดสอบผ่าน webhook ใหม่ | todo — รอเจ้าของ |
-| B-2 | เลือกรอบเรือขากลับให้แขก (ตอนนี้ `returnBoat` ไม่เคยถูกตั้ง → หน้าคนขับขึ้น "ยังไม่เลือกรอบเรือ") | PM + website-dev | `ci:website` + `ci:platform` เขียว | todo |
+| B-2 | เลือกรอบเรือขากลับ (09:30 / 11:30 / 13:30 จากหลีเป๊ะ) ตอนจองหรือทีหลังในหน้าตั๋ว — `PUT /api/v1/bookings/{code}/return-boat` (เจ้าของหรือเบอร์ตรง), บอกว่าแต่ละรอบทันไฟลท์ไหน, หน้าคนขับเห็นรอบกลับ | PM + website-dev | ทุก `ci:*` เขียว | done |
 | D-5 | Brand kit: ไฟล์โลโก้เดียว, ฟอนต์ไทย+อังกฤษชุดเดียว (รวมในแอป), type scale ใน tokens, route graphic | PM + ทุก product | ทุก `ci:*` เขียว | todo |
 | S-5 | ตั้ง branch protection บน `main` ให้ `all-green` ต้องผ่าน | PM | ตั้งได้ (repo private บน GitHub Free อาจไม่รองรับ) | todo |

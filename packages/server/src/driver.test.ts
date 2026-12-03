@@ -76,3 +76,21 @@ describe("driver runs (X-2)", () => {
     for (const secret of ["0812345678", "X1234567", "Schneider", "6800"]) expect(json).not.toContain(secret);
   });
 });
+
+describe("return boat (B-2)", () => {
+  it("owner by phone can set it; it shows on the return run", async () => {
+    const bookings = await import("./bookings");
+    expect(() => bookings.setReturnBoat("SC1", "10:00", { phone: "0812345678" })).toThrow("invalid_return_boat");
+    expect(() => bookings.setReturnBoat("SC1", "11:30", { phone: "0899999999" })).toThrow("phone_mismatch");
+    expect(() => bookings.setReturnBoat("NOPE", "11:30", { phone: "0812345678" })).toThrow("not_found");
+    expect(bookings.setReturnBoat("sc1", "11:30", { phone: "+66 81 234 5678" }).returnBoat).toBe("11:30");
+    const back = driver.driverRuns("2026-12-13").find((r) => r.direction === "to_airport");
+    expect(back?.boat).toBe("11:30");
+  });
+
+  it("returnFlightsFor: an earlier boat makes every later flight", async () => {
+    const { returnFlightsFor } = await import("@seatoo/domain/schedule");
+    expect(returnFlightsFor("09:30").length).toBe(5);
+    expect(returnFlightsFor("13:30").map((f) => f.code)).toEqual(["TG266", "FD3115"]);
+  });
+});

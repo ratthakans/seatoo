@@ -239,3 +239,71 @@ test("D-1: a paid ticket shows a QR of the booking code; an unpaid one doesn't",
   await expect(page.getByText(unpaid, { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("img", { name: /QR ticket/ })).toHaveCount(0);
 });
+
+test("B-2: the booking form sends the return boat and the ticket shows it", async ({ page }) => {
+  const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  await page.goto(`/r/akira-lipe?flight=FD3102&date=${date}&pax=1`);
+  await page.getByRole("button", { name: /ต่อไป: ข้อมูลผู้เดินทาง/ }).click({ timeout: 15_000 });
+
+  const form = page.locator("main form");
+  await form.locator('input[autocomplete="name"]').nth(0).fill("Boat Guest");
+  await form.locator('input[required][autocomplete="off"]').first().fill("AB1234567");
+  await form.locator('input[autocomplete="name"]').nth(1).fill("Boat Guest");
+  await form.locator('input[autocomplete="tel"]').fill(newPhone());
+
+  // Optional: "choose later" is the default; each boat names the HDY flights it makes.
+  const boats = form.getByRole("radiogroup", { name: "รอบเรือขากลับจากเกาะหลีเป๊ะ" });
+  await expect(boats.getByRole("radio", { name: /เลือกทีหลัง/ })).toHaveAttribute("aria-checked", "true");
+  const boat1130 = boats.getByRole("radio", { name: /เรือ 11:30/ });
+  await expect(boat1130).toContainText("16:40");
+  await boat1130.click();
+  await expect(boat1130).toHaveAttribute("aria-checked", "true");
+
+  await form.locator('input[type="checkbox"]').check();
+  await form.getByRole("button", { name: /ต่อไป: ชำระเงิน/ }).click();
+
+  const link = page.locator('main a[href^="/booking/"]');
+  await expect(link).toBeVisible({ timeout: 15_000 });
+  const code = (await link.textContent())!.trim();
+  await page.goto(`/booking/${code}`);
+  await expect(page.getByTestId("return-boat")).toContainText("11:30", { timeout: 15_000 });
+});
+
+test("B-2: choose later, then set the return boat on the ticket with the contact phone", async ({ page }) => {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const phone = newPhone(); // 08xxxxxxxx
+  const res = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(5),
+      returnDate: ymd(8),
+      resortSlug: "akira-lipe",
+      contact: { name: "Later Guest", phone },
+      passengers: [{ fullName: "Later Guest", idNumber: "AB1234567", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(res.status()).toBe(201);
+  const code = ((await res.json()) as { booking: { code: string } }).booking.code;
+
+  await page.goto(`/booking/${code}`);
+  await expect(page.getByTestId("return-boat")).toContainText("ยังไม่ได้เลือก", { timeout: 15_000 });
+  const card = page.locator("[data-return-boat-card]");
+  const phoneInput = card.locator('input[type="tel"]');
+  await expect(phoneInput).toHaveValue("");
+  await card.getByRole("radio", { name: /เรือ 13:30/ }).click();
+
+  // Wrong phone → phone_mismatch, nothing saved.
+  await phoneInput.fill("+66 99 999 9999");
+  await card.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect(card.getByRole("alert")).toHaveText("เบอร์โทรนี้ไม่ตรงกับการจองนี้");
+  await expect(page.getByTestId("return-boat")).toContainText("ยังไม่ได้เลือก");
+
+  // Same phone in +66 format → saved, ticket updates in place.
+  await phoneInput.fill(`+66 ${phone.slice(1, 3)} ${phone.slice(3, 6)} ${phone.slice(6)}`);
+  await card.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect(page.getByTestId("return-boat")).toContainText("13:30");
+  await expect(card).toContainText("คุณเลือกเรือ 13:30 แล้ว");
+  await page.reload();
+  await expect(page.getByTestId("return-boat")).toContainText("13:30", { timeout: 15_000 });
+});

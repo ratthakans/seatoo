@@ -13,7 +13,7 @@
 | `guarantee` | type `GuaranteeCase` / `GuaranteeStatus`, `allowedNextStatuses()`, `canTransition()`, `evaluateDelay()`, `OVERNIGHT_CAP_PER_ROOM` (=1,500) |
 | `flights` | `GATEWAY_AIRPORTS`, `LiveFlightItem` |
 | `resorts` | `RESORTS` / `findResort()` — รีสอร์ตพาร์ตเนอร์เฉพาะข้อมูลที่แขกเห็นได้ (ไม่มีต้นทุน คอม partnerId) |
-| `schedule` | `FLIGHTS`, `RETURN_FLIGHTS`, `OPERATORS`, `BOAT_SLOTS` (ตารางเวลาสาธารณะ) |
+| `schedule` | `FLIGHTS`, `RETURN_FLIGHTS`, `OPERATORS`, `BOAT_SLOTS` (ตารางเวลาสาธารณะ), `RETURN_BOATS` / `isReturnBoat()` / `returnFlightsFor(boat)` (เรือขากลับจากหลีเป๊ะ, B-2) |
 | `contact` | `SUPPORT_PHONE`, `SUPPORT_WHATSAPP`, `TAT_LICENSE` |
 | `clock` | `toMin()`, `toTime()`, `addDays()`, `nightsBetween()` |
 | `types`, `format`, `journal` | ใช้ได้ทุกที่ |
@@ -54,9 +54,10 @@
 | GET | `/api/v1/eligibility` | — | `{ config, flights: [{ flight, eligibility }] }` |
 | GET | `/api/v1/eligibility` | `?flight=FD3102&date=YYYY-MM-DD` | `{ date, eligibility, lastGuaranteedBoat, quota, booked, seatsLeft }` |
 | GET | `/api/v1/quote` | `?pax=2&resort=<slug>` | `{ product, pax, pricePerPerson, total, parkFeeDueOnSite }` |
-| POST | `/api/v1/bookings` | `{ flightCode, date, returnDate, resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`) |
+| POST | `/api/v1/bookings` | `{ flightCode, date, returnDate, returnBoat? ("09:30"\|"11:30"\|"13:30"), resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`) |
 | GET | `/api/v1/bookings/:code` | — | `{ booking, guarantee: {status,newBoat,newBoatDate,overnight} \| null }` |
 | POST | `/api/v1/bookings/:code/pay` | `{ method: "card", cardToken: "tokn_…" }` หรือ `{ method: "promptpay" }` | `{ status: "successful"\|"pending"\|"failed", authorizeUri?, qrImageUrl? }` |
+| PUT | `/api/v1/bookings/:code/return-boat` | `{ returnBoat, phone? }` — เจ้าของที่ login อยู่ หรือเบอร์ตรงกับผู้ติดต่อ (B-2) | `{ booking }` · error `invalid_return_boat` / `phone_mismatch` (403) / `not_found` / `booking_closed` |
 
 - Booking errors: `pdpa_required`, `invalid_date`, `date_in_past`, `return_before_outbound`, `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `unknown_resort`, `flight_quota_full` (409)
 - บัตร: ใช้ Omise.js สร้าง `cardToken` ฝั่ง browser (public key `NEXT_PUBLIC_OMISE_PUBLIC_KEY`) — ห้ามส่งเลขบัตรมาที่ server

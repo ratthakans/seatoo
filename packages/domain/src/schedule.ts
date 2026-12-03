@@ -21,6 +21,22 @@ export const RETURN_FLIGHTS: { code: string; airline: string; departHdy: string;
   { code: "FD3115", airline: "AirAsia", departHdy: "20:55", recommendedBoat: "13:30" },
 ];
 
+/** Speedboats leaving Koh Lipe for Pak Bara that SEATOO's return van meets (B-2). */
+export const RETURN_BOATS = ["09:30", "11:30", "13:30"] as const;
+export type ReturnBoat = (typeof RETURN_BOATS)[number];
+
+export function isReturnBoat(v: unknown): v is ReturnBoat {
+  return typeof v === "string" && (RETURN_BOATS as readonly string[]).includes(v);
+}
+
+/**
+ * Return flights out of HDY that a guest on this boat can make: every flight whose recommended
+ * boat is this one or a later one (an earlier boat always works).
+ */
+export function returnFlightsFor(boat: string) {
+  return RETURN_FLIGHTS.filter((f) => f.recommendedBoat >= boat);
+}
+
 export const OPERATORS: BoatOperator[] = [
   {
     id: "andaman-express",

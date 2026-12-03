@@ -21,8 +21,10 @@ import {
   type GuestQuote,
 } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
+import { ReturnBoatPicker, type ReturnBoatChoice } from "./return-boat-picker";
 import { EligibilityResult, FlightList } from "./flight-check";
 import { DEFAULT_PAX, parsePrefill } from "./resort-links";
+import { keepWords } from "@/components/website/keep-words";
 
 function bangkokToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
@@ -66,6 +68,7 @@ export function ResortBooking({
   const [passengers, setPassengers] = useState<PassengerManifestEntry[]>([]);
   const [contact, setContact] = useState({ name: "", phone: "", whatsapp: "", email: "" });
   const [returnDate, setReturnDate] = useState("");
+  const [returnBoat, setReturnBoat] = useState<ReturnBoatChoice>("");
   const [pdpa, setPdpa] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
@@ -156,6 +159,7 @@ export function ResortBooking({
         flightCode: avail.eligibility.flightCode,
         date,
         returnDate,
+        returnBoat: returnBoat || undefined,
         resortSlug,
         contact: {
           name: contact.name.trim(),
@@ -382,10 +386,7 @@ export function ResortBooking({
                 onChange={(e) => setContact({ ...contact, email: e.target.value })}
               />
             </Field>
-            <Field
-              label={t("วันเดินทางกลับจากเกาะหลีเป๊ะ", "Return date from Koh Lipe")}
-              hint={t("เราจะยืนยันรอบเรือขากลับกับคุณก่อนวันเดินทาง", "We'll confirm your return boat with you before the day.")}
-            >
+            <Field label={t("วันเดินทางกลับจากเกาะหลีเป๊ะ", "Return date from Koh Lipe")}>
               <Input
                 type="date"
                 required
@@ -394,6 +395,20 @@ export function ResortBooking({
                 onChange={(e) => setReturnDate(e.target.value)}
               />
             </Field>
+            <div className="space-y-2">
+              <p id="return-boat-label" className="text-sm font-medium text-slate-700">
+                {keepWords(t("รอบเรือขากลับจากเกาะหลีเป๊ะ", "Return boat from Koh Lipe"))}
+              </p>
+              <p className="text-xs text-slate-500">
+                {keepWords(
+                  t(
+                    "รถของเรารอรับที่ท่าเรือปากบาราแล้วพาไปสนามบินหาดใหญ่ เลือกรอบที่ทันเที่ยวบินขากลับของคุณ",
+                    "Our van meets your boat at Pak Bara and drives you to Hat Yai airport. Pick the boat that makes your flight home.",
+                  ),
+                )}
+              </p>
+              <ReturnBoatPicker value={returnBoat} onChange={setReturnBoat} allowLater labelledBy="return-boat-label" />
+            </div>
 
             <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
               <input

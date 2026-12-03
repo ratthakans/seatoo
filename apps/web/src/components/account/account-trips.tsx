@@ -196,6 +196,11 @@ function TripCard({ booking: b }: { booking: PublicBooking }) {
         <span className="inline-flex items-center gap-1">
           <Ship className="h-4 w-4 text-brand-700" /> {t("เรือ", "Boat")} {b.boat}
         </span>
+        {b.returnBoat && (
+          <span className="inline-flex items-center gap-1" data-testid="trip-return-boat">
+            <Ship className="h-4 w-4 -scale-x-100 text-brand-700" /> {t("ขากลับ", "Back")} {b.returnBoat}
+          </span>
+        )}
         <span className="inline-flex items-center gap-1">
           <Users className="h-4 w-4 text-brand-700" /> {b.passengers.length}
         </span>

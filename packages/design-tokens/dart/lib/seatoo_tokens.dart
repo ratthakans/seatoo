@@ -142,6 +142,9 @@ const Map<String, ({String en, String th})> _strings = {
   'error.phone_required': (en: 'A phone number is needed to create the login.', th: 'ต้องมีเบอร์โทรเพื่อสร้างบัญชีเข้าสู่ระบบ'),
   'error.invalid_role': (en: 'Choose a valid role.', th: 'กรุณาเลือกบทบาทให้ถูกต้อง'),
   'error.invalid_status': (en: 'That status isn\'t allowed.', th: 'สถานะนี้ใช้ไม่ได้'),
+  'error.invalid_return_boat': (en: 'Choose one of the return boats: 09:30, 11:30 or 13:30.', th: 'กรุณาเลือกรอบเรือขากลับ 09:30, 11:30 หรือ 13:30'),
+  'error.booking_closed': (en: 'This booking can\'t be changed any more.', th: 'การจองนี้แก้ไขไม่ได้แล้ว'),
+  'error.phone_mismatch': (en: 'That phone number doesn\'t match this booking.', th: 'เบอร์โทรนี้ไม่ตรงกับการจองนี้'),
   'error.unknown': (en: 'Something went wrong. Try again.', th: 'เกิดข้อผิดพลาด กรุณาลองใหม่'),
 };
 

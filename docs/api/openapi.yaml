@@ -282,7 +282,7 @@ paths:
         - 400: `invalid_json`, `pdpa_required`, `invalid_flight` (not a non-empty string ≤ 12 chars),
           `invalid_date` (not a real calendar date), `date_in_past`, `return_before_outbound`,
           `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `not_eligible`,
-          `unknown_resort`
+          `unknown_resort`, `invalid_return_boat`
         - 409: `flight_quota_full`
         - 500: `server_error`
       security:
@@ -342,6 +342,56 @@ paths:
                       - type: "null"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/v1/bookings/{code}/return-boat:
+    put:
+      tags: [Guest]
+      operationId: setReturnBoat
+      summary: Pick or change the return boat
+      description: |
+        B-2. Allowed while the booking is `pending_payment` or `confirmed` and `returnDate` is today or later.
+        Proof of ownership: the signed-in owner (Bearer / `sid`), or `phone` matching the booking's contact phone
+        (any format: `08…`, `+66 8…`).
+        Error codes: `invalid_json`, `invalid_return_boat` (400), `phone_mismatch` (403: not the owner and phone doesn't match), `not_found` (404), `booking_closed` (409).
+      security:
+        - {}
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [returnBoat]
+              properties:
+                returnBoat:
+                  type: string
+                  enum: ["09:30", "11:30", "13:30"]
+                phone:
+                  type: string
+                  description: Contact phone on the booking (not needed when signed in as the owner).
+      responses:
+        "200":
+          description: Updated booking.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/PublicBooking"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/v1/bookings/{code}/pay:
     post:
@@ -1724,6 +1774,10 @@ components:
           type: string
           format: date
           description: Must be after `date`.
+        returnBoat:
+          type: string
+          enum: ["09:30", "11:30", "13:30"]
+          description: Optional (B-2). Boat leaving Koh Lipe on `returnDate`; the guest can set it later with `setReturnBoat`.
         resortSlug:
           type: string
           description: Resort slug from the guest's resort link; must be a known resort.

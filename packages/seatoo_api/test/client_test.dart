@@ -162,4 +162,23 @@ void main() {
           .having((e) => e.status, 'status', 409)),
     );
   });
+
+  test('setReturnBoat sends PUT with the phone proof', () async {
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        expect(req.method, 'PUT');
+        expect(req.url.path, '/api/v1/bookings/SCABC/return-boat');
+        final b = jsonDecode(req.body) as Map;
+        expect(b['returnBoat'], '11:30');
+        expect(b['phone'], '0812345678');
+        return http.Response('{"error":"booking_closed"}', 409);
+      }),
+    );
+    await expectLater(
+      api.setReturnBoat('SCABC', '11:30', phone: '0812345678'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'booking_closed')),
+    );
+    expect(seatooReturnBoats, ['09:30', '11:30', '13:30']);
+  });
 }

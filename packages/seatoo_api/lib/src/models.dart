@@ -378,6 +378,9 @@ class GuestBooking {
   final String boat;
   final String cutoff;
   final String returnDate;
+
+  /// Boat leaving Koh Lipe on [returnDate] (B-2); null until the guest picks one.
+  final String? returnBoat;
   final int pax;
   final int pricePerPerson;
   final int total;
@@ -400,6 +403,7 @@ class GuestBooking {
     required this.boat,
     required this.cutoff,
     required this.returnDate,
+    this.returnBoat,
     required this.pax,
     required this.pricePerPerson,
     required this.total,
@@ -433,6 +437,8 @@ class GuestBooking {
       boat: _s(j, 'boat'),
       cutoff: _s(j, 'cutoff'),
       returnDate: _s(j, 'returnDate'),
+      returnBoat:
+          (j['returnBoat'] is String && (j['returnBoat'] as String).isNotEmpty) ? j['returnBoat'] as String : null,
       pax: _i(quote, 'pax', 1),
       pricePerPerson: _i(quote, 'pricePerPerson'),
       total: _i(quote, 'total'),

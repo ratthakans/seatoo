@@ -44,6 +44,8 @@ export interface CreateBookingBody {
   flightCode: string;
   date: string;
   returnDate: string;
+  /** B-2: boat leaving Koh Lipe; omitted = choose later on the ticket page. */
+  returnBoat?: string;
   resortSlug?: string;
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
@@ -88,6 +90,11 @@ export const conciergeApi = {
     call<{ booking: GuestBooking }>("/api/v1/bookings", { method: "POST", body: JSON.stringify(body) }),
   booking: (code: string) =>
     call<{ booking: GuestBooking; guarantee: GuestGuarantee | null }>(`/api/v1/bookings/${encodeURIComponent(code)}`),
+  setReturnBoat: (code: string, body: { returnBoat: string; phone?: string }) =>
+    call<{ booking: GuestBooking }>(`/api/v1/bookings/${encodeURIComponent(code)}/return-boat`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
   pay: (code: string, body: { method: "card"; cardToken?: string } | { method: "promptpay" }) =>
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
 };

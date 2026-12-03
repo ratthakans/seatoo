@@ -158,6 +158,9 @@ class SeatooApi {
       ResortArrivals.fromJson(await _send('GET', '/resort/arrivals', query: {'resort': resort}));
 }
 
+/// Return boats leaving Koh Lipe (B-2). Same list as `RETURN_BOATS` on the server.
+const seatooReturnBoats = ['09:30', '11:30', '13:30'];
+
 /// Guest endpoints (SEATOO App). Public unless noted.
 extension GuestApi on SeatooApi {
   /// Signed-in user and their bookings (requires a token).
@@ -209,11 +212,13 @@ extension GuestApi on SeatooApi {
     required List<NewPassenger> passengers,
     required bool pdpaAccepted,
     String? resortSlug,
+    String? returnBoat,
   }) async {
     final j = await _send('POST', '/bookings', body: {
       'flightCode': flightCode,
       'date': date,
       'returnDate': returnDate,
+      if (returnBoat != null) 'returnBoat': returnBoat,
       if (resortSlug != null) 'resortSlug': resortSlug,
       'contact': {
         'name': contactName,
@@ -223,6 +228,16 @@ extension GuestApi on SeatooApi {
       },
       'passengers': passengers.map((p) => p.toJson()).toList(),
       'pdpaAccepted': pdpaAccepted,
+    });
+    return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
+  }
+
+  /// Pick or change the return boat. Send the booking's contact [phone] unless signed in as the owner.
+  /// Errors: invalid_return_boat, phone_mismatch (403), not_found (404), booking_closed (409).
+  Future<GuestBooking> setReturnBoat(String code, String returnBoat, {String? phone}) async {
+    final j = await _send('PUT', '/bookings/${Uri.encodeComponent(code)}/return-boat', body: {
+      'returnBoat': returnBoat,
+      if (phone != null) 'phone': phone,
     });
     return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
   }
