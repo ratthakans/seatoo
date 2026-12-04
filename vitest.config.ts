@@ -6,6 +6,8 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)) },
   },
+  // apps/web uses "jsx": "preserve" (Next compiles it); tests need the automatic runtime.
+  esbuild: { jsx: "automatic" },
   test: {
     include: ["packages/*/src/**/*.test.ts", "apps/web/src/**/*.test.{ts,tsx}"],
     environment: "node",

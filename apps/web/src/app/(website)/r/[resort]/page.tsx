@@ -9,6 +9,7 @@ import { keepWords } from "@/components/website/keep-words";
 import { Img } from "@/components/shared/ui";
 import { ResortBooking } from "@/components/booking/resort-booking";
 import { GuaranteeNote } from "@/components/booking/guarantee-note";
+import { SeaWidget } from "@/components/booking/sea-widget";
 import { parsePrefill } from "@/components/booking/resort-links";
 
 export async function generateMetadata(props: { params: Promise<{ resort: string }> }): Promise<Metadata> {
@@ -65,6 +66,7 @@ export default async function ResortGuestPage(props: {
           initialDate={prefill.date}
           initialPax={prefill.pax}
         />
+        <SeaWidget />
         <GuaranteeNote />
       </div>
     </SiteShell>

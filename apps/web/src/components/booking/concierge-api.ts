@@ -2,25 +2,28 @@
  * Thin browser-side wrappers around the guest `/api/v1` endpoints (see docs/pm/CONTRACTS.md).
  * No business rules here: price, cutoff, eligibility and quota are decided by the API.
  */
-import type { CUTOFF_CONFIG, Eligibility, PublicBooking } from "@seatoo/domain/concierge";
+import type { PublicBooking } from "@seatoo/domain/concierge";
 import type { GuaranteeStatus } from "@seatoo/domain/guarantee";
-import type { Flight, Lang, LText, PassengerManifestEntry } from "@seatoo/domain/types";
+import type { Lang, LText, PassengerManifestEntry } from "@seatoo/domain/types";
 import { errorText as tokenErrorText } from "@seatoo/design-tokens";
+import type { components } from "@/lib/api-types";
 
-export interface FlightAvailability {
-  date: string;
-  eligibility: Eligibility;
-  /** Latest boat the guarantee is sold against (from CUTOFF_CONFIG on the server). */
-  lastGuaranteedBoat: string;
-  quota: number;
-  booked: number;
-  seatsLeft: number;
-}
+type Schemas = components["schemas"];
 
-export interface EligibilityList {
-  config: typeof CUTOFF_CONFIG;
-  flights: { flight: Flight; eligibility: Eligibility }[];
-}
+/** `GET /api/v1/eligibility?flight=&date=` — one flight's eligibility + seats left on `date`. */
+export type FlightAvailability = Schemas["FlightAvailability"];
+
+/**
+ * `GET /api/v1/eligibility?date=` — every known HDY arrival with eligibility, SEATOO seats left on `date`
+ * and the airline's own booking site (V-12), plus return-flight suggestions. SEATOO doesn't sell air tickets.
+ */
+export type EligibilityList = Schemas["EligibilityList"];
+export type EligibleFlight = Schemas["EligibleFlight"];
+export type ReturnFlight = Schemas["ReturnFlight"];
+
+/** `GET /api/v1/sea` — season + wave forecast (V-8). Guidance only; `days` is empty when the source is down. */
+export type SeaReport = Schemas["SeaReport"];
+export type SeaDay = Schemas["SeaDay"];
 
 export interface GuestQuote {
   product: { id: string; name: LText; included: LText[]; priceUsdDisplay: number };
@@ -84,9 +87,10 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const conciergeApi = {
-  eligibleFlights: () => call<EligibilityList>("/api/v1/eligibility"),
+  eligibleFlights: (date?: string) => call<EligibilityList>(`/api/v1/eligibility${date ? `?date=${encodeURIComponent(date)}` : ""}`),
   availability: (flight: string, date: string) =>
     call<FlightAvailability>(`/api/v1/eligibility?flight=${encodeURIComponent(flight)}&date=${encodeURIComponent(date)}`),
+  sea: () => call<SeaReport>("/api/v1/sea"),
   quote: (pax: number, resort?: string) =>
     call<GuestQuote>(`/api/v1/quote?pax=${pax}${resort ? `&resort=${encodeURIComponent(resort)}` : ""}`),
   createBooking: (body: CreateBookingBody) =>

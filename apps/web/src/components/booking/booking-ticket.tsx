@@ -15,6 +15,7 @@ import { ConciergePay } from "./concierge-pay";
 import { GuaranteeNote } from "./guarantee-note";
 import { BookingStatusPill } from "./status-pill";
 import { TicketQr } from "./ticket-qr";
+import { IslandGuide } from "./island-guide";
 import { ReturnBoatCard } from "./return-boat-card";
 import { canChooseReturnBoat, returnBoatNeededSoon } from "./return-boat";
 import { bangkokToday } from "@/components/account/trips";
@@ -162,6 +163,9 @@ export function BookingTicket({ code }: { code: string }) {
           )}
         </p>
       </Card>
+
+      {/* V-5: paid tickets get "what to do on Koh Lipe" (journal guides + curated partners). */}
+      {showQr && <IslandGuide code={b.code} />}
 
       <GuaranteeNote />
 

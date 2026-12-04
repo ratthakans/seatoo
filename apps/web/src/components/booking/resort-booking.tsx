@@ -22,7 +22,8 @@ import {
 } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
 import { ReturnBoatPicker, type ReturnBoatChoice } from "./return-boat-picker";
-import { EligibilityResult, FlightList } from "./flight-check";
+import { EligibilityResult } from "./flight-check";
+import { BoatFlightPicker, ReturnFlightSuggestions } from "./flight-suggestions";
 import { DEFAULT_PAX, parsePrefill } from "./resort-links";
 import { keepWords } from "@/components/website/keep-words";
 
@@ -76,12 +77,21 @@ export function ResortBooking({
   // Step 3 — pay
   const [booking, setBooking] = useState<GuestBooking | null>(null);
 
+  // V-12: flights that make the boat + seats left, for the chosen date.
   useEffect(() => {
+    if (!date) {
+      setList(null);
+      return;
+    }
+    let cancelled = false;
     conciergeApi
-      .eligibleFlights()
-      .then(setList)
-      .catch(() => setList(null));
-  }, []);
+      .eligibleFlights(date)
+      .then((r) => !cancelled && setList(r))
+      .catch(() => !cancelled && setList(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [date]);
 
   // Live eligibility + seats as the guest types.
   useEffect(() => {
@@ -109,6 +119,8 @@ export function ResortBooking({
   }, [flight, date]);
 
   const bookable = !!avail && avail.eligibility.eligible && avail.seatsLeft > 0;
+  // A typed/prefilled flight is still being checked — don't flash the flight list meanwhile.
+  const pendingCheck = flight.replace(/\s+/g, "").length >= 3 && !!date && !avail && !checkError;
   const maxPax = bookable ? Math.min(CONCIERGE.maxPaxPerBooking, avail.seatsLeft) : CONCIERGE.maxPaxPerBooking;
 
   useEffect(() => {
@@ -236,22 +248,8 @@ export function ResortBooking({
           {formError && !checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
           {avail && <EligibilityResult result={avail} list={list} />}
 
-          {avail && !bookable && list && (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-slate-900">{t("เที่ยวบินเช้าที่เข้าเงื่อนไข", "Morning flights that qualify")}</p>
-              <FlightList list={list} onlyEligible onPick={(code) => setFlight(code)} selected={flight} />
-            </div>
-          )}
-
-          {!avail && !checking && list && (
-            <details className="rounded-xl border border-slate-200 p-3 text-sm">
-              <summary className="cursor-pointer font-medium text-slate-700">
-                {t("ดูเที่ยวบินเช้าที่ลงหาดใหญ่", "See morning flights into Hat Yai")}
-              </summary>
-              <div className="mt-3">
-                <FlightList list={list} onPick={(code) => setFlight(code)} selected={flight} />
-              </div>
-            </details>
+          {list && !bookable && !pendingCheck && (
+            <BoatFlightPicker list={list} date={list.date} selected={flight} onPick={(code) => setFlight(code)} />
           )}
 
           {bookable && (
@@ -409,6 +407,8 @@ export function ResortBooking({
               </p>
               <ReturnBoatPicker value={returnBoat} onChange={setReturnBoat} allowLater labelledBy="return-boat-label" />
             </div>
+
+            {list && <ReturnFlightSuggestions flights={list.returnFlights} returnDate={returnDate || undefined} />}
 
             <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
               <input

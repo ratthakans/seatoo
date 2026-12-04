@@ -6,7 +6,8 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { useT } from "@/components/shared/providers";
 import { Button, Card, Field, Input } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText, type EligibilityList, type FlightAvailability } from "./concierge-api";
-import { EligibilityResult, FlightList } from "./flight-check";
+import { EligibilityResult } from "./flight-check";
+import { BoatFlightPicker, ReturnFlightSuggestions } from "./flight-suggestions";
 import { ResortPicker } from "./resort-picker";
 
 /** K-2: is my flight eligible for the guarantee, and are there seats on that date? */
@@ -20,13 +21,25 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
+  // V-12: flights that make the boat + seats left, for the chosen date.
   useEffect(() => {
+    if (!date) return;
+    let cancelled = false;
     conciergeApi
-      .eligibleFlights()
-      .then(setList)
-      .catch(() => setList(null));
-  }, []);
+      .eligibleFlights(date)
+      .then((r) => !cancelled && setList(r))
+      .catch(() => !cancelled && setList(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [date]);
+
+  const pickFlight = (code: string) => {
+    setFlight(code);
+    window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
 
   useEffect(() => {
     const code = flight.replace(/\s+/g, "").toUpperCase();
@@ -56,61 +69,63 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-4 p-5 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("เลขเที่ยวบินที่ลงหาดใหญ่", "Flight number into Hat Yai")}>
-            <Input
-              value={flight}
-              onChange={(e) => setFlight(e.target.value.toUpperCase().slice(0, 8))}
-              placeholder="FD3102"
-              autoComplete="off"
-            />
-          </Field>
-          <Field label={t("วันที่", "Date")}>
-            <Input type="date" min={defaultDate} value={date} onChange={(e) => setDate(e.target.value)} />
-          </Field>
-        </div>
-        {loading && (
-          <p className="flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังตรวจสอบ…", "Checking…")}
-          </p>
-        )}
-        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(error, lang)}</p>}
-        {avail && <EligibilityResult result={avail} list={list} />}
-        {bookable && !picking && (
-          <Button
-            variant="accent"
-            size="lg"
-            block
-            onClick={() => {
-              setPicking(true);
-              window.setTimeout(() => pickerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-            }}
-          >
-            {label("action.book_now", lang)}
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        )}
-        {bookable && picking && (
-          <div ref={pickerRef} className="space-y-2 border-t border-slate-200 pt-4">
-            <p className="text-sm font-semibold text-slate-900">
-              {t("คุณพักรีสอร์ตไหนบนเกาะหลีเป๊ะ?", "Which Koh Lipe resort are you staying at?")}
-            </p>
-            <p className="text-xs text-slate-500">
-              {t(
-                `เราจะพาคุณไปหน้าจองของรีสอร์ต พร้อมเที่ยวบิน ${avail.eligibility.flightCode} วันที่ ${date}`,
-                `We'll take you to your resort's booking page with ${avail.eligibility.flightCode} on ${date} filled in.`,
-              )}
-            </p>
-            <ResortPicker flight={avail.eligibility.flightCode} date={date} />
+      <div ref={formRef} className="scroll-mt-20">
+        <Card className="space-y-4 p-5 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("เลขเที่ยวบินที่ลงหาดใหญ่", "Flight number into Hat Yai")}>
+              <Input
+                value={flight}
+                onChange={(e) => setFlight(e.target.value.toUpperCase().slice(0, 8))}
+                placeholder="FD3102"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label={t("วันที่", "Date")}>
+              <Input type="date" min={defaultDate} value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
           </div>
-        )}
-      </Card>
+          {loading && (
+            <p className="flex items-center gap-2 text-sm text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังตรวจสอบ…", "Checking…")}
+            </p>
+          )}
+          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(error, lang)}</p>}
+          {avail && <EligibilityResult result={avail} list={list} />}
+          {bookable && !picking && (
+            <Button
+              variant="accent"
+              size="lg"
+              block
+              onClick={() => {
+                setPicking(true);
+                window.setTimeout(() => pickerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
+            >
+              {label("action.book_now", lang)}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          )}
+          {bookable && picking && (
+            <div ref={pickerRef} className="space-y-2 border-t border-slate-200 pt-4">
+              <p className="text-sm font-semibold text-slate-900">
+                {t("คุณพักรีสอร์ตไหนบนเกาะหลีเป๊ะ?", "Which Koh Lipe resort are you staying at?")}
+              </p>
+              <p className="text-xs text-slate-500">
+                {t(
+                  `เราจะพาคุณไปหน้าจองของรีสอร์ต พร้อมเที่ยวบิน ${avail.eligibility.flightCode} วันที่ ${date}`,
+                  `We'll take you to your resort's booking page with ${avail.eligibility.flightCode} on ${date} filled in.`,
+                )}
+              </p>
+              <ResortPicker flight={avail.eligibility.flightCode} date={date} />
+            </div>
+          )}
+        </Card>
+      </div>
 
       {list && (
-        <section className="space-y-3">
-          <div>
-            <h2 className="font-semibold text-slate-900">{t("เที่ยวบินเช้าที่ลงหาดใหญ่", "Morning flights into Hat Yai")}</h2>
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <BoatFlightPicker list={list} date={list.date} selected={flight} onPick={pickFlight} />
             <p className="text-xs text-slate-500">
               {t(
                 `ต้องลงจอดตามตารางไม่เกิน ${list.flights.find((f) => f.eligibility.latestCutoff)?.eligibility.latestCutoff ?? ""} เพื่อทันเรือรอบสุดท้ายที่เรารับประกัน (${list.config.lastGuaranteedBoat})`,
@@ -118,8 +133,8 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
               )}
             </p>
           </div>
-          <FlightList list={list} onPick={setFlight} selected={flight} />
-        </section>
+          <ReturnFlightSuggestions flights={list.returnFlights} />
+        </div>
       )}
     </div>
   );

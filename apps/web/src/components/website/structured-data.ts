@@ -1,0 +1,117 @@
+import { CONCIERGE } from "@seatoo/domain/concierge";
+import { SUPPORT_PHONE } from "@seatoo/domain/contact";
+import { loc } from "@seatoo/domain/format";
+import { JOURNAL_CATEGORIES, type JournalArticle } from "@seatoo/domain/journal";
+import type { Lang } from "@seatoo/domain/types";
+import type { FaqItem } from "./home-faq-data";
+
+/**
+ * V-11: schema.org JSON-LD for the website. Pure builders (tested in structured-data.test.ts);
+ * `<JsonLd>` in json-ld.tsx renders them. Only facts we already state on the site — no ratings,
+ * no licence numbers, no address — and the price is read from @seatoo/domain.
+ */
+
+type Json = Record<string, unknown>;
+
+const CONTEXT = "https://schema.org";
+export const BRAND = "SEATOO";
+
+const abs = (base: string, path: string) => (/^https?:\/\//.test(path) ? path : `${base}${path.startsWith("/") ? "" : "/"}${path}`);
+
+/** Stable @id so the offer and articles can point at the one organisation node. */
+export const orgId = (base: string) => `${base}/#organization`;
+
+/** Hreflang-style language tag for `inLanguage`. */
+const langTag = (lang: Lang) => (lang === "en" ? "en" : "th");
+
+export function organizationLd(base: string, lang: Lang): Json {
+  return {
+    "@context": CONTEXT,
+    "@type": "TravelAgency",
+    "@id": orgId(base),
+    name: BRAND,
+    url: base,
+    logo: abs(base, "/brand/seatoo-mark.svg"),
+    image: abs(base, "/images/hero-lipe.jpg"),
+    description: loc(
+      {
+        th: "ไปทะเล ไม่ต้องคิดเอง — รถและเรือจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงหน้าหาดบนเกาะหลีเป๊ะ พร้อม SEATOO Host ทุกจุดต่อ",
+        en: "The sea, sorted — van and boat from Hat Yai airport via Pak Bara pier to the beach on Koh Lipe, with a SEATOO Host at every hand-off.",
+      },
+      lang,
+    ),
+    telephone: SUPPORT_PHONE,
+    areaServed: ["Hat Yai", "Pak Bara", "Koh Lipe"],
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: SUPPORT_PHONE,
+      contactType: "customer service",
+      availableLanguage: ["Thai", "English"],
+    },
+  };
+}
+
+/** The one thing we sell today: the HDY → Pak Bara → Koh Lipe round trip. */
+export function transferOfferLd(base: string, lang: Lang): Json {
+  return {
+    "@context": CONTEXT,
+    "@type": "Product",
+    "@id": `${base}/#transfer`,
+    sku: CONCIERGE.id,
+    name: loc(CONCIERGE.name, lang),
+    description: CONCIERGE.included.map((x) => loc(x, lang)).join(" · "),
+    image: abs(base, "/images/hero-lipe.jpg"),
+    brand: { "@type": "Brand", name: BRAND },
+    offers: {
+      "@type": "Offer",
+      price: CONCIERGE.pricePerPerson,
+      priceCurrency: "THB",
+      url: abs(base, "/planner"),
+      seller: { "@id": orgId(base) },
+    },
+  };
+}
+
+export function faqLd(items: FaqItem[], lang: Lang): Json {
+  return {
+    "@context": CONTEXT,
+    "@type": "FAQPage",
+    inLanguage: langTag(lang),
+    mainEntity: items.map((it) => ({
+      "@type": "Question",
+      name: loc(it.q, lang),
+      acceptedAnswer: { "@type": "Answer", text: loc(it.a, lang) },
+    })),
+  };
+}
+
+export function articleLd(article: JournalArticle, base: string, lang: Lang): Json {
+  const url = abs(base, `/journal/${encodeURIComponent(article.slug)}`);
+  const cat = JOURNAL_CATEGORIES.find((c) => c.id === article.category);
+  return {
+    "@context": CONTEXT,
+    "@type": "Article",
+    headline: loc(article.title, lang),
+    description: loc(article.excerpt, lang),
+    image: [abs(base, article.image)],
+    datePublished: article.publishedAt,
+    dateModified: article.publishedAt,
+    inLanguage: langTag(lang),
+    articleSection: cat ? loc(cat.label, lang) : article.category,
+    author: { "@type": "Organization", name: article.author },
+    publisher: { "@type": "Organization", "@id": orgId(base), name: BRAND, logo: abs(base, "/brand/seatoo-mark.svg") },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  };
+}
+
+/**
+ * JSON for a `<script type="application/ld+json">`. `<` is escaped so text can never close the
+ * script tag; U+2028/2029 are escaped for old JS parsers. The result still parses to the same data.
+ */
+export function serializeJsonLd(data: Json | Json[]) {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}

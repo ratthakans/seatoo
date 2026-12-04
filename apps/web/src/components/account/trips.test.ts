@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { colors, label, toneOf } from "@seatoo/design-tokens";
-import { bangkokToday, bookingStatusKey, bookingStatusTone, groupTrips, normaliseCode } from "./trips";
+import { bangkokToday, bookingStatusKey, bookingStatusTone, groupTrips, guideTrip, normaliseCode } from "./trips";
 
 const b = (code: string, status: string, date: string, returnDate: string, cancelReason?: "payment_timeout" | "ops" | "refunded") =>
   ({ code, status, date, returnDate, createdAt: `${date}T00:00:00Z`, cancelReason }) as {
@@ -78,5 +78,22 @@ describe("helpers", () => {
     expect(normaliseCode(" se-ab12 ")).toBe("SE-AB12");
     expect(normaliseCode("../x")).toBe("X");
     expect(normaliseCode("  ")).toBe("");
+  });
+});
+
+describe("guideTrip (V-5)", () => {
+  it("picks the soonest paid upcoming trip, skipping unpaid ones", () => {
+    const list = [
+      b("ST-A", "pending_payment", "2026-12-10", "2026-12-12"),
+      b("ST-B", "confirmed", "2026-12-11", "2026-12-13"),
+      b("ST-C", "completed", "2026-12-12", "2026-12-14"),
+    ];
+    expect(guideTrip(list)?.code).toBe("ST-B");
+    expect(guideTrip([list[2]])?.code).toBe("ST-C");
+  });
+
+  it("is undefined when no upcoming trip is paid", () => {
+    expect(guideTrip([b("ST-A", "pending_payment", "2026-12-10", "2026-12-12")])).toBeUndefined();
+    expect(guideTrip([])).toBeUndefined();
   });
 });

@@ -9,9 +9,10 @@ import { useT } from "@/components/shared/providers";
 import { Img, Input, cn } from "@/components/shared/ui";
 import { keepWords } from "./keep-words";
 
-export function JournalList() {
+/** `initialCat`: from `/journal?cat=` (the sea-category menu, V-11). */
+export function JournalList({ initialCat = "all" }: { initialCat?: "all" | JournalCategory }) {
   const { lang, t, l } = useT();
-  const [cat, setCat] = useState<"all" | JournalCategory>("all");
+  const [cat, setCat] = useState<"all" | JournalCategory>(initialCat);
   const [query, setQuery] = useState("");
 
   const featured = JOURNAL_ARTICLES.find((a) => a.featured) ?? JOURNAL_ARTICLES[0];

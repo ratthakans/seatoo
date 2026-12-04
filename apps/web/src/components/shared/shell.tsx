@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Globe, LayoutDashboard, LogOut, Menu, MessageCircle, Phone, Ticket, User as UserIcon, X } from "lucide-react";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
+import { JOURNAL_CATEGORIES } from "@seatoo/domain/journal";
 import { User } from "@seatoo/domain/types";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
@@ -205,7 +206,7 @@ export function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-slate-50">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-3">
             <SeatooLogo variant="dark" size="sm" />
             <p className="text-sm leading-relaxed text-slate-600">
@@ -239,6 +240,19 @@ export function Footer() {
                   {t("คู่มือ & บล็อก", "Seatoo Journal")}
                 </Link>
               </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{t("คู่มือทะเล", "Sea guides")}</h4>
+            <ul className="space-y-2 text-sm text-slate-600">
+              {JOURNAL_CATEGORIES.filter((c) => c.id !== "all").map((c) => (
+                <li key={c.id}>
+                  <Link href={`/journal?cat=${c.id}`} className="hover:text-brand-800">
+                    {t(c.label.th, c.label.en)}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

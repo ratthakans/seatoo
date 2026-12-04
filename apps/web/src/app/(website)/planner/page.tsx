@@ -4,6 +4,7 @@ import { SiteShell } from "@/components/shared/shell";
 import { PageHero } from "@/components/website/marketing";
 import { FlightChecker } from "@/components/booking/flight-checker";
 import { GuaranteeNote } from "@/components/booking/guarantee-note";
+import { SeaWidget } from "@/components/booking/sea-widget";
 
 export const metadata = {
   title: "Flight checker",
@@ -28,6 +29,7 @@ export default async function PlannerPage() {
         )}
       />
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+        <SeaWidget />
         <FlightChecker defaultDate={today()} />
         <GuaranteeNote />
       </div>

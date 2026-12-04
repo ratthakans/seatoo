@@ -12,7 +12,8 @@ import { useT, useToast } from "@/components/shared/providers";
 import { Button, Card, EmptyState, Input, Tabs } from "@/components/shared/ui";
 import { BookingStatusPill } from "@/components/booking/status-pill";
 import { canChooseReturnBoat } from "@/components/booking/return-boat";
-import { bangkokToday, groupTrips, normaliseCode } from "./trips";
+import { IslandGuide } from "@/components/booking/island-guide";
+import { bangkokToday, groupTrips, guideTrip, normaliseCode } from "./trips";
 
 type Me = { user: User; bookings: PublicBooking[] };
 
@@ -90,6 +91,7 @@ export function AccountTrips() {
   const { user } = me;
   const list = tab === "upcoming" ? groups.upcoming : groups.past;
   const partner = user.role !== "traveler";
+  const guideFor = guideTrip(groups.upcoming);
 
   return (
     <div className="space-y-6">
@@ -170,6 +172,9 @@ export function AccountTrips() {
           ))}
         </ul>
       )}
+
+      {/* V-5: with a paid upcoming trip, show "what to do on Koh Lipe" (partner WhatsApp carries its code). */}
+      {tab === "upcoming" && guideFor && <IslandGuide code={guideFor.code} />}
     </div>
   );
 }

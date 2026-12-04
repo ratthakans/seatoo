@@ -9,11 +9,30 @@ import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { keepWords } from "@/components/website/keep-words";
 import { Button, Img } from "@/components/shared/ui";
+import { JsonLd } from "@/components/website/json-ld";
+import { SeaCategoryNav } from "@/components/website/sea-sections";
+import { siteUrl } from "@/components/website/seo";
+import { articleLd } from "@/components/website/structured-data";
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await props.params;
   const article = findArticle(slug);
-  return { title: article ? article.title.en : "Journal" };
+  if (!article) return { title: "Journal" };
+  const { lang } = await getT();
+  const url = `${siteUrl()}/journal/${encodeURIComponent(article.slug)}`;
+  return {
+    title: loc(article.title, lang),
+    description: loc(article.excerpt, lang),
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      url,
+      title: loc(article.title, lang),
+      description: loc(article.excerpt, lang),
+      images: [`${siteUrl()}${article.image}`],
+      publishedTime: article.publishedAt,
+    },
+  };
 }
 
 export default async function JournalArticlePage(props: { params: Promise<{ slug: string }> }) {
@@ -27,6 +46,8 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
 
   return (
     <SiteShell>
+      <JsonLd data={articleLd(article, siteUrl(), lang)} />
+      <SeaCategoryNav lang={lang} t={t} current={article.category} />
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <Link
           href="/journal"

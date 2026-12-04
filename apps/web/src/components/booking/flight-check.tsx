@@ -2,7 +2,6 @@
 
 import { AlertTriangle, CheckCircle2, Clock, Plane, Ship, XCircle } from "lucide-react";
 import { useT } from "@/components/shared/providers";
-import { cn } from "@/components/shared/ui";
 import type { EligibilityList, FlightAvailability } from "./concierge-api";
 
 /** Live result for one flight on one date: eligibility from the API + seats left. */
@@ -92,65 +91,5 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
       </dt>
       <dd className="mt-0.5 text-base font-bold tabular text-emerald-950">{value}</dd>
     </div>
-  );
-}
-
-/** Known morning arrivals at HDY with their eligibility (from GET /api/v1/eligibility). */
-export function FlightList({
-  list,
-  onPick,
-  selected,
-  onlyEligible,
-}: {
-  list: EligibilityList;
-  onPick?: (code: string) => void;
-  selected?: string;
-  onlyEligible?: boolean;
-}) {
-  const { t } = useT();
-  const rows = onlyEligible ? list.flights.filter((f) => f.eligibility.eligible) : list.flights;
-  return (
-    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
-      {rows.map(({ flight, eligibility }) => {
-        const content = (
-          <>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-slate-900">
-                {flight.code} <span className="font-normal text-slate-500">· {flight.airline}</span>
-              </span>
-              <span className="block text-xs text-slate-500">
-                {flight.from} {flight.depart} → HDY {flight.arrive}
-              </span>
-            </span>
-            {eligibility.eligible ? (
-              <span className="shrink-0 text-right text-xs font-semibold text-emerald-700">
-                {t("เข้าเงื่อนไข", "Eligible")}
-                <span className="block font-normal text-slate-500">{t(`เรือ ${eligibility.boat}`, `${eligibility.boat} boat`)}</span>
-              </span>
-            ) : (
-              <span className="shrink-0 text-right text-xs font-semibold text-slate-400">{t("ลงหลังเวลาตัดรับ", "Lands after cutoff")}</span>
-            )}
-          </>
-        );
-        return (
-          <li key={flight.code}>
-            {onPick ? (
-              <button
-                type="button"
-                onClick={() => onPick(flight.code)}
-                className={cn(
-                  "flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50",
-                  selected === flight.code && "bg-brand-50",
-                )}
-              >
-                {content}
-              </button>
-            ) : (
-              <div className="flex items-center justify-between gap-3 px-4 py-3">{content}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
   );
 }

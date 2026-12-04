@@ -53,3 +53,11 @@ export function bangkokToday(now: Date = new Date()): string {
 export function normaliseCode(input: string): string {
   return input.replace(/[^a-z0-9-]/gi, "").toUpperCase();
 }
+
+/**
+ * V-5: the trip whose code goes into partner WhatsApp messages on /account's "what to do on Koh Lipe"
+ * — the soonest upcoming trip that is paid (confirmed, or already checked in). Undefined = no guide.
+ */
+export function guideTrip<T extends Pick<PublicBooking, "status">>(upcoming: T[]): T | undefined {
+  return upcoming.find((b) => b.status === "confirmed" || b.status === "completed");
+}

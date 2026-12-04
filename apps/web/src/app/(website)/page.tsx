@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BellRing, Check, Hotel, Plane, ShieldCheck, UserRound } from "lucide-react";
+import { label } from "@seatoo/design-tokens";
 import { thb } from "@seatoo/domain/format";
 import { today } from "@seatoo/server/db";
 import { getT } from "@/lib/session";
@@ -7,11 +9,31 @@ import { SiteShell } from "@/components/shared/shell";
 import { Img } from "@/components/shared/ui";
 import { HomeBookingBar } from "@/components/booking/home-booking-bar";
 import { HomeFaq } from "@/components/website/home-faq";
+import { HOME_FAQS } from "@/components/website/home-faq-data";
+import { JsonLd } from "@/components/website/json-ld";
+import { IslandTopics, SeaCategoryNav } from "@/components/website/sea-sections";
+import { siteUrl } from "@/components/website/seo";
+import { faqLd, organizationLd, transferOfferLd } from "@/components/website/structured-data";
 import { type Feature, FeatureCards, PhotoSectionHead, ResortCards, RouteLegs } from "@/components/website/home-sections";
 import { keepWords } from "@/components/website/keep-words";
 import { CtaLink, Kicker, PRODUCT } from "@/components/website/marketing";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  const title = t("SEATOO — ไปทะเล ไม่ต้องคิดเอง · หาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "SEATOO — The sea, sorted · Hat Yai → Pak Bara → Koh Lipe");
+  const description = t(
+    `รถและเรือจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงหน้าหาดบนเกาะหลีเป๊ะ ในการจองเดียว ${thb(PRODUCT.priceThb)} ต่อคน ไป–กลับ พร้อม SEATOO Host ทุกจุดต่อ และคู่มือเกาะ ดำน้ำ กิจกรรมทางน้ำ และอาหาร`,
+    `Van and boat from Hat Yai airport via Pak Bara pier to the beach on Koh Lipe in one booking — ${thb(PRODUCT.priceThb)} per person, round trip, with a SEATOO Host at every hand-off. Plus guides to the islands, diving, water activities and food.`,
+  );
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: siteUrl() },
+    openGraph: { type: "website", url: siteUrl(), title, description, images: [`${siteUrl()}/images/hero-lipe.jpg`] },
+  };
+}
 
 export default async function HomePage() {
   const { lang, t } = await getT();
@@ -55,8 +77,15 @@ export default async function HomePage() {
     },
   ];
 
+  const base = siteUrl();
+
   return (
     <SiteShell>
+      {/* V-11: schema.org — the organisation, the ฿ transfer offer and the FAQ below. */}
+      <JsonLd data={organizationLd(base, lang)} />
+      <JsonLd data={transferOfferLd(base, lang)} />
+      <JsonLd data={faqLd(HOME_FAQS, lang)} />
+
       {/* Hero — v3 composition: full-bleed photo, headline, booking bar (W-5) */}
       <section className="relative isolate overflow-hidden bg-brand-900">
         <Img priority src="/images/hero-lipe.jpg" alt="Koh Lipe, Andaman Sea" className="absolute inset-0 -z-10 h-full w-full" />
@@ -68,24 +97,22 @@ export default async function HomePage() {
               HDY → {t("ปากบารา", "Pak Bara")} → {t("เกาะหลีเป๊ะ", "Koh Lipe")}
             </p>
 
-            <h1 className="text-4xl font-bold tracking-[-0.03em] sm:text-6xl sm:leading-[1.06]">
+            <h1 className="text-5xl font-bold tracking-[-0.03em] sm:text-7xl sm:leading-[1.02]">
               {lang === "en" ? (
                 <>
-                  From Hat Yai airport{" "}
-                  <span className="font-editorial italic font-normal text-linen">to your resort&apos;s front desk.</span>
+                  The sea, <span className="font-editorial italic font-normal text-linen">sorted.</span>
                 </>
               ) : (
                 <>
-                  จากสนามบิน<span className="nobr">หาดใหญ่</span>
-                  <br />
-                  <span className="text-white/90">
-                    ถึงหน้า<span className="nobr">ฟร้อนท์รีสอร์ต</span>
-                    <wbr />
-                    <span className="nobr">บนเกาะหลีเป๊ะ</span>
-                  </span>
+                  <span className="nobr">ไปทะเล</span> <span className="nobr text-white/90">ไม่ต้องคิดเอง</span>
                 </>
               )}
             </h1>
+            <p className="text-xl font-semibold tracking-tight text-white/95 sm:text-2xl">
+              {keepWords(
+                t("จากสนามบินหาดใหญ่ ถึงหน้าหาดบนเกาะหลีเป๊ะ ในการจองเดียว", "From Hat Yai airport to the sand on Koh Lipe, in one booking."),
+              )}
+            </p>
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-8">
               <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
@@ -107,15 +134,24 @@ export default async function HomePage() {
 
           <HomeBookingBar minDate={today()} className="mt-8" />
 
-          <Link
-            href="/planner"
-            className="mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 transition hover:decoration-white"
-          >
-            {t("ไม่แน่ใจว่าทันเรือ? เช็กเที่ยวบิน", "Not sure you'll make the boat? Check your flight")}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <CtaLink href="/planner">
+              {label("action.book_now", lang)}
+              <ArrowRight className="h-4 w-4" />
+            </CtaLink>
+            <Link
+              href="/planner"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 transition hover:decoration-white"
+            >
+              {t("เช็กก่อนว่าไฟลท์ของคุณทันเรือรอบไหน", "First, see which boat your flight makes")}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
+
+      {/* V-11: sea-category menu (journal categories) */}
+      <SeaCategoryNav lang={lang} t={t} />
 
       {/* Your route — the three legs as photo cards */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
@@ -131,6 +167,22 @@ export default async function HomePage() {
             `Everything is included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}).`,
           )}
         </p>
+      </section>
+
+      {/* V-11: what's on the island — links into the journal categories (guides, not things we sell) */}
+      <section className="border-t border-stone-hairline py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <PhotoSectionHead
+            kicker={t("บนเกาะ", "ON THE ISLAND")}
+            title={t("ถึงเกาะแล้ว ทำอะไรดี", "Once you're on the island")}
+            lead={t(
+              "อ่านก่อนไป: หาดไหนเหมาะกับคุณ ดำน้ำที่ไหน พายเรือช่วงไหนทะเลเรียบ และกินอะไรดี",
+              "Read before you go: which beach suits you, where to snorkel, when the water is calm for paddling, and what to eat.",
+            )}
+            link={{ href: "/journal", text: t("คู่มือทั้งหมด", "All guides") }}
+          />
+          <IslandTopics lang={lang} t={t} />
+        </div>
       </section>
 
       {/* Partner resorts — v3 stay cards; the transfer is what we sell, not rooms */}
