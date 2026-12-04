@@ -41,17 +41,42 @@ class _BookScreenState extends State<BookScreen> {
   bool _busy = false;
   String? _error;
 
+  bool _knownLoaded = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_known.isEmpty) {
-      AppScope.of(context).api
-          .knownFlights()
-          .then((f) {
-            if (mounted) setState(() => _known = f);
-          })
-          .catchError((_) {});
+    if (!_knownLoaded) {
+      _knownLoaded = true;
+      _loadKnown();
     }
+  }
+
+  /// Suggested flights with SEATOO seats left for the chosen date (V-12).
+  void _loadKnown() {
+    final date = _date;
+    AppScope.of(context).api
+        .knownFlights(date: date)
+        .then((f) {
+          if (mounted && date == _date) setState(() => _known = f);
+        })
+        .catchError((_) {});
+  }
+
+  String? _airlineUrlFor(String code) {
+    for (final f in _known) {
+      if (f.code == code) return f.airlineUrl;
+    }
+    return null;
+  }
+
+  Future<void> _openAirline(String url) async {
+    final app = AppScope.of(context);
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok && mounted) showSnack(context, app.t('Couldn’t open the page.', 'เปิดหน้านี้ไม่ได้'), error: true);
   }
 
   @override
@@ -158,6 +183,7 @@ class _BookScreenState extends State<BookScreen> {
           _returnDate = addDaysIso(_date, 3);
         }
         _avail = null;
+        _loadKnown();
       } else {
         _returnDate = isoOf(picked);
       }
@@ -221,12 +247,19 @@ class _BookScreenState extends State<BookScreen> {
               children: [
                 for (final f in _known.where((f) => f.eligibility.eligible))
                   ActionChip(
-                    avatar: const Icon(Icons.check_circle, size: 16, color: SeaColors.ok),
-                    label: Text('${f.code} · ${f.arrive}'),
-                    onPressed: () {
-                      _flight.text = f.code;
-                      _check();
-                    },
+                    key: Key('known-${f.code}'),
+                    avatar: Icon(
+                      f.seatsLeft > 0 ? Icons.check_circle : Icons.event_busy,
+                      size: 16,
+                      color: f.seatsLeft > 0 ? SeaColors.ok : SeaColors.muted,
+                    ),
+                    label: Text('${f.code} · ${f.arrive} · ${_seatsText(f.seatsLeft, app.thai)}'),
+                    onPressed: f.seatsLeft > 0
+                        ? () {
+                            _flight.text = f.code;
+                            _check();
+                          }
+                        : null,
                   ),
               ],
             ),
@@ -238,7 +271,10 @@ class _BookScreenState extends State<BookScreen> {
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
           ],
-          if (a != null) ...[const SizedBox(height: 12), _AvailabilityCard(a: a)],
+          if (a != null) ...[
+            const SizedBox(height: 12),
+            _AvailabilityCard(a: a, airlineUrl: _airlineUrlFor(a.eligibility.flightCode), onAirline: _openAirline),
+          ],
           if (ok && _quote != null) ...[
             const SizedBox(height: 20),
             Text(t('2 · Travellers', '2 · ผู้เดินทาง'), style: SeaType.style(SeaType.body, weight: FontWeight.w800)),
@@ -412,8 +448,10 @@ class _BookScreenState extends State<BookScreen> {
 }
 
 class _AvailabilityCard extends StatelessWidget {
-  const _AvailabilityCard({required this.a});
+  const _AvailabilityCard({required this.a, this.airlineUrl, required this.onAirline});
   final FlightAvailability a;
+  final String? airlineUrl;
+  final void Function(String url) onAirline;
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -443,6 +481,7 @@ class _AvailabilityCard extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.event_busy, color: SeaColors.danger),
           title: Text(t('This flight is full on that date.', 'ไฟลท์นี้เต็มแล้วในวันนั้น')),
+          subtitle: Text(seaLabel('flight.full', thai: app.thai)),
         ),
       );
     }
@@ -459,13 +498,28 @@ class _AvailabilityCard extends StatelessWidget {
           ),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        subtitle: Text(
-          t(
-            'Guaranteed connection (cutoff ${e.cutoff}) · ${a.seatsLeft} seats left',
-            'รับประกันต่อเรือ (ตัดรับ ${e.cutoff}) · เหลือ ${a.seatsLeft} ที่',
-          ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${t('Guaranteed connection (cutoff ${e.cutoff})', 'รับประกันต่อเรือ (ตัดรับ ${e.cutoff})')} · '
+              '${_seatsText(a.seatsLeft, app.thai)}',
+            ),
+            if (airlineUrl != null)
+              TextButton.icon(
+                key: const Key('book-airline'),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => onAirline(airlineUrl!),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text(seaLabel('flight.book_with_airline', thai: app.thai)),
+              ),
+          ],
         ),
       ),
     );
   }
 }
+
+/// "{n} seats left" / "Full" from the shared words (V-12).
+String _seatsText(int n, bool thai) =>
+    n > 0 ? seaLabel('flight.seats_left', thai: thai).replaceAll('{n}', '$n') : seaLabel('flight.full', thai: thai);

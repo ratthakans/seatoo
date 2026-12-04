@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../ui.dart';
 import 'home_screen.dart' show statusOf;
+import 'trip_info.dart';
 
 /// One trip: QR ticket, journey timeline from Host check-ins, guarantee status, payment.
 class TripScreen extends StatefulWidget {
@@ -99,6 +100,9 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   if (v.guarantee != null) _GuaranteeCard(view: v),
                   if (v.booking.isConfirmed) _Timeline(view: v),
                   _Details(booking: v.booking),
+                  // V-6: each loads on its own and hides itself if its call fails.
+                  const SeaCard(),
+                  const IslandGuide(),
                 ],
               ),
       ),

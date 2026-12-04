@@ -186,4 +186,117 @@ void main() {
     expect(find.byKey(const Key('flight')), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
   });
+
+  Future<void> openTrip(WidgetTester tester, String code) async {
+    await tester.enterText(find.byKey(const Key('find-code')), code);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('find-btn')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('V-6: ticket screen shows the sea card and "What to do on Koh Lipe"', (tester) async {
+    final fake = FakeApi({
+      'GET /bookings/ST-ABC123': {'booking': bookingJson('ST-ABC123')},
+      'GET /sea': seaJson(),
+      'GET /island-guide': guideJson(),
+    });
+    await pumpApp(tester, fake);
+    await openTrip(tester, 'ST-ABC123');
+
+    // Ticket itself still there.
+    expect(find.byKey(const Key('ticket-qr')), findsOneWidget);
+
+    final sea = find.byKey(const Key('sea-card'));
+    expect(sea, findsOneWidget);
+    expect(find.descendant(of: sea, matching: find.text(seaLabel('season.high', thai: false))), findsOneWidget);
+    expect(find.descendant(of: sea, matching: find.text(seaLabel('sea.calm', thai: false))), findsOneWidget);
+    expect(find.descendant(of: sea, matching: find.text(seaLabel('sea.moderate', thai: false))), findsOneWidget);
+    expect(find.textContaining('boat operators decide whether boats run'), findsOneWidget);
+
+    expect(find.byKey(const Key('island-guide')), findsOneWidget);
+    expect(find.text('What to do on Koh Lipe'), findsOneWidget);
+    for (final kind in ['islands', 'diving', 'water', 'food']) {
+      expect(find.byKey(Key('guide-$kind')), findsOneWidget);
+      expect(find.byKey(Key('article-$kind-guide')), findsOneWidget);
+    }
+    expect(find.text('Diving & snorkelling'), findsOneWidget);
+    // No partners from the API → no partner cards, no placeholders.
+    expect(find.text('WhatsApp'), findsNothing);
+  });
+
+  testWidgets('V-6: partner cards appear only when the API sends partners; Thai copy', (tester) async {
+    final fake = FakeApi({
+      'GET /bookings/ST-ABC123': {'booking': bookingJson('ST-ABC123')},
+      'GET /sea': seaJson(season: 'monsoon', withDays: false),
+      'GET /island-guide': guideJson(withPartner: true),
+    });
+    final app = await pumpApp(tester, fake);
+    await app.setThai(true);
+    await tester.pumpAndSettle();
+    await openTrip(tester, 'ST-ABC123');
+
+    final partner = find.byKey(const Key('partner-p1'));
+    expect(partner, findsOneWidget);
+    expect(find.descendant(of: partner, matching: find.text('Lipe Divers')), findsOneWidget);
+    expect(find.descendant(of: partner, matching: find.text('วอล์กกิ้งสตรีท')), findsOneWidget);
+    expect(find.descendant(of: partner, matching: find.textContaining('฿1,500')), findsOneWidget);
+    expect(find.byKey(const Key('wa-p1')), findsOneWidget);
+
+    expect(find.text('เที่ยวอะไรดีบนเกาะหลีเป๊ะ'), findsOneWidget);
+    expect(find.text('ดำน้ำ'), findsOneWidget);
+    expect(find.text(seaLabel('season.monsoon', thai: true)), findsOneWidget);
+    expect(find.text(seaLabel('sea.unavailable', thai: true)), findsOneWidget);
+    expect(find.text('ข้อมูลประกอบเท่านั้น เรือออกหรือไม่ ผู้ให้บริการเรือเป็นคนตัดสิน'), findsOneWidget);
+  });
+
+  testWidgets('V-6: sea / island-guide failures hide those sections, ticket still works', (tester) async {
+    final fake = FakeApi({
+      'GET /bookings/ST-ABC123': {'booking': bookingJson('ST-ABC123')},
+      'GET /sea': (dynamic _) => (500, {'error': 'server_error'}),
+      'GET /island-guide': 'NETWORK',
+    });
+    await pumpApp(tester, fake);
+    await openTrip(tester, 'ST-ABC123');
+
+    expect(find.byKey(const Key('ticket-qr')), findsOneWidget);
+    expect(find.text(seaLabel('booking.confirmed', thai: false)), findsOneWidget);
+    expect(find.byKey(const Key('sea-card')), findsNothing);
+    expect(find.byKey(const Key('island-guide')), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(fake.last('GET', '/sea'), isNotNull);
+    expect(fake.last('GET', '/island-guide'), isNotNull);
+  });
+
+  testWidgets('V-12: flight picker shows seats left, full flights are disabled', (tester) async {
+    final fake = FakeApi({
+      'GET /eligibility': (dynamic req) => {
+        'date': req.url.queryParameters['date'],
+        'flights': [
+          {
+            'flight': {'code': 'FD3102', 'airline': 'Thai AirAsia', 'from': 'DMK', 'arrive': '08:05'},
+            'eligibility': eligibilityJson('FD3102'),
+            'airlineUrl': 'https://www.airasia.com',
+            'seatsLeft': 5,
+          },
+          {
+            'flight': {'code': 'SL700', 'airline': 'Thai Lion Air', 'from': 'DMK', 'arrive': '07:40'},
+            'eligibility': eligibilityJson('SL700', arrive: '07:40'),
+            'airlineUrl': null,
+            'seatsLeft': 0,
+          },
+        ],
+      },
+    });
+    await pumpApp(tester, fake);
+    await tester.tap(find.byKey(const Key('book-cta')));
+    await tester.pumpAndSettle();
+
+    expect(fake.last('GET', '/eligibility')!.url.queryParameters['date'], isNotNull);
+    final open = tester.widget<ActionChip>(find.byKey(const Key('known-FD3102')));
+    final full = tester.widget<ActionChip>(find.byKey(const Key('known-SL700')));
+    expect(open.onPressed, isNotNull);
+    expect(full.onPressed, isNull);
+    expect(find.textContaining(seaLabel('flight.seats_left', thai: false).replaceAll('{n}', '5')), findsOneWidget);
+    expect(find.textContaining(seaLabel('flight.full', thai: false)), findsOneWidget);
+  });
 }

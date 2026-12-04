@@ -84,3 +84,51 @@ Future<AppState> pumpApp(WidgetTester tester, FakeApi fake, {bool thai = false})
   await tester.pumpAndSettle();
   return state;
 }
+
+/// `GET /api/v1/sea` (SeaReport, V-8).
+Map<String, Object?> seaJson({String season = 'high', bool withDays = true}) => {
+  'season': season,
+  'days': withDays
+      ? [
+          {'date': '2026-12-12', 'waveHeightMaxM': 0.4, 'level': 'calm'},
+          {'date': '2026-12-13', 'waveHeightMaxM': 1.2, 'level': 'moderate'},
+        ]
+      : [],
+  'source': 'open-meteo',
+  'updatedAt': '2026-12-04T00:00:00Z',
+};
+
+/// `GET /api/v1/island-guide` (V-4). Partners only when [withPartner].
+Map<String, Object?> guideJson({bool withPartner = false}) => {
+  'sections': [
+    for (final (kind, en, th) in [
+      ('islands', 'Islands & viewpoints', 'เกาะและจุดชมวิว'),
+      ('diving', 'Diving & snorkelling', 'ดำน้ำ'),
+      ('water', 'On the water', 'กิจกรรมทางน้ำ'),
+      ('food', 'Food', 'อาหาร'),
+    ])
+      {
+        'kind': kind,
+        'title': {'en': en, 'th': th},
+        'articles': [
+          {
+            'slug': '$kind-guide',
+            'title': {'en': '$en guide', 'th': 'คู่มือ$th'},
+            'image': '/journal/$kind.jpg',
+          },
+        ],
+        'partners': [
+          if (withPartner && kind == 'diving')
+            {
+              'id': 'p1',
+              'kind': 'diving',
+              'name': 'Lipe Divers',
+              'summary': {'en': 'Fun dives', 'th': 'ดำน้ำสนุก'},
+              'area': {'en': 'Walking Street', 'th': 'วอล์กกิ้งสตรีท'},
+              'priceFrom': 1500,
+              'whatsapp': '+66 81 234 5678',
+            },
+        ],
+      },
+  ],
+};
