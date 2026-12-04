@@ -35,7 +35,7 @@ export const KEEP_TOGETHER = [
   "Koh Lipe",
   "Hat Yai",
   "Pak Bara",
-  "Hong Move",
+  "อาดัง",
   "Carry-on",
 ] as const;
 

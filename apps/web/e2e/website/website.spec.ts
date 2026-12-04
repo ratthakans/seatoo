@@ -428,3 +428,19 @@ test("W-8: live pay sends the browser to Stripe's checkoutUrl", async ({ page })
   expect((await sent).postDataJSON()).toEqual({ method: "promptpay" });
   await expect(page).toHaveURL(checkoutUrl);
 });
+
+test("V-3: journal shows the sea categories and every article ends at the planner", async ({ page }) => {
+  await page.goto("/journal");
+  for (const label of ["เกาะ & หาด", "ดำน้ำ", "กิจกรรมทางน้ำ", "อาหาร", "การเดินทาง", "วางแผนทริป"]) {
+    await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(/Hong Move/i)).toHaveCount(0);
+
+  const res = await page.goto("/journal/islands-around-koh-lipe-adang-rawi-hin-ngam");
+  expect(res?.ok()).toBeTruthy();
+  await expect(page.locator("h1")).toContainText("อาดัง");
+  await expect(page.locator('a[href="/planner"]').last()).toBeVisible();
+
+  const gone = await page.goto("/journal/hong-move-ev-airport-taxi-hat-yai-to-pak-bara");
+  expect(gone?.status()).toBe(404);
+});

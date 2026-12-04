@@ -50,8 +50,8 @@ export function JournalList() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-neutral-600 sm:text-base">
             {t(
-              "เจาะลึกเวลาต่อไฟล์ท–รถไฟฟ้า Hong Move EV–สปีดโบ๊ท เทียบหาดและรีสอร์ท พร้อมจุดดำน้ำจากกัปตันตัวจริง",
-              "Flight-to-boat timings, Hong Move 100% EV airport transfers, beach comparisons and captain reef notes.",
+              "ไปทะเล ไม่ต้องคิดเอง: เกาะและหาดรอบหลีเป๊ะ ดำน้ำ พายเรือ ของกิน การเดินทาง และวางแผนทริป",
+              "The sea, sorted: Koh Lipe's islands and beaches, diving, paddling, food, getting there and trip planning.",
             )}
           </p>
         </div>
@@ -61,7 +61,7 @@ export function JournalList() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("ค้นหาบทความ เช่น Hong Move, ดำน้ำ", "Search guides...")}
+            placeholder={t("ค้นหาบทความ เช่น ดำน้ำ, หาด", "Search guides...")}
             className="rounded-full pl-10"
           />
         </div>
