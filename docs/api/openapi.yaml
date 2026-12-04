@@ -198,11 +198,11 @@ paths:
       summary: Flight eligibility for the Seamless Arrival Guarantee
       description: |
         Public.
-        - Without `flight`: every known HDY flight with its eligibility, plus the cutoff config → `EligibilityList`.
+        - Without `flight`: every known HDY flight with its eligibility, the airline's booking site and SEATOO seats
+          left on `date`, plus return flights and the cutoff config → `EligibilityList` (V-12).
         - With `flight`: eligibility for that flight plus seat quota on `date` → `FlightAvailability`.
           An unknown flight still returns 200 with `eligibility.eligible = false, reason = "unknown_flight"`.
-        `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`; it is checked
-        even when `flight` is omitted (where it is otherwise unused).
+        `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`.
         Error codes: `invalid_date` (400).
       security: []
       parameters:
@@ -215,7 +215,7 @@ paths:
         - name: date
           in: query
           required: false
-          description: Travel date `YYYY-MM-DD` (only used with `flight`).
+          description: Travel date `YYYY-MM-DD` (defaults to today, Asia/Bangkok).
           schema:
             type: string
             format: date
@@ -230,6 +230,47 @@ paths:
                   - $ref: "#/components/schemas/FlightAvailability"
         "400":
           $ref: "#/components/responses/BadRequest"
+
+  /api/v1/sea:
+    get:
+      tags: [Guest]
+      operationId: getSea
+      summary: Koh Lipe sea forecast + season (V-8)
+      description: |
+        Public. Wave forecast for today + 2 days from Open-Meteo Marine, cached 30 minutes, and the season for today.
+        Guidance only — boat operators and the harbour office decide whether boats sail; never present it as a promise.
+        Never errors because of the upstream: `days` is empty when the forecast is unavailable.
+      security: []
+      responses:
+        "200":
+          description: Sea report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeaReport"
+
+  /api/v1/island-guide:
+    get:
+      tags: [Guest]
+      operationId: getIslandGuide
+      summary: What to do on Koh Lipe (V-4)
+      description: |
+        Public. Per topic (islands, diving, water activities, food): our journal guides and curated partners.
+        Guests book partners directly (WhatsApp); SEATOO only recommends (plan v8 phase 2).
+      security: []
+      responses:
+        "200":
+          description: Guide sections.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sections]
+                properties:
+                  sections:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GuideSection"
 
   /api/v1/quote:
     get:
@@ -2158,23 +2199,152 @@ components:
 
     EligibleFlight:
       type: object
-      required: [flight, eligibility]
+      required: [flight, eligibility, airlineUrl, seatsLeft]
       properties:
         flight:
           $ref: "#/components/schemas/Flight"
         eligibility:
           $ref: "#/components/schemas/Eligibility"
+        airlineUrl:
+          type: [string, "null"]
+          format: uri
+          description: The airline's own booking site (V-12). SEATOO doesn't sell air tickets.
+        seatsLeft:
+          type: integer
+          description: SEATOO seats left on this flight on `date` (pilot quota per flight).
+
+    ReturnFlight:
+      type: object
+      required: [code, airline, departHdy, recommendedBoat, airlineUrl]
+      properties:
+        code:
+          type: string
+        airline:
+          type: string
+        departHdy:
+          type: string
+          description: "`HH:MM` departure from Hat Yai."
+        recommendedBoat:
+          type: string
+          description: Latest Koh Lipe → Pak Bara boat that makes this flight.
+        airlineUrl:
+          type: [string, "null"]
+          format: uri
 
     EligibilityList:
       type: object
-      required: [config, flights]
+      required: [date, config, flights, returnFlights]
       properties:
+        date:
+          type: string
+          format: date
+          description: Date the `seatsLeft` values are for.
         config:
           $ref: "#/components/schemas/CutoffConfig"
         flights:
           type: array
           items:
             $ref: "#/components/schemas/EligibleFlight"
+        returnFlights:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReturnFlight"
+
+    SeaLevel:
+      type: string
+      enum: [calm, moderate, rough]
+      description: Label `sea.<level>`, colour `toneOf("sea", level)`.
+
+    Season:
+      type: string
+      enum: [high, shoulder, monsoon]
+      description: Label `season.<season>`, colour `toneOf("season", season)`.
+
+    SeaDay:
+      type: object
+      required: [date, waveHeightMaxM, level]
+      properties:
+        date:
+          type: string
+          format: date
+        waveHeightMaxM:
+          type: number
+          description: Max significant wave height that day, metres (1 decimal).
+        level:
+          $ref: "#/components/schemas/SeaLevel"
+
+    SeaReport:
+      type: object
+      required: [season, days, source, updatedAt]
+      properties:
+        season:
+          $ref: "#/components/schemas/Season"
+        days:
+          type: array
+          description: Today and the next 2 days. Empty when the forecast is unavailable (show `sea.unavailable`).
+          items:
+            $ref: "#/components/schemas/SeaDay"
+        source:
+          type: string
+          const: open-meteo
+        updatedAt:
+          type: string
+          format: date-time
+
+    GuideKind:
+      type: string
+      enum: [islands, diving, water, food]
+
+    PartnerListing:
+      type: object
+      required: [id, kind, name, summary, area]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: "#/components/schemas/GuideKind"
+        name:
+          type: string
+        summary:
+          $ref: "#/components/schemas/LText"
+        area:
+          $ref: "#/components/schemas/LText"
+        priceFrom:
+          type: integer
+          description: Indicative starting price in THB.
+        whatsapp:
+          type: string
+          description: E.164 number; the guest books directly with the partner (wa.me link).
+        image:
+          type: string
+
+    GuideSection:
+      type: object
+      required: [kind, title, articles, partners]
+      properties:
+        kind:
+          $ref: "#/components/schemas/GuideKind"
+        title:
+          $ref: "#/components/schemas/LText"
+        articles:
+          type: array
+          description: Journal guides for this topic; link to `/journal/{slug}`.
+          items:
+            type: object
+            required: [slug, title, image]
+            properties:
+              slug:
+                type: string
+              title:
+                $ref: "#/components/schemas/LText"
+              image:
+                type: string
+                description: Site-relative image path.
+        partners:
+          type: array
+          description: Curated partners ("SEATOO Picked"). Empty until real partners are signed.
+          items:
+            $ref: "#/components/schemas/PartnerListing"
 
     FlightAvailability:
       type: object

@@ -244,4 +244,83 @@ void main() {
     expect(b.returnBoat, '09:30');
     expect(b.returnConfirmedBy, 'Mind');
   });
+
+  test('knownFlights sends date and reads airline site + seats left; sea + island guide parse (V-4, V-8, V-12)',
+      () async {
+    final seen = <Uri>[];
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        seen.add(req.url);
+        if (req.url.path.endsWith('/eligibility')) {
+          return http.Response(
+              jsonEncode({
+                'date': '2026-12-20',
+                'flights': [
+                  {
+                    'flight': {
+                      'code': 'FD3102',
+                      'airline': 'AirAsia',
+                      'from': 'DMK',
+                      'depart': '06:40',
+                      'arrive': '08:05'
+                    },
+                    'eligibility': {
+                      'flightCode': 'FD3102',
+                      'scheduledArrival': '08:05',
+                      'eligible': true,
+                      'latestCutoff': '09:15'
+                    },
+                    'airlineUrl': 'https://www.airasia.com',
+                    'seatsLeft': 3
+                  }
+                ],
+                'returnFlights': []
+              }),
+              200);
+        }
+        if (req.url.path.endsWith('/sea')) {
+          return http.Response(
+              jsonEncode({
+                'season': 'high',
+                'days': [
+                  {'date': '2026-12-20', 'waveHeightMaxM': 0.6, 'level': 'calm'}
+                ],
+                'source': 'open-meteo',
+                'updatedAt': '2026-12-20T00:00:00Z'
+              }),
+              200);
+        }
+        return http.Response(
+            jsonEncode({
+              'sections': [
+                {
+                  'kind': 'diving',
+                  'title': {'th': 'Dive', 'en': 'Snorkelling & diving'},
+                  'articles': [
+                    {
+                      'slug': 'a',
+                      'title': {'th': 'A', 'en': 'A'},
+                      'image': '/images/x.jpg'
+                    }
+                  ],
+                  'partners': []
+                }
+              ]
+            }),
+            200);
+      }),
+    );
+    final flights = await api.knownFlights(date: '2026-12-20');
+    expect(seen.last.queryParameters['date'], '2026-12-20');
+    expect(flights.single.airlineUrl, 'https://www.airasia.com');
+    expect(flights.single.seatsLeft, 3);
+    final sea = await api.sea();
+    expect(sea.days.single.level, 'calm');
+    expect(sea.days.single.waveHeightMaxM, 0.6);
+    final guide = await api.islandGuide();
+    expect(guide.single.title.of('en'), 'Snorkelling & diving');
+    expect(guide.single.articles.single.slug, 'a');
+    expect(guide.single.partners, isEmpty);
+  });
 }

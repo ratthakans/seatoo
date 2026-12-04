@@ -585,12 +585,95 @@ class KnownFlight {
   final String from;
   final String arrive;
   final Eligibility eligibility;
-  const KnownFlight(this.code, this.airline, this.from, this.arrive, this.eligibility);
+
+  /// The airline's own booking site (V-12). SEATOO doesn't sell air tickets.
+  final String? airlineUrl;
+
+  /// SEATOO seats left on this flight on the requested date.
+  final int seatsLeft;
+  const KnownFlight(this.code, this.airline, this.from, this.arrive, this.eligibility,
+      {this.airlineUrl, this.seatsLeft = 0});
   factory KnownFlight.fromJson(Json j) {
     final f = _o(j, 'flight') ?? const {};
     return KnownFlight(_s(f, 'code'), _s(f, 'airline'), _s(f, 'from'), _s(f, 'arrive'),
-        Eligibility.fromJson(_o(j, 'eligibility') ?? const {}));
+        Eligibility.fromJson(_o(j, 'eligibility') ?? const {}),
+        airlineUrl: j['airlineUrl'] as String?, seatsLeft: _i(j, 'seatsLeft'));
   }
+}
+
+/// Text in both languages.
+class LText {
+  final String th;
+  final String en;
+  const LText(this.th, this.en);
+  factory LText.fromJson(Json? j) => LText(_s(j ?? const {}, 'th'), _s(j ?? const {}, 'en'));
+  String of(String lang) => lang == 'th' ? th : en;
+}
+
+/// Koh Lipe sea forecast day (V-8). Label `seaLabel('sea.' + level)`, colour `seaTone('sea', level)`.
+class SeaDay {
+  final String date;
+  final double waveHeightMaxM;
+  final String level;
+  const SeaDay(this.date, this.waveHeightMaxM, this.level);
+  factory SeaDay.fromJson(Json j) => SeaDay(_s(j, 'date'), _d(j, 'waveHeightMaxM'), _s(j, 'level', 'calm'));
+}
+
+/// Sea report (V-8). Guidance only: boat operators decide sailings. Empty `days` → `sea.unavailable`.
+class SeaReport {
+  final String season;
+  final List<SeaDay> days;
+  final String updatedAt;
+  const SeaReport(this.season, this.days, this.updatedAt);
+  factory SeaReport.fromJson(Json j) =>
+      SeaReport(_s(j, 'season', 'high'), _l(j, 'days').map(SeaDay.fromJson).toList(), _s(j, 'updatedAt'));
+}
+
+class GuideArticle {
+  final String slug;
+  final LText title;
+  final String image;
+  const GuideArticle(this.slug, this.title, this.image);
+  factory GuideArticle.fromJson(Json j) => GuideArticle(_s(j, 'slug'), LText.fromJson(_o(j, 'title')), _s(j, 'image'));
+}
+
+/// Curated partner ("SEATOO Picked"); the guest books directly via WhatsApp.
+class PartnerListing {
+  final String id;
+  final String kind;
+  final String name;
+  final LText summary;
+  final LText area;
+  final int? priceFrom;
+  final String? whatsapp;
+  final String? image;
+  const PartnerListing(this.id, this.kind, this.name, this.summary, this.area,
+      {this.priceFrom, this.whatsapp, this.image});
+  factory PartnerListing.fromJson(Json j) => PartnerListing(
+        _s(j, 'id'),
+        _s(j, 'kind'),
+        _s(j, 'name'),
+        LText.fromJson(_o(j, 'summary')),
+        LText.fromJson(_o(j, 'area')),
+        priceFrom: (j['priceFrom'] as num?)?.toInt(),
+        whatsapp: j['whatsapp'] as String?,
+        image: j['image'] as String?,
+      );
+}
+
+/// "What to do on Koh Lipe" section (V-4): journal guides + curated partners for one topic.
+class GuideSection {
+  final String kind;
+  final LText title;
+  final List<GuideArticle> articles;
+  final List<PartnerListing> partners;
+  const GuideSection(this.kind, this.title, this.articles, this.partners);
+  factory GuideSection.fromJson(Json j) => GuideSection(
+        _s(j, 'kind'),
+        LText.fromJson(_o(j, 'title')),
+        _l(j, 'articles').map(GuideArticle.fromJson).toList(),
+        _l(j, 'partners').map(PartnerListing.fromJson).toList(),
+      );
 }
 
 class Quote {

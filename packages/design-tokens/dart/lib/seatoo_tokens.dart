@@ -97,6 +97,17 @@ const Map<String, Map<String, Color>> _tones = {
     'approved': SeaColors.ok,
     'rejected': SeaColors.danger,
   },
+  'sea': {
+    'calm': SeaColors.ok,
+    'moderate': SeaColors.warn,
+    'rough': SeaColors.danger,
+    'unavailable': SeaColors.muted,
+  },
+  'season': {
+    'high': SeaColors.ok,
+    'shoulder': SeaColors.warn,
+    'monsoon': SeaColors.danger,
+  },
 };
 
 const Map<String, ({String en, String th})> _strings = {
@@ -198,6 +209,16 @@ const Map<String, ({String en, String th})> _strings = {
   'error.invalid_amount': (en: 'Enter an amount above 0 and no more than the amount paid.', th: 'ใส่ยอดมากกว่า 0 และไม่เกินยอดที่ชำระ'),
   'error.unknown': (en: 'Something went wrong. Try again.', th: 'เกิดข้อผิดพลาด กรุณาลองใหม่'),
   'error.guest_account': (en: 'This is a guest account — use the SEATOO app for travellers.', th: 'บัญชีนี้เป็นบัญชีแขก — ใช้แอป SEATOO สำหรับผู้เดินทาง'),
+  'sea.calm': (en: 'Calm sea', th: 'ทะเลเรียบ'),
+  'sea.moderate': (en: 'Some waves', th: 'คลื่นปานกลาง'),
+  'sea.rough': (en: 'Rough sea', th: 'คลื่นแรง'),
+  'sea.unavailable': (en: 'Sea forecast unavailable', th: 'ยังไม่มีข้อมูลคลื่น'),
+  'season.high': (en: 'Best season', th: 'ฤดูท่องเที่ยว'),
+  'season.shoulder': (en: 'Shoulder season', th: 'ช่วงต้น/ปลายฤดู'),
+  'season.monsoon': (en: 'Monsoon season', th: 'ฤดูมรสุม'),
+  'flight.book_with_airline': (en: 'Book with the airline', th: 'จองกับสายการบิน'),
+  'flight.seats_left': (en: '{n} seats left', th: 'เหลือ {n} ที่'),
+  'flight.full': (en: 'Full', th: 'เต็มแล้ว'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

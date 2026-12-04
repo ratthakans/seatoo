@@ -198,9 +198,9 @@ extension GuestApi on SeatooApi {
     );
   }
 
-  /// Every known HDY morning flight with its eligibility.
-  Future<List<KnownFlight>> knownFlights() async =>
-      ((await _send('GET', '/eligibility'))['flights'] as List? ?? const [])
+  /// Every known HDY morning flight with its eligibility, airline site and seats left on [date] (default today).
+  Future<List<KnownFlight>> knownFlights({String? date}) async =>
+      ((await _send('GET', '/eligibility', query: {'date': date}))['flights'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => KnownFlight.fromJson(Map<String, dynamic>.from(e)))
           .toList();
@@ -208,6 +208,16 @@ extension GuestApi on SeatooApi {
   /// Eligibility + seats left for one flight on a date. 400 → `invalid_date`.
   Future<FlightAvailability> availability(String flightCode, String date) async =>
       FlightAvailability.fromJson(await _send('GET', '/eligibility', query: {'flight': flightCode, 'date': date}));
+
+  /// Koh Lipe sea forecast + season (V-8).
+  Future<SeaReport> sea() async => SeaReport.fromJson(await _send('GET', '/sea'));
+
+  /// "What to do on Koh Lipe" (V-4).
+  Future<List<GuideSection>> islandGuide() async =>
+      ((await _send('GET', '/island-guide'))['sections'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => GuideSection.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
 
   Future<Quote> quote(int pax, {String? resort}) async =>
       Quote.fromJson(await _send('GET', '/quote', query: {'pax': '$pax', 'resort': resort}));

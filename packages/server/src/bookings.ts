@@ -15,7 +15,7 @@ import {
   seatsLeftOnFlight,
 } from "@seatoo/domain/concierge";
 import { findPartner, findStay } from "@seatoo/domain/catalog";
-import { isReturnBoat } from "@seatoo/domain/schedule";
+import { FLIGHTS, isReturnBoat } from "@seatoo/domain/schedule";
 import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
 import { quoteConcierge } from "./quote";
 import {
@@ -107,6 +107,14 @@ function bookedPaxIn(db: Database, date: string, flightCode: string, exceptCode?
 
 export async function bookedPaxOnFlight(date: string, flightCode: string, exceptCode?: string) {
   return bookedPaxIn(await freshDb(), date, flightCode, exceptCode);
+}
+
+/** Seats left on every known HDY flight for one date (V-12), from a single DB read. */
+export async function seatsLeftByFlight(date: string): Promise<Record<string, number>> {
+  const db = await freshDb();
+  const out: Record<string, number> = {};
+  for (const f of FLIGHTS) out[f.code] = seatsLeftOnFlight(bookedPaxIn(db, date, f.code));
+  return out;
 }
 
 export async function flightAvailability(date: string, flightCode: string) {

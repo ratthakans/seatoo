@@ -50,6 +50,17 @@ export const tones = {
     "closed": "muted",
     "approved": "ok",
     "rejected": "danger"
+  },
+  "sea": {
+    "calm": "ok",
+    "moderate": "warn",
+    "rough": "danger",
+    "unavailable": "muted"
+  },
+  "season": {
+    "high": "ok",
+    "shoulder": "warn",
+    "monsoon": "danger"
   }
 } as const;
 /** D-5: brand font families (loaded by apps/web/src/app/layout.tsx from the repo). */
@@ -492,6 +503,46 @@ export const strings = {
   "error.guest_account": {
     "en": "This is a guest account — use the SEATOO app for travellers.",
     "th": "บัญชีนี้เป็นบัญชีแขก — ใช้แอป SEATOO สำหรับผู้เดินทาง"
+  },
+  "sea.calm": {
+    "en": "Calm sea",
+    "th": "ทะเลเรียบ"
+  },
+  "sea.moderate": {
+    "en": "Some waves",
+    "th": "คลื่นปานกลาง"
+  },
+  "sea.rough": {
+    "en": "Rough sea",
+    "th": "คลื่นแรง"
+  },
+  "sea.unavailable": {
+    "en": "Sea forecast unavailable",
+    "th": "ยังไม่มีข้อมูลคลื่น"
+  },
+  "season.high": {
+    "en": "Best season",
+    "th": "ฤดูท่องเที่ยว"
+  },
+  "season.shoulder": {
+    "en": "Shoulder season",
+    "th": "ช่วงต้น/ปลายฤดู"
+  },
+  "season.monsoon": {
+    "en": "Monsoon season",
+    "th": "ฤดูมรสุม"
+  },
+  "flight.book_with_airline": {
+    "en": "Book with the airline",
+    "th": "จองกับสายการบิน"
+  },
+  "flight.seats_left": {
+    "en": "{n} seats left",
+    "th": "เหลือ {n} ที่"
+  },
+  "flight.full": {
+    "en": "Full",
+    "th": "เต็มแล้ว"
   }
 } as const;
 export type StringKey = keyof typeof strings;

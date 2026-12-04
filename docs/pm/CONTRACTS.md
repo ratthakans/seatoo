@@ -7,34 +7,38 @@
 ## Packages
 
 ### `@seatoo/domain` (pure TS — ใช้ได้ทุกที่ รวม `"use client"` และแอปมือถือ)
-| Module | ใช้ทำอะไร |
-|---|---|
-| `concierge` | สินค้าเดียว `CONCIERGE` (3,400฿/คน, คอมรีสอร์ต 10%, สิ่งที่รวม/ไม่รวม), `guestTotal(pax)` (ราคาที่แขกจ่าย), `clampPax()`, `CUTOFF_CONFIG`, `connectionCutoff()`, `eligibilityFor()`, `eligibleFlights()`, `QUOTA_PER_FLIGHT` (=4), type `ConciergeBooking` |
-| `guarantee` | type `GuaranteeCase` / `GuaranteeStatus`, `allowedNextStatuses()`, `canTransition()`, `evaluateDelay()`, `OVERNIGHT_CAP_PER_ROOM` (=1,500) |
-| `flights` | `GATEWAY_AIRPORTS`, `LiveFlightItem` |
-| `resorts` | `RESORTS` / `findResort()` — รีสอร์ตพาร์ตเนอร์เฉพาะข้อมูลที่แขกเห็นได้ (ไม่มีต้นทุน คอม partnerId) |
-| `schedule` | `FLIGHTS`, `RETURN_FLIGHTS`, `OPERATORS`, `BOAT_SLOTS` (ตารางเวลาสาธารณะ), `RETURN_BOATS` / `isReturnBoat()` / `returnFlightsFor(boat)` (เรือขากลับจากหลีเป๊ะ, B-2) |
-| `contact` | `SUPPORT_PHONE`, `SUPPORT_WHATSAPP`, `TAT_LICENSE` |
-| `clock` | `toMin()`, `toTime()`, `addDays()`, `nightsBetween()` |
-| `types`, `format`, `journal` | ใช้ได้ทุกที่ |
-| `catalog` | **ข้อมูลภายใน** (ต้นทุน คอม ส่วนลด บัญชีธนาคาร) — ใช้ฝั่ง server / backoffice เท่านั้น, ESLint ห้ามใช้ใน `components/{website,booking,account,shared}` และ `scripts/check-client-bundle.mjs` ตรวจหลัง build ว่าหน้าแขกไม่มีข้อมูลนี้ (S-8) |
+
+| Module                       | ใช้ทำอะไร                                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `concierge`                  | สินค้าเดียว `CONCIERGE` (3,400฿/คน, คอมรีสอร์ต 10%, สิ่งที่รวม/ไม่รวม), `guestTotal(pax)` (ราคาที่แขกจ่าย), `clampPax()`, `CUTOFF_CONFIG`, `connectionCutoff()`, `eligibilityFor()`, `eligibleFlights()`, `QUOTA_PER_FLIGHT` (=4), type `ConciergeBooking` |
+| `guarantee`                  | type `GuaranteeCase` / `GuaranteeStatus`, `allowedNextStatuses()`, `canTransition()`, `evaluateDelay()`, `OVERNIGHT_CAP_PER_ROOM` (=1,500)                                                                                                    |
+| `flights`                    | `GATEWAY_AIRPORTS`, `LiveFlightItem`                                                                                                                                                                                                          |
+| `resorts`                    | `RESORTS` / `findResort()` — รีสอร์ตพาร์ตเนอร์เฉพาะข้อมูลที่แขกเห็นได้ (ไม่มีต้นทุน คอม partnerId)                                                                                                                                                          |
+| `schedule`                   | `FLIGHTS`, `RETURN_FLIGHTS`, `OPERATORS`, `BOAT_SLOTS` (ตารางเวลาสาธารณะ), `RETURN_BOATS` / `isReturnBoat()` / `returnFlightsFor(boat)` (เรือขากลับจากหลีเป๊ะ, B-2)                                                                               |
+| `contact`                    | `SUPPORT_PHONE`, `SUPPORT_WHATSAPP`, `TAT_LICENSE`                                                                                                                                                                                            |
+| `clock`                      | `toMin()`, `toTime()`, `addDays()`, `nightsBetween()`                                                                                                                                                                                         |
+| `types`, `format`, `journal` | ใช้ได้ทุกที่                                                                                                                                                                                                                                       |
+| `catalog`                    | **ข้อมูลภายใน** (ต้นทุน คอม ส่วนลด บัญชีธนาคาร) — ใช้ฝั่ง server / backoffice เท่านั้น, ESLint ห้ามใช้ใน `components/{website,booking,account,shared}` และ `scripts/check-client-bundle.mjs` ตรวจหลัง build ว่าหน้าแขกไม่มีข้อมูลนี้ (S-8)                            |
 
 **ห้าม** คำนวณราคา / cutoff / eligibility เองในหน้าเว็บ — เรียก domain หรือ API เท่านั้น
 
 ### `@seatoo/server` (server component / route handler เท่านั้น)
+
 `auth`, `accounts` (สร้าง/เปลี่ยน role, อนุมัติ lead), `driver` (`driverRuns()`), `quote` (`quoteConcierge()` + `CONCIERGE_COSTS` — ต้นทุน/กำไร), `bookings`, `payments`, `messaging`, `db`, `notifications`, `flights-api`
 
 ### `@seatoo/design-tokens` (ใช้ได้ทุกที่) · Dart: `package:seatoo_tokens`
-| TS | Dart | ใช้ทำอะไร |
-|---|---|---|
-| `label(key, lang)` | `seaLabel(key, thai:)` | คำที่ผู้ใช้เห็น: `booking.*`, `guarantee.*`, `case.to.*` (ปุ่มเปลี่ยนสถานะเคส), `cause.*`, `checkin.*`, `role.*`, `lead.*`, `action.*` |
-| `errorText(code, lang)` | `seaErrorText(code, thai:)` | ข้อความของ error code จาก API (ไม่รู้จัก → `error.unknown`) |
-| `toneOf(kind, status)` | `seaTone(kind, status)` | สีของสถานะ `booking` / `guarantee` / `lead` |
-| `colors`, CSS `--st-*` | `SeaColors`, `SeaRadius`, `SeaSpace` | สี ระยะ มุมโค้ง |
+
+| TS                      | Dart                                 | ใช้ทำอะไร                                                                                                                     |
+| ----------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `label(key, lang)`      | `seaLabel(key, thai:)`               | คำที่ผู้ใช้เห็น: `booking.*`, `guarantee.*`, `case.to.*` (ปุ่มเปลี่ยนสถานะเคส), `cause.*`, `checkin.*`, `role.*`, `lead.*`, `action.*` |
+| `errorText(code, lang)` | `seaErrorText(code, thai:)`          | ข้อความของ error code จาก API (ไม่รู้จัก → `error.unknown`)                                                                       |
+| `toneOf(kind, status)`  | `seaTone(kind, status)`              | สีของสถานะ `booking` / `guarantee` / `lead`                                                                                   |
+| `colors`, CSS `--st-*`  | `SeaColors`, `SeaRadius`, `SeaSpace` | สี ระยะ มุมโค้ง                                                                                                                 |
 
 แก้ที่ `packages/design-tokens/tokens.json` / `strings.json` แล้ว `npm run tokens` (CI ตรวจว่าไฟล์ที่ generate ตรงกัน)
 
 ## Brand kit (D-5)
+
 - **โลโก้เดียว:** `components/shared/brand-mark.ts` (เส้น + สี) → React `BrandMark` / `SeatooMark` / `SeatooWordmark` / `SeatooLogo` ใน `shared/brand-logo.tsx` · ไฟล์ SVG `apps/web/public/brand/seatoo-mark{,-dark,-bare}.svg` + favicon `app/icon.svg` สร้างด้วย `npm run brand` (test ตรวจว่าไฟล์ตรงกับโค้ด) · คำ "seatoo" สีน้ำเงิน token (`text-brand-800`)
 - **ฟอนต์ชุดเดียว (OFL):** Plus Jakarta Sans (ละติน), IBM Plex Sans Thai (ไทย, fallback), Instrument Serif (หัวข้อ editorial เท่านั้น) · TTF `packages/design-tokens/dart/fonts/` (แอป Flutter ผ่าน package `seatoo_tokens`) · woff2 `apps/web/src/app/fonts/` (`next/font/local`, build ไม่ต้องใช้เน็ต)
 - **Type scale:** `tokens.json` `type` (caption 12 · small 14 · body 16 · lead 18 · title 20 · h3 24 · h2 30 · h1 36 · display 48) → TS `typeScale`, CSS `--st-text-*` / `--st-leading-*`, Dart `SeaType.style(SeaType.body)` · ขั้นเดียวกับ Tailwind `text-xs … text-5xl`
@@ -42,6 +46,7 @@
 - **เส้นทาง:** `components/shared/route-graphic.tsx` `<RouteGraphic lang tone compact />` (HDY —รถตู้— ปากบารา —สปีดโบ๊ท— เกาะหลีเป๊ะ, ชั่วโมงรถตู้จาก `CUTOFF_CONFIG.vanMin`)
 
 ## Storage (P-16, P-17)
+
 - `@seatoo/server/db`: `readDb()` (snapshot, ห้ามแก้) · `mutateDb(db => …)` (อ่าน-แก้-บันทึกใต้ lock เดียว, throw = ไม่บันทึก, ห้ามเรียกซ้อน) · `kvUpdate(key, fn)` (ค่าเล็กๆ มีอายุ: OTP, rate limit)
 - มี `DATABASE_URL` → Postgres (Supabase, transaction pooler port 6543): schema `seatoo` (ไม่เปิดผ่าน REST API ของ Supabase + เปิด RLS ไม่มี policy), ตาราง `users`, `sessions`, `bookings`, `guarantee_cases`, `delay_log`, `partner_leads` (คอลัมน์ `id`, `seq`, `data jsonb`, `updated_at`) + `kv` · สร้างตารางเองตอนเริ่ม · ทุกการเขียนใช้ `pg_advisory_xact_lock` → เช็กโควตาไฟลท์กับสร้างการจองอยู่ใน transaction เดียว
 - ไม่มี `DATABASE_URL` → ไฟล์ `apps/web/data/seatoo-db.json` (dev/CI/smoke, มีบัญชี demo + OTP 123456) · Postgres ไม่มีบัญชี demo: admin มาจาก `SEATOO_ADMIN_PHONES`
@@ -50,6 +55,7 @@
 - OTP, จำกัดส่ง OTP, จำกัดใส่ผิด, rate limit ฟอร์ม lead อยู่ใน `kv` → ใช้ร่วมกันทุก instance
 
 ## Auth
+
 - Login: `POST /api/v1/auth/otp {phone}` → `POST /api/v1/auth/verify {phone, otp, name?, client?}` → `{ token, expiresAt, user }`
   - เว็บ: ได้ cookie `sid` (httpOnly) อัตโนมัติ · แอป: ส่ง `client: "app"` แล้วเก็บ `token` ไว้ส่งเป็น `Authorization: Bearer <token>`
   - Sandbox OTP `123456` ใช้ได้เฉพาะ non-production หรือ `OTP_SANDBOX=1` (staging) · production ไม่มี SMS → 503 `otp_unavailable`
@@ -64,15 +70,16 @@
 - เว็บ: หน้า `/login?next=…` (Website) · `openAuth(next)` จาก `shared/providers` พาไปหน้านี้
 
 ## API v1 — Guest (client-dev, SEATOO App)
-| Method | Path | Body / Query | Response |
-|---|---|---|---|
-| GET | `/api/v1/eligibility` | — | `{ config, flights: [{ flight, eligibility }] }` |
-| GET | `/api/v1/eligibility` | `?flight=FD3102&date=YYYY-MM-DD` | `{ date, eligibility, lastGuaranteedBoat, quota, booked, seatsLeft }` |
-| GET | `/api/v1/quote` | `?pax=2&resort=<slug>` | `{ product, pax, pricePerPerson, total, parkFeeDueOnSite }` |
-| POST | `/api/v1/bookings` | `{ flightCode, date, returnDate, returnBoat? ("09:30"\|"11:30"\|"13:30"), resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`) |
-| GET | `/api/v1/bookings/:code` | — | `{ booking, guarantee: {status,newBoat,newBoatDate,overnight} \| null }` |
-| POST | `/api/v1/bookings/:code/pay` | `{ method: "card" \| "promptpay" }` | live: `{ status: "pending", checkoutUrl }` (หรือ `failed` + `failureMessage`) · sandbox: `{ status: "successful", provider: "sandbox" }` |
-| PUT | `/api/v1/bookings/:code/return-boat` | `{ returnBoat, phone? }` — เจ้าของที่ login อยู่ หรือเบอร์ตรงกับผู้ติดต่อ (B-2) | `{ booking }` · error `invalid_return_boat` / `phone_mismatch` (403) / `not_found` / `booking_closed` |
+
+| Method | Path                                 | Body / Query                                                                                                                                                                                           | Response                                                                                                                                |
+| ------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/eligibility`                | —                                                                                                                                                                                                      | `{ config, flights: [{ flight, eligibility }] }`                                                                                        |
+| GET    | `/api/v1/eligibility`                | `?flight=FD3102&date=YYYY-MM-DD`                                                                                                                                                                       | `{ date, eligibility, lastGuaranteedBoat, quota, booked, seatsLeft }`                                                                   |
+| GET    | `/api/v1/quote`                      | `?pax=2&resort=<slug>`                                                                                                                                                                                 | `{ product, pax, pricePerPerson, total, parkFeeDueOnSite }`                                                                             |
+| POST   | `/api/v1/bookings`                   | `{ flightCode, date, returnDate, returnBoat? ("09:30"\|"11:30"\|"13:30"), resortSlug?, contact{name,phone,email?,whatsapp?}, passengers[{fullName,idNumber,nationality:"TH"\|"INTL"}], pdpaAccepted }` | `201 { booking }` (`pending_payment`)                                                                                                   |
+| GET    | `/api/v1/bookings/:code`             | —                                                                                                                                                                                                      | `{ booking, guarantee: {status,newBoat,newBoatDate,overnight} \| null }`                                                                |
+| POST   | `/api/v1/bookings/:code/pay`         | `{ method: "card" \| "promptpay" }`                                                                                                                                                                    | live: `{ status: "pending", checkoutUrl }` (หรือ `failed` + `failureMessage`) · sandbox: `{ status: "successful", provider: "sandbox" }` |
+| PUT    | `/api/v1/bookings/:code/return-boat` | `{ returnBoat, phone? }` — เจ้าของที่ login อยู่ หรือเบอร์ตรงกับผู้ติดต่อ (B-2)                                                                                                                                    | `{ booking }` · error `invalid_return_boat` / `phone_mismatch` (403) / `not_found` / `booking_closed`                                   |
 
 - Booking errors: `pdpa_required`, `invalid_date`, `date_in_past`, `return_before_outbound`, `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `unknown_resort`, `flight_quota_full` (409)
 - จ่ายเงิน (S-10): **Stripe Checkout** — ส่ง browser ไปที่ `checkoutUrl` (หน้าของ Stripe: บัตร + 3-D Secure / PromptPay QR) → Stripe ส่งกลับมาที่ `/api/v1/payments/return?booking=` → redirect ไป **`/booking/:code`** · ยกเลิกที่หน้า Stripe → กลับ `/booking/:code` (ยัง `pending_payment`) · ไม่มีฟอร์มบัตรบนเว็บเรา ไม่มี public key
@@ -82,44 +89,60 @@
 - Sandbox: ไม่มี `STRIPE_SECRET_KEY` และไม่ใช่ production → pay สำเร็จทันที
 
 ## API v1 — Partner (partner-dev)
-| Method | Path | Role | Body / Query | Response |
-|---|---|---|---|---|
-| GET | `/api/v1/resort/arrivals` | resort (ของตัวเอง), admin (`?resort=`) | — | `{ resort, arrivals[{code,status,guest,pax,date,flight,boat,boatDate,returnDate,guarantee,commission}], commissionTotal }` |
-| GET | `/api/v1/driver/runs` | driver, admin | `?date=` (ค่าเริ่มต้น วันนี้) | `{ date, runs[{direction: to_pier\|to_airport, date, boat \| null, pax, bookings[{code, leadName (ชื่อแรก), pax, flight \| null, checkedIn, guaranteeStatus}]}], pax }` — ไม่มีเบอร์ / ID / เงิน (X-2) |
-| GET | `/api/v1/ops/guarantee-cases` | admin, pier | `?all=1` | `{ cases: [GuaranteeCase & { booking }] }` |
-| PATCH | `/api/v1/ops/guarantee-cases/:id` | admin, pier | `{ status, note?, newBoat?, newBoatDate?, overnight?{partnerName,rooms,costPerRoom}, extraCost? }` | `{ case, next, overnightCapPerRoom }` |
-| POST | `/api/v1/ops/force-majeure` | admin | `{ bookingCodes[], note? }` | `{ cases }` |
-| GET | `/api/v1/ops/bookings` | admin, pier | `?date=&status=&from=&q=&limit=` | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` — `from` = ทริปที่ยังไม่จบก่อนวันนั้น (วันไปหรือวันกลับ ≥ from) · `q` = ค้นหา support (P-22): รหัสจอง, ชื่อผู้ติดต่อ/ผู้โดยสาร, หรือเบอร์/WhatsApp ≥ 4 หลักรูปแบบไหนก็ได้ · `limit` เก็บทริปล่าสุด (สูงสุด 500, ถ้ามี `q` สูงสุด 50) · `from` ผิด = `invalid_date` 400 |
-| POST | `/api/v1/ops/bookings/:code/check-in` | admin, pier | `{ point: "airport"\|"pier"\|"beach" }` | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed |
-| GET | `/api/v1/ops/returns` | admin, pier | `?date=` (ค่าเริ่มต้นวันนี้) | `{ date, bookings: OpsBooking[], summary: { bookings, pax, unchosen, unconfirmed } }` — แขกที่กลับจากหลีเป๊ะวันนั้น (P-18) |
-| POST | `/api/v1/ops/bookings/:code/return-boat` | admin, pier | `{ returnBoat }` | `{ booking }` — Host ยืนยัน/ตั้งรอบเรือขากลับหลังคุยกับแขก → `returnConfirmed { at, by }` · แขกเปลี่ยนรอบเอง = ล้าง `returnConfirmed` |
-| POST | `/api/v1/ops/bookings/:code/refund` | admin | `{ amountThb?, reason? }` | `{ booking }` — คืนผ่าน Stripe (PaymentIntent + idempotency key) ครั้งเดียวต่อการจอง (ค่าเริ่มต้น = เต็มจำนวน) · คืนเต็มก่อนเดินทาง → `cancelled` + `cancelReason: "refunded"` · ล้าง `lateRefundRequired` · error: `invalid_amount` 400, `not_paid`/`already_refunded`/`refund_in_progress`/`no_charge` 409, `refund_failed` 502 (ไม่บันทึกอะไร ลองใหม่ได้), `payments_unavailable` 503 · `booking.payment.refund` = `{ status, amountThb, by, requestedAt, refundedAt?, provider, reason?, refundId? }` (reason/refundId เฉพาะ admin) · แขกเห็นคำ `booking.refunded` |
-| GET | `/api/v1/ops/manifest` | admin, pier | `?date=` (required) `&boat=&format=csv` | `{ date, boat, rows[{bookingCode,boatDate,boat,fullName,idNumber,nationality,contactPhone,pierCheckIn}], pax }` — **ID เต็ม**, no-store |
-| GET | `/api/v1/partner-leads` | admin | — | `{ leads }` |
-| GET | `/api/v1/ops/delay-log` | admin | `?from=YYYY-MM-DD` | `{ rows: FlightDelayRecord[], summary }` |
+
+| Method | Path                                     | Role                                  | Body / Query                                                                                       | Response                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------ | ---------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/v1/resort/arrivals`                | resort (ของตัวเอง), admin (`?resort=`) | —                                                                                                  | `{ resort, arrivals[{code,status,guest,pax,date,flight,boat,boatDate,returnDate,guarantee,commission}], commissionTotal }`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| GET    | `/api/v1/driver/runs`                    | driver, admin                         | `?date=` (ค่าเริ่มต้น วันนี้)                                                                             | `{ date, runs[{direction: to_pier\|to_airport, date, boat \| null, pax, bookings[{code, leadName (ชื่อแรก), pax, flight \| null, checkedIn, guaranteeStatus}]}], pax }` — ไม่มีเบอร์ / ID / เงิน (X-2)                                                                                                                                                                                                                                                                                                                                                 |
+| GET    | `/api/v1/ops/guarantee-cases`            | admin, pier                           | `?all=1`                                                                                           | `{ cases: [GuaranteeCase & { booking }] }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| PATCH  | `/api/v1/ops/guarantee-cases/:id`        | admin, pier                           | `{ status, note?, newBoat?, newBoatDate?, overnight?{partnerName,rooms,costPerRoom}, extraCost? }` | `{ case, next, overnightCapPerRoom }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| POST   | `/api/v1/ops/force-majeure`              | admin                                 | `{ bookingCodes[], note? }`                                                                        | `{ cases }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/v1/ops/bookings`                   | admin, pier                           | `?date=&status=&from=&q=&limit=`                                                                   | `{ rows: [{ booking (ID masked), trip: { boat, date, guarantee } }], summary: { bookings, pax, lateRefunds } }` — `from` = ทริปที่ยังไม่จบก่อนวันนั้น (วันไปหรือวันกลับ ≥ from) · `q` = ค้นหา support (P-22): รหัสจอง, ชื่อผู้ติดต่อ/ผู้โดยสาร, หรือเบอร์/WhatsApp ≥ 4 หลักรูปแบบไหนก็ได้ · `limit` เก็บทริปล่าสุด (สูงสุด 500, ถ้ามี `q` สูงสุด 50) · `from` ผิด = `invalid_date` 400                                                                                                                                                                                                   |
+| POST   | `/api/v1/ops/bookings/:code/check-in`    | admin, pier                           | `{ point: "airport"\|"pier"\|"beach" }`                                                            | `{ booking, alreadyCheckedIn }` — idempotent, `beach` → completed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| GET    | `/api/v1/ops/returns`                    | admin, pier                           | `?date=` (ค่าเริ่มต้นวันนี้)                                                                              | `{ date, bookings: OpsBooking[], summary: { bookings, pax, unchosen, unconfirmed } }` — แขกที่กลับจากหลีเป๊ะวันนั้น (P-18)                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| POST   | `/api/v1/ops/bookings/:code/return-boat` | admin, pier                           | `{ returnBoat }`                                                                                   | `{ booking }` — Host ยืนยัน/ตั้งรอบเรือขากลับหลังคุยกับแขก → `returnConfirmed { at, by }` · แขกเปลี่ยนรอบเอง = ล้าง `returnConfirmed`                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| POST   | `/api/v1/ops/bookings/:code/refund`      | admin                                 | `{ amountThb?, reason? }`                                                                          | `{ booking }` — คืนผ่าน Stripe (PaymentIntent + idempotency key) ครั้งเดียวต่อการจอง (ค่าเริ่มต้น = เต็มจำนวน) · คืนเต็มก่อนเดินทาง → `cancelled` + `cancelReason: "refunded"` · ล้าง `lateRefundRequired` · error: `invalid_amount` 400, `not_paid`/`already_refunded`/`refund_in_progress`/`no_charge` 409, `refund_failed` 502 (ไม่บันทึกอะไร ลองใหม่ได้), `payments_unavailable` 503 · `booking.payment.refund` = `{ status, amountThb, by, requestedAt, refundedAt?, provider, reason?, refundId? }` (reason/refundId เฉพาะ admin) · แขกเห็นคำ `booking.refunded` |
+| GET    | `/api/v1/ops/manifest`                   | admin, pier                           | `?date=` (required) `&boat=&format=csv`                                                            | `{ date, boat, rows[{bookingCode,boatDate,boat,fullName,idNumber,nationality,contactPhone,pierCheckIn}], pax }` — **ID เต็ม**, no-store                                                                                                                                                                                                                                                                                                                                                                                                           |
+| GET    | `/api/v1/partner-leads`                  | admin                                 | —                                                                                                  | `{ leads }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/v1/ops/delay-log`                  | admin                                 | `?from=YYYY-MM-DD`                                                                                 | `{ rows: FlightDelayRecord[], summary }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 - `booking` ใน case: ID ถูก mask ทุก role, ไม่มี email/chargeId; role `pier` เห็น `estimatedCost/estimatedContribution/resortCommission` = 0 (ID เต็มจะมีเฉพาะ manifest P-13)
 - Case errors: `case_not_found` (404), `invalid_transition` (409), `new_boat_required`, `overnight_details_required`, `overnight_over_cap` (เฉพาะ flight_delay)
 - สถานะเคส: `at_risk → rebooked | overnight_provided | force_majeure | on_track | resolved` (ดู `allowedNextStatuses()`)
 
 ## API v1 — Public (website-dev)
-| Method | Path | Body | Response |
-|---|---|---|---|
-| POST | `/api/v1/partner-leads` | `{ resort, contact, email, role?, phone?, rooms?, intent: "info"\|"call"\|"loi", message?, website }` | `201 { ok }` · 400 `resort_and_contact_required` / `invalid_email` · 429 `rate_limited` (5/ชม./IP) |
+
+| Method | Path                    | Body                                                                                                  | Response                                                                                           |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/partner-leads` | `{ resort, contact, email, role?, phone?, rooms?, intent: "info"\|"call"\|"loi", message?, website }` | `201 { ok }` · 400 `resort_and_contact_required` / `invalid_email` · 429 `rate_limited` (5/ชม./IP) |
 
 - `website` = honeypot: ฟิลด์ซ่อน (`aria-hidden`, `tabIndex=-1`, autocomplete off) ต้องว่างเสมอ
 - Type สำหรับ booking ฝั่งแขก: `PublicBooking` จาก `@seatoo/domain/concierge` · check-in: `CheckInPoint`, `CHECK_IN_POINTS`
 
+## API v1 — Trip info (Phase 8, public, ไม่ต้อง login)
+
+| Method | Path                   | Query                 | Response                                                                                                                                                                                                                                                                                                |
+| ------ | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/eligibility`  | `?date=` (ไม่ใส่ = วันนี้) | `{ date, config, flights: [{ flight, eligibility, airlineUrl, seatsLeft }], returnFlights: [{ ..., airlineUrl }] }` — V-12: แนะนำเที่ยวบิน **ไม่ขายตั๋วเครื่องบิน** ปุ่ม "จองกับสายการบิน" (`flight.book_with_airline`) ลิงก์ไป `airlineUrl` (null = ไม่มีลิงก์) · `seatsLeft` = ที่ว่าง SEATOO ของเที่ยวนั้น (0 → `flight.full`) |
+| GET    | `/api/v1/sea`          | —                     | `SeaReport { season, days[{date, waveHeightMaxM, level}], source, updatedAt }` — V-8: Open-Meteo, cache 30 นาที, ล่ม = `days: []` · **ใช้เป็นข้อมูลประกอบเท่านั้น** ต้องมีข้อความว่า "เรือออกหรือไม่ ผู้ให้บริการเรือเป็นคนตัดสิน" · คำ: `sea.*`, `season.*` + `toneOf("sea"\|"season", …)`                                     |
+| GET    | `/api/v1/island-guide` | —                     | `{ sections: GuideSection[] }` 4 หมวด islands/diving/water/food — บทความ journal + พาร์ตเนอร์ (ตอนนี้ว่าง จนกว่าจะมีพาร์ตเนอร์จริง V-1 ห้ามใส่ข้อมูลสมมุติ) · Dart: `sea()`, `islandGuide()`, `knownFlights(date:)`                                                                                                     |
+
+- `flight.seats_left` มี `{n}` — `label()` / `seaLabel()` ไม่แทนค่าให้ ผู้เรียกต้อง `.replace("{n}", …)` เอง
+
 ## Server jobs
+
 - `GET /api/cron/flight-watch` (Vercel Cron ทุก 15 นาที, `Bearer CRON_SECRET` หรือ admin session): บันทึก delay log + เปิดเคส `at_risk` อัตโนมัติ — **เฉพาะข้อมูลสดจาก AeroDataBox** ไม่บันทึกข้อมูลจำลอง
 - Stripe webhook: `/api/v1/payments/webhook` — ต้องผ่านลายเซ็น `Stripe-Signature` (`STRIPE_WEBHOOK_SECRET`) แล้วยังดึง Checkout Session จาก Stripe มาตรวจ สถานะ/สกุลเงิน/ยอด ก่อน mark paid · event: `checkout.session.completed`, `checkout.session.async_payment_succeeded` · env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 
 ## Messaging (ทำงานเมื่อมี env)
+
 - WhatsApp templates ที่ต้องสร้างใน Meta: `seatoo_booking_confirmed`, `seatoo_flight_delay_rebooked`, `seatoo_pier_welcome`, `seatoo_return_pickup_24h`
 - LINE Arrival Sync: ส่งไปที่ `Partner.arrivalSyncLineTo` ของรีสอร์ต (`arrivalSyncText()`)
 
 ## Security headers (S-9)
+
 ทุก response (หน้า + API) จาก `apps/web/next.config.ts`: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (ปิด camera / mic / geolocation / payment), ไม่มี `x-powered-by` · ห้ามฝังหน้าเว็บใน iframe — แอปเปิดหน้า `/booking/[code]` ใน browser/webview ได้ตามเดิม · smoke `platform` ตรวจ
 
 ## API เดิม (legacy) · `/api/auth/*` ลบแล้ว (S-3) · search / trips / splits / flights / misc / advisory / admin / payments/promptpay ลบแล้ว (X-1, smoke `platform` ตรวจว่า 404)
+
 `/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี) · `/api/payments/webhook` (alias ของ Omise) ลบแล้ว (S-10)

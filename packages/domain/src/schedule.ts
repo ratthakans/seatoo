@@ -4,6 +4,10 @@
  */
 import type { BoatOperator, Flight } from "./types";
 
+/**
+ * Morning flights into HDY. Times are the airlines' usual schedule and change by season:
+ * ops must re-check them against the airlines before each season (V-12). Booking eligibility uses them.
+ */
 export const FLIGHTS: Flight[] = [
   { code: "FD3102", airline: "AirAsia", from: "DMK", depart: "06:40", arrive: "08:05" },
   { code: "VZ320", airline: "Thai VietJet", from: "BKK", depart: "07:15", arrive: "08:40" },
@@ -59,3 +63,19 @@ export const BOAT_SLOTS: { time: string; operatorId: string }[] = [
   { time: "13:30", operatorId: "andaman-express" },
   { time: "15:30", operatorId: "satun-sea-line" },
 ];
+
+/**
+ * Airlines' own booking sites (V-12). SEATOO does not sell air tickets (plan v8 §3.4):
+ * guests book the flight with the airline, then come back with the flight number.
+ */
+export const AIRLINE_SITES: Record<string, string> = {
+  AirAsia: "https://www.airasia.com",
+  "Thai VietJet": "https://www.vietjetair.com",
+  "Nok Air": "https://www.nokair.com",
+  "Thai Lion Air": "https://www.lionairthai.com",
+  "Thai Airways": "https://www.thaiairways.com",
+};
+
+export function airlineSite(airline: string): string | null {
+  return AIRLINE_SITES[airline] ?? null;
+}

@@ -109,14 +109,57 @@ export interface paths {
         /**
          * Flight eligibility for the Seamless Arrival Guarantee
          * @description Public.
-         *     - Without `flight`: every known HDY flight with its eligibility, plus the cutoff config → `EligibilityList`.
+         *     - Without `flight`: every known HDY flight with its eligibility, the airline's booking site and SEATOO seats
+         *       left on `date`, plus return flights and the cutoff config → `EligibilityList` (V-12).
          *     - With `flight`: eligibility for that flight plus seat quota on `date` → `FlightAvailability`.
          *       An unknown flight still returns 200 with `eligibility.eligible = false, reason = "unknown_flight"`.
-         *     `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`; it is checked
-         *     even when `flight` is omitted (where it is otherwise unused).
+         *     `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`.
          *     Error codes: `invalid_date` (400).
          */
         get: operations["getEligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sea": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Koh Lipe sea forecast + season (V-8)
+         * @description Public. Wave forecast for today + 2 days from Open-Meteo Marine, cached 30 minutes, and the season for today.
+         *     Guidance only — boat operators and the harbour office decide whether boats sail; never present it as a promise.
+         *     Never errors because of the upstream: `days` is empty when the forecast is unavailable.
+         */
+        get: operations["getSea"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/island-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to do on Koh Lipe (V-4)
+         * @description Public. Per topic (islands, diving, water activities, food): our journal guides and curated partners.
+         *     Guests book partners directly (WhatsApp); SEATOO only recommends (plan v8 phase 2).
+         */
+        get: operations["getIslandGuide"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1095,10 +1138,86 @@ export interface components {
         EligibleFlight: {
             flight: components["schemas"]["Flight"];
             eligibility: components["schemas"]["Eligibility"];
+            /**
+             * Format: uri
+             * @description The airline's own booking site (V-12). SEATOO doesn't sell air tickets.
+             */
+            airlineUrl: string | null;
+            /** @description SEATOO seats left on this flight on `date` (pilot quota per flight). */
+            seatsLeft: number;
+        };
+        ReturnFlight: {
+            code: string;
+            airline: string;
+            /** @description `HH:MM` departure from Hat Yai. */
+            departHdy: string;
+            /** @description Latest Koh Lipe → Pak Bara boat that makes this flight. */
+            recommendedBoat: string;
+            /** Format: uri */
+            airlineUrl: string | null;
         };
         EligibilityList: {
+            /**
+             * Format: date
+             * @description Date the `seatsLeft` values are for.
+             */
+            date: string;
             config: components["schemas"]["CutoffConfig"];
             flights: components["schemas"]["EligibleFlight"][];
+            returnFlights: components["schemas"]["ReturnFlight"][];
+        };
+        /**
+         * @description Label `sea.<level>`, colour `toneOf("sea", level)`.
+         * @enum {string}
+         */
+        SeaLevel: "calm" | "moderate" | "rough";
+        /**
+         * @description Label `season.<season>`, colour `toneOf("season", season)`.
+         * @enum {string}
+         */
+        Season: "high" | "shoulder" | "monsoon";
+        SeaDay: {
+            /** Format: date */
+            date: string;
+            /** @description Max significant wave height that day, metres (1 decimal). */
+            waveHeightMaxM: number;
+            level: components["schemas"]["SeaLevel"];
+        };
+        SeaReport: {
+            season: components["schemas"]["Season"];
+            /** @description Today and the next 2 days. Empty when the forecast is unavailable (show `sea.unavailable`). */
+            days: components["schemas"]["SeaDay"][];
+            /** @constant */
+            source: "open-meteo";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @enum {string} */
+        GuideKind: "islands" | "diving" | "water" | "food";
+        PartnerListing: {
+            id: string;
+            kind: components["schemas"]["GuideKind"];
+            name: string;
+            summary: components["schemas"]["LText"];
+            area: components["schemas"]["LText"];
+            /** @description Indicative starting price in THB. */
+            priceFrom?: number;
+            /** @description E.164 number; the guest books directly with the partner (wa.me link). */
+            whatsapp?: string;
+            image?: string;
+        };
+        GuideSection: {
+            kind: components["schemas"]["GuideKind"];
+            title: components["schemas"]["LText"];
+            /** @description Journal guides for this topic; link to `/journal/{slug}`. */
+            articles: {
+                slug: string;
+                title: components["schemas"]["LText"];
+                /** @description Site-relative image path. */
+                image: string;
+            }[];
+            /** @description Curated partners ("SEATOO Picked"). Empty until real partners are signed. */
+            partners: components["schemas"]["PartnerListing"][];
         };
         FlightAvailability: {
             /**
@@ -1495,7 +1614,7 @@ export interface operations {
             query?: {
                 /** @description Flight code, e.g. `FD3102` (spaces ignored, case-insensitive). */
                 flight?: string;
-                /** @description Travel date `YYYY-MM-DD` (only used with `flight`). */
+                /** @description Travel date `YYYY-MM-DD` (defaults to today, Asia/Bangkok). */
                 date?: string;
             };
             header?: never;
@@ -1514,6 +1633,48 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+        };
+    };
+    getSea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sea report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeaReport"];
+                };
+            };
+        };
+    };
+    getIslandGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Guide sections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sections: components["schemas"]["GuideSection"][];
+                    };
+                };
+            };
         };
     };
     getQuote: {

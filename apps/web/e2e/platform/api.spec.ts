@@ -16,6 +16,28 @@ test("eligibility: 13:30 boat has a 09:15 cutoff", async ({ request }) => {
   expect(JSON.stringify(body.flights)).toContain('"cutoff":"09:15"');
 });
 
+test("eligibility list: seats left, airline link, return flights (V-12)", async ({ request }) => {
+  const body = await (await request.get("/api/v1/eligibility?date=2027-01-15")).json();
+  expect(body.date).toBe("2027-01-15");
+  const f = body.flights[0];
+  expect(typeof f.seatsLeft).toBe("number");
+  expect("airlineUrl" in f).toBeTruthy();
+  expect(Array.isArray(body.returnFlights)).toBeTruthy();
+});
+
+test("sea report has a season and a days list (V-8)", async ({ request }) => {
+  const r = await request.get("/api/v1/sea");
+  expect(r.ok()).toBeTruthy();
+  const body = await r.json();
+  expect(["high", "shoulder", "monsoon"]).toContain(body.season);
+  expect(Array.isArray(body.days)).toBeTruthy(); // may be empty when Open-Meteo is unreachable
+});
+
+test("island guide has the 4 sections (V-4)", async ({ request }) => {
+  const body = await (await request.get("/api/v1/island-guide")).json();
+  expect(body.sections.map((s: { kind: string }) => s.kind)).toEqual(["islands", "diving", "water", "food"]);
+});
+
 test("guest sign-in creates an account and /me works with Bearer", async ({ request }) => {
   const { token, user } = await signIn(request, "0861234567");
   expect(user.role).toBe("traveler");
