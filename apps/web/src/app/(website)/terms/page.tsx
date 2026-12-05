@@ -63,6 +63,13 @@ export default async function TermsPage() {
               )}
             </li>
             <li>
+              <strong>{t("มาตรฐานเวลาขากลับ (Inbound Cutoff):", "Return connection cutoff (Inbound Cutoff):")}</strong>{" "}
+              {t(
+                "เรือสปีดโบ๊ทขากลับจากเกาะหลีเป๊ะรอบ 09:30 น. รองรับเฉพาะเที่ยวบินขาออกจากสนามบินหาดใหญ่ (HDY) ตั้งแต่ 15:30 น. เป็นต้นไป (รอบ 11:30 น. ≥ 17:30 น. · รอบ 13:30 น. ≥ 19:30 น.) ทั้งนี้เงื่อนไขการรับประกันไม่ครอบคลุมค่าตั๋วเครื่องบินใบใหม่กรณีเกิดเหตุสุดวิสัยหรือสภาพอากาศแปรปรวน",
+                "The 09:30 return speedboat from Koh Lipe supports HDY departing flights at 15:30 or later (11:30 boat → ≥ 17:30 · 13:30 boat → ≥ 19:30). Our guarantee does not cover replacement airline tickets in the event of force majeure or severe weather.",
+              )}
+            </li>
+            <li>
               <strong>{t("เหตุสุดวิสัยและประกาศงดเดินเรือ (Force Majeure):", "Force majeure and sailing suspensions:")}</strong>{" "}
               {t(
                 "หากกรมเจ้าท่าหรือหน่วยงานราชการประกาศงดเดินเรือเนื่องจากคลื่นลมแรง พายุ หรือเหตุสุดวิสัยอื่น SEATOO Host จะประสานงานเลื่อนรอบรถ–เรือให้โดยไม่คิดค่าบริการเพิ่ม และช่วยจัดหาที่พักในราคาพาร์ทเนอร์ โดยผู้เดินทางเป็นผู้ชำระค่าที่พักเอง",
@@ -79,8 +86,8 @@ export default async function TermsPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               {t(
-                `ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ รวมรถตู้สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา, สปีดโบ๊ทปากบารา ↔ เกาะหลีเป๊ะ, เรือหางยาวส่งหน้าหาด, ค่าเข้าท่าเรือ, กระเป๋าเดินทาง และ SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย ไม่มีค่าใช้จ่ายแอบแฝงอื่น`,
-                `The price of ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip, includes the van between Hat Yai airport and Pak Bara pier, the speedboat between Pak Bara and Koh Lipe, the beach longtail, the pier fee, your luggage, and a SEATOO Host at every hand-off. There are no other hidden charges.`,
+                `ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ รวมรถตู้ Auto-Dispatch รับที่ Gate 4 สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา, สปีดโบ๊ทปากบารา ↔ เกาะหลีเป๊ะ, เรือหางยาวส่งหน้าหาดจากโป๊ะ (50฿/คน — 100% Cashless), ค่าเข้าท่าเรือ, กระเป๋าเดินทาง และ SEATOO Pier Host ที่ท่าเรือปากบารา ไม่มีค่าใช้จ่ายแอบแฝงอื่น`,
+                `The price of ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip, includes the Auto-Dispatch van at Hat Yai airport Gate 4 ↔ Pak Bara pier, the speedboat between Pak Bara and Koh Lipe, the pontoon beach longtail (฿50/pax — 100% cashless), the pier fee, your luggage, and our SEATOO Pier Host at Pak Bara pier. There are no other hidden charges.`,
               )}
             </li>
             <li>

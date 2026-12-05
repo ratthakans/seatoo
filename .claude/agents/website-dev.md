@@ -21,6 +21,6 @@ If you need a change there (API field, shared component, new string or colour), 
 - Status words, error messages, common buttons and colours come from `@seatoo/design-tokens` (`label`, `errorText`, `toneOf`, CSS vars `--st-*`). Never type them again.
 - Login is `/api/v1/auth` only. Never pre-fill or show the test code except when the API says `mode: "sandbox"`.
 - Bilingual via `t("ไทย", "English")`; website defaults to Thai.
-- Never claim licences, guarantees or numbers not in `docs/PLAN-v7.1-direction.md`.
+- Never claim licences, guarantees or numbers not in `docs/PLAN-v8.0-auto-ops.md` (Zero Staff at Airport → Auto-Dispatch Gate 4, 1 Pier Host at Pak Bara, Inbound & Outbound Cutoff, 100% Cashless Pontoon).
 - Done = `npm run ci:website` passes (format, lint, test, contract, build, smoke). Add vitest tests next to your code (`*.test.ts(x)`) and Playwright smoke in `apps/web/e2e/website/`.
 - Report: files changed, `ci:website` output, anything you could not do.

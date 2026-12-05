@@ -129,6 +129,37 @@
 
 - `flight.seats_left` มี `{n}` — `label()` / `seaLabel()` ไม่แทนค่าให้ ผู้เรียกต้อง `.replace("{n}", …)` เอง
 
+## API v1 — Island routes + waitlist (Phase 9, plan v9)
+
+| Method | Path                                                           | Body / Query                                                               | Response                                                                                                                                                                                 |
+| ------ | -------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/routes`                                               | —                                                                          | `{ routes: IslandRoute[] }` — `lipe` live + 6 เกาะคลื่น 2 (`soon`) · ใช้ทำหน้า `/islands`, ตัวเลือกเกาะ                                                                                        |
+| GET    | `/api/v1/sea` · `/api/v1/island-guide` · `/api/v1/eligibility` | `?route=`                                                                  | ไม่ใส่ = `lipe` (ของเดิมไม่เปลี่ยน) · route ไม่รู้จัก → 400 `unknown_route` · eligibility ของเกาะที่ยังไม่เปิด → 409 `route_not_live` · island-guide เกาะอื่นได้ `sections: []` (journal/พาร์ตเนอร์มีแต่หลีเป๊ะ) |
+| POST   | `/api/v1/bookings`                                             | `route?`                                                                   | ไม่ใส่ = `lipe` · เกาะยังไม่เปิด → 409 `route_not_live` · booking มีฟิลด์ `route` (การจองเก่าไม่มี = `lipe`)                                                                                        |
+| POST   | `/api/v1/waitlist`                                             | `{ route, name?, phone?, email?, lang?, consent: true, source?, website }` | `201 { ok }` · 400 `unknown_route`/`consent_required`/`contact_required` · 409 `route_is_live` · 429 · ซ้ำเกาะ+เบอร์/อีเมลเดิม = ไม่เพิ่ม · `website` = honeypot                                |
+| GET    | `/api/v1/ops/waitlist`                                         | admin                                                                      | `{ entries, counts }` — `counts` มีทุกเกาะที่ยังไม่เปิด                                                                                                                                         |
+
+- **กติกา:** เกาะ `soon` แสดงได้แค่ข้อมูลทั่วไปจาก `IslandRoute` + ปุ่มลงชื่อรอ ห้ามโชว์ตารางเรือ ราคา หรือพาร์ตเนอร์ จนกว่าเกาะจะผ่านเช็กลิสต์ plan v9 §4 แล้ว PM เปลี่ยนเป็น `live`
+- ฤดูต่างกันตามทะเล: อ่าวไทย (เต่า พะงัน) มรสุม พ.ย.–ธ.ค. · อันดามัน/ตราด มิ.ย.–ก.ย.
+- Dart: `routes()`, `sea(route:)`, `islandGuide(route:)`, `joinWaitlist(...)`, `IslandRoute.isLive`
+
+## API v1 — Master Edition v8.0 Auto-Ops, Driver Magic Link & Telemetry
+
+| Method | Path | Role | Body / Query | Response |
+| --- | --- | --- | --- | --- |
+| GET / POST | `/api/v1/ops/drivers` | admin, pier | `{ id?, name, phone, vanPlate, vehicle?, photoUrl?, active? }` | `{ drivers }` / `{ driver }` — ทะเบียนคนขับรถตู้ Gate 4 |
+| PATCH | `/api/v1/ops/bookings/:code/dispatch` | admin, pier | `{ driverId?, driverName?, vanPlate?, vanTime?, pickupPoint?, roomNumber?, notifyGuest? }` | `{ booking, magicToken, magicUrl, notified }` — จัดคิวรถ Gate 4 + ส่ง WhatsApp `seatoo_driver_dispatch` + สร้างลิงก์ 1-tap สำหรับคนขับ |
+| POST | `/api/v1/ops/bookings/:code/arrival-sync` | admin, pier | `{ etaHHMM? }` | `{ sent, provider, message, booking }` — ยิง LINE Arrival Sync เข้ากลุ่มฟร้อนท์รีสอร์ต (รวม roomNumber + pontoonProtocol) |
+| POST | `/api/v1/driver/events` | driver/pier/admin หรือ `magicToken` | `{ bookingCode?, magicToken?, event: "at_gate_4"\|"picked_up"\|"arrived_pier" }` | `{ ok, bookingCode, status, telemetry, pierWelcomeSent }` — เก็บ Route Telemetry + ยิง `pier_welcome` อัตโนมัติ |
+| GET | `/api/v1/driver/magic/:token` | public (signed 48h token) | — | `{ code, date, boat, leadName, pax, flight, dispatch, telemetry }` — หน้า `/driver/run/[token]` (PDPA: ไม่มีเบอร์/ID/เงิน) |
+| POST | `/api/v1/bookings/:code/gate-feedback` | guest (owner หรือเบอร์ตรง) | `{ feedback: "met_driver"\|"needs_help", phone? }` | `{ booking }` — Safety net กรณี 0 คนประจำสนามบิน (`needs_help` ยิง LINE ด่วนเข้า Ops) |
+| GET | `/api/v1/ops/telemetry` | admin, pier | — | `{ configured, observed, dynamicRecommendation, airlines }` — Route Telemetry & Dynamic Cutoff Engine |
+| GET | `/api/v1/ops/metrics` | admin | — | `{ paymentProvider: "stripe", paidPax, avgContributionPerPaxThb, completionRatePct, leanBreakEvenPax, gate2 }` |
+
+- **Inbound Cutoff (v8.0):** `inboundMinFlightTime("09:30")` = `"15:30"` (`11:30` → `"17:30"`, `13:30` → `"19:30"`) · `RETURN_FLIGHTS` ทุกไฟลท์ผ่านเกณฑ์แล้ว
+- **Stripe Checkout Active:** `packages/server/src/quote.ts` คำนวณต้นทุน Stripe Thailand จริง (`estimateStripeFee`) แยก PromptPay vs Card/Intl และ `publicBooking()` ส่ง `payment.refund` ให้แขกเห็นครบทั้งคืนเต็มและคืนบางส่วน
+- **Crons:** `/api/cron/flight-watch` (ทุก 15 นาที — ข้ามการเรียก AeroDataBox ถ้าไม่มี confirmed booking วันนี้, ยิง Auto-Delay WhatsApp เมื่อดีเลย์) · `/api/cron/ops-sync` (ทุก 10 นาที — ยิงแจ้งเตือน Pier Host ก่อนรถตู้ถึง 15 นาที + LINE Arrival Sync ก่อนเรือเทียบโป๊ะ 15 นาที)
+
 ## Server jobs
 
 - `GET /api/cron/flight-watch` (Vercel Cron ทุก 15 นาที, `Bearer CRON_SECRET` หรือ admin session): บันทึก delay log + เปิดเคส `at_risk` อัตโนมัติ — **เฉพาะข้อมูลสดจาก AeroDataBox** ไม่บันทึกข้อมูลจำลอง

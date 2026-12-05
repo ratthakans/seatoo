@@ -32,6 +32,8 @@ export interface GuaranteeCase {
   overnight?: { partnerName: string; rooms: number; costPerRoom: number };
   /** Cost SEATOO actually absorbed (for contribution tracking). */
   costAbsorbed: number;
+  /** True when the boat operator rolled the guest to the next boat at 0 THB fee (v8.0 Zero-Fee Rollover). */
+  zeroFeeRollover?: boolean;
   notes: { at: string; by: string; text: string }[];
 }
 

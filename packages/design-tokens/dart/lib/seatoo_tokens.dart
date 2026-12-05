@@ -219,6 +219,15 @@ const Map<String, ({String en, String th})> _strings = {
   'flight.book_with_airline': (en: 'Book with the airline', th: 'จองกับสายการบิน'),
   'flight.seats_left': (en: '{n} seats left', th: 'เหลือ {n} ที่'),
   'flight.full': (en: 'Full', th: 'เต็มแล้ว'),
+  'dispatch.unassigned': (en: 'Assigning van & driver', th: 'กำลังจัดคิวรถและคนขับ'),
+  'dispatch.assigned': (en: 'Driver assigned · Gate 4', th: 'จัดคนขับแล้ว · Gate 4'),
+  'dispatch.at_gate_4': (en: 'Driver waiting at Gate 4', th: 'คนขับรออยู่ที่ Gate 4 แล้ว'),
+  'dispatch.picked_up': (en: 'On the way to Pak Bara pier', th: 'กำลังเดินทางไปท่าเรือปากบารา'),
+  'dispatch.arrived_pier': (en: 'Arrived at Pak Bara pier', th: 'ถึงท่าเรือปากบาราแล้ว'),
+  'pontoon.resort_boat': (en: 'Resort boat meets at pontoon', th: 'เรือรีสอร์ตรับหน้าโป๊ะ'),
+  'pontoon.longtail_taxi': (en: 'Cashless longtail included (฿50 covered)', th: 'เรือหางยาว Cashless รวมแล้ว (50฿)'),
+  'error.invalid_dispatch_event': (en: 'Invalid driver update.', th: 'สถานะคนขับไม่ถูกต้อง'),
+  'error.invalid_magic_token': (en: 'This driver link is invalid or has expired.', th: 'ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

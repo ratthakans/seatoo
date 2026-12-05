@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CUTOFF_CONFIG, eligibleFlights } from "@seatoo/domain/concierge";
 import { RETURN_FLIGHTS, airlineSite } from "@seatoo/domain/schedule";
-import { flightAvailability, isCalendarDate, seatsLeftByFlight } from "@seatoo/server/bookings";
+import { flightAvailability, isCalendarDate, requireLiveRoute, seatsLeftByFlight } from "@seatoo/server/bookings";
 import { today } from "@seatoo/server/db";
+import { apiError } from "@/lib/api";
 
 /**
  * GET ?flight=FD3102&date=YYYY-MM-DD → eligibility + seats left on that flight
  * GET (no flight) → every known HDY morning flight with its eligibility, the airline's booking site and
  *   seats left on `date` (V-12), plus return flights. SEATOO doesn't sell air tickets (plan v8 §3.4).
+ * `?route=` (I-1): missing → Koh Lipe · 400 unknown_route · 409 route_not_live (island not open for sale yet).
  */
 export async function GET(req: NextRequest) {
+  try {
+    requireLiveRoute(req.nextUrl.searchParams.get("route"));
+  } catch (e) {
+    return apiError(e);
+  }
   const flight = req.nextUrl.searchParams.get("flight");
   const date = req.nextUrl.searchParams.get("date") || today();
   if (!isCalendarDate(date)) return NextResponse.json({ error: "invalid_date" }, { status: 400 });

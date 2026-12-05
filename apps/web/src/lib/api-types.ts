@@ -114,7 +114,8 @@ export interface paths {
          *     - With `flight`: eligibility for that flight plus seat quota on `date` → `FlightAvailability`.
          *       An unknown flight still returns 200 with `eligibility.eligible = false, reason = "unknown_flight"`.
          *     `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`.
-         *     Error codes: `invalid_date` (400).
+         *     `route` (I-1): only live routes have flights; others → 409 `route_not_live`.
+         *     Error codes: `invalid_date`, `unknown_route` (400), `route_not_live` (409).
          */
         get: operations["getEligibility"];
         put?: never;
@@ -133,10 +134,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Koh Lipe sea forecast + season (V-8)
+         * Sea forecast + season for an island (V-8, I-1)
          * @description Public. Wave forecast for today + 2 days from Open-Meteo Marine, cached 30 minutes, and the season for today.
          *     Guidance only — boat operators and the harbour office decide whether boats sail; never present it as a promise.
          *     Never errors because of the upstream: `days` is empty when the forecast is unavailable.
+         *     Season rules differ by sea: Gulf islands (Tao, Phangan) have their monsoon in Nov–Dec.
+         *     Error codes: `unknown_route` (400).
          */
         get: operations["getSea"];
         put?: never;
@@ -158,10 +161,57 @@ export interface paths {
          * What to do on Koh Lipe (V-4)
          * @description Public. Per topic (islands, diving, water activities, food): our journal guides and curated partners.
          *     Guests book partners directly (WhatsApp); SEATOO only recommends (plan v8 phase 2).
+         *     Islands without guides yet return `sections: []` (I-1). Error codes: `unknown_route` (400).
          */
         get: operations["getIslandGuide"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Island routes (I-1)
+         * @description Public. Every island SEATOO covers or plans to (plan v9). Only `status: live` routes can be booked;
+         *     `soon` routes are information + waitlist only (no timetables or prices).
+         */
+        get: operations["getRoutes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell me when this island opens (I-2)
+         * @description Public. Only for `soon` routes. Needs a phone (9–15 digits) or a valid email, and `consent: true` (PDPA).
+         *     Signing up again for the same island with the same phone/email keeps the first entry.
+         *     `website` is a honeypot: if non-empty the server returns 201 but stores nothing.
+         *     Rate limited to 10 requests per hour per IP.
+         *     Error codes: `invalid_json`, `unknown_route`, `consent_required`, `contact_required` (400),
+         *     `route_is_live` (409 — book it instead), `rate_limited` (429).
+         */
+        post: operations["joinWaitlist"];
         delete?: never;
         options?: never;
         head?: never;
@@ -211,8 +261,8 @@ export interface paths {
          *     - 400: `invalid_json`, `pdpa_required`, `invalid_flight` (not a non-empty string ≤ 12 chars),
          *       `invalid_date` (not a real calendar date), `date_in_past`, `return_before_outbound`,
          *       `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `not_eligible`,
-         *       `unknown_resort`, `invalid_return_boat`
-         *     - 409: `flight_quota_full`
+         *       `unknown_resort`, `invalid_return_boat`, `unknown_route`
+         *     - 409: `flight_quota_full`, `route_not_live` (I-1: only live islands can be booked)
          *     - 500: `server_error`
          */
         post: operations["createBooking"];
@@ -594,6 +644,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Island waitlist + count per island (I-2)
+         * @description Roles: admin. Entries newest first; `counts` has every not-yet-open island (0 if nobody yet).
+         *     Error codes: `unauthorized` (401), `forbidden` (403).
+         */
+        get: operations["getWaitlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/delay-log": {
         parameters: {
             query?: never;
@@ -658,6 +729,147 @@ export interface paths {
          *     Error codes: `unauthorized` (401), `forbidden` (403), `invalid_date` (400).
          */
         get: operations["listDriverRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a 1-tap driver milestone (Gate 4 → Picked up → Arrived pier)
+         * @description Accepts either an authenticated `driver`/`pier`/`admin` session OR a 48-hour signed `magicToken`
+         *     from LINE. Records route telemetry and triggers automated Pier Host / WhatsApp notifications (v8.0).
+         */
+        post: operations["recordDriverEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/magic/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDPA-minimized driver run view for a 1-tap LINE magic link (v8.0) */
+        get: operations["getDriverMagicRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{code}/gate-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guest Gate 4 safety net — confirm met driver or request urgent ops help (v8.0) */
+        post: operations["recordGuestGateFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered van drivers for HDY Gate 4 Auto-Dispatch (v8.0) */
+        get: operations["listDrivers"];
+        put?: never;
+        /** Create or update a van driver profile (v8.0) */
+        post: operations["upsertDriver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/bookings/{code}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Assign or reassign a van & driver for Gate 4 Auto-Dispatch (v8.0) */
+        patch: operations["assignBookingDispatch"];
+        trace?: never;
+    };
+    "/api/v1/ops/bookings/{code}/arrival-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Moment 3 LINE Arrival Sync to the resort front desk (v8.0) */
+        post: operations["triggerArrivalSync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Route Telemetry & Dynamic Cutoff Engine summary (v8.0) */
+        get: operations["getRouteTelemetry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Validation Gate 2 & Stripe Unit Economics tracker (v8.0, admin) */
+        get: operations["getValidationGateMetrics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1057,6 +1269,7 @@ export interface components {
             returnBoat?: "09:30" | "11:30" | "13:30";
             /** @description Resort slug from the guest's resort link; must be a known resort. */
             resortSlug?: string;
+            route?: components["schemas"]["RouteId"];
             contact: {
                 name: string;
                 /** @description At least 9 digits. */
@@ -1184,6 +1397,7 @@ export interface components {
             level: components["schemas"]["SeaLevel"];
         };
         SeaReport: {
+            route: components["schemas"]["RouteId"];
             season: components["schemas"]["Season"];
             /** @description Today and the next 2 days. Empty when the forecast is unavailable (show `sea.unavailable`). */
             days: components["schemas"]["SeaDay"][];
@@ -1191,6 +1405,69 @@ export interface components {
             source: "open-meteo";
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @enum {string} */
+        RouteId: "lipe" | "phangan" | "tao" | "kood" | "mak" | "phiphi" | "yaonoi";
+        IslandRoute: {
+            id: components["schemas"]["RouteId"];
+            island: components["schemas"]["LText"];
+            province: components["schemas"]["LText"];
+            /** @enum {string} */
+            region: "andaman" | "gulf" | "east";
+            /** @enum {integer} */
+            wave: 1 | 2;
+            /**
+             * @description Only `live` can be booked. `soon` = information + waitlist.
+             * @enum {string}
+             */
+            status: "live" | "soon";
+            airports: {
+                /** @description IATA code. */
+                code: string;
+                name: components["schemas"]["LText"];
+            }[];
+            pier: components["schemas"]["LText"];
+            summary: components["schemas"]["LText"];
+            seaCoords: {
+                latitude: number;
+                longitude: number;
+            };
+        };
+        WaitlistInput: {
+            route: components["schemas"]["RouteId"];
+            name?: string;
+            phone?: string;
+            email?: string;
+            /** @enum {string} */
+            lang?: "th" | "en";
+            /** @description Must be true (PDPA). */
+            consent: boolean;
+            /** @description Where they signed up, e.g. `islands/kood`. */
+            source?: string;
+            /** @description Honeypot — leave empty. */
+            website?: string;
+        };
+        WaitlistEntry: {
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            route: components["schemas"]["RouteId"];
+            name?: string;
+            phone?: string;
+            email?: string;
+            /** @enum {string} */
+            lang: "th" | "en";
+            /** Format: date-time */
+            consentAt: string;
+            source?: string;
+            /** Format: date-time */
+            notifiedAt?: string;
+        };
+        WaitlistReport: {
+            entries: components["schemas"]["WaitlistEntry"][];
+            counts: {
+                [key: string]: number;
+            };
         };
         /** @enum {string} */
         GuideKind: "islands" | "diving" | "water" | "food";
@@ -1404,6 +1681,34 @@ export interface components {
              */
             reason?: string;
         };
+        /** @enum {string} */
+        DispatchStatus: "unassigned" | "assigned" | "at_gate_4" | "picked_up" | "arrived_pier";
+        PublicDispatch: {
+            driverName: string;
+            driverPhoto?: string;
+            vanPlate: string;
+            vanTime: string;
+            pickupPoint: string;
+            status: components["schemas"]["DispatchStatus"];
+        };
+        DriverProfile: {
+            id: string;
+            name: string;
+            phone: string;
+            vanPlate: string;
+            vehicle: string;
+            photoUrl?: string;
+            active: boolean;
+        };
+        DriverProfileInput: {
+            id?: string;
+            name: string;
+            phone: string;
+            vanPlate: string;
+            vehicle?: string;
+            photoUrl?: string;
+            active?: boolean;
+        };
     };
     responses: {
         /** @description Validation error. See the operation description for codes. */
@@ -1480,6 +1785,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Island route id (I-1). Missing → `lipe` (Koh Lipe). Unknown → 400 `unknown_route`. */
+        Route: components["schemas"]["RouteId"];
         /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
         BookingCode: string;
     };
@@ -1612,6 +1919,8 @@ export interface operations {
     getEligibility: {
         parameters: {
             query?: {
+                /** @description Island route id (I-1). Missing → `lipe` (Koh Lipe). Unknown → 400 `unknown_route`. */
+                route?: components["parameters"]["Route"];
                 /** @description Flight code, e.g. `FD3102` (spaces ignored, case-insensitive). */
                 flight?: string;
                 /** @description Travel date `YYYY-MM-DD` (defaults to today, Asia/Bangkok). */
@@ -1633,11 +1942,23 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            /** @description `route_not_live`: this island is not open for sale yet (join the waitlist). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getSea: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Island route id (I-1). Missing → `lipe` (Koh Lipe). Unknown → 400 `unknown_route`. */
+                route?: components["parameters"]["Route"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1653,11 +1974,15 @@ export interface operations {
                     "application/json": components["schemas"]["SeaReport"];
                 };
             };
+            400: components["responses"]["BadRequest"];
         };
     };
     getIslandGuide: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Island route id (I-1). Missing → `lipe` (Koh Lipe). Unknown → 400 `unknown_route`. */
+                route?: components["parameters"]["Route"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1673,6 +1998,72 @@ export interface operations {
                     "application/json": {
                         sections: components["schemas"]["GuideSection"][];
                     };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    getRoutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Routes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        routes: components["schemas"]["IslandRoute"][];
+                    };
+                };
+            };
+        };
+    };
+    joinWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistInput"];
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description `route_is_live`: the island is open — book it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests from this IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
@@ -2237,6 +2628,27 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
+    getWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Waitlist. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     getDelayLog: {
         parameters: {
             query?: {
@@ -2324,6 +2736,304 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    recordDriverEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bookingCode?: string;
+                    magicToken?: string;
+                    /** @enum {string} */
+                    event: "at_gate_4" | "picked_up" | "arrived_pier";
+                };
+            };
+        };
+        responses: {
+            /** @description Event recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        bookingCode: string;
+                        status: components["schemas"]["DispatchStatus"];
+                        pierWelcomeSent: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getDriverMagicRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Run details (first name, pax, flight, boat, dispatch status). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        date: string;
+                        boat: string;
+                        leadName: string;
+                        pax: number;
+                        dispatch: components["schemas"]["PublicDispatch"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordGuestGateFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
+                code: components["parameters"]["BookingCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    feedback: "met_driver" | "needs_help";
+                    phone?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated public booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        booking: components["schemas"]["PublicBooking"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listDrivers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drivers list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        drivers: components["schemas"]["DriverProfile"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    upsertDriver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverProfileInput"];
+            };
+        };
+        responses: {
+            /** @description Updated driver. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        driver: components["schemas"]["DriverProfile"];
+                    };
+                };
+            };
+            /** @description Created driver. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        driver: components["schemas"]["DriverProfile"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    assignBookingDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
+                code: components["parameters"]["BookingCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    driverId?: string;
+                    driverName?: string;
+                    vanPlate?: string;
+                    vanTime?: string;
+                    pickupPoint?: string;
+                    roomNumber?: string;
+                    notifyGuest?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Dispatch assigned with a 48h driver magic link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        booking: components["schemas"]["OpsBooking"];
+                        magicToken: string;
+                        magicUrl: string;
+                        notified: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    triggerArrivalSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking code, e.g. `ST-AB12CD` (case-insensitive). */
+                code: components["parameters"]["BookingCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    etaHHMM?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Arrival Sync result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sent: boolean;
+                        provider: string;
+                        message: string;
+                        booking: components["schemas"]["OpsBooking"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRouteTelemetry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Observed leg durations and dynamic cutoff recommendation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getValidationGateMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paid pax, actual contribution margin, completion rate and break-even. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

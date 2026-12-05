@@ -8,6 +8,8 @@ export interface LText {
   en: string;
 }
 
+export type PontoonProtocol = "resort_boat" | "longtail_taxi";
+
 export interface Stay {
   slug: string;
   destination: string;
@@ -22,7 +24,20 @@ export interface Stay {
   reviews: number;
   amenities: LText[];
   dropPoint: LText;
+  /** How guests transfer from the Koh Lipe pontoon to the beach (v8.0 Cashless Pontoon Handover). */
+  pontoonProtocol?: PontoonProtocol;
   partnerId: string;
+}
+
+/** Van driver for HDY Gate 4 Auto-Dispatch (Master Edition v8.0). */
+export interface DriverProfile {
+  id: string;
+  name: string;
+  phone: string;
+  vanPlate: string;
+  vehicle: string;
+  photoUrl?: string;
+  active: boolean;
 }
 
 export interface Flight {
@@ -85,6 +100,26 @@ export interface Database {
   guaranteeCases: GuaranteeCase[];
   delayLog: FlightDelayRecord[];
   partnerLeads: PartnerLead[];
+  waitlist: WaitlistEntry[];
+  drivers: DriverProfile[];
+}
+
+/** "Tell me when this island opens" (I-2, plan v9). One entry per island + contact. */
+export interface WaitlistEntry {
+  id: string;
+  createdAt: string;
+  /** Island route id (see ./routes). */
+  route: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  lang: "th" | "en";
+  /** PDPA: agreed to be contacted about this island's launch. */
+  consentAt: string;
+  /** Where they signed up, e.g. "islands/kood", "planner". */
+  source?: string;
+  /** Set when we told them the island is open. */
+  notifiedAt?: string;
 }
 
 /** Resort partnership enquiry from /for-resorts (P-3). */

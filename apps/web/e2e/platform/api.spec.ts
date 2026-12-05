@@ -1,11 +1,15 @@
 import { expect, test } from "@playwright/test";
 
 /** API smoke (PM): the /api/v1 contract every product relies on. */
+const tokenCache = new Map<string, { token: string; user: { role: string } }>();
 async function signIn(request: import("@playwright/test").APIRequestContext, phone: string) {
+  if (tokenCache.has(phone)) return tokenCache.get(phone)!;
   await request.post("/api/v1/auth/otp", { data: { phone } });
   const r = await request.post("/api/v1/auth/verify", { data: { phone, otp: "123456", client: "app" } });
   expect(r.ok()).toBeTruthy();
-  return (await r.json()) as { token: string; user: { role: string } };
+  const data = (await r.json()) as { token: string; user: { role: string } };
+  tokenCache.set(phone, data);
+  return data;
 }
 
 test("eligibility: 13:30 boat has a 09:15 cutoff", async ({ request }) => {
@@ -36,6 +40,28 @@ test("sea report has a season and a days list (V-8)", async ({ request }) => {
 test("island guide has the 4 sections (V-4)", async ({ request }) => {
   const body = await (await request.get("/api/v1/island-guide")).json();
   expect(body.sections.map((s: { kind: string }) => s.kind)).toEqual(["islands", "diving", "water", "food"]);
+});
+
+test("routes: Koh Lipe live, wave-2 islands soon; other islands can't be booked yet (I-1)", async ({ request }) => {
+  const { routes } = await (await request.get("/api/v1/routes")).json();
+  expect(routes.find((r: { id: string }) => r.id === "lipe").status).toBe("live");
+  expect(routes.filter((r: { wave: number }) => r.wave === 2)).toHaveLength(6);
+  expect((await request.get("/api/v1/eligibility?route=kood")).status()).toBe(409);
+  expect((await request.get("/api/v1/eligibility?route=samui")).status()).toBe(400);
+  const sea = await (await request.get("/api/v1/sea?route=tao")).json();
+  expect(sea.route).toBe("tao");
+  expect((await (await request.get("/api/v1/island-guide?route=tao")).json()).sections).toEqual([]);
+});
+
+test("waitlist: joins a soon island, refuses a live one, admin sees counts (I-2)", async ({ request }) => {
+  const ok = await request.post("/api/v1/waitlist", { data: { route: "kood", phone: "0891112222", consent: true, source: "smoke" } });
+  expect(ok.status()).toBe(201);
+  expect((await request.post("/api/v1/waitlist", { data: { route: "lipe", phone: "0891112222", consent: true } })).status()).toBe(409);
+  expect((await request.post("/api/v1/waitlist", { data: { route: "kood", phone: "0891112222" } })).status()).toBe(400);
+  expect((await request.get("/api/v1/ops/waitlist")).status()).toBe(401);
+  const { token } = await signIn(request, "0800000000");
+  const report = await (await request.get("/api/v1/ops/waitlist", { headers: { Authorization: `Bearer ${token}` } })).json();
+  expect(report.counts.kood).toBeGreaterThanOrEqual(1);
 });
 
 test("guest sign-in creates an account and /me works with Bearer", async ({ request }) => {
@@ -91,4 +117,79 @@ test("Stripe webhook refuses unsigned events; the Omise alias is gone (S-10)", a
   expect(r.status()).toBe(400);
   expect((await r.json()).error).toBe("invalid_signature");
   expect((await request.post("/api/payments/webhook", { data: forged })).status()).toBe(404);
+});
+
+test("Master Edition v8.0 Auto-Ops: Gate 4 dispatch → 1-tap driver magic link → Arrival Sync → telemetry & Gate 2 metrics", async ({
+  request,
+}) => {
+  const admin = await signIn(request, "0800000000");
+  const auth = { Authorization: `Bearer ${admin.token}` };
+
+  // 1. Create and pay a booking in sandbox mode
+  const created = await request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: "2027-02-10",
+      returnDate: "2027-02-13",
+      resortSlug: "idyllic-concept",
+      roomNumber: "Villa 4",
+      contact: { name: "Alex Mercer", phone: "0892223344" },
+      passengers: [{ fullName: "Alex Mercer", idNumber: "P1234567", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { booking } = await created.json();
+  const paid = await request.post(`/api/v1/bookings/${booking.code}/pay`, { data: { method: "card" } });
+  expect(paid.ok()).toBeTruthy();
+
+  // 2. Admin lists drivers & assigns Gate 4 dispatch (receives signed magic link)
+  const drvRes = await request.get("/api/v1/ops/drivers", { headers: auth });
+  expect(drvRes.ok()).toBeTruthy();
+  const { drivers } = await drvRes.json();
+  expect(drivers.length).toBeGreaterThan(0);
+
+  const disp = await request.patch(`/api/v1/ops/bookings/${booking.code}/dispatch`, {
+    headers: auth,
+    data: { driverId: drivers[0].id, vanTime: "08:45", notifyGuest: false },
+  });
+  expect(disp.ok()).toBeTruthy();
+  const { magicToken } = await disp.json();
+  expect(typeof magicToken).toBe("string");
+
+  // 3. Driver opens PDPA-minimized magic run and taps Gate 4 → Picked up → Arrived pier
+  const magicRun = await request.get(`/api/v1/driver/magic/${encodeURIComponent(magicToken)}`);
+  expect(magicRun.ok()).toBeTruthy();
+  const runBody = await magicRun.json();
+  expect(runBody.leadName).toBe("Alex");
+  expect(JSON.stringify(runBody)).not.toContain("0892223344");
+  expect(JSON.stringify(runBody)).not.toContain("P1234567");
+
+  for (const event of ["at_gate_4", "picked_up", "arrived_pier"] as const) {
+    const ev = await request.post("/api/v1/driver/events", { data: { magicToken, event } });
+    expect(ev.ok()).toBeTruthy();
+    expect((await ev.json()).status).toBe(event);
+  }
+
+  // 4. Guest Gate 4 feedback + Moment 3 LINE Arrival Sync
+  const fb = await request.post(`/api/v1/bookings/${booking.code}/gate-feedback`, {
+    data: { feedback: "met_driver", phone: "0892223344" },
+  });
+  expect(fb.ok()).toBeTruthy();
+  expect((await fb.json()).booking.telemetry.guestMetDriverAt).toBeTruthy();
+
+  const sync = await request.post(`/api/v1/ops/bookings/${booking.code}/arrival-sync`, { headers: auth, data: { etaHHMM: "12:45" } });
+  expect(sync.ok()).toBeTruthy();
+  expect((await sync.json()).message).toContain("Villa 4");
+
+  // 5. Telemetry & Validation Gate 2 metrics
+  const tel = await request.get("/api/v1/ops/telemetry", { headers: auth });
+  expect(tel.ok()).toBeTruthy();
+  expect((await tel.json()).configured.cutoff).toBe("09:15");
+
+  const metrics = await request.get("/api/v1/ops/metrics", { headers: auth });
+  expect(metrics.ok()).toBeTruthy();
+  const m = await metrics.json();
+  expect(m.paymentProvider).toBe("stripe");
+  expect(m.paidPax).toBeGreaterThanOrEqual(1);
 });

@@ -5,7 +5,7 @@ import { CheckCircle2, Plane, RefreshCw, ShieldAlert, Ship, Users, WifiOff } fro
 import { label } from "@seatoo/design-tokens";
 import { fmtDate } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
-import { useAuthModal, useT } from "@/components/shared/providers";
+import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Button, Card, EmptyState, Input } from "@/components/shared/ui";
 import { addDays, bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { apiErrorText } from "@/components/backoffice/status";
@@ -129,7 +129,7 @@ export function DriverView({ user }: { user: User | null }) {
                 {t("สนามบินหาดใหญ่ → ท่าเรือปากบารา", "HDY airport → Pak Bara pier")}
               </h2>
               {toPier.map((run) => (
-                <RunCard key={`p-${run.boat}`} run={run} t={t} lang={lang} />
+                <RunCard key={`p-${run.boat}`} run={run} t={t} lang={lang} onUpdated={() => void load(date)} />
               ))}
             </section>
           )}
@@ -139,7 +139,7 @@ export function DriverView({ user }: { user: User | null }) {
                 {t("ท่าเรือปากบารา → สนามบินหาดใหญ่", "Pak Bara pier → HDY airport")}
               </h2>
               {toAirport.map((run) => (
-                <RunCard key={`a-${run.boat ?? "none"}`} run={run} t={t} lang={lang} />
+                <RunCard key={`a-${run.boat ?? "none"}`} run={run} t={t} lang={lang} onUpdated={() => void load(date)} />
               ))}
             </section>
           )}
@@ -158,13 +158,30 @@ function Stat({ label: text, value }: { label: string; value: string }) {
   );
 }
 
-function RunCard({ run, t, lang }: { run: DriverRun; t: T; lang: "th" | "en" }) {
+function RunCard({ run, t, lang, onUpdated }: { run: DriverRun; t: T; lang: "th" | "en"; onUpdated: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
   const toPier = run.direction === "to_pier";
   const title = toPier
     ? t(`เรือ ${run.boat ?? "—"}`, `Boat ${run.boat ?? "—"}`)
     : run.boat
       ? t(`เรือกลับถึงปากบารา ${run.boat}`, `Return boat ${run.boat}`)
       : t("แขกยังไม่ได้เลือกเรือกลับ", "Return boat not chosen yet");
+
+  async function sendEvent(code: string, event: "at_gate_4" | "picked_up" | "arrived_pier") {
+    setBusy(`${code}:${event}`);
+    const r = await callApi<{ ok: boolean }>("/api/v1/driver/events", {
+      method: "POST",
+      body: JSON.stringify({ bookingCode: code, event }),
+    });
+    setBusy(null);
+    if (r.ok) {
+      toast("success", `${code} · ${label(`dispatch.${event}`, lang)} ✓`);
+      onUpdated();
+    } else {
+      toast("error", apiErrorText(r.error, lang));
+    }
+  }
 
   return (
     <Card className="overflow-hidden" data-testid="driver-run" data-direction={run.direction}>
@@ -180,7 +197,7 @@ function RunCard({ run, t, lang }: { run: DriverRun; t: T; lang: "th" | "en" }) 
         {run.bookings.map((b) => {
           const gText = guaranteeStatusText(b.guaranteeStatus, lang);
           return (
-            <li key={b.code} className="space-y-1.5 px-4 py-3" data-testid="driver-run-booking">
+            <li key={b.code} className="space-y-2 px-4 py-3" data-testid="driver-run-booking">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-base font-semibold text-slate-900">{b.leadName}</span>
                 <span className="text-sm text-slate-600">{t(`${b.pax} คน`, `${b.pax} pax`)}</span>
@@ -196,7 +213,7 @@ function RunCard({ run, t, lang }: { run: DriverRun; t: T; lang: "th" | "en" }) 
                 {b.checkedIn && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    {t("เช็กอินสนามบินแล้ว", "Checked in at airport")}
+                    {t("รับจากสนามบินแล้ว", "Picked up at HDY")}
                   </span>
                 )}
                 {b.guaranteeStatus && gText && (
@@ -205,6 +222,28 @@ function RunCard({ run, t, lang }: { run: DriverRun; t: T; lang: "th" | "en" }) 
                   </StatusBadge>
                 )}
               </div>
+              {toPier && (
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  {(
+                    [
+                      ["at_gate_4", t("ถึง Gate 4", "At Gate 4")],
+                      ["picked_up", t("รับขึ้นรถแล้ว", "Picked up")],
+                      ["arrived_pier", t("ถึงท่าเรือแล้ว", "At Pier")],
+                    ] as const
+                  ).map(([ev, text]) => (
+                    <Button
+                      key={ev}
+                      size="sm"
+                      variant="outline"
+                      loading={busy === `${b.code}:${ev}`}
+                      disabled={busy !== null}
+                      onClick={() => void sendEvent(b.code, ev)}
+                    >
+                      {text}
+                    </Button>
+                  ))}
+                </div>
+              )}
             </li>
           );
         })}

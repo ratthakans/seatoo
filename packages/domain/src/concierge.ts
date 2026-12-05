@@ -1,8 +1,9 @@
 /**
- * SEATOO Concierge — the single v7.1 product:
- * HDY airport → Pak Bara pier → Koh Lipe, round trip, per person.
+ * SEATOO Concierge — Master Edition v8.0 (Auto-Ops & Data-Driven):
+ * HDY airport (Gate 4 Auto-Dispatch, 0 airport staff) → Pak Bara pier (1 Lean Pier Host) → Koh Lipe,
+ * round trip, per person. 100% Cashless Pontoon Handover.
  *
- * Pure TypeScript: shared by the web app and the future SEATOO App.
+ * Pure TypeScript: shared by the web app and the mobile clients.
  * All money is in THB.
  */
 import { BOAT_SLOTS, FLIGHTS } from "./schedule";
@@ -10,8 +11,28 @@ import { toMin, toTime } from "./clock";
 import type { LText, PassengerManifestEntry } from "./types";
 
 // ---------------------------------------------------------------------------
-// Product & pricing (C-1)
+// Product & pricing (C-1, v8.0 Auto-Ops)
 // ---------------------------------------------------------------------------
+
+/** Cashless beach longtail transfer from the Koh Lipe pontoon — included in the 3,400 THB price. */
+export const PONTOON_LONGTAIL_THB = 50;
+
+/** Master Edition v8.0 Lean Auto-Ops operating parameters & Validation Gate thresholds. */
+export const AUTO_OPS_CONFIG = {
+  airportStaffCount: 0,
+  pierHostCount: 1,
+  pickupGate: "Gate 4",
+  pierCounter: "Counter B",
+  pierPreArrivalMin: 15,
+  vanExpectedMin: 105,
+  boatExpectedMin: 75,
+  leanOpexMonthlyThb: 35000,
+  scaleOpexMonthlyThb: 90000,
+  validationGatePaxMin: 60,
+  validationGatePaxTarget: 100,
+  validationGateMarginMinThb: 800,
+  validationGateCompletionPct: 98,
+} as const;
 
 export const CONCIERGE = {
   id: "hdy-lipe-roundtrip",
@@ -21,13 +42,28 @@ export const CONCIERGE = {
   /** Commission paid to the referring resort, as a share of the booking total. */
   resortCommissionRate: 0.1,
   maxPaxPerBooking: 6,
-  /** Included in the price: van, speedboat, beach longtail, pier fee, luggage, SEATOO Host. */
+  /** Included in the price: Gate 4 Auto-Dispatch van, speedboat, 100% cashless pontoon longtail, pier fee, luggage, Pier Host. */
   included: [
-    { th: "รถตู้ สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา", en: "Van HDY airport ↔ Pak Bara pier" },
-    { th: "สปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ", en: "Speedboat Pak Bara ↔ Koh Lipe" },
-    { th: "เรือหางยาวส่งหน้าหาด + ค่าท่าเรือ + กระเป๋า", en: "Beach longtail, pier fee and luggage" },
-    { th: "SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย", en: "SEATOO Host at every hand-off" },
-    { th: "Seamless Arrival Guarantee", en: "Seamless Arrival Guarantee" },
+    {
+      th: "รถตู้ Auto-Dispatch รับที่ Gate 4 สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา (ส่งรูปคนขับ+ทะเบียนทาง WhatsApp)",
+      en: "Auto-Dispatch van at HDY Gate 4 ↔ Pak Bara pier (driver photo & plate via WhatsApp)",
+    },
+    {
+      th: "สปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ พร้อม SEATOO Host ที่ท่าเรือ (Counter B)",
+      en: "Speedboat Pak Bara ↔ Koh Lipe with SEATOO Pier Host (Counter B)",
+    },
+    {
+      th: "เรือหางยาวหน้าโป๊ะ (50฿/คน) + ค่าท่าเรือ + กระเป๋า — จ่ายจบ 100% Cashless",
+      en: "Pontoon longtail (฿50/pax), pier fee & luggage — 100% cashless handover",
+    },
+    {
+      th: "ติดตามเที่ยวบินอัตโนมัติ + แจ้งเตือน LINE ถึงฟร้อนท์รีสอร์ตล่วงหน้า 15 นาที",
+      en: "Live flight tracking + automatic 15-min resort LINE Arrival Sync",
+    },
+    {
+      th: "Seamless Arrival Guarantee (เลื่อนเรือฟรี / ที่พักทดแทนเมื่อไฟล์ทดีเลย์)",
+      en: "Seamless Arrival Guarantee (zero-fee boat rollover / overnight cover on delay)",
+    },
   ] as LText[],
   /** Not included: paid on site (government fee, shown up front). */
   parkFeeIntlOnSite: 200,
@@ -76,20 +112,50 @@ export const CUTOFF_CONFIG = {
   lastGuaranteedBoat: "13:30",
 } as const;
 
-export function connectionCutoff(boatTime: string, cfg = CUTOFF_CONFIG): string {
+export interface CutoffConfig {
+  readonly checkinCloseBeforeBoatMin: number;
+  readonly baggageMin: number;
+  readonly vanMin: number;
+  readonly delayBufferMin: number;
+  readonly lastGuaranteedBoat: string;
+}
+
+export function connectionCutoff(boatTime: string, cfg: CutoffConfig = CUTOFF_CONFIG): string {
   return toTime(toMin(boatTime) - cfg.checkinCloseBeforeBoatMin - cfg.baggageMin - cfg.vanMin - cfg.delayBufferMin);
 }
 
 /** Latest time the guest can actually be at the gate-out and still make the boat (cutoff + buffer). */
-export function hardDeadline(boatTime: string, cfg = CUTOFF_CONFIG): string {
+export function hardDeadline(boatTime: string, cfg: CutoffConfig = CUTOFF_CONFIG): string {
   return toTime(toMin(boatTime) - cfg.checkinCloseBeforeBoatMin - cfg.baggageMin - cfg.vanMin);
 }
 
-export function guaranteedBoats(cfg = CUTOFF_CONFIG): string[] {
+export function guaranteedBoats(cfg: CutoffConfig = CUTOFF_CONFIG): string[] {
   const last = toMin(cfg.lastGuaranteedBoat);
   return Array.from(new Set(BOAT_SLOTS.map((s) => s.time)))
     .filter((t) => toMin(t) <= last)
     .sort((a, b) => toMin(a) - toMin(b));
+}
+
+// ---------------------------------------------------------------------------
+// Inbound (return) cutoff (Master Edition v8.0)
+// 09:30 boat → earliest HDY departure 15:30 (90m boat + 30m pier + 120m van + 120m airport check-in = 360m)
+// ---------------------------------------------------------------------------
+
+export const INBOUND_CUTOFF_CONFIG = {
+  boatToPierMin: 90,
+  pierTransferMin: 30,
+  vanToAirportMin: 120,
+  airportCheckinMin: 120,
+} as const;
+
+/** Earliest safe HDY departure time for a given Koh Lipe return boat (e.g. 09:30 → 15:30). */
+export function inboundMinFlightTime(boatTime: string, cfg = INBOUND_CUTOFF_CONFIG): string {
+  return toTime(toMin(boatTime) + cfg.boatToPierMin + cfg.pierTransferMin + cfg.vanToAirportMin + cfg.airportCheckinMin);
+}
+
+/** Does a return flight departing HDY at `departHdy` meet the v8.0 Inbound Cutoff for `boatTime`? */
+export function isReturnFlightEligible(boatTime: string, departHdy: string, cfg = INBOUND_CUTOFF_CONFIG): boolean {
+  return toMin(departHdy) >= toMin(inboundMinFlightTime(boatTime, cfg));
 }
 
 // ---------------------------------------------------------------------------
@@ -161,6 +227,58 @@ export function seatsLeftOnFlight(bookedPax: number, quota = QUOTA_PER_FLIGHT) {
 
 export type ConciergeStatus = "pending_payment" | "confirmed" | "completed" | "cancelled";
 
+export type DispatchStatus = "unassigned" | "assigned" | "at_gate_4" | "picked_up" | "arrived_pier";
+
+/** Auto-Dispatch van & driver assignment at HDY Gate 4 (Master Edition v8.0). */
+export interface DispatchAssignment {
+  driverId?: string;
+  driverName: string;
+  driverPhoto?: string;
+  driverPhone?: string;
+  vanPlate: string;
+  vanTime: string;
+  pickupPoint: string;
+  status: DispatchStatus;
+  assignedAt: string;
+  assignedBy: string;
+  /** Last time the guest was notified via WhatsApp about this driver/van. */
+  notifiedAt?: string;
+}
+
+/** Guest-safe view of Auto-Dispatch (no internal staff metadata). */
+export interface PublicDispatch {
+  driverName: string;
+  driverPhoto?: string;
+  vanPlate: string;
+  vanTime: string;
+  pickupPoint: string;
+  status: DispatchStatus;
+}
+
+/** Real-world timestamps captured across the route for Dynamic Cutoff & SLA tracking (v8.0). */
+export interface RouteTelemetry {
+  flightLandedAt?: string;
+  gate4ArrivedAt?: string;
+  gate4PickedUpAt?: string;
+  pierArrivedAt?: string;
+  boatDepartedAt?: string;
+  beachArrivedAt?: string;
+  /** Guest fallback confirmation on the ticket page (Zero Staff at Airport safety net). */
+  guestMetDriverAt?: string;
+  guestNeedsHelpAt?: string;
+}
+
+/** Deduplication log for automated 3-moment WhatsApp / LINE triggers (v8.0). */
+export interface AutomationState {
+  dispatchSentAt?: string;
+  delayNotifiedAt?: string;
+  delayNotifiedRevised?: string;
+  pierPreArrivalSentAt?: string;
+  pierWelcomeSentAt?: string;
+  arrivalSyncSentAt?: string;
+  arrivalSyncProvider?: string;
+}
+
 export interface ConciergeBooking {
   code: string;
   productId: string;
@@ -168,6 +286,10 @@ export interface ConciergeBooking {
   createdAt: string;
   status: ConciergeStatus;
   source: BookingSource;
+  /** Island route (I-1). Missing on bookings made before multi-route = Koh Lipe. */
+  route?: import("./routes").RouteId;
+  /** Optional villa / room number for the resort LINE Arrival Sync (v8.0). */
+  roomNumber?: string;
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
   pdpaAcceptedAt: string;
@@ -197,8 +319,14 @@ export interface ConciergeBooking {
   returnConfirmed?: { at: string; by: string };
   /** The day-before reminder (P-18): sent once; `sent: false` means WhatsApp didn't go out and the Host should call. */
   returnReminder?: { at: string; sent: boolean; template: "return_pickup_24h" | "return_boat_choose" };
-  /** Host check-ins along the route (P-12). Set once per point; repeat calls are no-ops. */
+  /** Host/driver check-ins along the route (P-12). Set once per point; repeat calls are no-ops. */
   checkIn?: Partial<Record<CheckInPoint, { at: string; by: string }>>;
+  /** Auto-Dispatch assignment at HDY Gate 4 (v8.0). */
+  dispatch?: DispatchAssignment;
+  /** Route Telemetry timestamps for Dynamic Cutoff Engine (v8.0). */
+  telemetry?: RouteTelemetry;
+  /** Automated notification state (v8.0). */
+  automation?: AutomationState;
 }
 
 /** The return reminder goes out this many hours before the return day starts (Bangkok), once a day by cron (P-18). */
@@ -226,11 +354,19 @@ export interface BookingRefund {
 export type CheckInPoint = "airport" | "pier" | "beach";
 export const CHECK_IN_POINTS: CheckInPoint[] = ["airport", "pier", "beach"];
 
+/** Guest-safe refund summary (shows full or partial refund status without internal ops notes). */
+export interface PublicBookingRefund {
+  status: "pending" | "done";
+  amountThb: number;
+  refundedAt?: string;
+}
+
 /**
  * The booking shape guests receive from the API (P-9): no internal cost/commission
- * figures, ID numbers masked, no charge ids.
+ * figures, ID numbers masked, no charge ids, guest-safe dispatch & refund summary.
  */
-export type PublicBooking = Omit<ConciergeBooking, "quote" | "payment"> & {
+export type PublicBooking = Omit<ConciergeBooking, "quote" | "payment" | "dispatch" | "automation"> & {
   quote: Omit<ConciergeQuote, "estimatedCost" | "estimatedContribution" | "resortCommission">;
-  payment?: { method: "card" | "promptpay"; paidAt?: string };
+  payment?: { method: "card" | "promptpay"; paidAt?: string; refund?: PublicBookingRefund };
+  dispatch?: PublicDispatch;
 };

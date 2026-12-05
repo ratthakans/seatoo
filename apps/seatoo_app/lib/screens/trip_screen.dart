@@ -97,6 +97,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   _Header(view: v),
                   if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay),
                   if (v.booking.isConfirmed) _Ticket(view: v),
+                  if (v.booking.isConfirmed) _DispatchCard(booking: v.booking),
                   if (v.guarantee != null) _GuaranteeCard(view: v),
                   if (v.booking.isConfirmed) _Timeline(view: v),
                   _Details(booking: v.booking),
@@ -105,6 +106,60 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   const IslandGuide(),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+class _DispatchCard extends StatelessWidget {
+  const _DispatchCard({required this.booking});
+  final GuestBooking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final d = booking.dispatch;
+    final status = d?.status ?? 'unassigned';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.directions_bus, size: 18, color: SeaColors.navy),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    app.t('Auto-Dispatch · HDY Gate 4', 'Auto-Dispatch · สนามบินหาดใหญ่ Gate 4'),
+                    style: SeaType.style(SeaType.body, weight: FontWeight.w700),
+                  ),
+                ),
+                Pill(seaLabel('dispatch.$status', thai: app.thai), color: SeaColors.sea),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (d != null) ...[
+              Text('${d.driverName} · ${d.vanPlate}', style: SeaType.style(SeaType.body, weight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(
+                app.t(
+                  'Meet at ${d.pickupPoint} (${d.vanTime}) — look for the SEATOO sign.',
+                  'จุดนัดพบ ${d.pickupPoint} (รอบรถ ${d.vanTime}) — มองหาป้าย SEATOO',
+                ),
+                style: SeaType.style(SeaType.small, color: SeaColors.muted),
+              ),
+            ] else
+              Text(
+                app.t(
+                  'Driver name, van plate & Gate 4 pickup details will arrive here and on WhatsApp before you land. Meet our SEATOO Host at Pak Bara Counter B.',
+                  'ระบบจะส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp และหน้านี้ก่อนเครื่องลง ที่ท่าเรือปากบาราพบ SEATOO Host ที่ Counter B',
+                ),
+                style: SeaType.style(SeaType.small, color: SeaColors.muted),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -15,9 +15,9 @@ describe("return boat hints (B-2)", () => {
     expect([...RETURN_BOATS]).toEqual(["09:30", "11:30", "13:30"]);
   });
 
-  it("earliest flight per boat comes from the public timetable", () => {
-    expect(earliestFlight("09:30")).toBe("15:10");
-    expect(earliestFlight("11:30")).toBe("16:40");
+  it("earliest flight per boat comes from the public timetable (v8.0 inbound cutoff)", () => {
+    expect(earliestFlight("09:30")).toBe("15:45");
+    expect(earliestFlight("11:30")).toBe("18:05");
     expect(earliestFlight("13:30")).toBe("19:30");
     expect(earliestFlight("23:00")).toBeNull();
   });
@@ -25,12 +25,12 @@ describe("return boat hints (B-2)", () => {
   it("an earlier boat fits every flight a later boat fits", () => {
     expect(flightsForBoat("09:30")).toHaveLength(RETURN_FLIGHTS.length);
     expect(returnBoatFlightCodes("13:30")).toBe("TG266 · FD3115");
-    expect(returnBoatFlightCodes("11:30")).toBe("VZ325 · DD507 · TG266 · FD3115");
+    expect(returnBoatFlightCodes("11:30")).toBe("DD507 · TG266 · FD3115");
   });
 
   it("hint text in both languages", () => {
-    expect(returnBoatHint("11:30", "en")).toBe("Fits flights from HDY at 16:40 or later");
-    expect(returnBoatHint("11:30", "th")).toBe("ทันเที่ยวบินออกจากหาดใหญ่ 16:40 เป็นต้นไป");
+    expect(returnBoatHint("11:30", "en")).toBe("Fits flights from HDY at 18:05 or later");
+    expect(returnBoatHint("11:30", "th")).toBe("ทันเที่ยวบินออกจากหาดใหญ่ 18:05 เป็นต้นไป");
     expect(returnBoatHint("23:00", "en")).toBe("No return flight fits this boat");
   });
 

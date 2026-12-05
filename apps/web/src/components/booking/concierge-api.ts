@@ -104,6 +104,28 @@ export const conciergeApi = {
     }),
   pay: (code: string, body: { method: PayMethod }) =>
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
+  gateFeedback: (code: string, body: { feedback: "met_driver" | "needs_help"; phone?: string }) =>
+    call<{ booking: GuestBooking }>(`/api/v1/bookings/${encodeURIComponent(code)}/gate-feedback`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  driverMagicRun: (token: string) =>
+    call<{
+      code: string;
+      date: string;
+      boat: string;
+      leadName: string;
+      pax: number;
+      flight: { code: string; scheduledArrival: string };
+      dispatch: { driverName: string; vanPlate: string; vanTime: string; pickupPoint: string; status: string };
+      telemetry: Record<string, string | undefined>;
+      guaranteeStatus: string | null;
+    }>(`/api/v1/driver/magic/${encodeURIComponent(token)}`),
+  driverMagicEvent: (body: { magicToken: string; event: "at_gate_4" | "picked_up" | "arrived_pier" }) =>
+    call<{ ok: boolean; bookingCode: string; status: string; pierWelcomeSent: boolean }>("/api/v1/driver/events", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };
 
 /** Old or client-side codes → the design-token key that has the same meaning. */

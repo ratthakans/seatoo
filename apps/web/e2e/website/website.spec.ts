@@ -255,7 +255,7 @@ test("B-2: the booking form sends the return boat and the ticket shows it", asyn
   const boats = form.getByRole("radiogroup", { name: "รอบเรือขากลับจากเกาะหลีเป๊ะ" });
   await expect(boats.getByRole("radio", { name: /เลือกทีหลัง/ })).toHaveAttribute("aria-checked", "true");
   const boat1130 = boats.getByRole("radio", { name: /เรือ 11:30/ });
-  await expect(boat1130).toContainText("16:40");
+  await expect(boat1130).toContainText("18:05");
   await boat1130.click();
   await expect(boat1130).toHaveAttribute("aria-checked", "true");
 

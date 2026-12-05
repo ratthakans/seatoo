@@ -2,6 +2,7 @@
  * Concierge bookings, flight delay log and Guarantee cases (C-1..C-6), server side.
  * Validation and money are decided here — never by the client.
  */
+import { DEFAULT_ROUTE, isRouteId, routeById, type RouteId } from "@seatoo/domain/routes";
 import {
   CONCIERGE,
   PENDING_HOLD_MINUTES,
@@ -32,6 +33,17 @@ import { code, mutateDb, nowIso, readDb, today } from "./db";
 import { pushLine, sendWhatsAppTemplate } from "./messaging";
 import { sendBookingEmail } from "./notifications";
 import { bookingConfirmedEmail } from "./emails";
+
+/**
+ * The route a booking/eligibility request is for (I-1): missing → Koh Lipe; unknown → 400 unknown_route;
+ * not open for sale yet → 409 route_not_live.
+ */
+export function requireLiveRoute(raw: unknown): RouteId {
+  const id = raw == null || raw === "" ? DEFAULT_ROUTE : raw;
+  if (!isRouteId(id)) throw new BookingError("unknown_route");
+  if (routeById(id)!.status !== "live") throw new BookingError("route_not_live", 409);
+  return id;
+}
 
 export class BookingError extends Error {
   constructor(
@@ -141,6 +153,10 @@ export interface CreateBookingInput {
   /** Boat leaving Koh Lipe on returnDate (B-2). Optional: the guest can pick it later. */
   returnBoat?: string;
   resortSlug?: string;
+  /** Island route (I-1). Missing → Koh Lipe. Only live routes can be booked. */
+  route?: string;
+  /** Optional villa / room number for the resort LINE Arrival Sync (v8.0). */
+  roomNumber?: string;
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
   pdpaAccepted: boolean;
@@ -148,6 +164,7 @@ export interface CreateBookingInput {
 
 export async function createConciergeBooking(input: CreateBookingInput): Promise<ConciergeBooking> {
   const { flightCode, date, returnDate, contact, passengers } = input;
+  const route = requireLiveRoute(input.route);
   if (!input.pdpaAccepted) throw new BookingError("pdpa_required");
   if (typeof flightCode !== "string" || !flightCode.trim() || flightCode.length > 12) throw new BookingError("invalid_flight");
   if (!isCalendarDate(date) || !isCalendarDate(returnDate)) throw new BookingError("invalid_date");
@@ -179,6 +196,8 @@ export async function createConciergeBooking(input: CreateBookingInput): Promise
     createdAt: nowIso(),
     status: "pending_payment",
     source,
+    route,
+    roomNumber: input.roomNumber?.trim().slice(0, 40) || undefined,
     contact: {
       name: contact.name.trim(),
       phone: String(contact.phone).trim(),
@@ -270,11 +289,12 @@ export async function bookingsForResort(resortSlug: string, fromDate = today()) 
 // ---------------------------------------------------------------------------
 
 /**
- * Record a live arrival observation and re-evaluate confirmed bookings on that flight.
+ * Record a live arrival observation, capture landing telemetry, open Guarantee cases and trigger
+ * Master Edition v8.0 Auto-Delay WhatsApp + Ops LINE notifications (deduplicated per revised time).
  * Fallback (simulated) schedules must not be passed here — they'd pollute the field data.
  */
-export function recordArrival(live: LiveFlightItem, source: FlightDelayRecord["source"]) {
-  return mutateDb((db) => {
+export async function recordArrival(live: LiveFlightItem, source: FlightDelayRecord["source"]) {
+  const { row, opened, notifyQueue } = await mutateDb((db) => {
     const date = live.scheduledDate || today();
     const flightCode = normalizeFlightCode(live.number);
     const key = `${date}|${flightCode}`;
@@ -298,9 +318,25 @@ export function recordArrival(live: LiveFlightItem, source: FlightDelayRecord["s
     else db.delayLog.push(row);
 
     const opened: string[] = [];
+    const notifyQueue: Array<{
+      code: string;
+      to: string;
+      name: string;
+      flightCode: string;
+      delayMin: number;
+      vanTime: string;
+      driverName: string;
+      vanPlate: string;
+      verdict: string;
+    }> = [];
     const cancelled = /cancel/i.test(live.status);
+    const landed = /land|arriv/i.test(live.status);
     for (const b of db.bookings) {
       if (b.status !== "confirmed" || b.date !== date || b.flight.code !== flightCode) continue;
+      if (landed) {
+        b.telemetry ??= {};
+        b.telemetry.flightLandedAt ??= now;
+      }
       const verdict = cancelled ? "missed" : revised ? evaluateDelay(b.boat, b.cutoff, revised) : "on_track";
       if (verdict === "on_track") continue;
       let c = db.guaranteeCases.find((x) => x.id === b.guaranteeCaseId);
@@ -333,12 +369,43 @@ export function recordArrival(live: LiveFlightItem, source: FlightDelayRecord["s
             ? `Flight ${flightCode} ${live.status}: rebook or overnight needed`
             : verdict === "missed"
               ? `Lands ${revised} — will miss the ${b.boat} boat: rebook or overnight needed`
-              : `Lands ${revised} — inside delay buffer for the ${b.boat} boat: Host on standby`,
+              : `Lands ${revised} — inside delay buffer for the ${b.boat} boat: Auto-Dispatch van on standby`,
         });
+        const sig = revised || live.status;
+        if (b.automation?.delayNotifiedRevised !== sig) {
+          b.automation = { ...b.automation, delayNotifiedAt: now, delayNotifiedRevised: sig };
+          notifyQueue.push({
+            code: b.code,
+            to: b.contact.whatsapp || b.contact.phone,
+            name: b.contact.name,
+            flightCode,
+            delayMin: row.delayMin,
+            vanTime: b.dispatch?.vanTime ?? revised ?? b.flight.scheduledArrival,
+            driverName: b.dispatch?.driverName ?? "SEATOO Van Team",
+            vanPlate: b.dispatch?.vanPlate ?? "Gate 4",
+            verdict,
+          });
+        }
       }
     }
-    return { row, opened };
+    return { row, opened, notifyQueue };
   });
+
+  for (const n of notifyQueue) {
+    sendWhatsAppTemplate(n.to, "flight_delay_reassigned", [
+      n.name,
+      n.flightCode,
+      String(n.delayMin),
+      n.vanTime,
+      n.driverName,
+      n.vanPlate,
+    ]).catch(() => {});
+    pushLine(
+      process.env.OPS_LINE_TO,
+      `[SEATOO Auto-Delay] ${n.code} ไฟลท์ ${n.flightCode} ดีเลย์ ${n.delayMin} นาที (${n.verdict}) — ยิง WhatsApp แจ้งคุณ${n.name} แล้ว`,
+    ).catch(() => {});
+  }
+  return { row, opened };
 }
 
 export async function delayLog(fromDate?: string) {
@@ -357,6 +424,8 @@ export interface CaseUpdate {
   newBoatDate?: string;
   overnight?: { partnerName: string; rooms: number; costPerRoom: number };
   extraCost?: number;
+  /** True when rolled over to the next boat at 0 THB operator fee (v8.0 Zero-Fee Rollover). */
+  zeroFeeRollover?: boolean;
 }
 
 export async function listGuaranteeCases(open = true) {
@@ -428,6 +497,7 @@ export async function updateGuaranteeCase(id: string, u: CaseUpdate): Promise<Gu
       if (seatooPaysAccommodation(c.cause)) c.costAbsorbed += c.overnight.rooms * c.overnight.costPerRoom;
     }
     if (u.extraCost && u.extraCost > 0) c.costAbsorbed += u.extraCost;
+    if (u.zeroFeeRollover !== undefined) c.zeroFeeRollover = Boolean(u.zeroFeeRollover);
 
     c.status = u.status;
     c.updatedAt = now;
@@ -554,8 +624,18 @@ export function checkInBooking(bookingCode: string, point: CheckInPoint, by: str
     b.checkIn ??= {};
     const already = Boolean(b.checkIn[point]);
     if (!already) {
-      b.checkIn[point] = { at: nowIso(), by };
-      if (point === "beach") b.status = "completed";
+      const now = nowIso();
+      b.checkIn[point] = { at: now, by };
+      b.telemetry ??= {};
+      if (point === "airport") b.telemetry.gate4PickedUpAt ??= now;
+      if (point === "pier") {
+        b.telemetry.pierArrivedAt ??= now;
+        b.telemetry.boatDepartedAt ??= now;
+      }
+      if (point === "beach") {
+        b.telemetry.beachArrivedAt ??= now;
+        b.status = "completed";
+      }
     }
     return { booking: b, alreadyCheckedIn: already };
   });

@@ -5,21 +5,29 @@
 import type { BoatOperator, Flight } from "./types";
 
 /**
- * Morning flights into HDY. Times are the airlines' usual schedule and change by season:
- * ops must re-check them against the airlines before each season (V-12). Booking eligibility uses them.
+ * Morning & midday flights into HDY (Nov–Dec high-season schedule, v8.0).
+ * 5 flights land ≤ 09:15 (survive a 60-min delay for the 13:30 last guaranteed boat).
+ * Times change by season: ops must re-check against the airlines before each season (V-12).
  */
 export const FLIGHTS: Flight[] = [
+  { code: "FD3100", airline: "AirAsia", from: "DMK", depart: "06:10", arrive: "07:35" },
   { code: "FD3102", airline: "AirAsia", from: "DMK", depart: "06:40", arrive: "08:05" },
+  { code: "SL702", airline: "Thai Lion Air", from: "DMK", depart: "07:00", arrive: "08:25" },
   { code: "VZ320", airline: "Thai VietJet", from: "BKK", depart: "07:15", arrive: "08:40" },
+  { code: "TG263", airline: "Thai Airways", from: "BKK", depart: "07:40", arrive: "09:05" },
   { code: "DD500", airline: "Nok Air", from: "DMK", depart: "08:20", arrive: "09:45" },
   { code: "SL704", airline: "Thai Lion Air", from: "DMK", depart: "09:50", arrive: "11:15" },
   { code: "TG261", airline: "Thai Airways", from: "BKK", depart: "10:40", arrive: "12:05" },
   { code: "FD3106", airline: "AirAsia", from: "DMK", depart: "12:30", arrive: "13:55" },
 ];
 
+/**
+ * Return flights out of HDY that satisfy the Master Edition v8.0 Inbound Cutoff:
+ * 09:30 boat → ≥ 15:30 · 11:30 boat → ≥ 17:30 · 13:30 boat → ≥ 19:30.
+ */
 export const RETURN_FLIGHTS: { code: string; airline: string; departHdy: string; recommendedBoat: string }[] = [
-  { code: "FD3109", airline: "AirAsia", departHdy: "15:10", recommendedBoat: "09:30" },
-  { code: "VZ325", airline: "Thai VietJet", departHdy: "16:40", recommendedBoat: "11:30" },
+  { code: "SL709", airline: "Thai Lion Air", departHdy: "15:45", recommendedBoat: "09:30" },
+  { code: "VZ325", airline: "Thai VietJet", departHdy: "16:40", recommendedBoat: "09:30" },
   { code: "DD507", airline: "Nok Air", departHdy: "18:05", recommendedBoat: "11:30" },
   { code: "TG266", airline: "Thai Airways", departHdy: "19:30", recommendedBoat: "13:30" },
   { code: "FD3115", airline: "AirAsia", departHdy: "20:55", recommendedBoat: "13:30" },

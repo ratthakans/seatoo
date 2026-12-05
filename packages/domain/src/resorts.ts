@@ -24,6 +24,7 @@ export const RESORTS: PublicResort[] = [
       { th: "Wi-Fi", en: "Wi-Fi" },
     ],
     dropPoint: { th: "เรือหางยาวจอดหน้าบีชบาร์ เดิน 20 เมตรถึงล็อบบี้", en: "Longtail lands at the beach bar, 20 m to the lobby" },
+    pontoonProtocol: "resort_boat",
   },
   {
     slug: "irene-resort",
@@ -41,6 +42,7 @@ export const RESORTS: PublicResort[] = [
       { th: "ติดหาดซันไรส์", en: "Sunrise beachfront" },
     ],
     dropPoint: { th: "เรือหางยาวเทียบส่งหน้าวิลล่าฝั่งเหนือของหาดซันไรส์", en: "Private landing on northern Sunrise Beach" },
+    pontoonProtocol: "resort_boat",
   },
   {
     slug: "castaway",
@@ -58,6 +60,7 @@ export const RESORTS: PublicResort[] = [
       { th: "บาร์ริมหาด", en: "Beach bar" },
     ],
     dropPoint: { th: "ส่งหน้าหาดโซน Breezy Bar", en: "Drop-off at Breezy Bar beachfront" },
+    pontoonProtocol: "longtail_taxi",
   },
   {
     slug: "ten-moons",
@@ -78,6 +81,7 @@ export const RESORTS: PublicResort[] = [
       { th: "อาหารเช้าวิวทะเล", en: "Sea-view breakfast" },
     ],
     dropPoint: { th: "เรือหางยาวเทียบส่งหน้าหาด Ten Moons โดยตรง", en: "Direct landing on Ten Moons beach cove" },
+    pontoonProtocol: "resort_boat",
   },
   {
     slug: "akira-lipe",
@@ -95,6 +99,7 @@ export const RESORTS: PublicResort[] = [
       { th: "ใกล้ถนนคนเดิน", en: "Near Walking Street" },
     ],
     dropPoint: { th: "ท่าจอดเรือหน้ารีสอร์ท หาดพัทยา", en: "Resort landing, Pattaya Beach" },
+    pontoonProtocol: "longtail_taxi",
   },
   {
     slug: "mali-resort",
@@ -112,6 +117,7 @@ export const RESORTS: PublicResort[] = [
       { th: "อาหารเช้า", en: "Breakfast" },
     ],
     dropPoint: { th: "เทียบส่งหน้าหาดมาลีโดยตรง", en: "Direct landing at Mali's beach" },
+    pontoonProtocol: "longtail_taxi",
   },
   {
     slug: "serendipity-lipe",
@@ -129,6 +135,7 @@ export const RESORTS: PublicResort[] = [
       { th: "คายัคฟรี", en: "Complimentary kayaks" },
     ],
     dropPoint: { th: "ส่งหน้าหาดโซนใต้ ซันไรส์ พร้อมพนักงานรับกระเป๋า", en: "South Sunrise Beach drop with porter service" },
+    pontoonProtocol: "resort_boat",
   },
   {
     slug: "bulow-casa",
@@ -149,6 +156,7 @@ export const RESORTS: PublicResort[] = [
       { th: "บีชคลับ", en: "Beach club" },
     ],
     dropPoint: { th: "เทียบส่งหน้าหาด Bulow หาดพัทยาฝั่งตะวันตก", en: "Direct west Pattaya Beach landing" },
+    pontoonProtocol: "longtail_taxi",
   },
 ];
 

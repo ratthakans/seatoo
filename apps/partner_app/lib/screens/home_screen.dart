@@ -4,6 +4,7 @@ import 'package:seatoo_api/seatoo_api.dart';
 import '../app_state.dart';
 import '../ui.dart';
 import 'cases_screen.dart';
+import 'driver_screen.dart';
 import 'host_today_screen.dart';
 import 'resort_screen.dart';
 
@@ -37,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Tab('รีสอร์ต', Icons.hotel, ResortScreen(adminPicker: true)),
     ],
     UserRole.resort => const [_Tab('แขกที่กำลังมา', Icons.hotel, ResortScreen())],
-    _ => const [_Tab('งานวันนี้', Icons.local_taxi, _DriverSoon())],
+    _ => const [_Tab('งานวันนี้', Icons.local_taxi, DriverScreen())],
   };
 
   @override
@@ -88,13 +89,4 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
     );
   }
-}
-
-class _DriverSoon extends StatelessWidget {
-  const _DriverSoon();
-  @override
-  Widget build(BuildContext context) => const MessageView(
-    icon: Icons.construction,
-    text: 'หน้างานสำหรับคนขับกำลังทำอยู่\nระหว่างนี้ใช้ seatoo.co/dashboard ได้',
-  );
 }

@@ -5,7 +5,7 @@
  * Data minimisation (PDPA): a driver gets the lead guest's first name, head count, flight and
  * whether the Host has checked the party in at the airport — no phone, IDs or money.
  */
-import type { ConciergeBooking } from "@seatoo/domain/concierge";
+import type { ConciergeBooking, DispatchStatus } from "@seatoo/domain/concierge";
 import { effectiveTrip } from "./bookings";
 import { readDb } from "./db";
 
@@ -15,9 +15,17 @@ export interface DriverRunBooking {
   leadName: string;
   pax: number;
   flight: { code: string; scheduledArrival: string } | null;
-  /** The Host checked the party in at this run's start point. */
+  /** The driver or Host checked the party in at this run's start point. */
   checkedIn: boolean;
   guaranteeStatus: string | null;
+  /** Auto-Dispatch status & van details (v8.0 — no phone, IDs or money). */
+  dispatch?: {
+    driverName: string;
+    vanPlate: string;
+    vanTime: string;
+    pickupPoint: string;
+    status: DispatchStatus;
+  };
 }
 
 export interface DriverRun {
@@ -57,8 +65,17 @@ export async function driverRuns(date: string): Promise<DriverRun[]> {
       add("to_pier", trip.boat, {
         ...base,
         flight: { code: b.flight.code, scheduledArrival: b.flight.scheduledArrival },
-        checkedIn: Boolean(b.checkIn?.airport),
+        checkedIn: Boolean(b.checkIn?.airport || b.dispatch?.status === "picked_up" || b.dispatch?.status === "arrived_pier"),
         guaranteeStatus: trip.guarantee?.status ?? null,
+        dispatch: b.dispatch
+          ? {
+              driverName: b.dispatch.driverName,
+              vanPlate: b.dispatch.vanPlate,
+              vanTime: b.dispatch.vanTime,
+              pickupPoint: b.dispatch.pickupPoint,
+              status: b.dispatch.status,
+            }
+          : undefined,
       });
     }
     if (b.returnDate === date) {

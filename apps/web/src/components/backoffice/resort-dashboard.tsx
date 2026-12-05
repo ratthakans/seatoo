@@ -311,6 +311,35 @@ export function ResortDashboard({
           </Button>
         </Card>
       </div>
+
+      {/* v8.0 Agoda / Direct WhatsApp Concierge Kit */}
+      <Card className="space-y-3 p-4">
+        <h3 className="text-sm font-semibold text-slate-900">
+          {t("ชุดข้อความสำหรับแขก Agoda & Direct Booking (ไม่ติดลบลิงก์)", "Agoda & Direct Guest Template (OTA-Safe)")}
+        </h3>
+        <p className="text-sm text-slate-600">
+          {t(
+            "สำหรับแขกที่จองผ่าน Agoda (หรือแชตที่บล็อกลิงก์) ส่งข้อความนี้เพื่อให้แขกทัก WhatsApp SEATOO Concierge โดยตรงและยังนับยอดเข้าชื่อรีสอร์ตของคุณ",
+            "For Agoda guests or channels that strip URLs, send this copy so guests message SEATOO WhatsApp Concierge directly while still credited to your resort.",
+          )}
+        </p>
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+          {`Flying into Hat Yai (HDY) for ${resortName}? Book our official Seamless Airport-to-Beach Concierge (van + speedboat + cashless longtail + flight-delay guarantee) at seatoo.co/r/${resortSlug} — or search "SEATOO Koh Lipe" on WhatsApp and mention "${resortName}".`}
+        </div>
+        <Button
+          size="md"
+          variant="outline"
+          onClick={() =>
+            copy(
+              `Flying into Hat Yai (HDY) for ${resortName}? Book our official Seamless Airport-to-Beach Concierge (van + speedboat + cashless longtail + flight-delay guarantee) at ${resortLink} — or message SEATOO Concierge on WhatsApp and mention "${resortName}".`,
+              t("คัดลอกข้อความแล้ว", "Template copied"),
+            )
+          }
+        >
+          <Copy className="h-4 w-4" />
+          {t("คัดลอกข้อความสำหรับแขก", "Copy guest template")}
+        </Button>
+      </Card>
     </div>
   );
 }

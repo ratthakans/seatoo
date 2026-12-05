@@ -1,0 +1,153 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { CarFront, CheckCircle2, Loader2, MapPin, Plane, Ship } from "lucide-react";
+import { label } from "@seatoo/design-tokens";
+import { Button, Card } from "@/components/shared/ui";
+import { ApiError, conciergeApi, errorText } from "./concierge-api";
+
+type RunData = Awaited<ReturnType<typeof conciergeApi.driverMagicRun>>;
+
+const STEPS: { event: "at_gate_4" | "picked_up" | "arrived_pier"; th: string; sub: string }[] = [
+  { event: "at_gate_4", th: "1. ถึง Gate 4 รอรับแขกแล้ว", sub: "แจ้งแขกบนตั๋วและบันทึกเวลาถึงสนามบิน" },
+  { event: "picked_up", th: "2. รับแขกขึ้นรถ ออกจากสนามบินแล้ว", sub: "เริ่มจับเวลาเดินทาง + เตรียมแจ้ง Host ท่าเรือล่วงหน้า 15 นาที" },
+  { event: "arrived_pier", th: "3. ส่งถึงท่าเรือปากบาราแล้ว", sub: "ยิง WhatsApp ต้อนรับ Counter B + แจ้ง Pier Host อัตโนมัติ" },
+];
+
+const ORDER = ["unassigned", "assigned", "at_gate_4", "picked_up", "arrived_pier"];
+
+/**
+ * 1-tap Driver Magic Link page opened from LINE OA (Master Edition v8.0).
+ * Zero login friction for local van drivers; PDPA-minimized (no guest phone, IDs or money).
+ */
+export function DriverMagicRun({ token }: { token: string }) {
+  const [data, setData] = useState<RunData | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setData(await conciergeApi.driverMagicRun(token));
+      setError("");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : "server_error");
+    }
+  }, [token]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function tap(event: "at_gate_4" | "picked_up" | "arrived_pier") {
+    setBusy(event);
+    setToast("");
+    try {
+      const res = await conciergeApi.driverMagicEvent({ magicToken: token, event });
+      setToast(
+        event === "arrived_pier"
+          ? res.pierWelcomeSent
+            ? "บันทึกถึงท่าเรือแล้ว + ส่ง WhatsApp Counter B ให้แขกแล้ว"
+            : "บันทึกถึงท่าเรือแล้ว + แจ้ง Pier Host แล้ว"
+          : "บันทึกสถานะเรียบร้อยแล้ว",
+      );
+      await load();
+    } catch (e) {
+      setToast(errorText(e instanceof ApiError ? e.code : "server_error", "th"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (error && !data) {
+    return (
+      <Card className="mx-auto max-w-md space-y-3 p-6 text-center">
+        <p className="text-sm font-semibold text-slate-800">{errorText(error, "th")}</p>
+        <p className="text-xs text-slate-500">ขอลิงก์รอบงานใหม่จากทีม SEATOO Ops ทาง LINE</p>
+      </Card>
+    );
+  }
+
+  if (!data) {
+    return (
+      <p className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดรอบงาน…
+      </p>
+    );
+  }
+
+  const currentIdx = ORDER.indexOf(data.dispatch.status);
+
+  return (
+    <div className="mx-auto max-w-md space-y-4">
+      <Card className="overflow-hidden">
+        <div className="bg-brand-900 p-5 text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">SEATOO Auto-Dispatch · รอบงานคนขับ</p>
+          <p className="mt-1 font-mono text-2xl font-bold">{data.code}</p>
+          <p className="mt-1 text-sm text-brand-100">
+            แขก: <span className="font-semibold text-white">{data.leadName}</span> · {data.pax} ท่าน
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center text-xs">
+          <div className="p-3">
+            <Plane className="mx-auto h-4 w-4 text-brand-700" />
+            <p className="mt-1 text-slate-500">{data.flight.code}</p>
+            <p className="font-mono text-sm font-bold text-slate-900">{data.flight.scheduledArrival}</p>
+          </div>
+          <div className="p-3">
+            <MapPin className="mx-auto h-4 w-4 text-brand-700" />
+            <p className="mt-1 text-slate-500">จุดรับ</p>
+            <p className="text-sm font-bold text-slate-900">{data.dispatch.pickupPoint}</p>
+          </div>
+          <div className="p-3">
+            <Ship className="mx-auto h-4 w-4 text-brand-700" />
+            <p className="mt-1 text-slate-500">เรือปากบารา</p>
+            <p className="font-mono text-sm font-bold text-slate-900">{data.boat}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-5 py-3 text-xs text-slate-600">
+          <span className="flex items-center gap-1.5 font-medium text-slate-800">
+            <CarFront className="h-4 w-4 text-brand-700" />
+            {data.dispatch.driverName} · {data.dispatch.vanPlate}
+          </span>
+          <span className="rounded-full bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-800">
+            {label(`dispatch.${data.dispatch.status}`, "th")}
+          </span>
+        </div>
+      </Card>
+
+      <div className="space-y-3">
+        {STEPS.map((s) => {
+          const stepIdx = ORDER.indexOf(s.event);
+          const done = currentIdx >= stepIdx;
+          return (
+            <Button
+              key={s.event}
+              block
+              size="lg"
+              variant={done ? "outline" : "primary"}
+              disabled={busy !== null || done}
+              onClick={() => tap(s.event)}
+              className="h-auto flex-col items-start gap-1 py-4 text-left"
+            >
+              <span className="flex items-center gap-2 text-base font-bold">
+                {done && <CheckCircle2 className="h-5 w-5 text-emerald-600" />}
+                {busy === s.event && <Loader2 className="h-4 w-4 animate-spin" />}
+                {s.th}
+              </span>
+              <span className={`text-xs font-normal ${done ? "text-slate-500" : "text-white/85"}`}>{s.sub}</span>
+            </Button>
+          );
+        })}
+      </div>
+
+      {toast && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-900">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

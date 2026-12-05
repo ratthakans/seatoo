@@ -1,8 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Anchor, CheckCircle2, Download, Plane, RefreshCw, ShieldAlert, Ship, Umbrella, Users, WifiOff } from "lucide-react";
+import {
+  Anchor,
+  BellRing,
+  CarFront,
+  CheckCircle2,
+  Download,
+  Plane,
+  RefreshCw,
+  ShieldAlert,
+  Ship,
+  Umbrella,
+  Users,
+  WifiOff,
+} from "lucide-react";
 import { CHECK_IN_POINTS, type CheckInPoint, type ConciergeBooking } from "@seatoo/domain/concierge";
+import { findResort } from "@seatoo/domain/resorts";
 import { label } from "@seatoo/design-tokens";
 import { fmtDate } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
@@ -19,6 +33,7 @@ import {
 import { apiErrorText, checkInLabel, guaranteeLabel } from "@/components/backoffice/status";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 import { HostReturns } from "@/components/backoffice/views/host-returns";
+import { callApi } from "@/components/backoffice/views/api";
 import { postCheckIn, useOpsBookings, type OpsRow } from "@/components/backoffice/views/ops-bookings";
 
 type T = (th: string, en: string) => string;
@@ -220,7 +235,32 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
   const toast = useToast();
   const b = row.booking;
   const [pending, setPending] = useState<CheckInPoint | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [failed, setFailed] = useState<Partial<Record<CheckInPoint, string>>>({});
+  const resort = b.source.type === "resort" ? findResort(b.source.resortSlug) : undefined;
+
+  async function sendArrivalSync() {
+    setSyncing(true);
+    const r = await callApi<{ sent: boolean; booking: ConciergeBooking }>(
+      `/api/v1/ops/bookings/${encodeURIComponent(b.code)}/arrival-sync`,
+      {
+        method: "POST",
+        body: JSON.stringify({}),
+      },
+    );
+    setSyncing(false);
+    if (r.ok) {
+      onUpdated(r.data.booking);
+      toast(
+        "success",
+        r.data.sent
+          ? t("ส่ง LINE Arrival Sync แล้ว", "LINE Arrival Sync sent")
+          : t("บันทึก Arrival Sync แล้ว (รอตั้งค่า LINE key)", "Arrival Sync logged (LINE unconfigured)"),
+      );
+    } else {
+      toast("error", apiErrorText(r.error, lang));
+    }
+  }
 
   async function checkIn(point: CheckInPoint) {
     setPending(point);
@@ -257,6 +297,30 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
           </p>
           {/* Names only — never the ID numbers (those live in the manifest CSV). */}
           <p className="mt-0.5 text-xs text-slate-500">{b.passengers.map((p) => p.fullName).join(", ")}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+            {b.dispatch && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-800">
+                <CarFront className="h-3 w-3" />
+                {b.dispatch.driverName} ({b.dispatch.vanPlate}) · {label(`dispatch.${b.dispatch.status}`, lang)}
+              </span>
+            )}
+            {resort?.pontoonProtocol && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                {resort.name} · {label(`pontoon.${resort.pontoonProtocol}`, lang)}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void sendArrivalSync()}
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+            >
+              <BellRing className="h-3 w-3" />
+              {b.automation?.arrivalSyncSentAt
+                ? t("LINE Sync แล้ว · ส่งซ้ำ", "LINE Synced · resend")
+                : t("ส่ง LINE Arrival Sync", "Send LINE Arrival Sync")}
+            </button>
+          </div>
         </div>
         {row.trip.guarantee && (
           <StatusBadge kind="guarantee" status={row.trip.guarantee.status}>

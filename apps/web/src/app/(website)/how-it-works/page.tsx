@@ -18,52 +18,58 @@ export default async function HowItWorksPage() {
   const moments = [
     {
       icon: PlaneLanding,
-      kicker: t("ช่วงที่ 1 · ก่อนลงจอด", "MOMENT 1 · BEFORE YOU LAND"),
-      title: t("เที่ยวบินดีเลย์? เราเลื่อนรอบให้ก่อนคุณรู้ตัว", "Flight delayed? We rebook before you ask"),
+      kicker: t("ช่วงที่ 1 · สนามบินหาดใหญ่ (Auto-Dispatch Gate 4)", "MOMENT 1 · HAT YAI AIRPORT (GATE 4 AUTO-DISPATCH)"),
+      title: t("ส่งข้อมูลคนขับและจุดนัด Gate 4 อัตโนมัติ — ดีเลย์ก็สลับคิวให้ทันที", "Driver, plate & Gate 4 pin via WhatsApp — auto-reassigned on delay"),
       body: t(
-        "เราติดตามเที่ยวบินของคุณแบบสด ถ้าเห็นว่าล่าช้าจนไม่ทันเรือรอบที่จอง เราจัดรถ–เรือรอบใหม่ให้เลย แล้วส่งข้อความบอกคุณทาง WhatsApp ไม่ต้องโทรหาใคร",
-        "We track your flight live. If a delay means you won't make the boat you booked, we move you to a new van and boat ourselves and message you on WhatsApp — no calls to make.",
+        "ระบบติดตามเที่ยวบินแบบเรียลไทม์และส่งชื่อคนขับ ทะเบียนรถ พร้อมปักหมุด Gate 4 ทาง WhatsApp หากไฟล์ทดีเลย์ ระบบสลับคิวรถตู้และแจ้งคุณอัตโนมัติก่อนเครื่องลงจอด",
+        "Live flight tracking sends your driver's name, van plate and Gate 4 pin on WhatsApp. If your flight slips, our system reassigns your van and updates you before landing.",
       ),
       chat: {
-        from: "SEATOO",
+        from: "SEATOO Auto-Ops",
         time: "08:52",
         text: t(
-          "เที่ยวบินของคุณล่าช้าประมาณ 50 นาที เราย้ายคุณไปรถ–เรือรอบถัดไปเรียบร้อยแล้ว ไม่มีค่าใช้จ่ายเพิ่ม Host จะรอที่ขาเข้าเหมือนเดิม",
-          "Your flight is running about 50 min late. We've already moved you to the next van and boat — no extra cost. Your Host will still be waiting in arrivals.",
+          "Hi Alex, ไฟล์ท FD3102 ล่าช้า 40 นาที เราสลับคุณไปรถตู้รอบ 11:30 น. เรียบร้อยแล้ว คนขับคุณสมชาย (ทะเบียน กข-1234) รอรับพร้อมป้าย SEATOO ที่ Gate 4 ครับ",
+          "Hi Alex, flight FD3102 is delayed 40 mins. We've auto-moved you to the 11:30 van. Driver Somchai (Plate กข-1234) will meet you at Gate 4 with a SEATOO sign.",
         ),
       },
     },
     {
       icon: MapPin,
-      kicker: t("ช่วงที่ 2 · ท่าเรือปากบารา", "MOMENT 2 · PAK BARA PIER"),
-      title: t("Host ต้อนรับคุณที่ท่าเรือ", "Your Host welcomes you at Pak Bara"),
+      kicker: t("ช่วงที่ 2 · ท่าเรือปากบารา (Counter B)", "MOMENT 2 · PAK BARA PIER (COUNTER B)"),
+      title: t("SEATOO Pier Host ต้อนรับพร้อมบอร์ดดิ้งพาสที่ออกรอไว้แล้ว", "Your Pier Host welcomes you at Counter B with boarding passes ready"),
       body: t(
-        "เมื่อถึงปากบารา SEATOO Host รอรับ จัดการเช็กอินเรือและกระเป๋าให้ คุณแค่นั่งพักจนถึงเวลาขึ้นเรือ",
-        "When the van reaches Pak Bara, a SEATOO Host meets you, handles boat check-in and your bags, and lets you know when it's time to board.",
+        "เมื่อรถตู้ใกล้ถึงท่าเรือ 15 นาที ระบบแจ้งเตือน SEATOO Host ล่วงหน้า เพื่อออกบอร์ดดิ้งพาสและเตรียมผ้าเย็นรอที่ Counter B คุณเดินลงรถแล้วรอขึ้นเรือได้เลย",
+        "15 minutes before your van arrives, our system alerts the SEATOO Pier Host so your boarding passes and cold towels are waiting at Counter B.",
       ),
       chat: {
-        from: "SEATOO Host",
+        from: "SEATOO Pier Host",
         time: "12:40",
         text: t(
-          "ยินดีต้อนรับสู่ปากบาราครับ ผมรออยู่ที่จุดรับรถตู้ เสื้อสีฟ้า เช็กอินเรือให้เรียบร้อยแล้ว",
-          "Welcome to Pak Bara! I'm at the van drop-off in the blue shirt. Your boat check-in is done.",
+          "ยินดีต้อนรับสู่ปากบาราครับ มองหา SEATOO Host เสื้อลินินสีกรมท่าที่ Counter B บอร์ดดิ้งพาสและผ้าเย็นพร้อมแล้วครับ",
+          "Welcome to Pak Bara! Look for our SEATOO Host in the navy linen shirt at Counter B. Your boarding passes and cold towels are ready.",
         ),
       },
     },
     {
       icon: ShieldCheck,
-      kicker: t(`ช่วงที่ 3 · ${PRODUCT.arrivalSyncMinutes} นาทีก่อนถึง`, `MOMENT 3 · ${PRODUCT.arrivalSyncMinutes} MIN OUT`),
-      title: t("Arrival Sync แจ้งรีสอร์ตของคุณ", "Arrival Sync pings your resort"),
+      kicker: t(
+        `ช่วงที่ 3 · โป๊ะหาดพัทยา (${PRODUCT.arrivalSyncMinutes} นาทีก่อนถึง)`,
+        `MOMENT 3 · KOH LIPE PONTOON (${PRODUCT.arrivalSyncMinutes} MIN OUT)`,
+      ),
+      title: t(
+        "LINE Arrival Sync แจ้งฟร้อนท์รีสอร์ตอัตโนมัติ + หางยาว Cashless 100%",
+        "Auto LINE Arrival Sync to resort + 100% cashless pontoon handover",
+      ),
       body: t(
-        `ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนถึงรีสอร์ต เราแจ้งฟร้อนท์แบบเรียลไทม์ ทีมรีสอร์ตจึงพร้อมต้อนรับตอนคุณเดินเข้ามา`,
-        `About ${PRODUCT.arrivalSyncMinutes} minutes before you reach your resort, we alert the front desk in real time so the team is ready when you walk in.`,
+        `ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนเรือเทียบท่าโป๊ะ ระบบยิงแจ้งเตือนเข้ากลุ่ม LINE ฟร้อนท์โรงแรมอัตโนมัติ พร้อมรวบค่าเรือหางยาวหน้าโป๊ะ (50฿/คน) จบตั้งแต่หน้าจอง`,
+        `About ${PRODUCT.arrivalSyncMinutes} minutes before the pontoon, we automatically notify your resort's LINE front-desk group — and the ฿50 pontoon longtail is already 100% cashless.`,
       ),
       chat: {
-        from: t("SEATOO → ฟร้อนท์รีสอร์ต", "SEATOO → resort front desk"),
-        time: "15:05",
+        from: t("SEATOO → LINE กลุ่มฟร้อนท์โรงแรม", "SEATOO → Resort LINE group"),
+        time: "12:45",
         text: t(
-          `แขก 2 ท่าน (คุณ A.) จะถึงรีสอร์ตในอีกประมาณ ${PRODUCT.arrivalSyncMinutes} นาที`,
-          `2 guests (Ms. A.) arriving at your resort in about ${PRODUCT.arrivalSyncMinutes} minutes.`,
+          `[SEATOO Sync] แขกคุณ Alex (Villa 4 · 2 ท่าน) เทียบท่าโป๊ะหาดพัทยาใน ${PRODUCT.arrivalSyncMinutes} นาที (12:45 น.) — พร้อมเตรียม Welcome Drink และเรือรับหน้าหาดครับ`,
+          `[SEATOO Sync] Guest Alex (Villa 4 · 2 pax) arriving at Pattaya pontoon in ${PRODUCT.arrivalSyncMinutes} mins (12:45) — ready for welcome drink & beach transfer.`,
         ),
       },
     },

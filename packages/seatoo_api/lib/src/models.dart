@@ -71,6 +71,109 @@ class CheckInMark {
       CheckInMark(DateTime.tryParse(_s(j, 'at'))?.toLocal() ?? DateTime.now(), _s(j, 'by'));
 }
 
+/// Auto-Dispatch assignment at HDY Gate 4 (Master Edition v8.0).
+class DispatchInfo {
+  final String driverName;
+  final String? driverPhoto;
+  final String vanPlate;
+  final String vanTime;
+  final String pickupPoint;
+  final String status; // unassigned | assigned | at_gate_4 | picked_up | arrived_pier
+
+  const DispatchInfo({
+    required this.driverName,
+    this.driverPhoto,
+    required this.vanPlate,
+    required this.vanTime,
+    required this.pickupPoint,
+    required this.status,
+  });
+
+  factory DispatchInfo.fromJson(Json j) => DispatchInfo(
+        driverName: _s(j, 'driverName'),
+        driverPhoto: j['driverPhoto'] as String?,
+        vanPlate: _s(j, 'vanPlate'),
+        vanTime: _s(j, 'vanTime'),
+        pickupPoint: _s(j, 'pickupPoint', 'Gate 4'),
+        status: _s(j, 'status', 'assigned'),
+      );
+}
+
+class DriverRunBooking {
+  final String code;
+  final String leadName;
+  final int pax;
+  final String? flightCode;
+  final String? scheduledArrival;
+  final bool checkedIn;
+  final String? guaranteeStatus;
+  final DispatchInfo? dispatch;
+
+  const DriverRunBooking({
+    required this.code,
+    required this.leadName,
+    required this.pax,
+    this.flightCode,
+    this.scheduledArrival,
+    required this.checkedIn,
+    this.guaranteeStatus,
+    this.dispatch,
+  });
+
+  factory DriverRunBooking.fromJson(Json j) {
+    final f = _o(j, 'flight');
+    final d = _o(j, 'dispatch');
+    return DriverRunBooking(
+      code: _s(j, 'code'),
+      leadName: _s(j, 'leadName'),
+      pax: _i(j, 'pax', 1),
+      flightCode: f == null ? null : _s(f, 'code'),
+      scheduledArrival: f == null ? null : _s(f, 'scheduledArrival'),
+      checkedIn: j['checkedIn'] == true,
+      guaranteeStatus: j['guaranteeStatus'] as String?,
+      dispatch: d == null ? null : DispatchInfo.fromJson(d),
+    );
+  }
+}
+
+class DriverRun {
+  final String direction; // to_pier | to_airport
+  final String date;
+  final String? boat;
+  final int pax;
+  final List<DriverRunBooking> bookings;
+
+  const DriverRun({
+    required this.direction,
+    required this.date,
+    this.boat,
+    required this.pax,
+    required this.bookings,
+  });
+
+  factory DriverRun.fromJson(Json j) => DriverRun(
+        direction: _s(j, 'direction'),
+        date: _s(j, 'date'),
+        boat: j['boat'] as String?,
+        pax: _i(j, 'pax'),
+        bookings: _l(j, 'bookings').map(DriverRunBooking.fromJson).toList(),
+      );
+}
+
+class DriverRunsDay {
+  final String date;
+  final List<DriverRun> runs;
+  final int pax;
+
+  const DriverRunsDay({required this.date, required this.runs, required this.pax});
+
+  factory DriverRunsDay.fromJson(Json j) => DriverRunsDay(
+        date: _s(j, 'date'),
+        runs: _l(j, 'runs').map(DriverRun.fromJson).toList(),
+        pax: _i(j, 'pax'),
+      );
+}
+
 /// Booking as returned by ops endpoints (IDs masked).
 class OpsBooking {
   final String code;
@@ -100,6 +203,12 @@ class OpsBooking {
   /// The day-before WhatsApp didn't go out (P-18): the Host should call the guest.
   final bool returnReminderFailed;
 
+  /// Auto-Dispatch assignment at HDY Gate 4 (v8.0).
+  final DispatchInfo? dispatch;
+
+  /// Optional villa / room number for resort LINE Arrival Sync.
+  final String? roomNumber;
+
   const OpsBooking({
     required this.code,
     required this.status,
@@ -121,6 +230,8 @@ class OpsBooking {
     this.returnBoat,
     this.returnConfirmedBy,
     this.returnReminderFailed = false,
+    this.dispatch,
+    this.roomNumber,
   });
 
   factory OpsBooking.fromJson(Json j) {
@@ -130,6 +241,7 @@ class OpsBooking {
     final source = _o(j, 'source') ?? const {};
     final ci = _o(j, 'checkIn') ?? const {};
     final payment = _o(j, 'payment') ?? const {};
+    final disp = _o(j, 'dispatch');
     return OpsBooking(
       code: _s(j, 'code'),
       status: _s(j, 'status'),
@@ -154,6 +266,8 @@ class OpsBooking {
       returnBoat: j['returnBoat'] as String?,
       returnConfirmedBy: (_o(j, 'returnConfirmed') ?? const {})['by'] as String?,
       returnReminderFailed: (_o(j, 'returnReminder') ?? const {})['sent'] == false,
+      dispatch: disp == null ? null : DispatchInfo.fromJson(disp),
+      roomNumber: j['roomNumber'] as String?,
     );
   }
 }
@@ -434,6 +548,9 @@ class GuestBooking {
   final DateTime? paidAt;
   final Map<CheckInPoint, CheckInMark> checkIn;
 
+  /// Auto-Dispatch driver/van details at HDY Gate 4 (v8.0).
+  final DispatchInfo? dispatch;
+
   const GuestBooking({
     required this.code,
     required this.status,
@@ -456,6 +573,7 @@ class GuestBooking {
     required this.holdExpiresAt,
     required this.paidAt,
     required this.checkIn,
+    this.dispatch,
   });
 
   bool get isPending => status == 'pending_payment';
@@ -468,6 +586,7 @@ class GuestBooking {
     final source = _o(j, 'source') ?? const {};
     final ci = _o(j, 'checkIn') ?? const {};
     final payment = _o(j, 'payment') ?? const {};
+    final disp = _o(j, 'dispatch');
     return GuestBooking(
       code: _s(j, 'code'),
       status: _s(j, 'status'),
@@ -494,6 +613,7 @@ class GuestBooking {
         for (final p in CheckInPoint.values)
           if (ci[p.name] is Map) p: CheckInMark.fromJson(Map<String, dynamic>.from(ci[p.name] as Map)),
       },
+      dispatch: disp == null ? null : DispatchInfo.fromJson(disp),
     );
   }
 }
@@ -624,9 +744,43 @@ class SeaReport {
   final String season;
   final List<SeaDay> days;
   final String updatedAt;
-  const SeaReport(this.season, this.days, this.updatedAt);
-  factory SeaReport.fromJson(Json j) =>
-      SeaReport(_s(j, 'season', 'high'), _l(j, 'days').map(SeaDay.fromJson).toList(), _s(j, 'updatedAt'));
+
+  /// Island route id (I-1), e.g. `lipe`.
+  final String route;
+  const SeaReport(this.season, this.days, this.updatedAt, {this.route = 'lipe'});
+  factory SeaReport.fromJson(Json j) => SeaReport(
+        _s(j, 'season', 'high'),
+        _l(j, 'days').map(SeaDay.fromJson).toList(),
+        _s(j, 'updatedAt'),
+        route: _s(j, 'route', 'lipe'),
+      );
+}
+
+/// Island route (I-1, plan v9). Only `isLive` routes can be booked; others are info + waitlist.
+class IslandRoute {
+  final String id;
+  final LText island;
+  final LText province;
+  final String region;
+  final int wave;
+  final String status;
+  final List<String> airports;
+  final LText pier;
+  final LText summary;
+  const IslandRoute(
+      this.id, this.island, this.province, this.region, this.wave, this.status, this.airports, this.pier, this.summary);
+  bool get isLive => status == 'live';
+  factory IslandRoute.fromJson(Json j) => IslandRoute(
+        _s(j, 'id'),
+        LText.fromJson(_o(j, 'island')),
+        LText.fromJson(_o(j, 'province')),
+        _s(j, 'region'),
+        (j['wave'] as num?)?.toInt() ?? 1,
+        _s(j, 'status', 'soon'),
+        _l(j, 'airports').map((a) => _s(a, 'code')).toList(),
+        LText.fromJson(_o(j, 'pier')),
+        LText.fromJson(_o(j, 'summary')),
+      );
 }
 
 class GuideArticle {

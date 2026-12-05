@@ -50,11 +50,11 @@ export default async function HomePage() {
     },
     {
       icon: UserRound,
-      kicker: "02 · SEATOO HOST",
-      title: t("มีคนรับทุกจุดต่อ", "A Host at every hand-off"),
+      kicker: "02 · AUTO-DISPATCH & PIER HOST",
+      title: t("Gate 4 อัตโนมัติ + Host ที่ท่าเรือ", "Auto-Dispatch at Gate 4 + Pier Host"),
       desc: t(
-        "SEATOO Host ดูแลคุณที่สนามบิน ท่าเรือปากบารา และตอนขึ้นเกาะ — ไม่ต้องหาเคาน์เตอร์หรือต่อคิวเอง",
-        "A SEATOO Host meets you at the airport, at Pak Bara pier and on arrival at Koh Lipe — no counters to find, no queues to work out.",
+        "ส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp อัตโนมัติ พร้อม SEATOO Host ต้อนรับและออกบอร์ดดิ้งพาสที่ท่าเรือปากบารา (Counter B)",
+        "Driver name, van plate and Gate 4 pin sent automatically on WhatsApp, with our SEATOO Host welcoming you at Pak Bara pier (Counter B).",
       ),
     },
     {

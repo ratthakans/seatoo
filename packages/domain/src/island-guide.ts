@@ -8,6 +8,7 @@
  */
 import type { LText } from "./types";
 import { JOURNAL_ARTICLES, type JournalCategory } from "./journal";
+import { DEFAULT_ROUTE } from "./routes";
 
 export type GuideKind = "islands" | "diving" | "water" | "food";
 
@@ -42,7 +43,12 @@ export interface GuideSection {
   partners: PartnerListing[];
 }
 
-export function islandGuide(partners: PartnerListing[] = ISLAND_PARTNERS): GuideSection[] {
+/**
+ * Sections for one island. Our journal guides and partners are Koh Lipe only for now, so any other
+ * route gets no sections (I-1) — never show Lipe content for another island.
+ */
+export function islandGuide(partners: PartnerListing[] = ISLAND_PARTNERS, route: string = DEFAULT_ROUTE): GuideSection[] {
+  if (route !== DEFAULT_ROUTE) return [];
   return GUIDE_SECTIONS.map((s) => ({
     kind: s.kind,
     title: s.title,

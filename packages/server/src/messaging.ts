@@ -13,9 +13,13 @@ export type SendResult = { sent: boolean; provider: string; error?: string };
 export const WHATSAPP_TEMPLATES = {
   /** {{1}} name, {{2}} booking code, {{3}} flight, {{4}} boat time */
   booking_confirmed: "seatoo_booking_confirmed",
+  /** {{1}} name, {{2}} driverName, {{3}} vanPlate, {{4}} vanTime, {{5}} pickupPoint (v8.0 Gate 4 Auto-Dispatch) */
+  driver_dispatch: "seatoo_driver_dispatch",
+  /** {{1}} name, {{2}} flight, {{3}} delayMin, {{4}} vanTime, {{5}} driverName, {{6}} vanPlate (v8.0 Auto-Delay) */
+  flight_delay_reassigned: "seatoo_flight_delay_reassigned",
   /** {{1}} name, {{2}} flight, {{3}} delay minutes, {{4}} new plan */
   flight_delay_rebooked: "seatoo_flight_delay_rebooked",
-  /** {{1}} name, {{2}} where to find the Host */
+  /** {{1}} name, {{2}} where to find the Pier Host (e.g. Counter B) */
   pier_welcome: "seatoo_pier_welcome",
   /** {{1}} name, {{2}} return date, {{3}} boat time — sent the day before (P-18) */
   return_pickup_24h: "seatoo_return_pickup_24h",
@@ -77,7 +81,25 @@ export async function pushLine(to: string | undefined, text: string): Promise<Se
   }
 }
 
-/** "[SEATOO Sync] แขกคุณ Alex (2 ท่าน) จะเทียบท่าหาดพัทยาในอีก 15 นาที (12:45 น.)" */
-export function arrivalSyncText(guestName: string, pax: number, etaHHMM: string, minutes = 15) {
-  return `[SEATOO Sync] แขกคุณ ${guestName} (${pax} ท่าน) กำลังจะเทียบท่าหาดพัทยาในอีก ${minutes} นาที (${etaHHMM} น.) — เตรียม Welcome Drink และรถรับหน้าหาดได้เลยครับ`;
+/**
+ * Master Edition v8.0 LINE Arrival Sync message for the resort front desk:
+ * "[SEATOO Sync] แขกคุณ Alex (Villa 4 · 2 ท่าน) เทียบท่าโป๊ะหาดพัทยาใน 15 นาที (12:45 น.) — เรือรีสอร์ตรับหน้าโป๊ะ / หางยาว Cashless 50฿ รวมแล้ว"
+ */
+export function arrivalSyncText(
+  guestName: string,
+  pax: number,
+  etaHHMM: string,
+  opts: { minutes?: number; roomNumber?: string; pontoonProtocol?: "resort_boat" | "longtail_taxi" } | number = 15,
+) {
+  const minutes = typeof opts === "number" ? opts : (opts.minutes ?? 15);
+  const room = typeof opts === "number" ? undefined : opts.roomNumber?.trim();
+  const protocol = typeof opts === "number" ? undefined : opts.pontoonProtocol;
+  const party = room ? `${room} · ${pax} ท่าน` : `${pax} ท่าน`;
+  const handoff =
+    protocol === "resort_boat"
+      ? "เตรียม Welcome Drink และเรือรีสอร์ตรับหน้าโป๊ะได้เลยครับ"
+      : protocol === "longtail_taxi"
+        ? "SEATOO จัดเรือหางยาว Cashless (50฿ รวมแล้ว) ส่งถึงหน้าหาด เตรียม Welcome Drink ได้เลยครับ"
+        : "เตรียม Welcome Drink และรถ/เรือรับหน้าหาดได้เลยครับ";
+  return `[SEATOO Sync] แขกคุณ ${guestName} (${party}) เทียบท่าโป๊ะหาดพัทยาใน ${minutes} นาที (${etaHHMM} น.) — ${handoff}`;
 }

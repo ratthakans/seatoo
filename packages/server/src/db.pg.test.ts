@@ -62,11 +62,13 @@ describe("postgres store (P-16)", () => {
     expect(rls.rows.map((r) => r.relname)).toEqual([
       "bookings",
       "delay_log",
+      "drivers",
       "guarantee_cases",
       "kv",
       "partner_leads",
       "sessions",
       "users",
+      "waitlist",
     ]);
     expect(rls.rows.every((r) => r.relrowsecurity)).toBe(true);
   });

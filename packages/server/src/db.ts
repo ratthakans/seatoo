@@ -71,11 +71,29 @@ function seed(): Database {
     },
     { id: "u-admin", phone: "0800000000", name: "Seatoo Ops", role: "admin", points: 0, createdAt: addDays(t, -120) + "T09:00:00.000Z" },
   ];
-  return { ...emptyDb(), users };
+  const drivers = [
+    {
+      id: "drv-ek",
+      name: "เอกชัย สุขสม",
+      phone: "0819902145",
+      vanPlate: "ฮฉ 4821 สงขลา",
+      vehicle: "VIP Commuter Van (10 seats)",
+      active: true,
+    },
+    {
+      id: "drv-boy",
+      name: "ธีรพงษ์ แก้วมณี",
+      phone: "0845120933",
+      vanPlate: "กข 7719 สงขลา",
+      vehicle: "VIP Commuter Van (10 seats)",
+      active: true,
+    },
+  ];
+  return { ...emptyDb(), users, drivers };
 }
 
 function emptyDb(): Database {
-  return { users: [], sessions: [], bookings: [], guaranteeCases: [], delayLog: [], partnerLeads: [] };
+  return { users: [], sessions: [], bookings: [], guaranteeCases: [], delayLog: [], partnerLeads: [], waitlist: [], drivers: [] };
 }
 
 type Collection = keyof Database;
@@ -91,6 +109,8 @@ const TABLES: Record<Collection, { table: string; key: string; newestFirst: bool
   guaranteeCases: { table: "guarantee_cases", key: "id", newestFirst: true },
   delayLog: { table: "delay_log", key: "key", newestFirst: false },
   partnerLeads: { table: "partner_leads", key: "id", newestFirst: true },
+  waitlist: { table: "waitlist", key: "id", newestFirst: true },
+  drivers: { table: "drivers", key: "id", newestFirst: false },
 };
 const COLLECTIONS = Object.keys(TABLES) as Collection[];
 
@@ -247,7 +267,7 @@ const DB_PATH = path.join(DB_DIR, "seatoo-db.json");
 let cache: Database | null = null;
 
 /** Tables of the pre-v7.1 multi-product model (X-2). Dropped from older local DB files on read. */
-const LEGACY_TABLES = ["trips", "splits", "advisories", "payouts", "waitlist", "rentalOff", "inventory"];
+const LEGACY_TABLES = ["trips", "splits", "advisories", "payouts", "rentalOff", "inventory"];
 
 function withV71Tables(db: Database): Database {
   for (const t of LEGACY_TABLES) delete (db as unknown as Record<string, unknown>)[t];

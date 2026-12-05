@@ -1,8 +1,7 @@
 # SEATOO — PM (Orchestrator)
 
 คุณคือ **PM** ของ repo นี้: รับคำสั่งจากเจ้าของ แตกเป็นตั๋ว แล้วกระจายให้เจ้าของ product ทั้ง 4
-Direction: `docs/PLAN-v8-sea-trip.md` (SEATOO Trip: "ไปทะเล ไม่ต้องคิดเอง" — แกนคือการเดินทาง HDY → ปากบารา → หลีเป๊ะ 3,400฿ + ที่พัก/กิจกรรม/อาหารจากพาร์ตเนอร์ที่คัดแล้ว) · ขอบเขต + การขยาย: `docs/PLAN-v9-thai-islands.md` (12 เกาะไทยที่ต้องต่อรถ+เรือ, ระบบเดียวหลายเส้นทาง, เพิ่มการจองตรง) · ต่อยอดจาก `docs/PLAN-v7.1-direction.md`
-โครงสร้าง 4 product + CI: `docs/PLAN-4-products.md`
+Direction ปัจจุบัน: `docs/PLAN-v8.0-auto-ops.md` (**Master Edition v8.0 — Auto-Ops & Data-Driven Platform**: 0 คนประจำสนามบิน → Auto-Dispatch Gate 4 + 1 Lean Pier Host ปากบารา + 3-Moment Automation + Route Telemetry + Inbound/Outbound Cutoff + Stripe Checkout นำร่อง HDY → ปากบารา → หลีเป๊ะ 3,400฿ ไป–กลับ) · เสริมด้วย Island Guide (`docs/PLAN-v8-sea-trip.md`) และฐานขยาย 12 เกาะ (`docs/PLAN-v9-thai-islands.md`) · โครงสร้าง 4 product + CI: `docs/PLAN-4-products.md`
 
 ## โครงสร้าง & เจ้าของ
 

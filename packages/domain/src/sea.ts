@@ -9,7 +9,7 @@
 export type SeaLevel = "calm" | "moderate" | "rough";
 export type Season = "high" | "shoulder" | "monsoon";
 
-/** Koh Lipe, open water just south of Pattaya beach. */
+/** Koh Lipe, open water just south of Pattaya beach. Other islands: `seaCoords` in ./routes. */
 export const LIPE_COORDS = { latitude: 6.48, longitude: 99.3 } as const;
 
 /** Max significant wave height (metres) → level. Speedboats on this route start to cancel around 2 m+. */
@@ -22,10 +22,17 @@ export function seaLevel(waveHeightMaxM: number): SeaLevel {
 }
 
 /**
- * Southern Andaman season by month (1–12): Nov–Apr high, May & Oct shoulder, Jun–Sep monsoon
- * (fewer boats; some park areas may close).
+ * Season by month (1–12) and sea (I-1).
+ * Andaman and the east coast (Trat): Nov–Apr high, May & Oct shoulder, Jun–Sep monsoon (fewer boats;
+ * some park areas may close). Gulf of Thailand (Tao, Phangan): the north-east monsoon — Nov–Dec rough,
+ * Oct & Jan shoulder, the rest high.
  */
-export function seasonOf(month: number): Season {
+export function seasonOf(month: number, region: "andaman" | "gulf" | "east" = "andaman"): Season {
+  if (region === "gulf") {
+    if (month === 11 || month === 12) return "monsoon";
+    if (month === 10 || month === 1) return "shoulder";
+    return "high";
+  }
   if (month >= 6 && month <= 9) return "monsoon";
   if (month === 5 || month === 10) return "shoulder";
   return "high";
@@ -38,6 +45,8 @@ export interface SeaDay {
 }
 
 export interface SeaReport {
+  /** Island route this forecast is for (I-1). */
+  route: string;
   /** Season for today's date (Asia/Bangkok). */
   season: Season;
   /** Today + next 2 days; empty when the forecast could not be fetched. */

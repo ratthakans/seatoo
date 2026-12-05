@@ -104,6 +104,7 @@ describe("ReturnFlightSuggestions (V-12)", () => {
 
 describe("SeaWidget (V-8)", () => {
   const report: SeaReport = {
+    route: "lipe",
     season: "high",
     days: [
       { date: "2026-12-04", waveHeightMaxM: 0.4, level: "calm" },

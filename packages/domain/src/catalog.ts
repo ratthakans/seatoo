@@ -4,23 +4,23 @@ import { RESORTS } from "./resorts";
 export { FLIGHTS, RETURN_FLIGHTS, OPERATORS, BOAT_SLOTS } from "./schedule";
 export { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "./contact";
 
-/** v7.1 partners: van drivers, the pier Host desk and the partner resorts. Internal (bank details) — server only. */
+/** v8.0 partners: Auto-Dispatch van drivers, the Pak Bara pier Host desk and partner resorts. Internal (bank details) — server only. */
 export const PARTNERS: Partner[] = [
   {
     id: "drv-ek",
-    name: "เอกชัย สุขสม (Hong Move EV)",
+    name: "เอกชัย สุขสม",
     role: "driver",
     phone: "081-990-2145",
-    vehicle: "Hong Move 100% EV · BYD Atto 3 · ฮฉ 4821 สงขลา",
+    vehicle: "VIP Commuter Van · ฮฉ 4821 สงขลา",
     rating: 4.97,
     bankAccount: "KBank •••• 2145",
   },
   {
     id: "drv-boy",
-    name: "ธีรพงษ์ แก้วมณี (Hong Move EV)",
+    name: "ธีรพงษ์ แก้วมณี",
     role: "driver",
     phone: "084-512-0933",
-    vehicle: "Hong Move EV MPV · BYD M6 VIP · กข 7719 สงขลา",
+    vehicle: "VIP Commuter Van · กข 7719 สงขลา",
     rating: 4.94,
     bankAccount: "SCB •••• 0933",
   },

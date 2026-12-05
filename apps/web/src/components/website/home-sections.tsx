@@ -67,31 +67,34 @@ export function RouteLegs({ t }: { t: T }) {
     {
       icon: Plane,
       code: "HDY",
-      place: t("สนามบินหาดใหญ่", "Hat Yai airport"),
-      time: t(`ลงจอด → รถตู้ราว ${vanHours} ชม.`, `Land → about ${vanHours} h by van`),
+      place: t("สนามบินหาดใหญ่ · Gate 4", "Hat Yai airport · Gate 4"),
+      time: t(`Auto-Dispatch → รถตู้ราว ${vanHours} ชม.`, `Auto-Dispatch → about ${vanHours} h by van`),
       body: t(
-        "SEATOO Host รอรับที่ขาเข้า พาไปขึ้นรถตู้ไปท่าเรือปากบารา ถ้าเครื่องดีเลย์ เราจัดรอบใหม่ให้ก่อนคุณลงจอด",
-        "Your SEATOO Host meets you in arrivals and walks you to the van for Pak Bara. If your flight slips, we re-plan before you land.",
+        "ระบบส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ให้ทาง WhatsApp อัตโนมัติ ถ้าเครื่องดีเลย์ ระบบสลับคิวรถและแจ้งคุณก่อนลงจอด",
+        "Driver name, van plate and Gate 4 pin sent automatically via WhatsApp. If your flight slips, we reassign your van and update you before landing.",
       ),
     },
     {
       icon: Ship,
       image: "/images/dest-koh-kood.jpg",
-      place: t("ท่าเรือปากบารา", "Pak Bara pier"),
+      place: t("ท่าเรือปากบารา · Counter B", "Pak Bara pier · Counter B"),
       time: t(`สปีดโบ๊ทรอบ ${guaranteedBoats().join(" · ")}`, `Speedboat ${guaranteedBoats().join(" · ")}`),
       body: t(
-        "Host ต้อนรับที่ท่าเรือ เช็กอินเรือและดูแลกระเป๋าให้ คุณแค่นั่งพักรอขึ้นเรือ",
-        "A Host meets you at the pier, checks you in for the boat and handles your bags. You just wait to board.",
+        "SEATOO Host รอต้อนรับที่ Counter B พร้อมบอร์ดดิ้งพาสและผ้าเย็นที่เตรียมไว้ล่วงหน้า คุณแค่นั่งพักรอขึ้นเรือ",
+        "Our SEATOO Pier Host meets you at Counter B with boarding passes and cold towels ready. You just relax and board.",
       ),
     },
     {
       icon: Sailboat,
       image: "/images/exp-longtail.jpg",
       place: t("เกาะหลีเป๊ะ → หน้าหาดรีสอร์ต", "Koh Lipe → your resort's beach"),
-      time: t(`รีสอร์ตรู้ก่อนถึง ~${PRODUCT.arrivalSyncMinutes} นาที`, `Resort alerted ~${PRODUCT.arrivalSyncMinutes} min out`),
+      time: t(
+        `100% Cashless · แจ้งรีสอร์ตล่วงหน้า ${PRODUCT.arrivalSyncMinutes} นาที`,
+        `100% Cashless · Resort alerted ${PRODUCT.arrivalSyncMinutes} min out`,
+      ),
       body: t(
-        "เรือหางยาวส่งถึงหน้าหาด ฟร้อนท์รีสอร์ตรู้ล่วงหน้าว่าคุณกำลังมา และเราพากลับในขากลับด้วย",
-        "A longtail takes you to the beach, your front desk knows you're coming — and we bring you back on the return leg.",
+        "รวบจ่ายค่าท่าเรือและเรือหางยาวหน้าโป๊ะ (50฿/คน) จบตั้งแต่หน้าจอง พร้อมยิง LINE Arrival Sync แจ้งฟร้อนท์รีสอร์ตอัตโนมัติ",
+        "Pier fee and pontoon longtail (฿50/pax) are 100% cashless and included, with automatic LINE Arrival Sync to your resort front desk.",
       ),
     },
   ];

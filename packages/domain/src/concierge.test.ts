@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { CONCIERGE, connectionCutoff, eligibilityFor, guestTotal, seatsLeftOnFlight } from "./concierge";
+import {
+  CONCIERGE,
+  connectionCutoff,
+  eligibilityFor,
+  eligibleFlights,
+  guestTotal,
+  inboundMinFlightTime,
+  isReturnFlightEligible,
+  seatsLeftOnFlight,
+} from "./concierge";
+import { RETURN_FLIGHTS } from "./schedule";
 import { allowedNextStatuses, canTransition, overnightWithinCap } from "./guarantee";
 
-describe("connection cutoff", () => {
+describe("connection cutoff (outbound + inbound v8.0)", () => {
   it("13:30 boat → 09:15 cutoff", () => {
     expect(connectionCutoff("13:30")).toBe("09:15");
+  });
+  it("has 5 eligible morning flights landing ≤ 09:15 (v8.0 bottleneck)", () => {
+    const ok = eligibleFlights().filter((f) => f.eligibility.eligible);
+    expect(ok).toHaveLength(5);
   });
   it("flight landing after the last cutoff is not eligible", () => {
     const e = eligibilityFor("XX999", "09:45");
@@ -15,6 +29,16 @@ describe("connection cutoff", () => {
     const e = eligibilityFor("XX998", "08:00");
     expect(e.eligible).toBe(true);
     expect(e.boat).toBeDefined();
+  });
+  it("inbound cutoff: 09:30 boat requires HDY flight ≥ 15:30; all listed return flights comply", () => {
+    expect(inboundMinFlightTime("09:30")).toBe("15:30");
+    expect(inboundMinFlightTime("11:30")).toBe("17:30");
+    expect(inboundMinFlightTime("13:30")).toBe("19:30");
+    expect(isReturnFlightEligible("09:30", "15:10")).toBe(false);
+    expect(isReturnFlightEligible("09:30", "15:30")).toBe(true);
+    for (const f of RETURN_FLIGHTS) {
+      expect(isReturnFlightEligible(f.recommendedBoat, f.departHdy)).toBe(true);
+    }
   });
 });
 

@@ -1,0 +1,226 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:seatoo_api/seatoo_api.dart';
+
+import '../app_state.dart';
+import '../ui.dart';
+
+/// Master Edition v8.0 (M-4): Driver screen for HDY Gate 4 Auto-Dispatch.
+/// Shows the day's van runs (PDPA-minimized: first name, pax, flight, boat — no phone/ID/money)
+/// with 1-tap milestone buttons: At Gate 4 → Picked up → Arrived at Pak Bara pier.
+class DriverScreen extends StatefulWidget {
+  const DriverScreen({super.key});
+
+  @override
+  State<DriverScreen> createState() => _DriverScreenState();
+}
+
+class _DriverScreenState extends State<DriverScreen> {
+  String _date = bangkokToday();
+  DriverRunsDay? _day;
+  ApiException? _error;
+  bool _loading = true;
+  String? _busy;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_day == null && _error == null) _load();
+  }
+
+  Future<void> _load() async {
+    final app = AppScope.of(context);
+    setState(() => _loading = true);
+    try {
+      final day = await app.api.driverRuns(date: _date);
+      if (!mounted) return;
+      setState(() {
+        _day = day;
+        _error = null;
+      });
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) return app.handleUnauthorized();
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _tap(String code, String event) async {
+    final app = AppScope.of(context);
+    setState(() => _busy = '$code|$event');
+    try {
+      await app.api.recordDriverEvent(code, event);
+      if (!mounted) return;
+      showSnack(context, '$code · ${seaLabel('dispatch.$event', thai: true)} ✓');
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, errorText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final day = _day;
+    final today = bangkokToday();
+    return Column(
+      children: [
+        Container(
+          color: SeaColors.surface,
+          padding: const EdgeInsets.symmetric(horizontal: SeaSpace.md, vertical: 8),
+          child: Row(
+            children: [
+              ChoiceChip(label: const Text('วันนี้'), selected: _date == today, onSelected: (_) => _setDate(today)),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('พรุ่งนี้'),
+                selected: _date == addDaysIso(today, 1),
+                onSelected: (_) => _setDate(addDaysIso(today, 1)),
+              ),
+              const Spacer(),
+              Text(
+                '${thaiDate(_date)} · ${day?.pax ?? 0} คน',
+                style: SeaType.style(SeaType.small, weight: FontWeight.w600, color: SeaColors.navy),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: _loading && day == null
+                ? const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลดรอบงาน…')
+                : _error != null && day == null
+                ? MessageView(icon: Icons.wifi_off, text: errorText(_error!), onRetry: _load)
+                : (day?.runs.isEmpty ?? true)
+                ? const MessageView(icon: Icons.local_taxi, text: 'ไม่มีรอบรับส่งในวันนี้')
+                : ListView(
+                    padding: const EdgeInsets.only(top: 8, bottom: 24),
+                    children: [for (final run in day!.runs) _RunCard(run: run, busy: _busy, onTap: _tap)],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _setDate(String d) {
+    if (d == _date) return;
+    setState(() {
+      _date = d;
+      _day = null;
+    });
+    _load();
+  }
+}
+
+class _RunCard extends StatelessWidget {
+  const _RunCard({required this.run, required this.busy, required this.onTap});
+  final DriverRun run;
+  final String? busy;
+  final void Function(String code, String event) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final toPier = run.direction == 'to_pier';
+    final heading = toPier
+        ? 'HDY Gate 4 → ปากบารา · เรือ ${run.boat ?? '-'}'
+        : 'ปากบารา → สนามบิน · เรือกลับ ${run.boat ?? 'ยังไม่ระบุ'}';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(toPier ? Icons.flight_land : Icons.flight_takeoff, size: 18, color: SeaColors.navy),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(heading, style: SeaType.style(SeaType.body, weight: FontWeight.w700)),
+                ),
+                Pill('${run.pax} คน', color: SeaColors.sea),
+              ],
+            ),
+            const Divider(height: 20),
+            for (final b in run.bookings) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${b.leadName} · ${b.pax} ท่าน',
+                      style: SeaType.style(SeaType.body, weight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(b.code, style: SeaType.style(SeaType.caption, color: SeaColors.muted)),
+                ],
+              ),
+              if (b.flightCode != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    'ไฟล์ท ${b.flightCode} ลง ${b.scheduledArrival ?? ''} · ${b.dispatch != null ? seaLabel('dispatch.${b.dispatch!.status}', thai: true) : 'Gate 4'}',
+                    style: SeaType.style(SeaType.small, color: SeaColors.muted),
+                  ),
+                ),
+              if (toPier) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _StepBtn(
+                      label: '1. ถึง Gate 4',
+                      done:
+                          b.dispatch?.status == 'at_gate_4' ||
+                          b.dispatch?.status == 'picked_up' ||
+                          b.dispatch?.status == 'arrived_pier',
+                      busy: busy == '${b.code}|at_gate_4',
+                      onPressed: () => onTap(b.code, 'at_gate_4'),
+                    ),
+                    _StepBtn(
+                      label: '2. รับขึ้นรถแล้ว',
+                      done: b.checkedIn || b.dispatch?.status == 'picked_up' || b.dispatch?.status == 'arrived_pier',
+                      busy: busy == '${b.code}|picked_up',
+                      onPressed: () => onTap(b.code, 'picked_up'),
+                    ),
+                    _StepBtn(
+                      label: '3. ถึงท่าเรือ',
+                      done: b.dispatch?.status == 'arrived_pier',
+                      busy: busy == '${b.code}|arrived_pier',
+                      onPressed: () => onTap(b.code, 'arrived_pier'),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StepBtn extends StatelessWidget {
+  const _StepBtn({required this.label, required this.done, required this.busy, required this.onPressed});
+  final String label;
+  final bool done;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => done
+      ? OutlinedButton.icon(
+          onPressed: null,
+          icon: const Icon(Icons.check_circle, size: 16, color: SeaColors.ok),
+          label: Text(label),
+        )
+      : FilledButton(
+          onPressed: busy ? null : onPressed,
+          child: busy
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(label),
+        );
+}

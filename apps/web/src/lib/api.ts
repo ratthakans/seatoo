@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseRoute, type IslandRoute } from "@seatoo/domain/routes";
 import { SESSION_COOKIE, tokenFrom, userFromToken } from "@seatoo/server/auth";
 import { BookingError } from "@seatoo/server/bookings";
 import type { User, UserRole } from "@seatoo/domain/types";
@@ -46,4 +47,9 @@ export async function cronAllowed(req: NextRequest) {
   if (cronSecret && req.headers.get("authorization") === `Bearer ${cronSecret}`) return true;
   if ((await requestUser(req))?.role === "admin") return true;
   return !cronSecret && process.env.NODE_ENV !== "production";
+}
+
+/** `?route=` (I-1): missing → Koh Lipe; unknown → a 400 `unknown_route` response to return as is. */
+export function routeParam(req: NextRequest): IslandRoute | NextResponse {
+  return parseRoute(req.nextUrl.searchParams.get("route")) ?? NextResponse.json({ error: "unknown_route" }, { status: 400 });
 }

@@ -164,6 +164,24 @@ class SeatooApi {
     return GuaranteeCase.fromJson(c);
   }
 
+  // ---------------------------------------------------------------- Driver & Auto-Ops (v8.0)
+
+  /// Today's van runs for drivers (M-4, v8.0 Auto-Dispatch).
+  Future<DriverRunsDay> driverRuns({String? date}) async =>
+      DriverRunsDay.fromJson(await _send('GET', '/driver/runs', query: {'date': date}));
+
+  /// Record a 1-tap Gate 4 / Picked up / Arrived pier driver milestone (v8.0).
+  Future<String> recordDriverEvent(String bookingCode, String event) async =>
+      (await _send('POST', '/driver/events', body: {'bookingCode': bookingCode, 'event': event}))['status']
+          as String? ??
+      event;
+
+  /// Trigger Moment 3 LINE Arrival Sync to the resort front desk (pier/admin).
+  Future<bool> triggerArrivalSync(String bookingCode, {String? etaHHMM}) async =>
+      (await _send('POST', '/ops/bookings/${Uri.encodeComponent(bookingCode)}/arrival-sync',
+          body: {if (etaHHMM != null) 'etaHHMM': etaHHMM}))['sent'] ==
+      true;
+
   // ---------------------------------------------------------------- Resort
 
   /// Upcoming guests from this resort's link. Resort users see their own; admin passes [resort].
@@ -209,15 +227,36 @@ extension GuestApi on SeatooApi {
   Future<FlightAvailability> availability(String flightCode, String date) async =>
       FlightAvailability.fromJson(await _send('GET', '/eligibility', query: {'flight': flightCode, 'date': date}));
 
-  /// Koh Lipe sea forecast + season (V-8).
-  Future<SeaReport> sea() async => SeaReport.fromJson(await _send('GET', '/sea'));
+  /// Sea forecast + season for an island (V-8, I-1). [route] defaults to Koh Lipe.
+  Future<SeaReport> sea({String? route}) async =>
+      SeaReport.fromJson(await _send('GET', '/sea', query: {'route': route}));
 
-  /// "What to do on Koh Lipe" (V-4).
-  Future<List<GuideSection>> islandGuide() async =>
-      ((await _send('GET', '/island-guide'))['sections'] as List? ?? const [])
+  /// "What to do on the island" (V-4). Islands without guides yet → empty list (I-1).
+  Future<List<GuideSection>> islandGuide({String? route}) async =>
+      ((await _send('GET', '/island-guide', query: {'route': route}))['sections'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => GuideSection.fromJson(Map<String, dynamic>.from(e)))
           .toList();
+
+  /// Every island route (I-1). Only live ones can be booked.
+  Future<List<IslandRoute>> routes() async => ((await _send('GET', '/routes'))['routes'] as List? ?? const [])
+      .whereType<Map>()
+      .map((e) => IslandRoute.fromJson(Map<String, dynamic>.from(e)))
+      .toList();
+
+  /// "Tell me when this island opens" (I-2). Needs [phone] or [email]. Errors: unknown_route,
+  /// consent_required, contact_required, route_is_live (409), rate_limited (429).
+  Future<void> joinWaitlist(
+          {required String route, String? name, String? phone, String? email, String lang = 'en', String? source}) =>
+      _send('POST', '/waitlist', body: {
+        'route': route,
+        if (name != null) 'name': name,
+        if (phone != null) 'phone': phone,
+        if (email != null) 'email': email,
+        'lang': lang,
+        'consent': true,
+        if (source != null) 'source': source,
+      });
 
   Future<Quote> quote(int pax, {String? resort}) async =>
       Quote.fromJson(await _send('GET', '/quote', query: {'pax': '$pax', 'resort': resort}));

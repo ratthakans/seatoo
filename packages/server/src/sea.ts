@@ -1,17 +1,20 @@
 /**
- * Koh Lipe sea forecast (V-8) from the Open-Meteo Marine API (free, no key).
+ * Sea forecast per island route (V-8, I-1) from the Open-Meteo Marine API (free, no key).
  * Cached for 30 minutes. Any failure → `days: []` (the UI then shows `sea.unavailable`), never an error.
  */
-import { LIPE_COORDS, seaLevel, seasonOf, type SeaDay, type SeaReport } from "@seatoo/domain/sea";
+import { DEFAULT_ROUTE, routeById, type IslandRoute } from "@seatoo/domain/routes";
+import { seaLevel, seasonOf, type SeaDay, type SeaReport } from "@seatoo/domain/sea";
 import { today } from "./db";
 
 const TTL_MS = 30 * 60 * 1000;
-let cache: { at: number; report: SeaReport } | null = null;
+const cache = new Map<string, { at: number; report: SeaReport }>();
 
-export function marineUrl() {
+const lipe = () => routeById(DEFAULT_ROUTE)!;
+
+export function marineUrl(route: IslandRoute = lipe()) {
   const q = new URLSearchParams({
-    latitude: String(LIPE_COORDS.latitude),
-    longitude: String(LIPE_COORDS.longitude),
+    latitude: String(route.seaCoords.latitude),
+    longitude: String(route.seaCoords.longitude),
     daily: "wave_height_max",
     timezone: "Asia/Bangkok",
     forecast_days: "3",
@@ -34,27 +37,29 @@ export function parseMarine(data: unknown): SeaDay[] {
   return days;
 }
 
-export async function seaReport(fetchImpl: typeof fetch = fetch, now = Date.now()): Promise<SeaReport> {
-  if (cache && now - cache.at < TTL_MS) return cache.report;
+export async function seaReport(fetchImpl: typeof fetch = fetch, now = Date.now(), route: IslandRoute = lipe()): Promise<SeaReport> {
+  const hit = cache.get(route.id);
+  if (hit && now - hit.at < TTL_MS) return hit.report;
   const date = today();
   let days: SeaDay[] = [];
   try {
-    const res = await fetchImpl(marineUrl(), { signal: AbortSignal.timeout(5000) });
+    const res = await fetchImpl(marineUrl(route), { signal: AbortSignal.timeout(5000) });
     if (res.ok) days = parseMarine(await res.json());
   } catch {
     days = [];
   }
   const report: SeaReport = {
-    season: seasonOf(Number(date.slice(5, 7))),
+    route: route.id,
+    season: seasonOf(Number(date.slice(5, 7)), route.region),
     days,
     source: "open-meteo",
     updatedAt: new Date(now).toISOString(),
   };
-  if (days.length) cache = { at: now, report };
+  if (days.length) cache.set(route.id, { at: now, report });
   return report;
 }
 
 /** Tests only. */
 export function _resetSeaCache() {
-  cache = null;
+  cache.clear();
 }

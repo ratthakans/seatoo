@@ -323,4 +323,61 @@ void main() {
     expect(guide.single.articles.single.slug, 'a');
     expect(guide.single.partners, isEmpty);
   });
+
+  test('routes, sea/guide per island and waitlist (I-1, I-2)', () async {
+    final seen = <http.Request>[];
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        seen.add(req);
+        if (req.url.path.endsWith('/routes')) {
+          return http.Response(
+              jsonEncode({
+                'routes': [
+                  {
+                    'id': 'kood',
+                    'island': {'th': 'Kood', 'en': 'Koh Kood'},
+                    'province': {'th': 'Trat', 'en': 'Trat'},
+                    'region': 'east',
+                    'wave': 2,
+                    'status': 'soon',
+                    'airports': [
+                      {
+                        'code': 'TDX',
+                        'name': {'th': 'Trat', 'en': 'Trat'}
+                      }
+                    ],
+                    'pier': {'th': 'p', 'en': 'p'},
+                    'summary': {'th': 's', 'en': 's'},
+                    'seaCoords': {'latitude': 11.6, 'longitude': 102.5}
+                  }
+                ]
+              }),
+              200);
+        }
+        if (req.url.path.endsWith('/sea')) {
+          return http.Response(
+              jsonEncode({'route': 'tao', 'season': 'monsoon', 'days': [], 'source': 'open-meteo', 'updatedAt': 'x'}),
+              200);
+        }
+        if (req.url.path.endsWith('/island-guide')) return http.Response(jsonEncode({'sections': []}), 200);
+        return http.Response(jsonEncode({'ok': true}), 201);
+      }),
+    );
+    final routes = await api.routes();
+    expect(routes.single.id, 'kood');
+    expect(routes.single.isLive, isFalse);
+    expect(routes.single.airports, ['TDX']);
+    expect(routes.single.island.of('en'), 'Koh Kood');
+    final sea = await api.sea(route: 'tao');
+    expect(seen.last.url.queryParameters['route'], 'tao');
+    expect(sea.route, 'tao');
+    expect(await api.islandGuide(route: 'tao'), isEmpty);
+    await api.sea();
+    expect(seen.last.url.queryParameters.containsKey('route'), isFalse);
+    await api.joinWaitlist(route: 'kood', phone: '0812345678', source: 'app');
+    final body = jsonDecode(seen.last.body) as Map;
+    expect(seen.last.method, 'POST');
+    expect(body, {'route': 'kood', 'phone': '0812345678', 'lang': 'en', 'consent': true, 'source': 'app'});
+  });
 }

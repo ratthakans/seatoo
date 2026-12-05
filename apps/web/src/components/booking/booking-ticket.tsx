@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Clock, Loader2, MessageCircle, Plane, Ship, Users } from "lucide-react";
-import { CONCIERGE } from "@seatoo/domain/concierge";
+import { AlertTriangle, CarFront, Check, CheckCircle2, Clock, Loader2, MapPin, MessageCircle, Plane, Ship, Users } from "lucide-react";
+import { AUTO_OPS_CONFIG, CONCIERGE } from "@seatoo/domain/concierge";
 import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
 import { findResort } from "@seatoo/domain/resorts";
 import { fmtDate, thb } from "@seatoo/domain/format";
@@ -108,9 +108,20 @@ export function BookingTicket({ code }: { code: string }) {
           <Row label={t("เรือขากลับ", "Return boat")} value={b.returnBoat ?? t("ยังไม่ได้เลือก", "Not chosen yet")} testId="return-boat" />
           <Row label={t("ผู้ติดต่อ", "Contact")} value={b.contact.name} />
           <Row label={t("ยอดชำระ", "Total")} value={thb(b.quote.total)} />
+          {b.payment?.refund && (
+            <Row
+              label={t("การคืนเงิน", "Refund")}
+              value={`${b.payment.refund.status === "done" ? t("คืนเงินแล้ว", "Refunded") : t("กำลังดำเนินการ", "Processing")} · ${thb(b.payment.refund.amountThb)}`}
+            />
+          )}
           <Row label={t("ค่าอุทยานฯ ชำระที่ท่าเรือ", "Park fee, paid on site")} value={thb(b.quote.parkFeeDueOnSite)} />
+          {resort?.pontoonProtocol && (
+            <Row label={t("การรับส่งหน้าโป๊ะ", "Pontoon handover")} value={label(`pontoon.${resort.pontoonProtocol}`, lang)} />
+          )}
         </dl>
       </Card>
+
+      {showQr && <AutoDispatchCard booking={b} onUpdated={(booking) => setData((d) => (d ? { ...d, booking } : d))} />}
 
       {b.status === "pending_payment" && (
         <Card className="space-y-4 p-5 sm:p-6">
@@ -173,6 +184,87 @@ export function BookingTicket({ code }: { code: string }) {
         <MessageCircle className="h-4 w-4" /> {t("ติดต่อ SEATOO ทาง WhatsApp", "Message SEATOO on WhatsApp")}
       </Button>
     </div>
+  );
+}
+
+function AutoDispatchCard({ booking: b, onUpdated }: { booking: GuestBooking; onUpdated: (b: GuestBooking) => void }) {
+  const { t, lang } = useT();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const d = b.dispatch;
+  const status = d?.status ?? "unassigned";
+
+  async function sendFeedback(feedback: "met_driver" | "needs_help") {
+    setBusy(true);
+    setNote("");
+    try {
+      const res = await conciergeApi.gateFeedback(b.code, { feedback, phone: b.contact.phone });
+      onUpdated(res.booking);
+      setNote(
+        feedback === "met_driver"
+          ? t("บันทึกเรียบร้อย ขอให้เดินทางปลอดภัยครับ", "Confirmed — have a smooth ride to Pak Bara!")
+          : t("แจ้งทีมปฏิบัติการด่วนแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที", "Ops alerted — our team is reaching out on WhatsApp right now."),
+      );
+    } catch (e) {
+      setNote(errorText(e instanceof ApiError ? e.code : "server_error", lang));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="space-y-4 p-5" data-testid="auto-dispatch-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+          <CarFront className="h-4 w-4 text-brand-700" />
+          {t("Auto-Dispatch · จุดรับสนามบินหาดใหญ่", "Auto-Dispatch · HDY Airport Pickup")}
+        </h2>
+        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
+          {label(`dispatch.${status}`, lang)}
+        </span>
+      </div>
+
+      {d ? (
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-slate-900">{d.driverName}</p>
+            <p className="font-mono text-xs font-semibold text-brand-800">
+              {t("ทะเบียนรถ:", "Plate:")} {d.vanPlate} · {t("รอบรถ:", "Van:")} {d.vanTime}
+            </p>
+            <p className="flex items-center gap-1 text-xs text-slate-600">
+              <MapPin className="h-3.5 w-3.5 text-brand-700" />
+              {t(
+                `จุดนัดพบ: ${d.pickupPoint} อาคารผู้โดยสารขาเข้า (มองหาป้าย SEATOO)`,
+                `Meet at ${d.pickupPoint}, Arrivals (look for the SEATOO sign)`,
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || Boolean(b.telemetry?.guestMetDriverAt)}
+              onClick={() => sendFeedback("met_driver")}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {b.telemetry?.guestMetDriverAt ? t("เจอคนขับแล้ว", "Driver met") : t("เจอคนขับแล้ว", "Met driver")}
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => sendFeedback("needs_help")}>
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+              {t("ยังไม่เจอคนขับ", "Can't find driver")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-slate-600">
+          {t(
+            `ระบบจะส่งชื่อคนขับ ทะเบียนรถ และปักหมุดจุดนัด ${AUTO_OPS_CONFIG.pickupGate} ให้คุณทาง WhatsApp และหน้านี้ก่อนเครื่องลงจอด — ที่ท่าเรือปากบาราพบ SEATOO Host ที่ ${AUTO_OPS_CONFIG.pierCounter}`,
+            `We'll send your driver's name, van plate and ${AUTO_OPS_CONFIG.pickupGate} pickup pin via WhatsApp and here before you land. At Pak Bara pier, meet our SEATOO Host at ${AUTO_OPS_CONFIG.pierCounter}.`,
+          )}
+        </p>
+      )}
+      {note && <p className="text-xs font-medium text-brand-800">{note}</p>}
+    </Card>
   );
 }
 

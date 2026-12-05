@@ -9,13 +9,14 @@ import { Button, EmptyState, Tabs } from "@/components/shared/ui";
 import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow } from "@/components/backoffice/ops-guarantee";
 import { bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { LateRefundsPanel } from "@/components/backoffice/views/admin-panels";
+import { AutoDispatchPanel, AutoOpsOverviewPanel } from "@/components/backoffice/views/auto-ops-panels";
 import { OpsBookingsPanel } from "@/components/backoffice/views/ops-bookings-panel";
 import { PartnerApplicationsPanel } from "@/components/backoffice/views/partner-applications";
 import { StaffAccountsPanel } from "@/components/backoffice/views/staff-accounts";
 import { useOpsBookings } from "@/components/backoffice/views/ops-bookings";
 import { recentFrom } from "@/components/backoffice/views/bookings-filter";
 
-type ConsoleTab = "guarantee" | "refunds" | "bookings" | "applications" | "accounts" | "delays";
+type ConsoleTab = "guarantee" | "autoops" | "dispatch" | "refunds" | "bookings" | "applications" | "accounts" | "delays";
 
 /**
  * Ops console (PLAN v7.1 §2): guarantee cases, refunds, Concierge bookings, partner applications,
@@ -94,6 +95,8 @@ export function AdminConsole({ user }: { user: User | null }) {
           onChange={setTab}
           tabs={[
             { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
+            { value: "autoops", label: t("Auto-Ops & Gate 2", "Auto-Ops & Gate 2") },
+            { value: "dispatch", label: t("รถตู้ Gate 4", "Gate 4 Vans") },
             { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
             { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: ops.rows?.length },
             { value: "applications", label: t("ใบสมัครพาร์ทเนอร์", "Partner applications") },
@@ -121,6 +124,10 @@ export function AdminConsole({ user }: { user: User | null }) {
           </div>
         </div>
       )}
+
+      {tab === "autoops" && <AutoOpsOverviewPanel />}
+
+      {tab === "dispatch" && <AutoDispatchPanel rows={ops.rows} onReload={ops.reload} />}
 
       {tab === "refunds" && <LateRefundsPanel rows={ops.rows} error={ops.error} loading={ops.loading} onReload={ops.reload} />}
 

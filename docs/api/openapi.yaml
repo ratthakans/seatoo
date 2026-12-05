@@ -203,9 +203,11 @@ paths:
         - With `flight`: eligibility for that flight plus seat quota on `date` → `FlightAvailability`.
           An unknown flight still returns 200 with `eligibility.eligible = false, reason = "unknown_flight"`.
         `date` defaults to today (Asia/Bangkok) and must be a real calendar date `YYYY-MM-DD`.
-        Error codes: `invalid_date` (400).
+        `route` (I-1): only live routes have flights; others → 409 `route_not_live`.
+        Error codes: `invalid_date`, `unknown_route` (400), `route_not_live` (409).
       security: []
       parameters:
+        - $ref: "#/components/parameters/Route"
         - name: flight
           in: query
           required: false
@@ -230,17 +232,27 @@ paths:
                   - $ref: "#/components/schemas/FlightAvailability"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "409":
+          description: "`route_not_live`: this island is not open for sale yet (join the waitlist)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/sea:
     get:
       tags: [Guest]
       operationId: getSea
-      summary: Koh Lipe sea forecast + season (V-8)
+      summary: Sea forecast + season for an island (V-8, I-1)
       description: |
         Public. Wave forecast for today + 2 days from Open-Meteo Marine, cached 30 minutes, and the season for today.
         Guidance only — boat operators and the harbour office decide whether boats sail; never present it as a promise.
         Never errors because of the upstream: `days` is empty when the forecast is unavailable.
+        Season rules differ by sea: Gulf islands (Tao, Phangan) have their monsoon in Nov–Dec.
+        Error codes: `unknown_route` (400).
       security: []
+      parameters:
+        - $ref: "#/components/parameters/Route"
       responses:
         "200":
           description: Sea report.
@@ -248,6 +260,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SeaReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
   /api/v1/island-guide:
     get:
@@ -257,7 +271,10 @@ paths:
       description: |
         Public. Per topic (islands, diving, water activities, food): our journal guides and curated partners.
         Guests book partners directly (WhatsApp); SEATOO only recommends (plan v8 phase 2).
+        Islands without guides yet return `sections: []` (I-1). Error codes: `unknown_route` (400).
       security: []
+      parameters:
+        - $ref: "#/components/parameters/Route"
       responses:
         "200":
           description: Guide sections.
@@ -271,6 +288,72 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/GuideSection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/routes:
+    get:
+      tags: [Guest]
+      operationId: getRoutes
+      summary: Island routes (I-1)
+      description: |
+        Public. Every island SEATOO covers or plans to (plan v9). Only `status: live` routes can be booked;
+        `soon` routes are information + waitlist only (no timetables or prices).
+      security: []
+      responses:
+        "200":
+          description: Routes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [routes]
+                properties:
+                  routes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/IslandRoute"
+
+  /api/v1/waitlist:
+    post:
+      tags: [Public]
+      operationId: joinWaitlist
+      summary: Tell me when this island opens (I-2)
+      description: |
+        Public. Only for `soon` routes. Needs a phone (9–15 digits) or a valid email, and `consent: true` (PDPA).
+        Signing up again for the same island with the same phone/email keeps the first entry.
+        `website` is a honeypot: if non-empty the server returns 201 but stores nothing.
+        Rate limited to 10 requests per hour per IP.
+        Error codes: `invalid_json`, `unknown_route`, `consent_required`, `contact_required` (400),
+        `route_is_live` (409 — book it instead), `rate_limited` (429).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistInput"
+      responses:
+        "201":
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: "`route_is_live`: the island is open — book it."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Too many requests from this IP.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/quote:
     get:
@@ -323,8 +406,8 @@ paths:
         - 400: `invalid_json`, `pdpa_required`, `invalid_flight` (not a non-empty string ≤ 12 chars),
           `invalid_date` (not a real calendar date), `date_in_past`, `return_before_outbound`,
           `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `not_eligible`,
-          `unknown_resort`, `invalid_return_boat`
-        - 409: `flight_quota_full`
+          `unknown_resort`, `invalid_return_boat`, `unknown_route`
+        - 409: `flight_quota_full`, `route_not_live` (I-1: only live islands can be booked)
         - 500: `server_error`
       security:
         - {}
@@ -736,7 +819,7 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
         "502":
-          description: "Stripe declined the refund: `{\"error\":\"refund_failed\"}`. Nothing was recorded."
+          description: 'Stripe declined the refund: `{"error":"refund_failed"}`. Nothing was recorded.'
           content:
             application/json:
               schema:
@@ -893,7 +976,7 @@ paths:
                 type: string
                 const: no-store
             Content-Disposition:
-              description: "CSV only: `attachment; filename=\"seatoo-manifest-{date}[-{boatHHMM}].csv\"`."
+              description: 'CSV only: `attachment; filename="seatoo-manifest-{date}[-{boatHHMM}].csv"`.'
               schema:
                 type: string
           content:
@@ -1099,6 +1182,27 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /api/v1/ops/waitlist:
+    get:
+      tags: [Ops]
+      operationId: getWaitlist
+      summary: Island waitlist + count per island (I-2)
+      description: |
+        Roles: admin. Entries newest first; `counts` has every not-yet-open island (0 if nobody yet).
+        Error codes: `unauthorized` (401), `forbidden` (403).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Waitlist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /api/v1/ops/delay-log:
     get:
       tags: [Ops]
@@ -1233,6 +1337,347 @@ paths:
                     type: integer
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/driver/events:
+    post:
+      tags: [Driver]
+      operationId: recordDriverEvent
+      summary: Record a 1-tap driver milestone (Gate 4 → Picked up → Arrived pier)
+      description: |
+        Accepts either an authenticated `driver`/`pier`/`admin` session OR a 48-hour signed `magicToken`
+        from LINE. Records route telemetry and triggers automated Pier Host / WhatsApp notifications (v8.0).
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event]
+              properties:
+                bookingCode:
+                  type: string
+                magicToken:
+                  type: string
+                event:
+                  type: string
+                  enum: [at_gate_4, picked_up, arrived_pier]
+      responses:
+        "200":
+          description: Event recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, bookingCode, status, pierWelcomeSent]
+                properties:
+                  ok:
+                    type: boolean
+                  bookingCode:
+                    type: string
+                  status:
+                    $ref: "#/components/schemas/DispatchStatus"
+                  pierWelcomeSent:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/driver/magic/{token}:
+    get:
+      tags: [Driver]
+      operationId: getDriverMagicRun
+      summary: PDPA-minimized driver run view for a 1-tap LINE magic link (v8.0)
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Run details (first name, pax, flight, boat, dispatch status).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, date, boat, leadName, pax, dispatch]
+                properties:
+                  code:
+                    type: string
+                  date:
+                    type: string
+                  boat:
+                    type: string
+                  leadName:
+                    type: string
+                  pax:
+                    type: integer
+                  dispatch:
+                    $ref: "#/components/schemas/PublicDispatch"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/bookings/{code}/gate-feedback:
+    post:
+      tags: [Bookings]
+      operationId: recordGuestGateFeedback
+      summary: Guest Gate 4 safety net — confirm met driver or request urgent ops help (v8.0)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [feedback]
+              properties:
+                feedback:
+                  type: string
+                  enum: [met_driver, needs_help]
+                phone:
+                  type: string
+      responses:
+        "200":
+          description: Updated public booking.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/PublicBooking"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/ops/drivers:
+    get:
+      tags: [Ops]
+      operationId: listDrivers
+      summary: List registered van drivers for HDY Gate 4 Auto-Dispatch (v8.0)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Drivers list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [drivers]
+                properties:
+                  drivers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DriverProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Ops]
+      operationId: upsertDriver
+      summary: Create or update a van driver profile (v8.0)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverProfileInput"
+      responses:
+        "200":
+          description: Updated driver.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [driver]
+                properties:
+                  driver:
+                    $ref: "#/components/schemas/DriverProfile"
+        "201":
+          description: Created driver.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [driver]
+                properties:
+                  driver:
+                    $ref: "#/components/schemas/DriverProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/bookings/{code}/dispatch:
+    patch:
+      tags: [Ops]
+      operationId: assignBookingDispatch
+      summary: Assign or reassign a van & driver for Gate 4 Auto-Dispatch (v8.0)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                driverId:
+                  type: string
+                driverName:
+                  type: string
+                vanPlate:
+                  type: string
+                vanTime:
+                  type: string
+                pickupPoint:
+                  type: string
+                roomNumber:
+                  type: string
+                notifyGuest:
+                  type: boolean
+      responses:
+        "200":
+          description: Dispatch assigned with a 48h driver magic link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking, magicToken, magicUrl, notified]
+                properties:
+                  booking:
+                    $ref: "#/components/schemas/OpsBooking"
+                  magicToken:
+                    type: string
+                  magicUrl:
+                    type: string
+                  notified:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/ops/bookings/{code}/arrival-sync:
+    post:
+      tags: [Ops]
+      operationId: triggerArrivalSync
+      summary: Send Moment 3 LINE Arrival Sync to the resort front desk (v8.0)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BookingCode"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                etaHHMM:
+                  type: string
+      responses:
+        "200":
+          description: Arrival Sync result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sent, provider, message, booking]
+                properties:
+                  sent:
+                    type: boolean
+                  provider:
+                    type: string
+                  message:
+                    type: string
+                  booking:
+                    $ref: "#/components/schemas/OpsBooking"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/ops/telemetry:
+    get:
+      tags: [Ops]
+      operationId: getRouteTelemetry
+      summary: Route Telemetry & Dynamic Cutoff Engine summary (v8.0)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Observed leg durations and dynamic cutoff recommendation.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/metrics:
+    get:
+      tags: [Ops]
+      operationId: getValidationGateMetrics
+      summary: Validation Gate 2 & Stripe Unit Economics tracker (v8.0, admin)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Paid pax, actual contribution margin, completion rate and break-even.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1447,6 +1892,13 @@ components:
       description: httpOnly session cookie set by `POST /api/v1/auth/verify` for web clients.
 
   parameters:
+    Route:
+      name: route
+      in: query
+      required: false
+      description: Island route id (I-1). Missing → `lipe` (Koh Lipe). Unknown → 400 `unknown_route`.
+      schema:
+        $ref: "#/components/schemas/RouteId"
     BookingCode:
       name: code
       in: path
@@ -1463,13 +1915,13 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Unauthorized:
-      description: "No valid session: `{\"error\":\"unauthorized\"}`."
+      description: 'No valid session: `{"error":"unauthorized"}`.'
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
     Forbidden:
-      description: "Role not allowed: `{\"error\":\"forbidden\"}`."
+      description: 'Role not allowed: `{"error":"forbidden"}`.'
       content:
         application/json:
           schema:
@@ -1487,7 +1939,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     TooManyRequests:
-      description: "Rate limited: `{\"error\":\"rate_limited\"}`."
+      description: 'Rate limited: `{"error":"rate_limited"}`.'
       content:
         application/json:
           schema:
@@ -1499,7 +1951,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     ServerError:
-      description: "Unexpected error: `{\"error\":\"server_error\"}`."
+      description: 'Unexpected error: `{"error":"server_error"}`.'
       content:
         application/json:
           schema:
@@ -1832,7 +2284,8 @@ components:
       description: |
         Booking as guests see it: no internal cost / commission figures, ID numbers masked, no charge id.
         `holdExpiresAt` is present only while `pending_payment`.
-      required: [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
+      required:
+        [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
       properties:
         code:
           type: string
@@ -1897,7 +2350,8 @@ components:
         Booking as returned by ops routes: ID numbers masked, contact without email, payment without
         charge id. Full `ConciergeQuote` shape; for role `pier` the `estimatedCost`,
         `estimatedContribution` and `resortCommission` fields are 0.
-      required: [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
+      required:
+        [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
       properties:
         code:
           type: string
@@ -2065,6 +2519,8 @@ components:
         resortSlug:
           type: string
           description: Resort slug from the guest's resort link; must be a known resort.
+        route:
+          $ref: "#/components/schemas/RouteId"
         contact:
           type: object
           required: [name, phone]
@@ -2275,8 +2731,10 @@ components:
 
     SeaReport:
       type: object
-      required: [season, days, source, updatedAt]
+      required: [route, season, days, source, updatedAt]
       properties:
+        route:
+          $ref: "#/components/schemas/RouteId"
         season:
           $ref: "#/components/schemas/Season"
         days:
@@ -2290,6 +2748,121 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+    RouteId:
+      type: string
+      enum: [lipe, phangan, tao, kood, mak, phiphi, yaonoi]
+
+    IslandRoute:
+      type: object
+      required: [id, island, province, region, wave, status, airports, pier, summary, seaCoords]
+      properties:
+        id:
+          $ref: "#/components/schemas/RouteId"
+        island:
+          $ref: "#/components/schemas/LText"
+        province:
+          $ref: "#/components/schemas/LText"
+        region:
+          type: string
+          enum: [andaman, gulf, east]
+        wave:
+          type: integer
+          enum: [1, 2]
+        status:
+          type: string
+          enum: [live, soon]
+          description: Only `live` can be booked. `soon` = information + waitlist.
+        airports:
+          type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code:
+                type: string
+                description: IATA code.
+              name:
+                $ref: "#/components/schemas/LText"
+        pier:
+          $ref: "#/components/schemas/LText"
+        summary:
+          $ref: "#/components/schemas/LText"
+        seaCoords:
+          type: object
+          required: [latitude, longitude]
+          properties:
+            latitude:
+              type: number
+            longitude:
+              type: number
+
+    WaitlistInput:
+      type: object
+      required: [route, consent]
+      properties:
+        route:
+          $ref: "#/components/schemas/RouteId"
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        lang:
+          type: string
+          enum: [th, en]
+        consent:
+          type: boolean
+          description: Must be true (PDPA).
+        source:
+          type: string
+          description: Where they signed up, e.g. `islands/kood`.
+        website:
+          type: string
+          description: Honeypot — leave empty.
+
+    WaitlistEntry:
+      type: object
+      required: [id, createdAt, route, lang, consentAt]
+      properties:
+        id:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        route:
+          $ref: "#/components/schemas/RouteId"
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        lang:
+          type: string
+          enum: [th, en]
+        consentAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+        notifiedAt:
+          type: string
+          format: date-time
+
+    WaitlistReport:
+      type: object
+      required: [entries, counts]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaitlistEntry"
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
 
     GuideKind:
       type: string
@@ -2682,3 +3255,62 @@ components:
           description: |
             Why the payment was not confirmed: `session_not_found`, `status_<chargeStatus>`, `currency`,
             `booking_not_found`, `amount_mismatch`, `no_reference`.
+
+    DispatchStatus:
+      type: string
+      enum: [unassigned, assigned, at_gate_4, picked_up, arrived_pier]
+
+    PublicDispatch:
+      type: object
+      required: [driverName, vanPlate, vanTime, pickupPoint, status]
+      properties:
+        driverName:
+          type: string
+        driverPhoto:
+          type: string
+        vanPlate:
+          type: string
+        vanTime:
+          type: string
+        pickupPoint:
+          type: string
+        status:
+          $ref: "#/components/schemas/DispatchStatus"
+
+    DriverProfile:
+      type: object
+      required: [id, name, phone, vanPlate, vehicle, active]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        vanPlate:
+          type: string
+        vehicle:
+          type: string
+        photoUrl:
+          type: string
+        active:
+          type: boolean
+
+    DriverProfileInput:
+      type: object
+      required: [name, phone, vanPlate]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        vanPlate:
+          type: string
+        vehicle:
+          type: string
+        photoUrl:
+          type: string
+        active:
+          type: boolean
