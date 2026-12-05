@@ -1,0 +1,182 @@
+/// Curated Koh Lipe transfer + stay bundles and island experiences for SEATOO App.
+/// Matches the partner resorts in `packages/domain/src/resorts.ts` and v8.0 transfer pricing.
+class ResortBundle {
+  const ResortBundle({
+    required this.slug,
+    required this.name,
+    required this.beachEn,
+    required this.beachTh,
+    required this.summaryEn,
+    required this.summaryTh,
+    required this.dropPointEn,
+    required this.dropPointTh,
+    required this.asset,
+    required this.pricePerNight,
+    required this.rating,
+    required this.reviews,
+    required this.amenitiesEn,
+    required this.amenitiesTh,
+  });
+
+  final String slug;
+  final String name;
+  final String beachEn;
+  final String beachTh;
+  final String summaryEn;
+  final String summaryTh;
+  final String dropPointEn;
+  final String dropPointTh;
+  final String asset;
+  final int pricePerNight;
+  final double rating;
+  final int reviews;
+  final List<String> amenitiesEn;
+  final List<String> amenitiesTh;
+}
+
+class ExperiencePackage {
+  const ExperiencePackage({
+    required this.id,
+    required this.titleEn,
+    required this.titleTh,
+    required this.subtitleEn,
+    required this.subtitleTh,
+    required this.durationEn,
+    required this.durationTh,
+    required this.priceFrom,
+    required this.unitEn,
+    required this.unitTh,
+    required this.asset,
+    required this.highlightsEn,
+    required this.highlightsTh,
+  });
+
+  final String id;
+  final String titleEn;
+  final String titleTh;
+  final String subtitleEn;
+  final String subtitleTh;
+  final String durationEn;
+  final String durationTh;
+  final int priceFrom;
+  final String unitEn;
+  final String unitTh;
+  final String asset;
+  final List<String> highlightsEn;
+  final List<String> highlightsTh;
+}
+
+const seatooResortBundles = <ResortBundle>[
+  ResortBundle(
+    slug: 'idyllic-concept',
+    name: 'Idyllic Concept Resort',
+    beachEn: 'Sunrise Beach',
+    beachTh: 'หาดซันไรส์',
+    summaryEn: 'Modern beachfront villas with a sea-facing infinity pool',
+    summaryTh: 'พูลวิลล่าโมเดิร์นติดหาด สระอินฟินิตี้หันหน้าทะเล',
+    dropPointEn: 'Longtail lands right at the beach bar, 20 m to lobby',
+    dropPointTh: 'เรือหางยาวจอดหน้าบีชบาร์ เดิน 20 เมตรถึงล็อบบี้',
+    asset: 'assets/images/stay-idyllic.jpg',
+    pricePerNight: 4500,
+    rating: 4.9,
+    reviews: 1320,
+    amenitiesEn: ['Infinity pool', 'Beachfront', 'Breakfast', 'Resort boat'],
+    amenitiesTh: ['สระอินฟินิตี้', 'ติดหาด', 'อาหารเช้า', 'เรือรีสอร์ต'],
+  ),
+  ResortBundle(
+    slug: 'akira-lipe',
+    name: 'Akira Lipe Resort',
+    beachEn: 'Pattaya Beach',
+    beachTh: 'หาดพัทยา',
+    summaryEn: 'Boutique resort by Walking Street with a long seaside pool',
+    summaryTh: 'บูทีครีสอร์ตใกล้ถนนคนเดิน สระยาวติดทะเล',
+    dropPointEn: 'Direct beachfront landing on Pattaya Beach',
+    dropPointTh: 'ท่าจอดเรือหน้ารีสอร์ต หาดพัทยา',
+    asset: 'assets/images/stay-akira.jpg',
+    pricePerNight: 4800,
+    rating: 4.8,
+    reviews: 1104,
+    amenitiesEn: ['Seaside pool', 'Spa', 'Near Walking Street'],
+    amenitiesTh: ['สระริมทะเล', 'สปา', 'ใกล้ถนนคนเดิน'],
+  ),
+  ResortBundle(
+    slug: 'mali-resort',
+    name: 'Mali Resort',
+    beachEn: 'Pattaya Beach',
+    beachTh: 'หาดพัทยา',
+    summaryEn: 'Bali-style villas opening straight onto soft white sand',
+    summaryTh: 'วิลล่าสไตล์บาหลี เดินลงหาดทรายขาวได้ทันที',
+    dropPointEn: 'Direct landing at Mali beachfront',
+    dropPointTh: 'เทียบส่งหน้าหาดมาลีโดยตรง',
+    asset: 'assets/images/stay-mali.jpg',
+    pricePerNight: 4500,
+    rating: 4.9,
+    reviews: 1452,
+    amenitiesEn: ['Beachfront', 'Restaurant', 'Breakfast'],
+    amenitiesTh: ['ติดหาด', 'ร้านอาหาร', 'อาหารเช้า'],
+  ),
+  ResortBundle(
+    slug: 'castaway',
+    name: 'Castaway Resort',
+    beachEn: 'Sunrise Beach',
+    beachTh: 'หาดซันไรส์',
+    summaryEn: 'Wooden seafront bungalows with a relaxed island-diver vibe',
+    summaryTh: 'บังกะโลไม้ริมทะเล บรรยากาศสบายสไตล์สายดำน้ำ',
+    dropPointEn: 'Drop-off at Breezy Bar beachfront',
+    dropPointTh: 'ส่งหน้าหาดโซน Breezy Bar',
+    asset: 'assets/images/stay-castaway.jpg',
+    pricePerNight: 4200,
+    rating: 4.8,
+    reviews: 986,
+    amenitiesEn: ['Beachfront', 'On-site dive shop', 'Beach bar'],
+    amenitiesTh: ['ติดหาด', 'ร้านดำน้ำในรีสอร์ต', 'บาร์ริมหาด'],
+  ),
+];
+
+const seatooExperiences = <ExperiencePackage>[
+  ExperiencePackage(
+    id: 'inner-snorkel',
+    titleEn: '4-Island Snorkel Trip',
+    titleTh: 'ทริปดำน้ำ 4 เกาะโซนใน',
+    subtitleEn: 'Jabang soft corals, Koh Hin Ngam, Koh Yang & Koh Rawi',
+    subtitleTh: 'ร่องน้ำจาบัง เกาะหินงาม เกาะยาง และเกาะราวี',
+    durationEn: 'Full day · 09:30–16:00',
+    durationTh: 'เต็มวัน · 09:30–16:00',
+    priceFrom: 950,
+    unitEn: '/ person',
+    unitTh: '/ ท่าน',
+    asset: 'assets/images/exp-snorkel.jpg',
+    highlightsEn: ['Longtail + local captain', 'Mask, snorkel & life vest', 'Lunch box, fruit & drinking water'],
+    highlightsTh: ['เรือหางยาวพร้อมกัปตันท้องถิ่น', 'หน้ากาก ท่อหายใจ และชูชีพ', 'ข้าวกล่อง ผลไม้ และน้ำดื่ม'],
+  ),
+  ExperiencePackage(
+    id: 'sunset-longtail',
+    titleEn: 'Private Sunset Longtail',
+    titleTh: 'เหมาเรือหางยาวชมพระอาทิตย์ตก',
+    subtitleEn: 'Golden hour cruise around Koh Adang & Sunset Beach',
+    subtitleTh: 'ล่องเรือส่วนตัวรอบเกาะอาดังและหาดซันเซ็ตยามเย็น',
+    durationEn: '3 hours · 15:30–18:30',
+    durationTh: '3 ชั่วโมง · 15:30–18:30',
+    priceFrom: 2400,
+    unitEn: '/ boat (up to 4)',
+    unitTh: '/ ลำ (สูงสุด 4 ท่าน)',
+    asset: 'assets/images/exp-longtail.jpg',
+    highlightsEn: ['Private boat for your group', 'Quiet cove swim stop', 'Chilled coconuts & sunset view'],
+    highlightsTh: ['เรือส่วนตัวเฉพาะกลุ่มของคุณ', 'แวะว่ายน้ำอ่าวเงียบสงบ', 'มะพร้าวแช่เย็นชมพระอาทิตย์ตก'],
+  ),
+  ExperiencePackage(
+    id: 'adang-freedive',
+    titleEn: 'Koh Adang & Reef Dive',
+    titleTh: 'ดำน้ำเกาะอาดัง & แนวปะการัง',
+    subtitleEn: 'Guided reef discovery for beginners and certified divers',
+    subtitleTh: 'ไกด์มืออาชีพนำดำน้ำทั้งมือใหม่และสายดำน้ำลึก',
+    durationEn: 'Half day · 09:00–13:00',
+    durationTh: 'ครึ่งวัน · 09:00–13:00',
+    priceFrom: 1800,
+    unitEn: '/ person',
+    unitTh: '/ ท่าน',
+    asset: 'assets/images/exp-freedive.jpg',
+    highlightsEn: ['Small group (max 4 per guide)', 'Underwater photos included', 'Pickup directly from your beach'],
+    highlightsTh: ['กลุ่มเล็ก สูงสุด 4 ท่านต่อไกด์', 'รวมภาพถ่ายใต้น้ำ', 'รับส่งตรงจากหน้าหาดที่พัก'],
+  ),
+];

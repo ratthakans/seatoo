@@ -9,7 +9,8 @@ import '../ui.dart';
 /// Every decision (eligibility, quota, price, boat, cutoff) comes from the server.
 /// Pops with the new booking code; payment then happens on the web booking page.
 class BookScreen extends StatefulWidget {
-  const BookScreen({super.key});
+  const BookScreen({super.key, this.initialStay});
+  final String? initialStay;
   @override
   State<BookScreen> createState() => _BookScreenState();
 }
@@ -54,6 +55,9 @@ class _BookScreenState extends State<BookScreen> {
       if (u != null) {
         if (_phone.text.isEmpty && u.phone.isNotEmpty) _phone.text = u.phone;
         if (_contactName.text.isEmpty && u.name.isNotEmpty) _contactName.text = u.name;
+      }
+      if (_roomNumber.text.isEmpty && widget.initialStay != null && widget.initialStay!.isNotEmpty) {
+        _roomNumber.text = widget.initialStay!;
       }
       _loadKnown();
     }
@@ -262,253 +266,361 @@ class _BookScreenState extends State<BookScreen> {
             )
           : null,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           _BookProgress(step: ok ? 1 : 0, thai: app.thai),
-          const SizedBox(height: 16),
-          Text(
-            t('1 · Your flight into Hat Yai (HDY)', '1 · ไฟลท์ที่บินเข้าหาดใหญ่ (HDY)'),
-            style: SeaType.style(SeaType.body, weight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('date'),
-            onPressed: () => _pickDate(outbound: true),
-            icon: const Icon(Icons.event),
-            label: Text('${t('Arrival date', 'วันที่ลงจอด')}: ${prettyDate(_date, thai: app.thai)}'),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('flight'),
-                  controller: _flight,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: t('Flight number', 'เลขไฟลท์'),
-                    hintText: 'FD3102',
-                    prefixIcon: const Icon(Icons.flight_land),
-                  ),
-                  onSubmitted: (_) => _check(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: const Key('check'),
-                style: seaPrimaryButton(),
-                onPressed: _busy ? null : _check,
-                child: Text(t('Check', 'ตรวจ')),
-              ),
-            ],
-          ),
-          if (_known.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: SeaColors.seaLight,
+              borderRadius: BorderRadius.circular(SeaRadius.md),
+              border: Border.all(color: SeaColors.sea.withValues(alpha: 0.25)),
+            ),
+            child: Row(
               children: [
-                for (final f in _known.where((f) => f.eligibility.eligible))
-                  ActionChip(
-                    key: Key('known-${f.code}'),
-                    avatar: Icon(
-                      f.seatsLeft > 0 ? Icons.check_circle : Icons.event_busy,
-                      size: 16,
-                      color: f.seatsLeft > 0 ? SeaColors.ok : SeaColors.muted,
+                const Icon(Icons.verified_outlined, size: 18, color: SeaColors.sea),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    t(
+                      '฿3,400 round trip includes HDY Gate 4 VIP van, Pak Bara speedboat, Koh Lipe longtail & Missed-Boat Guarantee.',
+                      '฿3,400 ไป–กลับ รวมรถตู้ VIP Gate 4 + สปีดโบ๊ทปากบารา + หางยาวหลีเป๊ะ + ประกันตกรอบเรือ',
                     ),
-                    label: Text('${f.code} · ${f.arrive} · ${_seatsText(f.seatsLeft, app.thai)}'),
-                    onPressed: f.seatsLeft > 0
-                        ? () {
-                            _flight.text = f.code;
-                            _check();
-                          }
-                        : null,
+                    style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.navy),
                   ),
+                ),
               ],
             ),
-            Text(
-              t(
-                'Eligible morning flights (land by the guaranteed cutoff)',
-                'ไฟลท์เช้าที่เข้าเงื่อนไข (ลงจอดทันเวลาตัดรับ)',
+          ),
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    t('1 · Your flight into Hat Yai (HDY)', '1 · ไฟลท์ที่บินเข้าหาดใหญ่ (HDY)'),
+                    style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final (offset, label) in [
+                        (1, t('Tomorrow', 'พรุ่งนี้')),
+                        (2, t('+2 days', 'มะรืน')),
+                        (3, t('+3 days', 'อีก 3 วัน')),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _date == addDaysIso(bangkokToday(), offset),
+                          onSelected: (_) {
+                            final next = addDaysIso(bangkokToday(), offset);
+                            if (next == _date) return;
+                            setState(() {
+                              _date = next;
+                              if (_returnDate.compareTo(_date) <= 0) {
+                                _returnDate = addDaysIso(_date, 3);
+                              }
+                              _avail = null;
+                            });
+                            _loadKnown();
+                          },
+                        ),
+                      OutlinedButton.icon(
+                        key: const Key('date'),
+                        onPressed: () => _pickDate(outbound: true),
+                        icon: const Icon(Icons.event, size: 16),
+                        label: Text(prettyDate(_date, thai: app.thai)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const Key('flight'),
+                          controller: _flight,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: InputDecoration(
+                            labelText: t('Flight number', 'เลขไฟลท์'),
+                            hintText: 'FD3102',
+                            prefixIcon: const Icon(Icons.flight_land),
+                          ),
+                          onSubmitted: (_) => _check(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        key: const Key('check'),
+                        style: seaPrimaryButton(),
+                        onPressed: _busy ? null : _check,
+                        child: Text(t('Check', 'ตรวจ')),
+                      ),
+                    ],
+                  ),
+                  if (_known.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final f in _known.where((f) => f.eligibility.eligible))
+                          ActionChip(
+                            key: Key('known-${f.code}'),
+                            avatar: Icon(
+                              f.seatsLeft > 0 ? Icons.check_circle : Icons.event_busy,
+                              size: 16,
+                              color: f.seatsLeft > 0 ? SeaColors.ok : SeaColors.muted,
+                            ),
+                            label: Text('${f.code} · ${f.arrive} · ${_seatsText(f.seatsLeft, app.thai)}'),
+                            onPressed: f.seatsLeft > 0
+                                ? () {
+                                    _flight.text = f.code;
+                                    _check();
+                                  }
+                                : null,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t(
+                        'Eligible morning flights (land by the guaranteed cutoff)',
+                        'ไฟลท์เช้าที่เข้าเงื่อนไข (ลงจอดทันเวลาตัดรับ)',
+                      ),
+                      style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                    ),
+                  ],
+                ],
               ),
-              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
-          ],
+          ),
           if (a != null) ...[
             const SizedBox(height: 12),
             _AvailabilityCard(a: a, airlineUrl: _airlineUrlFor(a.eligibility.flightCode), onAirline: _openAirline),
           ],
           if (ok && _quote != null) ...[
-            const SizedBox(height: 20),
-            Text(t('2 · Travellers', '2 · ผู้เดินทาง'), style: SeaType.style(SeaType.body, weight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                IconButton.filledTonal(
-                  onPressed: _pax > 1 ? () => _setPax(_pax - 1) : null,
-                  icon: const Icon(Icons.remove),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('$_pax', style: SeaType.style(SeaType.title, weight: FontWeight.w800)),
-                ),
-                IconButton.filledTonal(
-                  onPressed: _pax < a.seatsLeft.clamp(1, 6) ? () => _setPax(_pax + 1) : null,
-                  icon: const Icon(Icons.add),
-                ),
-                const Spacer(),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+            const SizedBox(height: 14),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      baht(_quote!.total),
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: SeaColors.navy),
+                      t('2 · Travellers', '2 · ผู้เดินทาง'),
+                      style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        IconButton.filledTonal(
+                          onPressed: _pax > 1 ? () => _setPax(_pax - 1) : null,
+                          icon: const Icon(Icons.remove),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text('$_pax', style: SeaType.style(SeaType.title, weight: FontWeight.w800)),
+                        ),
+                        IconButton.filledTonal(
+                          onPressed: _pax < a.seatsLeft.clamp(1, 6) ? () => _setPax(_pax + 1) : null,
+                          icon: const Icon(Icons.add),
+                        ),
+                        const Spacer(),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              baht(_quote!.total),
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: SeaColors.navy),
+                            ),
+                            Text(
+                              '${baht(_quote!.pricePerPerson)} × $_pax · ${t('round trip', 'ไป–กลับ')}',
+                              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    for (final (i, tr) in _travellers.indexed) ...[
+                      const SizedBox(height: 12),
+                      Text('${t('Traveller', 'ผู้เดินทาง')} ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      TextField(
+                        key: Key('name-$i'),
+                        controller: tr.name,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(labelText: t('Full name as in passport', 'ชื่อ-นามสกุลตามบัตร')),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              key: Key('id-$i'),
+                              controller: tr.id,
+                              decoration: InputDecoration(
+                                labelText: t('Passport / ID number', 'เลขพาสปอร์ต / บัตรประชาชน'),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SegmentedButton<String>(
+                            segments: [
+                              ButtonSegment(value: 'INTL', label: Text(t('Intl', 'ต่างชาติ'))),
+                              ButtonSegment(value: 'TH', label: Text(t('Thai', 'ไทย'))),
+                            ],
+                            selected: {tr.nationality},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (s) => setState(() => tr.nationality = s.first),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t('3 · Contact & return', '3 · ข้อมูลติดต่อและขากลับ'),
+                            style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                          ),
+                        ),
+                        if (_travellers.isNotEmpty)
+                          TextButton(
+                            onPressed: () {
+                              final first = _travellers.first.name.text.trim();
+                              if (first.isNotEmpty) setState(() => _contactName.text = first);
+                            },
+                            child: Text(t('Use Traveller 1', 'ใช้ชื่อคนที่ 1')),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      key: const Key('contact-name'),
+                      controller: _contactName,
+                      decoration: InputDecoration(labelText: t('Contact name', 'ชื่อผู้ติดต่อ')),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('contact-phone'),
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: t('Phone', 'เบอร์โทร'),
+                        hintText: '081-234-5678 / +66…',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _whatsapp,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: t('WhatsApp (for trip updates)', 'WhatsApp (รับแจ้งเตือน)'),
+                        hintText: '+44… / +66…',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(labelText: 'Email'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _roomNumber,
+                      decoration: InputDecoration(
+                        labelText: t('Koh Lipe stay / room (optional)', 'ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)'),
+                        hintText: t('e.g. Akira Lipe, Villa 12', 'เช่น Akira Lipe, Villa 12'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => _pickDate(outbound: false),
+                      icon: const Icon(Icons.event_repeat),
+                      label: Text('${t('Return date', 'วันกลับ')}: ${prettyDate(_returnDate, thai: app.thai)}'),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      t('Return boat from Koh Lipe (optional)', 'รอบเรือขากลับจากเกาะหลีเป๊ะ (ไม่บังคับ)'),
+                      style: SeaType.style(SeaType.small, weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          label: Text(t('Choose later', 'เลือกทีหลัง')),
+                          selected: _returnBoat == null,
+                          onSelected: (_) => setState(() => _returnBoat = null),
+                        ),
+                        for (final (boat, minHdy) in const [('09:30', '15:30'), ('11:30', '17:30'), ('13:30', '19:30')])
+                          ChoiceChip(
+                            label: Text('$boat (HDY ≥ $minHdy)'),
+                            selected: _returnBoat == boat,
+                            onSelected: (_) => setState(() => _returnBoat = boat),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    CheckboxListTile(
+                      key: const Key('pdpa'),
+                      contentPadding: EdgeInsets.zero,
+                      value: _pdpa,
+                      onChanged: (v) => setState(() => _pdpa = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        t(
+                          'I agree to the Terms and Privacy Policy, and to sharing passenger names and ID numbers with the Marine Department and transfer operators.',
+                          'ยอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว และยินยอมให้ส่งรายชื่อและเลขบัตรผู้โดยสารแก่กรมเจ้าท่าและผู้ให้บริการรถ–เรือ',
+                        ),
+                        style: SeaType.style(SeaType.small),
+                      ),
+                      subtitle: Wrap(
+                        spacing: 12,
+                        children: [
+                          TextButton(
+                            onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/terms')),
+                            child: Text(t('Terms', 'เงื่อนไข')),
+                          ),
+                          TextButton(
+                            onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/privacy')),
+                            child: Text(t('Privacy', 'ความเป็นส่วนตัว')),
+                          ),
+                        ],
+                      ),
                     ),
                     Text(
-                      '${baht(_quote!.pricePerPerson)} × $_pax · ${t('round trip', 'ไป–กลับ')}',
+                      t(
+                        'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site.',
+                        'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน',
+                      ),
                       style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                     ),
                   ],
                 ),
-              ],
-            ),
-            for (final (i, tr) in _travellers.indexed) ...[
-              const SizedBox(height: 10),
-              Text('${t('Traveller', 'ผู้เดินทาง')} ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              TextField(
-                key: Key('name-$i'),
-                controller: tr.name,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: t('Full name as in passport', 'ชื่อ-นามสกุลตามบัตร')),
               ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: Key('id-$i'),
-                      controller: tr.id,
-                      decoration: InputDecoration(labelText: t('Passport / ID number', 'เลขพาสปอร์ต / บัตรประชาชน')),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SegmentedButton<String>(
-                    segments: [
-                      ButtonSegment(value: 'INTL', label: Text(t('Intl', 'ต่างชาติ'))),
-                      ButtonSegment(value: 'TH', label: Text(t('Thai', 'ไทย'))),
-                    ],
-                    selected: {tr.nationality},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) => setState(() => tr.nationality = s.first),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 20),
-            Text(
-              t('3 · Contact & return', '3 · ข้อมูลติดต่อและขากลับ'),
-              style: SeaType.style(SeaType.body, weight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              key: const Key('contact-name'),
-              controller: _contactName,
-              decoration: InputDecoration(labelText: t('Contact name', 'ชื่อผู้ติดต่อ')),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              key: const Key('contact-phone'),
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: t('Phone', 'เบอร์โทร')),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _whatsapp,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: t('WhatsApp (for trip updates)', 'WhatsApp (รับแจ้งเตือน)'),
-                hintText: '+44…',
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _roomNumber,
-              decoration: InputDecoration(
-                labelText: t('Koh Lipe stay / room (optional)', 'ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)'),
-                hintText: t('e.g. Akira Lipe, Villa 12', 'เช่น Akira Lipe, Villa 12'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _pickDate(outbound: false),
-              icon: const Icon(Icons.event_repeat),
-              label: Text('${t('Return date', 'วันกลับ')}: ${prettyDate(_returnDate, thai: app.thai)}'),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              t('Return boat from Koh Lipe (optional)', 'รอบเรือขากลับจากเกาะหลีเป๊ะ (ไม่บังคับ)'),
-              style: SeaType.style(SeaType.small, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                ChoiceChip(
-                  label: Text(t('Choose later', 'เลือกทีหลัง')),
-                  selected: _returnBoat == null,
-                  onSelected: (_) => setState(() => _returnBoat = null),
-                ),
-                for (final (boat, minHdy) in const [('09:30', '15:30'), ('11:30', '17:30'), ('13:30', '19:30')])
-                  ChoiceChip(
-                    label: Text('$boat (HDY ≥ $minHdy)'),
-                    selected: _returnBoat == boat,
-                    onSelected: (_) => setState(() => _returnBoat = boat),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            CheckboxListTile(
-              key: const Key('pdpa'),
-              contentPadding: EdgeInsets.zero,
-              value: _pdpa,
-              onChanged: (v) => setState(() => _pdpa = v ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                t(
-                  'I agree to the Terms and Privacy Policy, and to sharing passenger names and ID numbers with the Marine Department and transfer operators.',
-                  'ยอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว และยินยอมให้ส่งรายชื่อและเลขบัตรผู้โดยสารแก่กรมเจ้าท่าและผู้ให้บริการรถ–เรือ',
-                ),
-              ),
-              subtitle: Wrap(
-                spacing: 12,
-                children: [
-                  TextButton(
-                    onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/terms')),
-                    child: Text(t('Terms', 'เงื่อนไข')),
-                  ),
-                  TextButton(
-                    onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/privacy')),
-                    child: Text(t('Privacy', 'ความเป็นส่วนตัว')),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              t(
-                'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site.',
-                'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน',
-              ),
-              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
           ],
           if (_error != null)

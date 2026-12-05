@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:seatoo_api/seatoo_api.dart';
@@ -379,6 +380,7 @@ class _PayCard extends StatelessWidget {
             const SizedBox(height: 12),
             FilledButton.icon(
               key: const Key('pay'),
+              style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
               onPressed: onPay,
               icon: const Icon(Icons.lock),
               label: Text('${seaLabel('action.pay', thai: app.thai)} · ${t('card / PromptPay', 'บัตร / PromptPay')}'),
@@ -386,8 +388,8 @@ class _PayCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               t(
-                'Opens the SEATOO payment page. Card details never pass through this app.',
-                'จะเปิดหน้าชำระเงินของ SEATOO ข้อมูลบัตรไม่ผ่านแอปนี้',
+                'Opens Stripe Checkout on SEATOO web. Return here after paying — your QR boarding pass appears automatically.',
+                'เปิดหน้าชำระเงิน Stripe ของ SEATOO เมื่อจ่ายเสร็จสลับกลับมาที่แอปนี้ ตั๋ว QR จะขึ้นอัตโนมัติ',
               ),
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
@@ -411,26 +413,110 @@ class _Ticket extends StatelessWidget {
   final BookingView view;
   @override
   Widget build(BuildContext context) {
-    final t = AppScope.of(context).t;
+    final app = AppScope.of(context);
+    final t = app.t;
     final b = view.booking;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              t('Show this to your SEATOO Host', 'แสดงให้ SEATOO Host ดู'),
-              style: const TextStyle(fontWeight: FontWeight.w700),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: SeaColors.navy,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            child: Row(
+              children: [
+                const Icon(Icons.confirmation_number_outlined, color: Colors.white, size: 17),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    t('SEATOO BOARDING PASS', 'บัตรโดยสาร SEATOO'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                ),
+                Text(
+                  'HDY → LIPE',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            QrImageView(key: const Key('ticket-qr'), data: b.code, size: 200, backgroundColor: Colors.white),
-            Text(b.code, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 2)),
-            Text(
-              '${b.pax} ${t(b.pax == 1 ? 'traveller' : 'travellers', 'ท่าน')}',
-              style: const TextStyle(color: SeaColors.muted),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            child: Column(
+              children: [
+                Text(
+                  t('Show this QR to your driver & Pak Bara Host', 'แสดง QR นี้ให้คนขับรถตู้และ SEATOO Host ที่ท่าเรือ'),
+                  style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(SeaRadius.md),
+                    border: Border.all(color: SeaColors.hairline),
+                  ),
+                  child: QrImageView(key: const Key('ticket-qr'), data: b.code, size: 196, backgroundColor: Colors.white),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    for (var i = 0; i < 24; i++)
+                      Expanded(
+                        child: Container(
+                          height: 1.5,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          color: SeaColors.hairline,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      b.code,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
+                        color: SeaColors.navy,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      tooltip: t('Copy code', 'คัดลอกรหัส'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        hapticTap();
+                        Clipboard.setData(ClipboardData(text: b.code));
+                        showSnack(context, t('Copied ${b.code}', 'คัดลอกรหัส ${b.code} แล้ว'));
+                      },
+                      icon: const Icon(Icons.copy, size: 18, color: SeaColors.sea),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${b.flightCode} · ${t('Boat', 'เรือ')} ${view.effectiveBoat} · ${b.pax} ${t(b.pax == 1 ? 'traveller' : 'travellers', 'ท่าน')}',
+                  style: SeaType.style(SeaType.small, weight: FontWeight.w600, color: SeaColors.muted),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

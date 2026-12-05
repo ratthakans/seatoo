@@ -5,8 +5,13 @@ import '../app_state.dart';
 import '../ui.dart';
 
 /// Optional sign-in with the phone number used to book. Returns true when signed in.
-Future<bool?> showLoginSheet(BuildContext context) =>
-    showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => const _LoginSheet());
+Future<bool?> showLoginSheet(BuildContext context) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  backgroundColor: SeaColors.surface,
+  builder: (_) => const _LoginSheet(),
+);
 
 class _LoginSheet extends StatefulWidget {
   const _LoginSheet();
@@ -87,6 +92,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
                   labelText: t('Phone number', 'เบอร์โทร'),
+                  hintText: '081-234-5678 / +66…',
                   prefixIcon: const Icon(Icons.phone),
                 ),
               ),
