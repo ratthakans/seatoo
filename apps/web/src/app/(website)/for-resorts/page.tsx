@@ -20,8 +20,8 @@ export default async function ForResortsPage() {
       icon: Star,
       title: t("ปกป้องคะแนนรีวิว", "Protect your review scores"),
       body: t(
-        "การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลช่วงนั้นให้ ทั้ง Host ทุกจุดต่อและ Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",
-        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO looks after that leg: a Host at every hand-off, and the Seamless Arrival Guarantee when an eligible flight is delayed.",
+        "การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลด้วยระบบ Auto-Dispatch Gate 4 + SEATOO Pier Host ที่ปากบารา + 100% Cashless หางยาวโป๊ะ และ Seamless Arrival Guarantee",
+        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO runs Auto-Dispatch at HDY Gate 4, a dedicated Pier Host at Pak Bara, 100% cashless pontoon handovers, and the Seamless Arrival Guarantee.",
       ),
     },
     {

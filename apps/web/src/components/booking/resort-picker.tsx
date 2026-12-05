@@ -25,6 +25,10 @@ export function ResortPicker({
   className?: string;
 }) {
   const { t, l } = useT();
+  const qs = new URLSearchParams();
+  if (flight) qs.set("flight", flight);
+  if (date) qs.set("date", date);
+  const directHref = qs.toString() ? `/book?${qs.toString()}` : "/book";
   return (
     <ul
       aria-label={t("รีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ", "Partner resorts on Koh Lipe")}
@@ -62,6 +66,30 @@ export function ResortPicker({
           </Link>
         </li>
       ))}
+      <li className={grid ? "sm:col-span-2" : undefined}>
+        <Link
+          href={directHref}
+          data-testid="direct-booking-link"
+          className={cn(
+            "flex h-full items-center justify-between gap-3 text-left transition",
+            grid ? "px-3.5 py-2.5" : "px-4 py-3",
+            dark ? "bg-white/5 hover:bg-white/15" : "bg-brand-50/60 hover:bg-brand-50",
+          )}
+        >
+          <span className="min-w-0">
+            <span className={cn("block text-sm font-semibold", dark ? "text-white" : "text-brand-900")}>
+              {t("พักที่พักอื่นบนเกาะหลีเป๊ะ · จองตรงกับ SEATOO", "Staying elsewhere on Koh Lipe · Book direct")}
+            </span>
+            <span className={cn("block text-xs", dark ? "text-white/75" : "text-brand-700")}>
+              {t(
+                "ใช้ได้กับทุกโรงแรม/วิลล่าบนเกาะหลีเป๊ะ พร้อม Arrival Guarantee เหมือนกัน",
+                "Works for any hotel or villa on Koh Lipe with the same Arrival Guarantee",
+              )}
+            </span>
+          </span>
+          <ArrowRight className={cn("h-4 w-4 shrink-0", dark ? "text-white" : "text-brand-700")} />
+        </Link>
+      </li>
     </ul>
   );
 }

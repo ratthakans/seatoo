@@ -7,6 +7,7 @@ import 'cases_screen.dart';
 import 'driver_screen.dart';
 import 'host_today_screen.dart';
 import 'resort_screen.dart';
+import 'returns_screen.dart';
 
 /// Tabs depend on the role: Host (pier) and admin get Today + Cases; resort gets Arrivals.
 class HomeScreen extends StatefulWidget {
@@ -30,10 +31,12 @@ class _HomeScreenState extends State<HomeScreen> {
   List<_Tab> _tabs(User u) => switch (u.role) {
     UserRole.pier => const [
       _Tab('วันนี้', Icons.directions_boat, HostTodayScreen()),
+      _Tab('ขากลับ', Icons.swap_horiz, ReturnsScreen()),
       _Tab('เคส Guarantee', Icons.support_agent, CasesScreen()),
     ],
     UserRole.admin => const [
       _Tab('วันนี้', Icons.directions_boat, HostTodayScreen()),
+      _Tab('ขากลับ', Icons.swap_horiz, ReturnsScreen()),
       _Tab('เคส Guarantee', Icons.support_agent, CasesScreen()),
       _Tab('รีสอร์ต', Icons.hotel, ResortScreen(adminPicker: true)),
     ],

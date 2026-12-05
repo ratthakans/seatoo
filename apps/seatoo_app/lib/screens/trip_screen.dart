@@ -97,7 +97,8 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   _Header(view: v),
                   if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay),
                   if (v.booking.isConfirmed) _Ticket(view: v),
-                  if (v.booking.isConfirmed) _DispatchCard(booking: v.booking),
+                  if (v.booking.isConfirmed) _DispatchCard(booking: v.booking, onRefresh: _load),
+                  if (v.booking.isConfirmed) _ReturnBoatCard(booking: v.booking, onRefresh: _load),
                   if (v.guarantee != null) _GuaranteeCard(view: v),
                   if (v.booking.isConfirmed) _Timeline(view: v),
                   _Details(booking: v.booking),
@@ -111,14 +112,42 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   }
 }
 
-class _DispatchCard extends StatelessWidget {
-  const _DispatchCard({required this.booking});
+class _DispatchCard extends StatefulWidget {
+  const _DispatchCard({required this.booking, required this.onRefresh});
   final GuestBooking booking;
+  final Future<void> Function() onRefresh;
+
+  @override
+  State<_DispatchCard> createState() => _DispatchCardState();
+}
+
+class _DispatchCardState extends State<_DispatchCard> {
+  bool _busy = false;
+
+  Future<void> _send(String feedback) async {
+    final app = AppScope.of(context);
+    setState(() => _busy = true);
+    try {
+      await app.api.gateFeedback(widget.booking.code, feedback, phone: widget.booking.contactPhone);
+      if (!mounted) return;
+      showSnack(
+        context,
+        feedback == 'met_driver'
+            ? app.t('Confirmed — have a smooth ride!', 'บันทึกแล้ว ขอให้เดินทางปลอดภัยครับ')
+            : app.t('Ops alerted — reaching out on WhatsApp now.', 'แจ้งทีมด่วนแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที'),
+      );
+      await widget.onRefresh();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, errorText(e, app), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final d = booking.dispatch;
+    final d = widget.booking.dispatch;
     final status = d?.status ?? 'unassigned';
     return Card(
       child: Padding(
@@ -150,6 +179,23 @@ class _DispatchCard extends StatelessWidget {
                 ),
                 style: SeaType.style(SeaType.small, color: SeaColors.muted),
               ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _send('met_driver'),
+                    icon: const Icon(Icons.check_circle_outline, size: 16),
+                    label: Text(app.t('Met driver', 'เจอคนขับแล้ว')),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _send('needs_help'),
+                    icon: const Icon(Icons.warning_amber, size: 16, color: SeaColors.warn),
+                    label: Text(app.t("Can't find driver", 'ยังไม่เจอคนขับ')),
+                  ),
+                ],
+              ),
             ] else
               Text(
                 app.t(
@@ -158,6 +204,77 @@ class _DispatchCard extends StatelessWidget {
                 ),
                 style: SeaType.style(SeaType.small, color: SeaColors.muted),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReturnBoatCard extends StatefulWidget {
+  const _ReturnBoatCard({required this.booking, required this.onRefresh});
+  final GuestBooking booking;
+  final Future<void> Function() onRefresh;
+
+  @override
+  State<_ReturnBoatCard> createState() => _ReturnBoatCardState();
+}
+
+class _ReturnBoatCardState extends State<_ReturnBoatCard> {
+  static const _minFlight = {'09:30': '15:30', '11:30': '17:30', '13:30': '19:30'};
+  bool _busy = false;
+
+  Future<void> _pick(String boat) async {
+    final app = AppScope.of(context);
+    setState(() => _busy = true);
+    try {
+      await app.api.setReturnBoat(widget.booking.code, boat, phone: widget.booking.contactPhone);
+      if (!mounted) return;
+      showSnack(context, app.t('Return boat saved: $boat', 'บันทึกเรือขากลับรอบ $boat แล้ว'));
+      await widget.onRefresh();
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, errorText(e, app), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final b = widget.booking;
+    if (b.returnDate.compareTo(bangkokToday()) < 0) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              app.t('Return boat from Koh Lipe', 'รอบเรือขากลับจากเกาะหลีเป๊ะ'),
+              style: SeaType.style(SeaType.body, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              app.t(
+                'Inbound cutoff: pick a boat that gives 6 h to your HDY flight.',
+                'มาตรฐานขากลับ (Inbound Cutoff): เลือกรอบเรือให้เผื่อเวลาอย่างน้อย 6 ชม. ก่อนไฟล์ทออก',
+              ),
+              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final boat in seatooReturnBoats)
+                  ChoiceChip(
+                    selected: b.returnBoat == boat,
+                    label: Text('$boat (${app.t('HDY', 'ไฟล์ท')} ≥ ${_minFlight[boat]})'),
+                    onSelected: _busy ? null : (_) => _pick(boat),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -339,20 +456,20 @@ class _Timeline extends StatelessWidget {
       (
         CheckInPoint.airport,
         Icons.flight_land,
-        t('Met by your Host at Hat Yai airport', 'Host รับที่สนามบินหาดใหญ่'),
+        t('Picked up at HDY Gate 4 (Auto-Dispatch)', 'รับที่สนามบินหาดใหญ่ Gate 4 (Auto-Dispatch)'),
         t('Van to Pak Bara (~2 h)', 'รถตู้ไปปากบารา (~2 ชม.)'),
       ),
       (
         CheckInPoint.pier,
         Icons.anchor,
-        t('Checked in at Pak Bara pier', 'เช็กอินที่ท่าเรือปากบารา'),
+        t('Welcomed by Pier Host at Pak Bara (Counter B)', 'SEATOO Host ต้อนรับที่ท่าเรือปากบารา (Counter B)'),
         t('Speedboat at ${view.effectiveBoat}', 'สปีดโบ๊ทรอบ ${view.effectiveBoat}'),
       ),
       (
         CheckInPoint.beach,
         Icons.beach_access,
-        t('Landed on Koh Lipe', 'ถึงเกาะหลีเป๊ะ'),
-        t('Longtail to your beach', 'เรือหางยาวส่งหน้าหาด'),
+        t('Landed on Koh Lipe (100% Cashless)', 'ถึงเกาะหลีเป๊ะ (100% Cashless)'),
+        t('Longtail included · Resort alerted 15 min out', 'หางยาวรวมแล้ว · แจ้งรีสอร์ตล่วงหน้า 15 นาที'),
       ),
     ];
     return Card(

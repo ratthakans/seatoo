@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, CarFront, CheckCircle2, Copy, Gauge, Plus, RefreshCw, Send, TrendingUp } from "lucide-react";
+import { Activity, CarFront, CheckCircle2, Compass, Copy, Gauge, Plus, RefreshCw, Send, TrendingUp } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
 import { thb } from "@seatoo/domain/format";
+import { ROUTES } from "@seatoo/domain/routes";
 import type { DriverProfile } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
 import { Button, Card, Input } from "@/components/shared/ui";
+import { addDays, bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { callApi } from "./api";
 import type { OpsRow } from "./ops-bookings";
 
@@ -55,20 +57,31 @@ interface TelemetryData {
   airlines: Array<{ airline: string; flights: number; delayed: number; avgDelayMin: number; maxDelayMin: number }>;
 }
 
+interface WaitlistData {
+  entries: Array<{ id: string; route: string; createdAt: string }>;
+  counts: Record<string, number>;
+}
+
 /**
- * Admin tab: Validation Gate 2 (Stripe Unit Economics) + Route Telemetry & Dynamic Cutoff Engine (v8.0).
+ * Admin tab: Validation Gate 2 (Stripe Unit Economics) + Route Telemetry & Dynamic Cutoff Engine + Wave-2 Waitlist (v8.0).
  */
 export function AutoOpsOverviewPanel() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [metrics, setMetrics] = useState<GateMetrics | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetryData | null>(null);
+  const [waitlist, setWaitlist] = useState<WaitlistData | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [m, tel] = await Promise.all([callApi<GateMetrics>("/api/v1/ops/metrics"), callApi<TelemetryData>("/api/v1/ops/telemetry")]);
+    const [m, tel, wl] = await Promise.all([
+      callApi<GateMetrics>("/api/v1/ops/metrics"),
+      callApi<TelemetryData>("/api/v1/ops/telemetry"),
+      callApi<WaitlistData>("/api/v1/ops/waitlist"),
+    ]);
     if (m.ok) setMetrics(m.data);
     if (tel.ok) setTelemetry(tel.data);
+    if (wl.ok) setWaitlist(wl.data);
     setLoading(false);
   }, []);
 
@@ -219,6 +232,28 @@ export function AutoOpsOverviewPanel() {
           )}
         </Card>
       )}
+
+      {waitlist && (
+        <Card className="space-y-3 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <Compass className="h-4 w-4 text-brand-700" />
+              {t("ยอดลงชื่อรอคลื่น 2 (Phase 2 Demand)", "Wave-2 Island Waitlist (Phase 2 Demand)")}
+            </h3>
+            <span className="text-xs font-semibold text-slate-500">
+              {t(`รวม ${waitlist.entries.length} รายชื่อ`, `${waitlist.entries.length} total sign-ups`)}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {ROUTES.filter((r) => r.status !== "live").map((r) => (
+              <div key={r.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                <p className="text-xs font-semibold text-slate-700">{r.island[lang]}</p>
+                <p className="mt-1 text-xl font-bold text-brand-800 tabular">{waitlist.counts[r.id] ?? 0}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
@@ -237,6 +272,9 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
   const [selectedDriver, setSelectedDriver] = useState<Record<string, string>>({});
   const [vanTime, setVanTime] = useState<Record<string, string>>({});
   const [roomNumber, setRoomNumber] = useState<Record<string, string>>({});
+  const today = bangkokToday();
+  const tomorrow = addDays(today, 1);
+  const [dateFilter, setDateFilter] = useState<"today" | "tomorrow" | "all">("all");
   const [magicLinks, setMagicLinks] = useState<Record<string, string>>({});
   const [busyCode, setBusyCode] = useState<string | null>(null);
 
@@ -299,7 +337,9 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
     }
   }
 
-  const activeBookings = (rows ?? []).filter((r) => r.booking.status === "confirmed" || r.booking.status === "completed");
+  const activeBookings = (rows ?? [])
+    .filter((r) => r.booking.status === "confirmed" || r.booking.status === "completed")
+    .filter((r) => (dateFilter === "today" ? r.trip.date === today : dateFilter === "tomorrow" ? r.trip.date === tomorrow : true));
 
   return (
     <div className="space-y-6">
@@ -332,10 +372,23 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
       </Card>
 
       <Card className="overflow-hidden">
-        <div className="border-b border-slate-100 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
           <h3 className="text-base font-bold text-slate-900">
             {t("จัดคิว Auto-Dispatch & สร้างลิงก์คนขับ (1-Tap LINE)", "Auto-Dispatch Queue & 1-Tap Driver Magic Links")}
           </h3>
+          <div className="flex gap-1.5">
+            {(
+              [
+                ["today", t("วันนี้", "Today")],
+                ["tomorrow", t("พรุ่งนี้", "Tomorrow")],
+                ["all", t("ทั้งหมด", "All")],
+              ] as const
+            ).map(([k, lbl]) => (
+              <Button key={k} size="sm" variant={dateFilter === k ? "primary" : "outline"} onClick={() => setDateFilter(k)}>
+                {lbl}
+              </Button>
+            ))}
+          </div>
         </div>
         {activeBookings.length === 0 ? (
           <p className="p-5 text-sm text-slate-500">{t("ยังไม่มีการจองที่ยืนยันแล้ว", "No confirmed bookings yet.")}</p>

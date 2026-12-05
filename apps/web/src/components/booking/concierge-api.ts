@@ -50,6 +50,8 @@ export interface CreateBookingBody {
   /** B-2: boat leaving Koh Lipe; omitted = choose later on the ticket page. */
   returnBoat?: string;
   resortSlug?: string;
+  /** Optional room / villa number or stay name for resort LINE Arrival Sync (v8.0). */
+  roomNumber?: string;
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
   pdpaAccepted: boolean;

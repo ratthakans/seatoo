@@ -153,7 +153,7 @@ function CaseCard({ c, onAction }: { c: CaseWithBooking; onAction: (to: Guarante
         <Info label={t("เรือเดิม", "Booked boat")} value={`${c.originalBoat}${b ? ` · ${fmtDate(b.date, lang)}` : ""}`} />
         <Info
           label={t("เรือใหม่", "New boat")}
-          value={c.newBoat ? `${c.newBoat} · ${c.newBoatDate ? fmtDate(c.newBoatDate, lang) : ""}` : "—"}
+          value={c.newBoat ? `${c.newBoat} · ${c.newBoatDate ? fmtDate(c.newBoatDate, lang) : ""}${c.zeroFeeRollover ? " · 0฿" : ""}` : "—"}
         />
         <Info
           label={t("ที่พัก / ต้นทุน", "Overnight / cost")}
@@ -214,6 +214,7 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
 
   const [newBoat, setNewBoat] = useState(c.newBoat ?? BOAT_TIMES[0] ?? "");
   const [newBoatDate, setNewBoatDate] = useState(c.newBoatDate ?? (isOvernight ? addDays(baseDate, 1) : baseDate));
+  const [zeroFeeRollover, setZeroFeeRollover] = useState(c.zeroFeeRollover ?? true);
   const [partnerName, setPartnerName] = useState(c.overnight?.partnerName ?? "");
   const [rooms, setRooms] = useState(String(c.overnight?.rooms ?? 1));
   const [cost, setCost] = useState(String(c.overnight?.costPerRoom ?? ""));
@@ -234,6 +235,7 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
       if (needsBoat) {
         body.newBoat = newBoat;
         body.newBoatDate = newBoatDate;
+        body.zeroFeeRollover = zeroFeeRollover;
       }
       if (isOvernight) body.overnight = { partnerName: partnerName.trim(), rooms: Number(rooms), costPerRoom: costNum };
       const res = await fetch(`/api/v1/ops/guarantee-cases/${encodeURIComponent(c.id)}`, {
@@ -259,19 +261,30 @@ function TransitionModal({ c, to, onClose, onDone }: { c: CaseWithBooking; to: G
     <Modal open onClose={onClose} title={`${c.bookingCode} · ${caseActionLabel(to, lang)}`}>
       <div className="space-y-4">
         {needsBoat && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("รอบเรือใหม่", "New boat")}>
-              <Select value={newBoat} onChange={(e) => setNewBoat(e.target.value)}>
-                {BOAT_TIMES.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t("วันที่เรือ", "Boat date")}>
-              <Input type="date" value={newBoatDate} onChange={(e) => setNewBoatDate(e.target.value)} />
-            </Field>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("รอบเรือใหม่", "New boat")}>
+                <Select value={newBoat} onChange={(e) => setNewBoat(e.target.value)}>
+                  {BOAT_TIMES.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t("วันที่เรือ", "Boat date")}>
+                <Input type="date" value={newBoatDate} onChange={(e) => setNewBoatDate(e.target.value)} />
+              </Field>
+            </div>
+            <label className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-medium text-emerald-900">
+              <input
+                type="checkbox"
+                checked={zeroFeeRollover}
+                onChange={(e) => setZeroFeeRollover(e.target.checked)}
+                className="h-4 w-4 accent-brand-800"
+              />
+              {t("เลื่อนเรือฟรี 0฿ ตามสัญญาพาร์ตเนอร์ (Zero-Fee Rollover)", "Zero-Fee Rollover (฿0 operator rebooking fee)")}
+            </label>
           </div>
         )}
 

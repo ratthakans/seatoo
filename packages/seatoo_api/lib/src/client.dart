@@ -150,12 +150,14 @@ class SeatooApi {
     String? overnightPartner,
     int? rooms,
     num? costPerRoom,
+    bool? zeroFeeRollover,
   }) async {
     final j = await _send('PATCH', '/ops/guarantee-cases/${Uri.encodeComponent(id)}', body: {
       'status': status,
       if (note != null && note.isNotEmpty) 'note': note,
       if (newBoat != null) 'newBoat': newBoat,
       if (newBoatDate != null) 'newBoatDate': newBoatDate,
+      if (zeroFeeRollover != null) 'zeroFeeRollover': zeroFeeRollover,
       if (overnightPartner != null)
         'overnight': {'partnerName': overnightPartner, 'rooms': rooms ?? 1, 'costPerRoom': costPerRoom ?? 0},
     });
@@ -299,6 +301,15 @@ extension GuestApi on SeatooApi {
   Future<GuestBooking> setReturnBoat(String code, String returnBoat, {String? phone}) async {
     final j = await _send('PUT', '/bookings/${Uri.encodeComponent(code)}/return-boat', body: {
       'returnBoat': returnBoat,
+      if (phone != null) 'phone': phone,
+    });
+    return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
+  }
+
+  /// Guest Gate 4 safety net: `met_driver` or `needs_help` (v8.0).
+  Future<GuestBooking> gateFeedback(String code, String feedback, {String? phone}) async {
+    final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/gate-feedback', body: {
+      'feedback': feedback,
       if (phone != null) 'phone': phone,
     });
     return GuestBooking.fromJson(j['booking'] as Json? ?? const {});

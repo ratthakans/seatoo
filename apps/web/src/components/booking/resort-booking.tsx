@@ -40,8 +40,9 @@ export function ResortBooking({
   initialDate = "",
   initialPax = DEFAULT_PAX,
 }: {
-  resortSlug: string;
-  resortName: string;
+  /** Partner resort slug; omitted on `/book` for direct bookings from any Koh Lipe stay. */
+  resortSlug?: string;
+  resortName?: string;
   /** From `?flight=` (W-4) — already validated by the page; checked live like a typed value. */
   initialFlight?: string;
   /** From `?date=` (W-4). */
@@ -68,6 +69,7 @@ export function ResortBooking({
   // Step 2 — details
   const [passengers, setPassengers] = useState<PassengerManifestEntry[]>([]);
   const [contact, setContact] = useState({ name: "", phone: "", whatsapp: "", email: "" });
+  const [roomNumber, setRoomNumber] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const [returnBoat, setReturnBoat] = useState<ReturnBoatChoice>("");
   const [pdpa, setPdpa] = useState(false);
@@ -172,7 +174,8 @@ export function ResortBooking({
         date,
         returnDate,
         returnBoat: returnBoat || undefined,
-        resortSlug,
+        resortSlug: resortSlug || undefined,
+        roomNumber: roomNumber.trim() || undefined,
         contact: {
           name: contact.name.trim(),
           phone: contact.phone.trim(),
@@ -217,10 +220,15 @@ export function ResortBooking({
           <div>
             <h2 className="text-lg font-bold text-slate-900">{t("เที่ยวบินที่ลงหาดใหญ่ของคุณ", "Your flight into Hat Yai")}</h2>
             <p className="mt-1 text-sm text-slate-600">
-              {t(
-                `เราจะรับคุณที่สนามบินหาดใหญ่ (HDY) และพาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
-                `We meet you at Hat Yai airport (HDY) and take you all the way to ${resortName} on Koh Lipe.`,
-              )}
+              {resortName
+                ? t(
+                    `รถตู้ Auto-Dispatch รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา พาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
+                    `Auto-Dispatch van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to ${resortName} on Koh Lipe.`,
+                  )
+                : t(
+                    "รถตู้ Auto-Dispatch รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา ส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
+                    "Auto-Dispatch van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to your beach on Koh Lipe.",
+                  )}
             </p>
           </div>
 
@@ -382,6 +390,23 @@ export function ResortBooking({
                 autoComplete="email"
                 value={contact.email}
                 onChange={(e) => setContact({ ...contact, email: e.target.value })}
+              />
+            </Field>
+            <Field
+              label={
+                resortName
+                  ? t("เลขห้อง / วิลล่า (ไม่บังคับ)", "Room / Villa number (optional)")
+                  : t("ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)", "Koh Lipe resort / room (optional)")
+              }
+              hint={t(
+                "ใช้แจ้งทีมฟร้อนท์ล่วงหน้า 15 นาที (LINE Arrival Sync)",
+                "Used to notify the front desk 15 min before arrival (LINE Arrival Sync)",
+              )}
+            >
+              <Input
+                value={roomNumber}
+                onChange={(e) => setRoomNumber(e.target.value.slice(0, 40))}
+                placeholder={resortName ? "Villa 4" : t("เช่น Sunrise Beach Resort / Villa 4", "e.g. Sunrise Beach Resort / Villa 4")}
               />
             </Field>
             <Field label={t("วันเดินทางกลับจากเกาะหลีเป๊ะ", "Return date from Koh Lipe")}>

@@ -69,6 +69,24 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
     }
   }
 
+  Future<void> _arrivalSync(OpsBooking b) async {
+    final app = AppScope.of(context);
+    final key = '${b.code}|sync';
+    setState(() => _busy.add(key));
+    try {
+      final sent = await app.api.triggerArrivalSync(b.code);
+      if (!mounted) return;
+      showSnack(
+        context,
+        sent ? 'ส่ง LINE Arrival Sync แล้ว · ${b.contactName}' : 'บันทึก Arrival Sync แล้ว (รอตั้งค่า LINE key)',
+      );
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, errorText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy.remove(key));
+    }
+  }
+
   void _replace(OpsBooking updated) {
     final page = _page;
     if (page == null) return;
@@ -140,7 +158,9 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
                             row: r,
                             isPending: (p) => app.queue.isPending(r.booking.code, p),
                             isBusy: (p) => _busy.contains('${r.booking.code}|${p.name}'),
+                            syncing: _busy.contains('${r.booking.code}|sync'),
                             onCheckIn: (p) => _checkIn(r.booking, p),
+                            onArrivalSync: () => _arrivalSync(r.booking),
                           ),
                       ],
                       if (moved.isNotEmpty) ...[
@@ -254,11 +274,20 @@ class _BoatHeader extends StatelessWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.row, required this.isPending, required this.isBusy, required this.onCheckIn});
+  const _BookingCard({
+    required this.row,
+    required this.isPending,
+    required this.isBusy,
+    required this.syncing,
+    required this.onCheckIn,
+    required this.onArrivalSync,
+  });
   final OpsBookingRow row;
   final bool Function(CheckInPoint) isPending;
   final bool Function(CheckInPoint) isBusy;
+  final bool syncing;
   final void Function(CheckInPoint) onCheckIn;
+  final VoidCallback onArrivalSync;
 
   @override
   Widget build(BuildContext context) {
@@ -299,6 +328,27 @@ class _BookingCard extends StatelessWidget {
                 'โทร ${b.contactPhone}${b.whatsapp != null ? ' · WhatsApp ${b.whatsapp}' : ''}',
                 style: const TextStyle(fontSize: 13, color: SeaColors.sea),
               ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (b.dispatch != null)
+                  Pill(
+                    '${b.dispatch!.driverName} (${b.dispatch!.vanPlate}) · ${seaLabel('dispatch.${b.dispatch!.status}', thai: true)}',
+                    color: SeaColors.sea,
+                    icon: Icons.directions_bus,
+                  ),
+                ActionChip(
+                  avatar: syncing
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.notifications_active, size: 16, color: SeaColors.ok),
+                  label: const Text('ส่ง LINE Arrival Sync'),
+                  onPressed: syncing ? null : onArrivalSync,
+                ),
+              ],
+            ),
             const SizedBox(height: 10),
             Row(
               children: [

@@ -197,6 +197,7 @@ class _ActionSheetState extends State<_ActionSheet> {
   static const _boats = ['09:30', '11:30', '13:30'];
   late String _boatDate = widget.guaranteeCase.booking?.date ?? bangkokToday();
   String _boat = '09:30';
+  bool _zeroFeeRollover = true;
   final _partner = TextEditingController();
   final _rooms = TextEditingController(text: '1');
   final _cost = TextEditingController();
@@ -228,6 +229,7 @@ class _ActionSheetState extends State<_ActionSheet> {
         note: _note.text.trim(),
         newBoat: _needsBoat ? _boat : null,
         newBoatDate: _needsBoat ? _boatDate : null,
+        zeroFeeRollover: _needsBoat ? _zeroFeeRollover : null,
         overnightPartner: _needsOvernight ? _partner.text.trim() : null,
         rooms: _needsOvernight ? int.tryParse(_rooms.text) : null,
         costPerRoom: _needsOvernight ? num.tryParse(_cost.text) : null,
@@ -284,6 +286,12 @@ class _ActionSheetState extends State<_ActionSheet> {
                     );
                   }
                 },
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _zeroFeeRollover,
+                onChanged: (v) => setState(() => _zeroFeeRollover = v ?? true),
+                title: const Text('เลื่อนเรือฟรี 0฿ (Zero-Fee Rollover)'),
               ),
             ],
             if (_needsOvernight) ...[

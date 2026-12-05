@@ -142,6 +142,19 @@ export default async function GuaranteePage() {
           </p>
         </div>
 
+        <div className="mt-6 rounded-3xl border border-brand-200 bg-brand-50/70 p-8">
+          <Kicker>{t("มาตรฐานเวลาขากลับ (INBOUND CUTOFF)", "RETURN CONNECTION (INBOUND CUTOFF)")}</Kicker>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
+            {keepWords(t("เรือขากลับ 09:30 รองรับเฉพาะไฟล์ทออกหลัง 15:30 น.", "The 09:30 return boat supports HDY flights at 15:30 or later"))}
+          </h2>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-neutral-700">
+            {t(
+              "เพื่อเผื่อเวลาเรือจากเกาะหลีเป๊ะ ท่าเรือ รถตู้ไปสนามบินหาดใหญ่ และเช็กอินสายการบินอย่างปลอดภัย: เรือ 09:30 → ไฟล์ทออก ≥ 15:30 · เรือ 11:30 → ≥ 17:30 · เรือ 13:30 → ≥ 19:30 ทั้งนี้การรับประกันไม่ครอบคลุมค่าตั๋วเครื่องบินใบใหม่กรณีเกิดเหตุสุดวิสัย",
+              "To allow safe time for the boat, Pak Bara transfer, van to HDY and airport check-in: 09:30 boat → flights ≥ 15:30 · 11:30 boat → ≥ 17:30 · 13:30 boat → ≥ 19:30. The guarantee does not cover replacement airline tickets in force majeure events.",
+            )}
+          </p>
+        </div>
+
         <p className="mt-8 text-sm text-neutral-600">
           {t("ข้อความนี้เป็นฉบับสรุป หากมีข้อแตกต่าง ให้ถือตาม", "This page is a summary. If anything differs, the")}{" "}
           <Link href="/terms" className="font-semibold text-brand-700 underline underline-offset-4">

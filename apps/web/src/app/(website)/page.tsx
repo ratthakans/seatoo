@@ -24,8 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   const title = t("SEATOO — ไปทะเล ไม่ต้องคิดเอง · หาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "SEATOO — The sea, sorted · Hat Yai → Pak Bara → Koh Lipe");
   const description = t(
-    `รถและเรือจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงหน้าหาดบนเกาะหลีเป๊ะ ในการจองเดียว ${thb(PRODUCT.priceThb)} ต่อคน ไป–กลับ พร้อม SEATOO Host ทุกจุดต่อ และคู่มือเกาะ ดำน้ำ กิจกรรมทางน้ำ และอาหาร`,
-    `Van and boat from Hat Yai airport via Pak Bara pier to the beach on Koh Lipe in one booking — ${thb(PRODUCT.priceThb)} per person, round trip, with a SEATOO Host at every hand-off. Plus guides to the islands, diving, water activities and food.`,
+    `รถตู้ Gate 4 Auto-Dispatch และสปีดโบ๊ทจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา (SEATOO Pier Host) ถึงหน้าหาดเกาะหลีเป๊ะ ${thb(PRODUCT.priceThb)} ต่อคน ไป–กลับ จ่ายจบ 100% Cashless พร้อม Arrival Guarantee`,
+    `Gate 4 Auto-Dispatch van and speedboat from Hat Yai airport via Pak Bara pier (SEATOO Pier Host) to Koh Lipe — ${thb(PRODUCT.priceThb)} per person, round trip, 100% cashless with Seamless Arrival Guarantee.`,
   );
   return {
     title: { absolute: title },
@@ -118,8 +118,8 @@ export default async function HomePage() {
               <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
                 {keepWords(
                   t(
-                    "รถ เรือ และคนดูแลตลอดทาง ในราคาเดียวไป–กลับ ติดตามเที่ยวบินสด มี SEATOO Host ทุกจุดต่อ และรับประกันการเดินทางถึงเกาะ",
-                    "Van, boat and a person looking after you the whole way — one round-trip price. Live flight tracking, a SEATOO Host at every hand-off, and a guarantee that you get to the island.",
+                    "รถตู้ Gate 4 Auto-Dispatch, สปีดโบ๊ท และเรือหางยาว Cashless ในราคาเดียวไป–กลับ ติดตามเที่ยวบินสด มี SEATOO Host ต้อนรับที่ท่าเรือปากบารา และรับประกันการเดินทางถึงเกาะ",
+                    "Gate 4 Auto-Dispatch van, speedboat and 100% cashless longtail in one round-trip price — with live flight tracking, our SEATOO Pier Host at Pak Bara, and a guarantee that you reach the island.",
                   ),
                 )}
               </p>
