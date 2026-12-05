@@ -135,16 +135,18 @@ export default async function HomePage() {
           <HomeBookingBar minDate={today()} className="mt-8" />
 
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <CtaLink href="/planner">
-              {label("action.book_now", lang)}
-              <ArrowRight className="h-4 w-4" />
-            </CtaLink>
             <Link
               href="/planner"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 transition hover:decoration-white"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+            >
+              {label("action.book_now", lang)}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/planner"
+              className="inline-flex items-center gap-1 text-sm font-medium text-white/90 underline decoration-white/40 underline-offset-4 transition hover:text-white hover:decoration-white"
             >
               {t("เช็กก่อนว่าไฟลท์ของคุณทันเรือรอบไหน", "First, see which boat your flight makes")}
-              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>

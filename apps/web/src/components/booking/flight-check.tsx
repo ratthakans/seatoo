@@ -32,8 +32,8 @@ export function EligibilityResult({ result, list }: { result: FlightAvailability
         ) : (
           <p>
             {t(
-              "ตรวจสอบรหัสเที่ยวบินอีกครั้ง หรือเลือกเที่ยวบินเช้าจากรายการด้านล่าง",
-              "Check the flight number, or pick one of the morning flights below.",
+              `ไม่พบเที่ยวบินนี้ในตารางเที่ยวบินขาเข้าหาดใหญ่ หรือเป็นเที่ยวบินบ่ายที่ลงจอดหลังเวลาตัดรับ ${e.latestCutoff ?? "09:15"} น.${lastBoat ? ` (เรือรอบสุดท้าย ${lastBoat} น.)` : ""} — ตรวจสอบเลขเที่ยวบินอีกครั้ง หรือเลือกเที่ยวบินเช้าจากรายการด้านล่าง`,
+              `This flight isn't in our Hat Yai arrival schedule — or it lands after the ${e.latestCutoff ?? "09:15"} cutoff${lastBoat ? ` for the last ${lastBoat} guaranteed boat` : ""}. Check the code or pick a morning flight below.`,
             )}
           </p>
         )}

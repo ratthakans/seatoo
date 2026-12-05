@@ -40,7 +40,7 @@ export function JournalList({ initialCat = "all" }: { initialCat?: "all" | Journ
       <div className="flex flex-col justify-between gap-6 border-b border-stone-hairline pb-8 md:flex-row md:items-end">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">SEATOO JOURNAL</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-neutral-900 sm:text-5xl">
+          <h1 className="mt-2 text-3xl font-bold leading-[1.22] tracking-[-0.03em] text-neutral-900 sm:text-5xl sm:leading-[1.15]">
             {lang === "en" ? (
               <>
                 Field notes for <span className="font-editorial italic font-normal">effortless island travel.</span>

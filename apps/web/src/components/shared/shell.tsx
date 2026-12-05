@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Globe, LayoutDashboard, LogOut, Menu, MessageCircle, Phone, Ticket, User as UserIcon, X } from "lucide-react";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
 import { JOURNAL_CATEGORIES } from "@seatoo/domain/journal";
-import { User } from "@seatoo/domain/types";
 import { SeatooLogo } from "@/components/shared/brand-logo";
-import { useAuthModal, useT, useToast } from "@/components/shared/providers";
+import { useAuthModal, useSessionUser, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, cn } from "@/components/shared/ui";
 
 export function SiteShell({ children, minimal }: { children: React.ReactNode; minimal?: boolean }) {
@@ -25,19 +24,12 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, setLang, t } = useT();
+  const { user, setUser } = useSessionUser();
   const { openAuth } = useAuthModal();
   const toast = useToast();
 
-  const [user, setUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/v1/me")
-      .then((r) => r.json())
-      .then((d) => setUser(d.user ?? null))
-      .catch(() => {});
-  }, [pathname]);
 
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", { method: "POST" });
@@ -98,7 +90,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setLang(lang === "th" ? "en" : "th")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition hover:bg-linen hover:text-brand-900"
+            className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition hover:bg-linen hover:text-brand-900"
             aria-label="Switch language"
           >
             <Globe className="h-4 w-4" />
@@ -182,7 +174,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-linen md:hidden"
             aria-label="menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -316,12 +308,12 @@ export function Footer() {
                   {t("ตรวจสอบสถานะทริป", "Manage booking")}
                 </Link>
               </li>
-              <li className="flex gap-3 pt-1 text-xs">
-                <Link href="/terms" className="text-slate-500 hover:text-brand-800">
+              <li className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs">
+                <Link href="/terms" className="whitespace-nowrap text-slate-500 hover:text-brand-800">
                   {t("เงื่อนไขการใช้บริการ", "Terms")}
                 </Link>
-                <span>·</span>
-                <Link href="/privacy" className="text-slate-500 hover:text-brand-800">
+                <span aria-hidden="true">·</span>
+                <Link href="/privacy" className="whitespace-nowrap text-slate-500 hover:text-brand-800">
                   {t("นโยบาย PDPA", "Privacy (PDPA)")}
                 </Link>
               </li>

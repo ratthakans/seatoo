@@ -11,6 +11,10 @@ import { createElement, Fragment, type ReactNode } from "react";
  */
 export const KEEP_TOGETHER = [
   "ฟร้อนท์รีสอร์ต",
+  "รีสอร์ตพาร์ทเนอร์",
+  "การรับส่งหน้าโป๊ะ",
+  "หน้าโป๊ะ",
+  "สนามบิน",
   // "รีสอร์ตบน…" — Chrome's Thai dictionary reads "ตบ" and splits "บ / น", so keep "บน" with the island.
   "บนเกาะหลีเป๊ะ",
   "เกาะหลีเป๊ะ",

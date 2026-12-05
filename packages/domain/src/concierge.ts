@@ -53,12 +53,12 @@ export const CONCIERGE = {
       en: "Speedboat Pak Bara ↔ Koh Lipe with SEATOO Pier Host (Counter B)",
     },
     {
-      th: "เรือหางยาวหน้าโป๊ะ (50฿/คน) + ค่าท่าเรือ + กระเป๋า — จ่ายจบ 100% Cashless",
+      th: "เรือหางยาวหน้าโป๊ะ (฿50/คน) + ค่าท่าเรือ + กระเป๋า — จ่ายจบ 100% Cashless",
       en: "Pontoon longtail (฿50/pax), pier fee & luggage — 100% cashless handover",
     },
     {
-      th: "ติดตามเที่ยวบินอัตโนมัติ + แจ้งเตือน LINE ถึงฟร้อนท์รีสอร์ตล่วงหน้า 15 นาที",
-      en: "Live flight tracking + automatic 15-min resort LINE Arrival Sync",
+      th: "ติดตามเที่ยวบินอัตโนมัติ + ประสานงานรับส่งถึงหน้าหาด (พร้อม LINE แจ้งฟร้อนท์รีสอร์ตพาร์ทเนอร์ล่วงหน้า 15 นาที)",
+      en: "Live flight tracking + beach arrival coordination (with 15-min LINE Arrival Sync for partner resorts)",
     },
     {
       th: "Seamless Arrival Guarantee (เลื่อนเรือฟรี / ที่พักทดแทนเมื่อไฟล์ทดีเลย์)",

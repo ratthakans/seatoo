@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/shared/providers";
-import { getLang } from "@/lib/session";
+import { getLang, getUser } from "@/lib/session";
 
 // D-5: the brand fonts live in the repo (OFL, from github.com/google/fonts) — the same files the Flutter
 // apps bundle (packages/design-tokens/dart/fonts). No network at build time.
@@ -44,11 +44,13 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const lang = await getLang();
+  const [lang, user] = await Promise.all([getLang(), getUser()]);
   return (
     <html lang={lang} className={`${jakarta.variable} ${serif.variable} ${thai.variable}`}>
       <body className="min-h-screen bg-white text-slate-900">
-        <Providers initialLang={lang}>{children}</Providers>
+        <Providers initialLang={lang} initialUser={user}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

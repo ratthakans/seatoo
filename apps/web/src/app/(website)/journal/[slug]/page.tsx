@@ -101,8 +101,8 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                 </h3>
                 <p className="text-sm text-neutral-600">
                   {t(
-                    "รถตู้ + สปีดโบ๊ท + เรือหางยาว ไป–กลับ พร้อม SEATOO Host ทุกจุดต่อ",
-                    "Van + speedboat + longtail, round trip, with a SEATOO Host at every hand-off",
+                    "รถตู้ Gate 4 Auto-Dispatch + สปีดโบ๊ท + เรือหางยาว Cashless ไป–กลับ พร้อม Pier Host ที่ท่าเรือปากบารา",
+                    "Gate 4 Auto-Dispatch van + speedboat + 100% cashless longtail, round trip, with our Pak Bara Pier Host",
                   )}
                 </p>
               </div>

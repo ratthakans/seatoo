@@ -280,12 +280,21 @@ export function ResortBooking({
                     <p className="text-2xl font-bold tabular text-slate-900">{thb(quote.total)}</p>
                   </div>
                   <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
-                    {quote.product.included.map((x) => (
-                      <li key={x.en} className="flex gap-2">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                        {l(x)}
-                      </li>
-                    ))}
+                    {quote.product.included.map((x, idx) => {
+                      const text =
+                        idx === 3 && !resortSlug
+                          ? t(
+                              "ติดตามเที่ยวบินอัตโนมัติ + ทีม SEATOO Ops ประสานส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
+                              "Live flight tracking + SEATOO Ops arrival coordination to your beach on Koh Lipe",
+                            )
+                          : l(x);
+                      return (
+                        <li key={x.en} className="flex gap-2">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          {text}
+                        </li>
+                      );
+                    })}
                   </ul>
                   <p className="mt-3 text-xs text-slate-500">
                     {t(
@@ -370,7 +379,7 @@ export function ResortBooking({
                   required
                   type="tel"
                   autoComplete="tel"
-                  placeholder="+44 7700 900123"
+                  placeholder={t("081-234-5678", "+66 81 234 5678")}
                   value={contact.phone}
                   onChange={(e) => setContact({ ...contact, phone: e.target.value })}
                 />
@@ -398,10 +407,14 @@ export function ResortBooking({
                   ? t("เลขห้อง / วิลล่า (ไม่บังคับ)", "Room / Villa number (optional)")
                   : t("ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)", "Koh Lipe resort / room (optional)")
               }
-              hint={t(
-                "ใช้แจ้งทีมฟร้อนท์ล่วงหน้า 15 นาที (LINE Arrival Sync)",
-                "Used to notify the front desk 15 min before arrival (LINE Arrival Sync)",
-              )}
+              hint={
+                resortSlug
+                  ? t(
+                      "ใช้ประสานการรับเมื่อถึงเกาะกับฟร้อนท์รีสอร์ตที่เชื่อมต่อ LINE ไว้ หรือกับทีม SEATOO Ops",
+                      "Helps coordinate your arrival with the resort front desk if connected to LINE, or with SEATOO Ops.",
+                    )
+                  : t("ทีม SEATOO Ops ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ", "The SEATOO Ops team uses this information to coordinate your arrival.")
+              }
             >
               <Input
                 value={roomNumber}
@@ -481,7 +494,17 @@ export function ResortBooking({
 
       {step === "pay" && booking && avail && (
         <div className="space-y-5">
-          <Summary avail={avail} date={date} quote={quote} code={booking.code} total={booking.quote.total} />
+          <Summary
+            avail={avail}
+            date={date}
+            quote={quote}
+            code={booking.code}
+            total={booking.quote.total}
+            pax={booking.quote.pax}
+            stayLabel={resortName ?? (roomNumber.trim() || undefined)}
+            roomLabel={resortName && roomNumber.trim() ? roomNumber.trim() : undefined}
+            returnBoat={booking.returnBoat}
+          />
           <Card className="space-y-4 p-5 sm:p-6">
             <h2 className="text-lg font-bold text-slate-900">{t("ชำระเงิน", "Payment")}</h2>
             <ConciergePay code={booking.code} total={booking.quote.total} onPaid={onPaid} />
@@ -504,20 +527,30 @@ function Summary({
   quote,
   code,
   total,
+  pax,
+  stayLabel,
+  roomLabel,
+  returnBoat,
 }: {
   avail: FlightAvailability;
   date: string;
   quote: GuestQuote | null;
   code?: string;
   total?: number;
+  pax?: number;
+  stayLabel?: string;
+  roomLabel?: string;
+  returnBoat?: string | null;
 }) {
   const { t } = useT();
   const e = avail.eligibility;
+  const paxCount = pax ?? quote?.pax;
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-sm">
-      <div className="min-w-0">
+      <div className="min-w-0 space-y-0.5">
         <p className="font-semibold text-brand-900">
           {e.flightCode} · {date}
+          {paxCount ? ` · ${t(`${paxCount} ท่าน`, `${paxCount} pax`)}` : ""}
         </p>
         <p className="text-xs text-brand-800/80">
           {t(
@@ -526,6 +559,13 @@ function Summary({
           )}
           {code ? ` · ${code}` : ""}
         </p>
+        {(stayLabel || returnBoat) && (
+          <p className="text-xs text-brand-800/90">
+            {stayLabel ? `${stayLabel}${roomLabel ? ` (${roomLabel})` : ""}` : ""}
+            {stayLabel && returnBoat ? " · " : ""}
+            {returnBoat ? t(`เรือกลับ ${returnBoat}`, `Return boat ${returnBoat}`) : ""}
+          </p>
+        )}
       </div>
       <div className="shrink-0 text-right">
         <p className="flex items-center justify-end gap-1 text-[11px] font-medium text-emerald-700">

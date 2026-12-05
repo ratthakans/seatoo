@@ -2,7 +2,7 @@
 
 import { label } from "@seatoo/design-tokens";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2, X } from "lucide-react";
 import { useT } from "@/components/shared/providers";
 import { Button, Card, Field, Input } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText, type EligibilityList, type FlightAvailability } from "./concierge-api";
@@ -106,16 +106,28 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
             </Button>
           )}
           {bookable && picking && (
-            <div ref={pickerRef} className="space-y-2 border-t border-slate-200 pt-4">
-              <p className="text-sm font-semibold text-slate-900">
-                {t("คุณพักรีสอร์ตไหนบนเกาะหลีเป๊ะ?", "Which Koh Lipe resort are you staying at?")}
-              </p>
-              <p className="text-xs text-slate-500">
-                {t(
-                  `เราจะพาคุณไปหน้าจองของรีสอร์ต พร้อมเที่ยวบิน ${avail.eligibility.flightCode} วันที่ ${date}`,
-                  `We'll take you to your resort's booking page with ${avail.eligibility.flightCode} on ${date} filled in.`,
-                )}
-              </p>
+            <div ref={pickerRef} className="scroll-mt-24 space-y-2 border-t border-stone-hairline pt-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {t("คุณพักรีสอร์ตไหนบนเกาะหลีเป๊ะ?", "Which Koh Lipe resort are you staying at?")}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {t(
+                      `เราจะพาคุณไปหน้าจองของรีสอร์ต พร้อมเที่ยวบิน ${avail.eligibility.flightCode} วันที่ ${date}`,
+                      `We'll take you to your resort's booking page with ${avail.eligibility.flightCode} on ${date} filled in.`,
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPicking(false)}
+                  aria-label={t("ปิดรายการรีสอร์ต", "Close resort picker")}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-linen hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
               <ResortPicker flight={avail.eligibility.flightCode} date={date} />
             </div>
           )}

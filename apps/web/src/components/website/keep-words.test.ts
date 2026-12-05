@@ -26,7 +26,7 @@ describe("keepWords (D-1)", () => {
         .map((p) => p.text)
         .join(""),
     ).toBe(s);
-    expect(kept(s, ["Akira Lipe Resort"])).toEqual(["หาดใหญ่", "ปากบารา", "เกาะหลีเป๊ะ", "Akira Lipe Resort"]);
+    expect(kept(s, ["Akira Lipe Resort"])).toEqual(["สนามบิน", "หาดใหญ่", "ปากบารา", "เกาะหลีเป๊ะ", "Akira Lipe Resort"]);
   });
 
   it("escapes regex characters in extra terms", () => {

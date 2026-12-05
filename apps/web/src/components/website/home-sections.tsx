@@ -93,7 +93,7 @@ export function RouteLegs({ t }: { t: T }) {
         `100% Cashless · Resort alerted ${PRODUCT.arrivalSyncMinutes} min out`,
       ),
       body: t(
-        "รวบจ่ายค่าท่าเรือและเรือหางยาวหน้าโป๊ะ (50฿/คน) จบตั้งแต่หน้าจอง พร้อมยิง LINE Arrival Sync แจ้งฟร้อนท์รีสอร์ตอัตโนมัติ",
+        "รวบจ่ายค่าท่าเรือและเรือหางยาวหน้าโป๊ะ (฿50/คน) จบตั้งแต่หน้าจอง พร้อมยิง LINE Arrival Sync แจ้งฟร้อนท์รีสอร์ตอัตโนมัติ",
         "Pier fee and pontoon longtail (฿50/pax) are 100% cashless and included, with automatic LINE Arrival Sync to your resort front desk.",
       ),
     },

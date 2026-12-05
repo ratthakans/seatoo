@@ -36,7 +36,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
       aria-label={t("จองรถ–เรือไปเกาะหลีเป๊ะ", "Book your transfer to Koh Lipe")}
       className={cn("rounded-3xl border border-stone-hairline bg-white p-2.5 shadow-pill lg:rounded-full lg:p-2", className)}
     >
-      <div className="grid gap-1 sm:grid-cols-2 lg:flex lg:items-center lg:gap-0 lg:divide-x lg:divide-stone-hairline">
+      <div className="grid gap-1 sm:grid-cols-2 lg:flex lg:items-center lg:gap-0">
         <BarField
           icon={Hotel}
           htmlFor="bar-resort"
@@ -66,7 +66,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
           </select>
         </BarField>
 
-        <BarField icon={Plane} htmlFor="bar-flight" label={t("เที่ยวบินขาเข้า HDY", "Flight into HDY")} className="lg:w-[160px]">
+        <BarField icon={Plane} htmlFor="bar-flight" label={t("เที่ยวบินขาเข้า HDY", "Flight into HDY")} divided className="lg:w-[160px]">
           <input
             id="bar-flight"
             name="flight"
@@ -81,7 +81,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
           />
         </BarField>
 
-        <BarField icon={CalendarDays} htmlFor="bar-date" label={t("วันที่ลงจอด", "Landing date")} className="lg:w-[170px]">
+        <BarField icon={CalendarDays} htmlFor="bar-date" label={t("วันที่ลงจอด", "Landing date")} divided className="lg:w-[170px]">
           <input
             id="bar-date"
             name="date"
@@ -96,7 +96,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
           />
         </BarField>
 
-        <BarField icon={Users} htmlFor="bar-pax" label={t("ผู้เดินทาง", "Travellers")} className="lg:w-[170px]">
+        <BarField icon={Users} htmlFor="bar-pax" label={t("ผู้เดินทาง", "Travellers")} divided className="lg:w-[170px]">
           <select
             id="bar-pax"
             name="pax"
@@ -133,17 +133,26 @@ function BarField({
   icon: Icon,
   htmlFor,
   label: text,
+  divided,
   className,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   htmlFor: string;
   label: string;
+  divided?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("rounded-2xl px-4 py-2 transition focus-within:bg-linen hover:bg-linen lg:rounded-full lg:px-5", className)}>
+    <div
+      className={cn(
+        "relative rounded-2xl px-4 py-2 transition focus-within:bg-linen hover:bg-linen lg:px-5",
+        divided &&
+          "lg:before:pointer-events-none lg:before:absolute lg:before:inset-y-2.5 lg:before:left-0 lg:before:w-px lg:before:bg-stone-hairline",
+        className,
+      )}
+    >
       <label htmlFor={htmlFor} className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-500">
         <Icon className="h-3 w-3 text-brand-600" />
         {text}

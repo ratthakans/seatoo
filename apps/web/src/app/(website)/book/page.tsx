@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { addDays } from "@seatoo/domain/clock";
 import { CONCIERGE } from "@seatoo/domain/concierge";
 import { thb } from "@seatoo/domain/format";
+import { today } from "@seatoo/server/db";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { keepWords } from "@/components/website/keep-words";
@@ -21,7 +23,9 @@ export const metadata: Metadata = {
 export default async function DirectBookPage(props: {
   searchParams: Promise<{ flight?: string | string[]; date?: string | string[]; pax?: string | string[] }>;
 }) {
-  const prefill = parsePrefill(await props.searchParams);
+  const minDate = today();
+  const prefill = parsePrefill(await props.searchParams, minDate);
+  const initialDate = prefill.date || addDays(minDate, 1);
   const { t } = await getT();
 
   return (
@@ -48,7 +52,7 @@ export default async function DirectBookPage(props: {
       </section>
 
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <ResortBooking initialFlight={prefill.flight} initialDate={prefill.date} initialPax={prefill.pax} />
+        <ResortBooking initialFlight={prefill.flight} initialDate={initialDate} initialPax={prefill.pax} />
         <SeaWidget />
         <GuaranteeNote />
       </div>

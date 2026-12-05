@@ -19,6 +19,10 @@ export const FLIGHTS: Flight[] = [
   { code: "SL704", airline: "Thai Lion Air", from: "DMK", depart: "09:50", arrive: "11:15" },
   { code: "TG261", airline: "Thai Airways", from: "BKK", depart: "10:40", arrive: "12:05" },
   { code: "FD3106", airline: "AirAsia", from: "DMK", depart: "12:30", arrive: "13:55" },
+  { code: "VZ322", airline: "Thai VietJet", from: "BKK", depart: "12:45", arrive: "14:10" },
+  { code: "SL786", airline: "Thai Lion Air", from: "DMK", depart: "13:15", arrive: "14:40" },
+  { code: "DD502", airline: "Nok Air", from: "DMK", depart: "13:40", arrive: "15:05" },
+  { code: "FD3110", airline: "AirAsia", from: "DMK", depart: "14:00", arrive: "15:25" },
 ];
 
 /**

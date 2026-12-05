@@ -106,11 +106,16 @@ export function BookingTicket({ code }: { code: string }) {
               <p className="font-mono text-2xl font-bold tracking-wide">{b.code}</p>
               {/* D-5: the shared route graphic replaces the "HDY → Pak Bara → Koh Lipe" line (its aria-label reads the stops). */}
               <RouteGraphic lang={lang} tone="light" className="mt-7 max-w-sm" />
-              {resort && (
+              {resort ? (
                 <p className="mt-3 text-sm text-brand-100">
                   {t("ที่พัก:", "Staying at")} <span className="nobr">{resort.name}</span>
+                  {b.roomNumber ? ` · ${b.roomNumber}` : ""}
                 </p>
-              )}
+              ) : b.roomNumber ? (
+                <p className="mt-3 text-sm text-brand-100">
+                  {t("ที่พักปลายทาง:", "Drop-off stay:")} {b.roomNumber}
+                </p>
+              ) : null}
             </div>
             {showQr && <TicketQr code={b.code} />}
           </div>
@@ -132,6 +137,9 @@ export function BookingTicket({ code }: { code: string }) {
           <Row label={t("วันเดินทางกลับ", "Return")} value={fmtDate(b.returnDate, lang, { weekday: true, year: true })} />
           <Row label={t("เรือขากลับ", "Return boat")} value={b.returnBoat ?? t("ยังไม่ได้เลือก", "Not chosen yet")} testId="return-boat" />
           <Row label={t("ผู้ติดต่อ", "Contact")} value={b.contact.name} />
+          {b.roomNumber && (
+            <Row label={resort ? t("ห้องพัก / วิลล่า", "Room / Villa") : t("ที่พักปลายทาง", "Koh Lipe stay")} value={b.roomNumber} />
+          )}
           <Row label={t("ยอดชำระ", "Total")} value={thb(b.quote.total)} />
           {b.payment?.refund && (
             <Row
@@ -186,11 +194,20 @@ export function BookingTicket({ code }: { code: string }) {
       <Card className="space-y-3 p-5">
         <h2 className="font-semibold text-slate-900">{t("สิ่งที่รวมในราคา", "What's included")}</h2>
         <ul className="space-y-1.5 text-sm text-slate-700">
-          {CONCIERGE.included.map((x) => (
-            <li key={x.en} className="flex gap-2">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {l(x)}
-            </li>
-          ))}
+          {CONCIERGE.included.map((x, idx) => {
+            const text =
+              idx === 3 && !resort
+                ? t(
+                    "ติดตามเที่ยวบินอัตโนมัติ + ทีม SEATOO Ops ประสานส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
+                    "Live flight tracking + SEATOO Ops arrival coordination to your beach on Koh Lipe",
+                  )
+                : l(x);
+            return (
+              <li key={x.en} className="flex gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {text}
+              </li>
+            );
+          })}
         </ul>
         <p className="text-xs text-slate-500">
           {t(
@@ -221,24 +238,24 @@ function LiveJourneyStrip({ booking: b }: { booking: GuestBooking }) {
   const stage3Done = Boolean(b.checkIn?.beach) || b.status === "completed";
 
   const steps = [
-    { label: t("1. HDY Gate 4", "1. HDY Gate 4"), done: stage1Done },
-    { label: t("2. ท่าเรือปากบารา", "2. Pak Bara Pier"), done: stage2Done },
-    { label: t("3. หน้าหาดหลีเป๊ะ", "3. Lipe Beach"), done: stage3Done },
+    { label: t("HDY Gate 4", "HDY Gate 4"), done: stage1Done },
+    { label: t("ท่าเรือปากบารา", "Pak Bara Pier"), done: stage2Done },
+    { label: t("หน้าหาดหลีเป๊ะ", "Lipe Beach"), done: stage3Done },
   ];
 
   return (
     <div className="border-b border-stone-hairline/70 bg-linen/70 px-5 py-3">
       <ol className="grid grid-cols-3 gap-2 text-center">
-        {steps.map((s) => (
+        {steps.map((s, idx) => (
           <li key={s.label} className="flex flex-col items-center gap-1">
             <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
-                s.done ? "bg-emerald-600 text-white" : "border border-stone-hairline bg-white text-slate-400"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold tabular transition-colors ${
+                s.done ? "bg-emerald-600 text-white" : "border border-stone-hairline bg-white text-slate-500"
               }`}
             >
-              {s.done ? <Check className="h-3.5 w-3.5" /> : "·"}
+              {s.done ? <Check className="h-3.5 w-3.5" /> : idx + 1}
             </span>
-            <span className={`text-[11px] font-medium leading-tight ${s.done ? "text-emerald-800" : "text-slate-500"}`}>{s.label}</span>
+            <span className={`text-[11px] font-medium leading-tight ${s.done ? "text-emerald-800" : "text-slate-600"}`}>{s.label}</span>
           </li>
         ))}
       </ol>
