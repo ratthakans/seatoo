@@ -569,7 +569,7 @@ class _HomeScreenState extends State<HomeScreen> {
               NavigationDestination(
                 icon: const Icon(Icons.waves_outlined),
                 selectedIcon: const Icon(Icons.waves, color: SeaColors.navy),
-                label: t('Koh Lipe', 'เกาะหลีเป๊ะ'),
+                label: t('Sea Guide', 'คู่มือทะเล'),
               ),
             ],
           ),
@@ -641,69 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _TripCard(booking: upcoming.first, onTap: () => _open(upcoming.first.code)),
           ],
           // Destination switcher strip (Koh Lipe live + Thailand Islands roadmap)
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              scrollDirection: Axis.horizontal,
-              itemCount: seatooIslandsRoadmap.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final d = seatooIslandsRoadmap[i];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(SeaRadius.pill),
-                  onTap: d.live
-                      ? null
-                      : () {
-                          hapticTap();
-                          _launchWhatsApp(
-                            t(
-                              'Hi SEATOO, please notify me when ${d.nameEn} transfers launch!',
-                              'สวัสดี SEATOO แจ้งเตือนเมื่อเส้นทาง ${d.nameTh} เปิดให้บริการด้วยนะครับ',
-                            ),
-                          );
-                        },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: d.live ? SeaColors.navy : SeaColors.surface,
-                      borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      border: Border.all(color: d.live ? SeaColors.navy : SeaColors.hairline),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: d.live ? const Color(0xFF34D399) : SeaColors.muted.withValues(alpha: 0.45),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          app.thai ? d.nameTh : d.nameEn,
-                          style: SeaType.style(
-                            SeaType.caption,
-                            weight: FontWeight.w700,
-                            color: d.live ? Colors.white : SeaColors.ink,
-                          ),
-                        ),
-                        if (!d.live) ...[
-                          const SizedBox(width: 5),
-                          Text(
-                            t('Soon', 'เร็วๆ นี้'),
-                            style: SeaType.style(SeaType.caption, color: SeaColors.muted),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+          _islandSelectorStrip(app),
           // 1. Flagship Bookable Package
           _SectionHeader(
             title: t('Featured transfer package', 'แพ็กเกจยอดนิยม · จองได้ทันที'),
@@ -920,11 +858,78 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _islandSelectorStrip(AppState app) {
+    final t = app.t;
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        scrollDirection: Axis.horizontal,
+        itemCount: seatooIslandsRoadmap.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final d = seatooIslandsRoadmap[i];
+          return InkWell(
+            borderRadius: BorderRadius.circular(SeaRadius.pill),
+            onTap: d.live
+                ? null
+                : () {
+                    hapticTap();
+                    _launchWhatsApp(
+                      t(
+                        'Hi SEATOO, please notify me when ${d.nameEn} transfers launch!',
+                        'สวัสดี SEATOO แจ้งเตือนเมื่อเส้นทาง ${d.nameTh} เปิดให้บริการด้วยนะครับ',
+                      ),
+                    );
+                  },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: d.live ? SeaColors.navy : SeaColors.surface,
+                borderRadius: BorderRadius.circular(SeaRadius.pill),
+                border: Border.all(color: d.live ? SeaColors.navy : SeaColors.hairline),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: d.live ? const Color(0xFF34D399) : SeaColors.muted.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    app.thai ? d.nameTh : d.nameEn,
+                    style: SeaType.style(
+                      SeaType.caption,
+                      weight: FontWeight.w700,
+                      color: d.live ? Colors.white : SeaColors.ink,
+                    ),
+                  ),
+                  if (!d.live) ...[
+                    const SizedBox(width: 5),
+                    Text(
+                      t('Soon', 'เร็วๆ นี้'),
+                      style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildIslandTab(BuildContext context, AppState app) {
     final t = app.t;
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('Koh Lipe Guide', 'คู่มือเกาะหลีเป๊ะ'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(t('Sea Guide', 'คู่มือทะเล'), style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           TextButton(
             onPressed: () => app.setThai(!app.thai),
@@ -938,7 +943,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Stack(
             children: [
               SizedBox(
-                height: 170,
+                height: 164,
                 width: double.infinity,
                 child: Image.asset('assets/images/exp-longtail.jpg', fit: BoxFit.cover),
               ),
@@ -960,14 +965,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Pill(t('ANDAMAN SEA · LIVE', 'ทะเลอันดามัน · สด'), color: Colors.white),
+                    Pill(t('SEA CONDITIONS · LIVE', 'สภาพทะเล · อัปเดตสด'), color: Colors.white),
                     const SizedBox(height: 8),
                     Text(
-                      t('Plan your days on Koh Lipe', 'วางแผนเที่ยวเกาะหลีเป๊ะ'),
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                      t('Island sea forecast & local guides', 'เช็กคลื่นลม & คู่มือเที่ยวเกาะ'),
+                      style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800),
                     ),
                     Text(
-                      t('Real-time wave conditions, season updates & curated island spots.', 'สภาพคลื่นลมแบบเรียลไทม์ ฤดูกาล และจุดเช็กอินคัดสรร'),
+                      t('Wave heights, high/monsoon season & curated spots by island.', 'ความสูงคลื่น ฤดูกาลท่องเที่ยว และพิกัดคัดสรรแยกตามเกาะ'),
                       style: const TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                   ],
@@ -975,7 +980,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          _islandSelectorStrip(app),
+          const SizedBox(height: 6),
           const SeaCard(),
           const IslandGuide(),
           Padding(
