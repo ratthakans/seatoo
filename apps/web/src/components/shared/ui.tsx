@@ -39,7 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const cls = cn(
-    "inline-flex select-none items-center justify-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex select-none items-center justify-center font-semibold transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
     variantCls[variant],
     sizeCls[size],
     block && "w-full",
@@ -98,7 +98,7 @@ export function Badge({
 /* ---------------- Card ---------------- */
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-2xl border border-neutral-200/80 bg-white shadow-card", className)} {...rest}>
+    <div className={cn("rounded-2xl border border-stone-hairline/90 bg-white shadow-card", className)} {...rest}>
       {children}
     </div>
   );
@@ -346,7 +346,7 @@ export function Modal({
 
 /* ---------------- Misc ---------------- */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-slate-200/70", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-stone-hairline/70", className)} />;
 }
 
 export function Rating({ value, reviews, className }: { value: number; reviews?: number; className?: string }) {

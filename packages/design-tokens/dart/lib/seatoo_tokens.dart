@@ -13,7 +13,7 @@ abstract final class SeaColors {
   static const coral = Color(0xFFE85D3F);
   static const sand = Color(0xFFF8F6F1);
   static const surface = Color(0xFFFFFFFF);
-  static const background = Color(0xFFF6F8FB);
+  static const background = Color(0xFFF8F6F1);
   static const ink = Color(0xFF111827);
   static const muted = Color(0xFF64748B);
   static const hairline = Color(0xFFE7E2D8);

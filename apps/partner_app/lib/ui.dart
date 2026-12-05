@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart' show HapticFeedback, SystemUiOverlayStyle;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart' show UserRole;
@@ -6,7 +6,9 @@ import 'package:seatoo_tokens/seatoo_tokens.dart';
 
 export 'package:seatoo_tokens/seatoo_tokens.dart';
 
-/// Theme built from `package:seatoo_tokens` so colours and radii match the website.
+void hapticTap() => HapticFeedback.lightImpact();
+
+/// Theme built from `package:seatoo_tokens` so colours, hairline cards and radii match the website & SEATOO App.
 ThemeData seatooTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: SeaColors.navy,
@@ -26,19 +28,65 @@ ThemeData seatooTheme() {
     appBarTheme: const AppBarTheme(
       backgroundColor: SeaColors.navy,
       foregroundColor: Colors.white,
+      elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
       systemOverlayStyle: SystemUiOverlayStyle.light,
     ),
     cardTheme: CardThemeData(
+      color: SeaColors.surface,
       margin: const EdgeInsets.symmetric(horizontal: SeaSpace.md, vertical: 6),
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SeaRadius.md)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SeaRadius.lg),
+        side: const BorderSide(color: SeaColors.hairline),
+      ),
     ),
+    dividerTheme: const DividerThemeData(color: SeaColors.hairline, thickness: 1),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SeaRadius.sm)),
-        textStyle: SeaType.style(SeaType.body, weight: FontWeight.w600),
+        minimumSize: const Size(64, 50),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SeaRadius.md)),
+        textStyle: SeaType.style(SeaType.body, weight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 44),
+        foregroundColor: SeaColors.navy,
+        side: const BorderSide(color: SeaColors.hairline),
+        backgroundColor: SeaColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SeaRadius.md)),
+        textStyle: SeaType.style(SeaType.small, weight: FontWeight.w600),
+      ),
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      filled: true,
+      fillColor: SeaColors.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md)),
+        borderSide: BorderSide(color: SeaColors.hairline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md)),
+        borderSide: BorderSide(color: SeaColors.hairline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md)),
+        borderSide: BorderSide(color: SeaColors.sea, width: 1.5),
+      ),
+      isDense: true,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: SeaColors.surface,
+      indicatorColor: SeaColors.seaLight,
+      surfaceTintColor: Colors.transparent,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => SeaType.style(
+          SeaType.caption,
+          weight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: states.contains(WidgetState.selected) ? SeaColors.navy : SeaColors.muted,
+        ),
       ),
     ),
   );
@@ -141,8 +189,64 @@ class MessageView extends StatelessWidget {
   );
 }
 
+/// One messenger for the whole app so snack bars clear cleanly on route changes.
+final seaMessenger = GlobalKey<ScaffoldMessengerState>();
+
+class ClearSnacksOnNavigate extends NavigatorObserver {
+  void _clear() => seaMessenger.currentState?.clearSnackBars();
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _clear();
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _clear();
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _clear();
+}
+
+/// Floating toast-style message matching SEATOO App.
 void showSnack(BuildContext context, String text, {bool error = false}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? SeaColors.danger : null));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text, style: const TextStyle(color: SeaColors.surface)),
+        backgroundColor: error ? SeaColors.danger : SeaColors.navy,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(SeaSpace.lg, 0, SeaSpace.lg, SeaSpace.lg),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(SeaRadius.md))),
+      ),
+    );
+}
+
+/// Calm loading placeholder card matching the hairline card language.
+class SeaSkeletonCard extends StatelessWidget {
+  const SeaSkeletonCard({super.key, this.height = 96});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Container(
+      height: height,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            height: 14,
+            width: 160,
+            decoration: BoxDecoration(color: SeaColors.hairline, borderRadius: BorderRadius.circular(SeaRadius.sm)),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 11,
+            width: 220,
+            decoration: BoxDecoration(
+              color: SeaColors.hairline.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(SeaRadius.sm),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CarFront, Clock, ShieldAlert, Users } from "lucide-react";
 import type { User } from "@seatoo/domain/types";
 import { useAuthModal, useT } from "@/components/shared/providers";
-import { Button, EmptyState, Tabs } from "@/components/shared/ui";
+import { Button, Card, EmptyState, Tabs } from "@/components/shared/ui";
 import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow } from "@/components/backoffice/ops-guarantee";
 import { bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { LateRefundsPanel } from "@/components/backoffice/views/admin-panels";
@@ -36,6 +36,17 @@ export function AdminConsole({ user }: { user: User | null }) {
   const [recentSince] = useState(() => recentFrom(bangkokToday()));
   const ops = useOpsBookings({ from: recentSince }, isAdmin);
   const lateRefunds = ops.summary?.lateRefunds ?? 0;
+  const kpi = useMemo(() => {
+    const today = bangkokToday();
+    const list = ops.rows ?? [];
+    const todayConfirmed = list.filter(
+      (r) => (r.booking.status === "confirmed" || r.booking.status === "completed") && r.trip.date === today,
+    );
+    const todayPax = todayConfirmed.reduce((sum, r) => sum + r.booking.quote.pax, 0);
+    const needVan = list.filter((r) => r.booking.status === "confirmed" && r.trip.date >= today && !r.booking.dispatch?.driverId).length;
+    const pendingPay = list.filter((r) => r.booking.status === "pending_payment").length;
+    return { todayPax, todayCount: todayConfirmed.length, needVan, pendingPay };
+  }, [ops.rows]);
   /** Force-majeure picker: confirmed bookings travelling today or later (after any rebooking). */
   const conciergeBookings: FmBookingRow[] = useMemo(() => {
     const from = bangkokToday();
@@ -72,6 +83,48 @@ export function AdminConsole({ user }: { user: User | null }) {
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Seatoo Operations</p>
         <h1 className="text-2xl font-bold text-slate-900">Operations Console</h1>
+      </div>
+
+      {/* Live Operations KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>{t("ผู้โดยสารวันนี้", "Today's guests")}</span>
+            <Users className="h-4 w-4 text-brand-700" />
+          </div>
+          <p className="mt-1.5 text-2xl font-bold text-brand-900 tabular">{ops.rows ? kpi.todayPax : "…"}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular">{ops.rows ? `${kpi.todayCount} ${t("บุ๊กกิ้งยืนยัน", "confirmed")}` : "—"}</p>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>{t("รอจัดรถ Gate 4", "Unassigned vans")}</span>
+            <CarFront className={`h-4 w-4 ${kpi.needVan > 0 ? "text-amber-600" : "text-emerald-600"}`} />
+          </div>
+          <p className={`mt-1.5 text-2xl font-bold tabular ${kpi.needVan > 0 ? "text-amber-700" : "text-brand-900"}`}>
+            {ops.rows ? kpi.needVan : "…"}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {kpi.needVan > 0 ? t("ไปที่แท็บรถตู้ Gate 4", "Assign in Gate 4 Vans") : t("จัดรถครบแล้ว", "All vans assigned")}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>{t("รอชำระเงิน", "Pending payment")}</span>
+            <Clock className="h-4 w-4 text-slate-400" />
+          </div>
+          <p className="mt-1.5 text-2xl font-bold text-brand-900 tabular">{ops.rows ? kpi.pendingPay : "…"}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">{t("ล็อกที่นั่ง 30 นาที", "30-min seat hold")}</p>
+        </Card>
+        <Card className={`p-4 ${lateRefunds > 0 ? "border-red-200 bg-red-50/60" : ""}`}>
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>{t("ต้องคืนเงินด่วน", "Refunds queue")}</span>
+            <AlertTriangle className={`h-4 w-4 ${lateRefunds > 0 ? "text-red-600" : "text-emerald-600"}`} />
+          </div>
+          <p className={`mt-1.5 text-2xl font-bold tabular ${lateRefunds > 0 ? "text-red-700" : "text-brand-900"}`}>{lateRefunds}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {lateRefunds > 0 ? t("จ่ายหลังหมดเวลาล็อก", "Paid after hold expired") : t("ไม่มีรายการค้าง", "All clear")}
+          </p>
+        </Card>
       </div>
 
       {lateRefunds > 0 && (

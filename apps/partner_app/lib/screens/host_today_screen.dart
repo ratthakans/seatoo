@@ -16,10 +16,17 @@ class HostTodayScreen extends StatefulWidget {
 
 class _HostTodayScreenState extends State<HostTodayScreen> {
   String _date = bangkokToday();
+  final _search = TextEditingController();
   OpsBookingsPage? _page;
   ApiException? _error;
   bool _loading = true;
   final Set<String> _busy = {};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -47,6 +54,7 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   }
 
   Future<void> _checkIn(OpsBooking b, CheckInPoint p) async {
+    hapticTap();
     final app = AppScope.of(context);
     final key = '${b.code}|${p.name}';
     setState(() => _busy.add(key));
@@ -70,6 +78,7 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   }
 
   Future<void> _arrivalSync(OpsBooking b) async {
+    hapticTap();
     final app = AppScope.of(context);
     final key = '${b.code}|sync';
     setState(() => _busy.add(key));
@@ -111,9 +120,19 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
             )
             .toList() ??
         [];
+    final q = _search.text.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? todays
+        : todays.where((r) {
+            final b = r.booking;
+            final hay =
+                '${b.code} ${b.contactName} ${b.flightCode} ${b.dispatch?.vanPlate ?? ''} ${b.dispatch?.driverName ?? ''}'
+                    .toLowerCase();
+            return hay.contains(q);
+          }).toList();
     final moved = page?.rows.where((r) => r.trip.date != _date).toList() ?? [];
     final byBoat = <String, List<OpsBookingRow>>{};
-    for (final r in todays) {
+    for (final r in filtered) {
       byBoat.putIfAbsent(r.trip.boat, () => []).add(r);
     }
     final boats = byBoat.keys.toList()..sort();
@@ -131,15 +150,49 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
             _load();
           },
         ),
+        Container(
+          color: SeaColors.surface,
+          padding: const EdgeInsets.fromLTRB(SeaSpace.md, 0, SeaSpace.md, 10),
+          child: TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: app.t('ค้นหาด่วน: ชื่อแขก, ST-, ไฟลท์, ทะเบียนรถ…', 'Quick search: guest, ST-, flight, plate…'),
+              prefixIcon: const Icon(Icons.search, size: 18),
+              suffixIcon: _search.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 18),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() {});
+                      },
+                    )
+                  : null,
+            ),
+          ),
+        ),
+        const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
             child: _loading && page == null
-                ? const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลด…')
+                ? ListView(
+                    padding: const EdgeInsets.only(top: 12),
+                    children: const [
+                      SeaSkeletonCard(height: 112),
+                      SeaSkeletonCard(height: 112),
+                      SeaSkeletonCard(height: 112),
+                    ],
+                  )
                 : _error != null && page == null
                 ? MessageView(icon: Icons.cloud_off, text: errorText(_error!), onRetry: _load)
-                : todays.isEmpty && moved.isEmpty
-                ? const MessageView(icon: Icons.beach_access, text: 'ไม่มีผู้เดินทางในวันนี้')
+                : filtered.isEmpty && moved.isEmpty
+                ? MessageView(
+                    icon: q.isNotEmpty ? Icons.search_off : Icons.beach_access,
+                    text: q.isNotEmpty
+                        ? app.t('ไม่พบแขกที่ตรงกับคำค้นหา', 'No matching guests')
+                        : app.t('ไม่มีผู้เดินทางในวันนี้', 'No travellers today'),
+                  )
                 : ListView(
                     padding: const EdgeInsets.only(bottom: 24),
                     children: [

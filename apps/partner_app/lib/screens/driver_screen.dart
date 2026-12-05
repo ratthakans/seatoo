@@ -46,6 +46,7 @@ class _DriverScreenState extends State<DriverScreen> {
   }
 
   Future<void> _tap(String code, String event) async {
+    hapticTap();
     final app = AppScope.of(context);
     setState(() => _busy = '$code|$event');
     try {
@@ -90,7 +91,10 @@ class _DriverScreenState extends State<DriverScreen> {
           child: RefreshIndicator(
             onRefresh: _load,
             child: _loading && day == null
-                ? const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลดรอบงาน…')
+                ? ListView(
+                    padding: const EdgeInsets.only(top: 12),
+                    children: const [SeaSkeletonCard(height: 120), SeaSkeletonCard(height: 120)],
+                  )
                 : _error != null && day == null
                 ? MessageView(icon: Icons.wifi_off, text: errorText(_error!), onRetry: _load)
                 : (day?.runs.isEmpty ?? true)

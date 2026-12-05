@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CarFront, CheckCircle2, Loader2, MapPin, Plane, Ship } from "lucide-react";
+import { CarFront, CheckCircle2, Loader2, MapPin, Navigation, Phone, Plane, Ship } from "lucide-react";
+import { SUPPORT_PHONE } from "@seatoo/domain/contact";
 import { label } from "@seatoo/design-tokens";
-import { Button, Card } from "@/components/shared/ui";
+import { Button, Card, Skeleton } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText } from "./concierge-api";
 
 type RunData = Awaited<ReturnType<typeof conciergeApi.driverMagicRun>>;
@@ -70,9 +71,22 @@ export function DriverMagicRun({ token }: { token: string }) {
 
   if (!data) {
     return (
-      <p className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดรอบงาน…
-      </p>
+      <div className="mx-auto max-w-md space-y-4" aria-busy="true">
+        <Card className="overflow-hidden">
+          <div className="bg-brand-900/90 p-5 space-y-2">
+            <Skeleton className="h-3 w-40 bg-white/15" />
+            <Skeleton className="h-8 w-32 bg-white/20" />
+            <Skeleton className="h-4 w-48 bg-white/15" />
+          </div>
+          <div className="grid grid-cols-3 divide-x divide-stone-hairline p-4">
+            <Skeleton className="mx-auto h-10 w-14" />
+            <Skeleton className="mx-auto h-10 w-14" />
+            <Skeleton className="mx-auto h-10 w-14" />
+          </div>
+        </Card>
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+      </div>
     );
   }
 
@@ -144,10 +158,29 @@ export function DriverMagicRun({ token }: { token: string }) {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-900">
+        <div className="animate-toast rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-900">
           {toast}
         </div>
       )}
+
+      <div className="grid grid-cols-2 gap-2.5 pt-2">
+        <a
+          href="https://maps.google.com/?q=Hat+Yai+International+Airport+Gate+4"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-stone-hairline bg-white px-3 text-xs font-semibold text-brand-800 shadow-card transition hover:bg-linen"
+        >
+          <Navigation className="h-4 w-4 text-brand-700" />
+          แผนที่ Gate 4 (HDY)
+        </a>
+        <a
+          href={`tel:${SUPPORT_PHONE}`}
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-stone-hairline bg-white px-3 text-xs font-semibold text-brand-800 shadow-card transition hover:bg-linen"
+        >
+          <Phone className="h-4 w-4 text-coral-500" />
+          โทร SEATOO Ops
+        </a>
+      </div>
     </div>
   );
 }

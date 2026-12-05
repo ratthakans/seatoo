@@ -9,6 +9,7 @@ import {
   Download,
   Plane,
   RefreshCw,
+  Search,
   ShieldAlert,
   Ship,
   Umbrella,
@@ -21,7 +22,7 @@ import { label } from "@seatoo/design-tokens";
 import { fmtDate } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
 import { useAuthModal, useT, useToast } from "@/components/shared/providers";
-import { Button, Card, EmptyState, Input, cn } from "@/components/shared/ui";
+import { Button, Card, EmptyState, Input, Skeleton, cn } from "@/components/shared/ui";
 import {
   addDays,
   bangkokToday,
@@ -53,6 +54,7 @@ export function HostView({ user }: { user: User | null }) {
 
   const today = bangkokToday();
   const [date, setDate] = useState(today);
+  const [query, setQuery] = useState("");
   // No status filter: a beach check-in marks the booking `completed`, and the Host still needs to see it today.
   const { rows, error, loading, reload, setRows } = useOpsBookings({ date }, allowed);
 
@@ -63,6 +65,23 @@ export function HostView({ user }: { user: User | null }) {
     () => (rows ?? []).filter((r) => (r.booking.status === "confirmed" || r.booking.status === "completed") && r.trip.date === date),
     [rows, date],
   );
+  const filteredTravelling = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return travelling;
+    return travelling.filter((r) => {
+      const hay = [
+        r.booking.code,
+        r.booking.contact.name,
+        r.booking.flight.code,
+        r.booking.dispatch?.vanPlate ?? "",
+        r.booking.dispatch?.driverName ?? "",
+        ...r.booking.passengers.map((p) => p.fullName),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [travelling, query]);
   /** Booked for this date but moved to another day by a guarantee case. */
   const movedAway = useMemo(
     () => (rows ?? []).filter((r) => r.booking.status === "confirmed" && r.booking.date === date && r.trip.date !== date),
@@ -70,9 +89,9 @@ export function HostView({ user }: { user: User | null }) {
   );
   const boats = useMemo(() => {
     const map = new Map<string, OpsRow[]>();
-    for (const r of travelling) map.set(r.trip.boat, [...(map.get(r.trip.boat) ?? []), r]);
+    for (const r of filteredTravelling) map.set(r.trip.boat, [...(map.get(r.trip.boat) ?? []), r]);
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [travelling]);
+  }, [filteredTravelling]);
 
   function updateBooking(b: ConciergeBooking) {
     setRows((prev) => prev?.map((r) => (r.booking.code === b.code ? { ...r, booking: b } : r)) ?? prev);
@@ -127,6 +146,19 @@ export function HostView({ user }: { user: User | null }) {
         </Button>
       </div>
 
+      {/* Quick guest search for fast pier check-in */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("ค้นหาด่วน: ชื่อแขก, รหัส ST-, ไฟลท์ หรือทะเบียนรถตู้…", "Quick search: guest name, ST- code, flight or van plate…")}
+          aria-label={t("ค้นหาแขกวันนี้", "Search today's guests")}
+          className="pl-10"
+        />
+      </div>
+
       {error && (
         <Card className="flex items-center gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <WifiOff className="h-5 w-5 shrink-0" />
@@ -140,9 +172,17 @@ export function HostView({ user }: { user: User | null }) {
       )}
 
       {rows === null && !error ? (
-        <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
+        <div className="space-y-3" aria-busy="true">
+          <Card className="space-y-3 p-5">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </Card>
+        </div>
       ) : boats.length === 0 && rows ? (
-        <Card className="p-5 text-sm text-slate-600">{t("ไม่มีผู้โดยสารในวันนี้", "No travellers on this date.")}</Card>
+        <Card className="p-5 text-sm text-slate-600">
+          {query.trim() ? t("ไม่พบแขกที่ตรงกับคำค้นหา", "No matching guests found.") : t("ไม่มีผู้โดยสารในวันนี้", "No travellers on this date.")}
+        </Card>
       ) : (
         boats.map(([boat, list]) => <BoatCard key={boat} boat={boat} date={date} rows={list} t={t} onUpdated={updateBooking} />)
       )}

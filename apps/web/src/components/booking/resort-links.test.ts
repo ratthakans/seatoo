@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { findStay } from "@seatoo/domain/catalog";
 import { CONCIERGE } from "@seatoo/domain/concierge";
-import { bookingBarHref, DEFAULT_PAX, PARTNER_RESORT_CARDS, PARTNER_RESORTS, parsePrefill, resortBookingHref } from "./resort-links";
+import {
+  bookingBarHref,
+  DEFAULT_PAX,
+  DIRECT_RESORT_VALUE,
+  PARTNER_RESORT_CARDS,
+  PARTNER_RESORTS,
+  parsePrefill,
+  resortBookingHref,
+} from "./resort-links";
 
 describe("PARTNER_RESORTS", () => {
   it("lists only resorts that /r/[slug] can open", () => {
@@ -104,6 +112,13 @@ describe("bookingBarHref", () => {
 
   it("still goes to the resort when flight or date are left empty", () => {
     expect(bookingBarHref({ resort: "mali-resort", flight: "", date: "" })).toBe("/r/mali-resort");
+  });
+
+  it("supports direct booking for other Koh Lipe stays", () => {
+    expect(bookingBarHref({ resort: DIRECT_RESORT_VALUE, flight: "fd3102", date: "2030-01-15", pax: 2 })).toBe(
+      "/book?flight=FD3102&date=2030-01-15&pax=2",
+    );
+    expect(bookingBarHref({ resort: DIRECT_RESORT_VALUE })).toBe("/book");
   });
 
   it("needs a known partner resort", () => {

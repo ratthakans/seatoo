@@ -23,8 +23,10 @@ export default async function BookingPage(props: { params: Promise<{ code: strin
   if (!(await getBooking(code))) notFound();
   return (
     <SiteShell>
-      <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
-        <BookingTicket code={code} />
+      <div className="min-h-[calc(100vh-4rem)] bg-linen">
+        <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+          <BookingTicket code={code} />
+        </div>
       </div>
     </SiteShell>
   );

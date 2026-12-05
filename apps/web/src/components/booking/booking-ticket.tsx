@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CarFront, Check, CheckCircle2, Clock, Loader2, MapPin, MessageCircle, Plane, Ship, Users } from "lucide-react";
+import { AlertTriangle, CarFront, Check, CheckCircle2, Clock, MapPin, MessageCircle, Plane, Ship, Users } from "lucide-react";
 import { AUTO_OPS_CONFIG, CONCIERGE } from "@seatoo/domain/concierge";
 import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
 import { findResort } from "@seatoo/domain/resorts";
 import { fmtDate, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { label, toneOf } from "@seatoo/design-tokens";
-import { Button, Card } from "@/components/shared/ui";
+import { Button, Card, Skeleton } from "@/components/shared/ui";
 import { RouteGraphic } from "@/components/shared/route-graphic";
 import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestGuarantee } from "./concierge-api";
 import { ConciergePay } from "./concierge-pay";
@@ -57,9 +57,29 @@ export function BookingTicket({ code }: { code: string }) {
   }
   if (!data) {
     return (
-      <p className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังโหลดการจอง…", "Loading your booking…")}
-      </p>
+      <div className="space-y-5" aria-busy="true" aria-label={t("กำลังโหลดการจอง", "Loading your booking")}>
+        <Card className="overflow-hidden">
+          <div className="bg-brand-900/90 px-5 py-6">
+            <Skeleton className="h-3 w-24 bg-white/15" />
+            <Skeleton className="mt-2 h-8 w-44 bg-white/20" />
+            <Skeleton className="mt-6 h-10 w-full max-w-sm bg-white/15" />
+          </div>
+          <div className="grid grid-cols-3 divide-x divide-stone-hairline border-b border-stone-hairline p-4">
+            <Skeleton className="mx-auto h-10 w-16" />
+            <Skeleton className="mx-auto h-10 w-16" />
+            <Skeleton className="mx-auto h-10 w-16" />
+          </div>
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        </Card>
+        <Card className="space-y-3 p-5">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-20 w-full" />
+        </Card>
+      </div>
     );
   }
 
@@ -96,11 +116,16 @@ export function BookingTicket({ code }: { code: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
+        <div className="grid grid-cols-3 divide-x divide-stone-hairline/80 text-center">
           <Cell icon={<Plane className="h-4 w-4" />} label={b.flight.code} value={b.flight.scheduledArrival} />
           <Cell icon={<Clock className="h-4 w-4" />} label={t("เวลาตัดรับ", "Cutoff")} value={b.cutoff} />
           <Cell icon={<Ship className="h-4 w-4" />} label={t("เรือปากบารา", "Boat")} value={b.boat} />
         </div>
+
+        {/* Boarding pass perforated notch divider */}
+        <div className="ticket-notch border-t border-dashed border-stone-hairline" aria-hidden="true" />
+
+        {showQr && <LiveJourneyStrip booking={b} />}
 
         <dl className="space-y-2 px-5 py-4 text-sm">
           <Row label={t("วันเดินทางไป", "Arrival")} value={fmtDate(b.date, lang, { weekday: true, year: true })} />
@@ -183,6 +208,40 @@ export function BookingTicket({ code }: { code: string }) {
       <Button variant="outline" block href={SUPPORT_WHATSAPP}>
         <MessageCircle className="h-4 w-4" /> {t("ติดต่อ SEATOO ทาง WhatsApp", "Message SEATOO on WhatsApp")}
       </Button>
+    </div>
+  );
+}
+
+function LiveJourneyStrip({ booking: b }: { booking: GuestBooking }) {
+  const { t } = useT();
+  const dStatus = b.dispatch?.status;
+  const stage1Done =
+    Boolean(b.checkIn?.airport) || dStatus === "picked_up" || dStatus === "arrived_pier" || Boolean(b.telemetry?.guestMetDriverAt);
+  const stage2Done = Boolean(b.checkIn?.pier) || dStatus === "arrived_pier";
+  const stage3Done = Boolean(b.checkIn?.beach) || b.status === "completed";
+
+  const steps = [
+    { label: t("1. HDY Gate 4", "1. HDY Gate 4"), done: stage1Done },
+    { label: t("2. ท่าเรือปากบารา", "2. Pak Bara Pier"), done: stage2Done },
+    { label: t("3. หน้าหาดหลีเป๊ะ", "3. Lipe Beach"), done: stage3Done },
+  ];
+
+  return (
+    <div className="border-b border-stone-hairline/70 bg-linen/70 px-5 py-3">
+      <ol className="grid grid-cols-3 gap-2 text-center">
+        {steps.map((s) => (
+          <li key={s.label} className="flex flex-col items-center gap-1">
+            <span
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                s.done ? "bg-emerald-600 text-white" : "border border-stone-hairline bg-white text-slate-400"
+              }`}
+            >
+              {s.done ? <Check className="h-3.5 w-3.5" /> : "·"}
+            </span>
+            <span className={`text-[11px] font-medium leading-tight ${s.done ? "text-emerald-800" : "text-slate-500"}`}>{s.label}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

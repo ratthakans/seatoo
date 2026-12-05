@@ -7,7 +7,7 @@ export const colors = {
   "coral": "#e85d3f",
   "sand": "#f8f6f1",
   "surface": "#ffffff",
-  "background": "#f6f8fb",
+  "background": "#f8f6f1",
   "ink": "#111827",
   "muted": "#64748b",
   "hairline": "#e7e2d8",

@@ -97,12 +97,28 @@ export function resortBookingHref(slug: string, prefill?: Partial<BookingPrefill
   return `/r/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
 }
 
+/** Value representing a direct booking for any non-partner stay on Koh Lipe (routes to `/book`). */
+export const DIRECT_RESORT_VALUE = "__direct__";
+
+/** `/book` with the flight, date and travellers carried over when we have them. */
+export function directBookingHref(prefill?: Partial<BookingPrefill>): string {
+  const clean = parsePrefill({ flight: prefill?.flight, date: prefill?.date });
+  const pax = prefill?.pax == null ? null : readPax(prefill.pax);
+  const q = new URLSearchParams();
+  if (clean.flight) q.set("flight", clean.flight);
+  if (clean.date) q.set("date", clean.date);
+  if (pax) q.set("pax", String(pax));
+  const qs = q.toString();
+  return `/book${qs ? `?${qs}` : ""}`;
+}
+
 /**
- * Where the home booking bar sends the guest (W-5): `/r/<resort>?flight=…&date=…&pax=…`, or `null` until a
- * resort is picked. `/r/[resort]` starts its travellers counter at `?pax=` (W-6).
+ * Where the home booking bar sends the guest (W-5): `/r/<resort>?flight=…&date=…&pax=…`,
+ * `/book?...` for other Koh Lipe stays, or `null` until a stay is picked.
  */
 export function bookingBarHref(values: { resort: string; flight?: string; date?: string; pax?: number }): string | null {
   const slug = values.resort.trim();
+  if (slug === DIRECT_RESORT_VALUE) return directBookingHref({ flight: values.flight, date: values.date, pax: values.pax });
   if (!PARTNER_RESORTS.some((r) => r.slug === slug)) return null;
   return resortBookingHref(slug, { flight: values.flight, date: values.date, pax: values.pax });
 }

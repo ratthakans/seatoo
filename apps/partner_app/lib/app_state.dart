@@ -24,6 +24,15 @@ class AppState extends ChangeNotifier {
 
   User? user;
   bool restoring = true;
+  bool thai = true;
+
+  String t(String th, String en) => thai ? th : en;
+
+  void setThai(bool value) {
+    if (thai == value) return;
+    thai = value;
+    notifyListeners();
+  }
 
   /// Restore a saved session on launch.
   Future<void> restore() async {

@@ -37,6 +37,7 @@ class _BookScreenState extends State<BookScreen> {
   final _phone = TextEditingController();
   final _whatsapp = TextEditingController();
   final _email = TextEditingController();
+  final _roomNumber = TextEditingController();
   bool _pdpa = false;
   bool _busy = false;
   String? _error;
@@ -48,6 +49,11 @@ class _BookScreenState extends State<BookScreen> {
     super.didChangeDependencies();
     if (!_knownLoaded) {
       _knownLoaded = true;
+      final u = AppScope.of(context).user;
+      if (u != null) {
+        if (_phone.text.isEmpty && u.phone.isNotEmpty) _phone.text = u.phone;
+        if (_contactName.text.isEmpty && u.name.isNotEmpty) _contactName.text = u.name;
+      }
       _loadKnown();
     }
   }
@@ -81,7 +87,7 @@ class _BookScreenState extends State<BookScreen> {
 
   @override
   void dispose() {
-    for (final c in [_flight, _contactName, _phone, _whatsapp, _email]) {
+    for (final c in [_flight, _contactName, _phone, _whatsapp, _email, _roomNumber]) {
       c.dispose();
     }
     for (final t in _travellers) {
@@ -154,6 +160,7 @@ class _BookScreenState extends State<BookScreen> {
         contactPhone: _phone.text.trim(),
         whatsapp: _whatsapp.text.trim(),
         email: _email.text.trim(),
+        roomNumber: _roomNumber.text.trim().isEmpty ? null : _roomNumber.text.trim(),
         passengers: [for (final t in _travellers) NewPassenger(t.name.text.trim(), t.id.text.trim(), t.nationality)],
         pdpaAccepted: _pdpa,
       );
@@ -199,10 +206,61 @@ class _BookScreenState extends State<BookScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(t('Book your transfer', 'จองการเดินทาง'))),
+      bottomNavigationBar: ok && _quote != null
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                decoration: const BoxDecoration(
+                  color: SeaColors.surface,
+                  border: Border(top: BorderSide(color: SeaColors.hairline)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                baht(_quote!.total),
+                                style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
+                              ),
+                              Text(
+                                t('$_pax pax · round trip · held 30 min', '$_pax ท่าน · ไป–กลับ · กันที่นั่ง 30 นาที'),
+                                style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        FilledButton(
+                          key: const Key('submit'),
+                          style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                          onPressed: _busy ? null : _submit,
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : Text('${t('Reserve', 'จองเลย')} · ${baht(_quote!.total)}'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
+          _BookProgress(step: ok ? 1 : 0, thai: app.thai),
+          const SizedBox(height: 16),
           Text(
             t('1 · Your flight into Hat Yai (HDY)', '1 · ไฟลท์ที่บินเข้าหาดใหญ่ (HDY)'),
             style: SeaType.style(SeaType.body, weight: FontWeight.w800),
@@ -376,6 +434,14 @@ class _BookScreenState extends State<BookScreen> {
               decoration: const InputDecoration(labelText: 'Email'),
             ),
             const SizedBox(height: 8),
+            TextField(
+              controller: _roomNumber,
+              decoration: InputDecoration(
+                labelText: t('Koh Lipe stay / room (optional)', 'ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)'),
+                hintText: t('e.g. Akira Lipe, Villa 12', 'เช่น Akira Lipe, Villa 12'),
+              ),
+            ),
+            const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => _pickDate(outbound: false),
               icon: const Icon(Icons.event_repeat),
@@ -421,28 +487,44 @@ class _BookScreenState extends State<BookScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(_error!, style: const TextStyle(color: SeaColors.danger)),
             ),
-          if (ok && _quote != null) ...[
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('submit'),
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : Text('${t('Reserve', 'จองเลย')} · ${baht(_quote!.total)}'),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              t('Seats are held for 30 minutes while you pay.', 'ระบบกันที่นั่งให้ 30 นาทีระหว่างชำระเงิน'),
-              textAlign: TextAlign.center,
-              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
-            ),
-          ],
         ],
       ),
+    );
+  }
+}
+
+class _BookProgress extends StatelessWidget {
+  const _BookProgress({required this.step, required this.thai});
+  final int step;
+  final bool thai;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = thai
+        ? const ['1. ไฟลท์', '2. ผู้เดินทาง', '3. ชำระเงิน']
+        : const ['1. Flight', '2. Details', '3. Pay'];
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: i <= step ? SeaColors.navy : SeaColors.surface,
+              borderRadius: BorderRadius.circular(SeaRadius.pill),
+              border: Border.all(color: i <= step ? SeaColors.navy : SeaColors.hairline),
+            ),
+            child: Text(
+              labels[i],
+              style: SeaType.style(
+                SeaType.caption,
+                weight: FontWeight.w700,
+                color: i <= step ? Colors.white : SeaColors.muted,
+              ),
+            ),
+          ),
+          if (i < labels.length - 1) Expanded(child: Container(height: 1.5, color: SeaColors.hairline)),
+        ],
+      ],
     );
   }
 }

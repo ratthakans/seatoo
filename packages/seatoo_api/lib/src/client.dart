@@ -276,6 +276,7 @@ extension GuestApi on SeatooApi {
     required List<NewPassenger> passengers,
     required bool pdpaAccepted,
     String? resortSlug,
+    String? roomNumber,
     String? returnBoat,
   }) async {
     final j = await _send('POST', '/bookings', body: {
@@ -284,6 +285,7 @@ extension GuestApi on SeatooApi {
       'returnDate': returnDate,
       if (returnBoat != null) 'returnBoat': returnBoat,
       if (resortSlug != null) 'resortSlug': resortSlug,
+      if (roomNumber != null && roomNumber.isNotEmpty) 'roomNumber': roomNumber,
       'contact': {
         'name': contactName,
         'phone': contactPhone,

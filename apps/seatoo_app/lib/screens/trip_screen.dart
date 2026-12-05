@@ -78,19 +78,27 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
       body: RefreshIndicator(
         onRefresh: _load,
         child: v == null
-            ? ListView(
-                children: [
-                  const SizedBox(height: 120),
-                  Center(child: _error == null ? const CircularProgressIndicator() : Text(errorText(_error!, app))),
-                  if (_error != null)
-                    Center(
-                      child: TextButton(
-                        onPressed: _load,
-                        child: Text(seaLabel('action.retry', thai: app.thai)),
-                      ),
-                    ),
-                ],
-              )
+            ? _error == null
+                  ? ListView(
+                      padding: const EdgeInsets.only(top: 16),
+                      children: const [
+                        SeaSkeletonCard(height: 140),
+                        SeaSkeletonCard(height: 110),
+                        SeaSkeletonCard(height: 90),
+                      ],
+                    )
+                  : ListView(
+                      children: [
+                        const SizedBox(height: 120),
+                        Center(child: Text(errorText(_error!, app))),
+                        Center(
+                          child: TextButton(
+                            onPressed: _load,
+                            child: Text(seaLabel('action.retry', thai: app.thai)),
+                          ),
+                        ),
+                      ],
+                    )
             : ListView(
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
@@ -125,6 +133,7 @@ class _DispatchCardState extends State<_DispatchCard> {
   bool _busy = false;
 
   Future<void> _send(String feedback) async {
+    hapticTap();
     final app = AppScope.of(context);
     setState(() => _busy = true);
     try {
@@ -225,6 +234,7 @@ class _ReturnBoatCardState extends State<_ReturnBoatCard> {
   bool _busy = false;
 
   Future<void> _pick(String boat) async {
+    hapticTap();
     final app = AppScope.of(context);
     setState(() => _busy = true);
     try {
@@ -298,7 +308,9 @@ class _Header extends StatelessWidget {
         children: [
           // Lighten the tone so it reads on the navy header.
           Pill(label, color: Color.lerp(color, SeaColors.surface, 0.45)!),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          RouteStrip(thai: app.thai, light: true),
+          const SizedBox(height: 12),
           Text(
             '${prettyDate(view.effectiveDate, thai: app.thai)} · ${app.t('boat', 'เรือ')} ${view.effectiveBoat}',
             style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),

@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LayoutDashboard, Loader2, LogOut, Plane, Search, Ship, Ticket, Users } from "lucide-react";
+import { ArrowRight, LayoutDashboard, LogOut, Plane, Search, Ship, Ticket, Users } from "lucide-react";
 import { errorText, label } from "@seatoo/design-tokens";
 import type { PublicBooking } from "@seatoo/domain/concierge";
 import { fmtDate, thb } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
-import { Button, Card, EmptyState, Input, Tabs } from "@/components/shared/ui";
+import { Button, Card, EmptyState, Input, Skeleton, Tabs } from "@/components/shared/ui";
 import { BookingStatusPill } from "@/components/booking/status-pill";
 import { canChooseReturnBoat } from "@/components/booking/return-boat";
 import { IslandGuide } from "@/components/booking/island-guide";
@@ -82,9 +82,24 @@ export function AccountTrips() {
   }
   if (!me) {
     return (
-      <p className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> {t("กำลังโหลดทริปของคุณ…", "Loading your trips…")}
-      </p>
+      <div className="space-y-6" aria-busy="true" aria-label={t("กำลังโหลดทริปของคุณ", "Loading your trips")}>
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <Skeleton className="h-11 w-full" />
+        <div className="space-y-3">
+          <Card className="space-y-3 p-5">
+            <Skeleton className="h-5 w-44" />
+            <Skeleton className="h-4 w-2/3" />
+          </Card>
+          <Card className="space-y-3 p-5">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-4 w-1/2" />
+          </Card>
+        </div>
+      </div>
     );
   }
 

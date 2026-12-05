@@ -190,11 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             _SectionTitle(t('Upcoming trips', 'ทริปที่กำลังจะถึง')),
-            if (_loading && trips.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+            if (_loading && trips.isEmpty) ...const [SeaSkeletonCard(), SeaSkeletonCard()],
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -230,9 +226,10 @@ class _Hero extends StatelessWidget {
   final VoidCallback onBook;
   @override
   Widget build(BuildContext context) {
-    final t = AppScope.of(context).t;
+    final app = AppScope.of(context);
+    final t = app.t;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [SeaColors.navy, SeaColors.sea],
@@ -243,6 +240,8 @@ class _Hero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          RouteStrip(thai: app.thai, light: true),
+          const SizedBox(height: 14),
           Text(
             t('Hat Yai airport → Koh Lipe', 'สนามบินหาดใหญ่ → เกาะหลีเป๊ะ'),
             style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
@@ -250,12 +249,12 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             t(
-              'Van, speedboat and beach longtail in one booking. A SEATOO Host at every hand-off, and the Seamless Arrival Guarantee.',
-              'รถตู้ สปีดโบ๊ท และเรือหางยาวส่งหน้าหาดในการจองเดียว มี SEATOO Host ดูแลทุกจุด พร้อม Seamless Arrival Guarantee',
+              'Gate 4 Auto-Dispatch van, Pak Bara Pier Host, 100% cashless longtail, and the Seamless Arrival Guarantee.',
+              'Auto-Dispatch รับที่ Gate 4 · Pier Host ท่าเรือปากบารา · เรือหางยาว 100% Cashless พร้อม Seamless Arrival Guarantee',
             ),
-            style: const TextStyle(color: Colors.white70),
+            style: const TextStyle(color: Colors.white70, height: 1.4),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           FilledButton.icon(
             key: const Key('book-cta'),
             style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),

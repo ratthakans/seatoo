@@ -56,7 +56,7 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-stone-hairline/90 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Brand */}
         <Link href="/" className="shrink-0 transition hover:opacity-90">
@@ -72,8 +72,8 @@ export function Header() {
                 key={n.href}
                 href={n.href}
                 className={cn(
-                  "whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition",
-                  active ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                  "whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                  active ? "bg-brand-50 text-brand-800 font-semibold" : "text-slate-600 hover:bg-linen hover:text-brand-900",
                 )}
               >
                 {n.label}
@@ -84,11 +84,21 @@ export function Header() {
 
         {/* Right actions */}
         <div className="flex items-center gap-2">
+          {/* Quick booking CTA */}
+          {pathname !== "/book" && !pathname.startsWith("/r/") && (
+            <Link
+              href="/book"
+              className="hidden lg:inline-flex h-9 items-center rounded-full bg-coral-500 px-4 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-coral-600 active:scale-[0.98]"
+            >
+              {t("จองรับ–ส่ง", "Book transfer")}
+            </Link>
+          )}
+
           {/* Language switcher */}
           <button
             type="button"
             onClick={() => setLang(lang === "th" ? "en" : "th")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition hover:bg-linen hover:text-brand-900"
             aria-label="Switch language"
           >
             <Globe className="h-4 w-4" />
@@ -182,18 +192,31 @@ export function Header() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+        <div className="animate-slide-up border-t border-stone-hairline bg-white px-4 py-3 shadow-card md:hidden">
           <div className="flex flex-col gap-1">
-            {navLinks.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
-              >
-                {n.label}
-              </Link>
-            ))}
+            {navLinks.map((n) => {
+              const active = pathname === n.href || (n.href !== "/" && pathname.startsWith(n.href));
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
+                    active ? "bg-brand-50 text-brand-800 font-semibold" : "text-slate-800 hover:bg-linen",
+                  )}
+                >
+                  {n.label}
+                </Link>
+              );
+            })}
+            <Link
+              href="/book"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 flex h-11 items-center justify-center rounded-xl bg-coral-500 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-600"
+            >
+              {t("จองรับ–ส่ง HDY ↔ หลีเป๊ะ", "Book HDY ↔ Koh Lipe transfer")}
+            </Link>
           </div>
         </div>
       )}
@@ -204,15 +227,15 @@ export function Header() {
 export function Footer() {
   const { t } = useT();
   return (
-    <footer className="border-t border-slate-200 bg-slate-50">
+    <footer className="border-t border-stone-hairline bg-linen">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-3">
             <SeatooLogo variant="dark" size="sm" />
             <p className="text-sm leading-relaxed text-slate-600">
               {t(
-                "บริการรับ–ส่งจากสนามบินหาดใหญ่ถึงหน้าหาดเกาะหลีเป๊ะ พร้อม SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย",
-                "Hat Yai airport to your Koh Lipe beach, with a SEATOO Host at every hand-off and the Seamless Arrival Guarantee.",
+                "ระบบต้อนรับส่วนหน้าจากสนามบินหาดใหญ่ถึงหน้าหาดเกาะหลีเป๊ะ — Auto-Dispatch ที่ Gate 4, Pier Host ปากบารา และเรือหางยาว 100% Cashless พร้อม Seamless Arrival Guarantee",
+                "Airport-to-beach hospitality from Hat Yai (HDY) to Koh Lipe — Gate 4 Auto-Dispatch, Pak Bara Pier Host, 100% cashless pontoon longtail, and the Seamless Arrival Guarantee.",
               )}
             </p>
           </div>

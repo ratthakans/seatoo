@@ -8,7 +8,7 @@ import { CONCIERGE, guestTotal } from "@seatoo/domain/concierge";
 import { thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { cn } from "@/components/shared/ui";
-import { bookingBarHref, PARTNER_RESORTS } from "./resort-links";
+import { bookingBarHref, DIRECT_RESORT_VALUE, PARTNER_RESORTS } from "./resort-links";
 
 /**
  * W-5: the v3-style booking bar in the home hero. Resort + flight + landing date + travellers → `/r/<resort>`,
@@ -62,6 +62,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
                 {r.name} · {l(r.beach)}
               </option>
             ))}
+            <option value={DIRECT_RESORT_VALUE}>{t("ที่พักอื่นบนเกาะหลีเป๊ะ (จองตรงกับ SEATOO)", "Other Koh Lipe stay (book direct)")}</option>
           </select>
         </BarField>
 
