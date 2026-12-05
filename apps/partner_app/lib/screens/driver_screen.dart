@@ -63,6 +63,7 @@ class _DriverScreenState extends State<DriverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     final day = _day;
     final today = bangkokToday();
     return Column(
@@ -72,21 +73,26 @@ class _DriverScreenState extends State<DriverScreen> {
           padding: const EdgeInsets.symmetric(horizontal: SeaSpace.md, vertical: 8),
           child: Row(
             children: [
-              ChoiceChip(label: const Text('วันนี้'), selected: _date == today, onSelected: (_) => _setDate(today)),
+              ChoiceChip(
+                label: Text(app.t('วันนี้', 'Today')),
+                selected: _date == today,
+                onSelected: (_) => _setDate(today),
+              ),
               const SizedBox(width: 8),
               ChoiceChip(
-                label: const Text('พรุ่งนี้'),
+                label: Text(app.t('พรุ่งนี้', 'Tomorrow')),
                 selected: _date == addDaysIso(today, 1),
                 onSelected: (_) => _setDate(addDaysIso(today, 1)),
               ),
               const Spacer(),
               Text(
-                '${thaiDate(_date)} · ${day?.pax ?? 0} คน',
+                '${thaiDate(_date)} · ${day?.pax ?? 0} ${app.t('คน', 'pax')}',
                 style: SeaType.style(SeaType.small, weight: FontWeight.w600, color: SeaColors.navy),
               ),
             ],
           ),
         ),
+        const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -98,7 +104,12 @@ class _DriverScreenState extends State<DriverScreen> {
                 : _error != null && day == null
                 ? MessageView(icon: Icons.wifi_off, text: errorText(_error!), onRetry: _load)
                 : (day?.runs.isEmpty ?? true)
-                ? const MessageView(icon: Icons.local_taxi, text: 'ไม่มีรอบรับส่งในวันนี้')
+                ? MessageView(
+                    icon: Icons.local_taxi,
+                    text: _date == today
+                        ? app.t('ไม่มีรอบรับส่งในวันนี้', 'No runs today')
+                        : app.t('ไม่มีรอบรับส่งในวันที่เลือก', 'No runs on this date'),
+                  )
                 : ListView(
                     padding: const EdgeInsets.only(top: 8, bottom: 24),
                     children: [for (final run in day!.runs) _RunCard(run: run, busy: _busy, onTap: _tap)],
@@ -127,10 +138,16 @@ class _RunCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     final toPier = run.direction == 'to_pier';
     final heading = toPier
-        ? 'HDY Gate 4 → ปากบารา · เรือ ${run.boat ?? '-'}'
-        : 'ปากบารา → สนามบิน · เรือกลับ ${run.boat ?? 'ยังไม่ระบุ'}';
+        ? app.t('HDY Gate 4 → ปากบารา · เรือ ${run.boat ?? '-'}', 'HDY Gate 4 → Pak Bara · Boat ${run.boat ?? '-'}')
+        : run.boat != null
+        ? app.t(
+            'ปากบารา → สนามบิน · ออกหลีเป๊ะ ${run.boat} (+1.5 ชม.)',
+            'Pak Bara → HDY · leaves Lipe ${run.boat} (+1.5h)',
+          )
+        : app.t('ปากบารา → สนามบิน · ยังไม่ระบุเรือกลับ', 'Pak Bara → HDY · return boat TBD');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),

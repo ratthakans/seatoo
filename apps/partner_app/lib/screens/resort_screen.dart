@@ -18,6 +18,13 @@ class _ResortScreenState extends State<ResortScreen> {
   ResortArrivals? _data;
   ApiException? _error;
   String _resort = 'idyllic-concept';
+  late final TextEditingController _resortCtrl = TextEditingController(text: _resort);
+
+  @override
+  void dispose() {
+    _resortCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -43,6 +50,7 @@ class _ResortScreenState extends State<ResortScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     final d = _data;
     final today = bangkokToday();
     final upcoming = d?.arrivals.where((a) => a.boatDate.compareTo(today) >= 0).toList() ?? [];
@@ -57,7 +65,14 @@ class _ResortScreenState extends State<ResortScreen> {
       child: d == null
           ? (_error != null
                 ? MessageView(icon: Icons.cloud_off, text: errorText(_error!), onRetry: _load)
-                : const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลด…'))
+                : ListView(
+                    padding: const EdgeInsets.only(top: 12),
+                    children: const [
+                      SeaSkeletonCard(height: 84),
+                      SeaSkeletonCard(height: 92),
+                      SeaSkeletonCard(height: 92),
+                    ],
+                  ))
           : ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
@@ -65,10 +80,10 @@ class _ResortScreenState extends State<ResortScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                     child: TextField(
-                      controller: TextEditingController(text: _resort),
-                      decoration: const InputDecoration(
-                        labelText: 'รีสอร์ต (slug)',
-                        prefixIcon: Icon(Icons.search),
+                      controller: _resortCtrl,
+                      decoration: InputDecoration(
+                        labelText: app.t('รีสอร์ต (slug)', 'Resort (slug)'),
+                        prefixIcon: const Icon(Icons.search),
                         isDense: true,
                       ),
                       onSubmitted: (v) {
@@ -83,24 +98,41 @@ class _ResortScreenState extends State<ResortScreen> {
                     children: [
                       Expanded(
                         child: _Stat(
-                          label: 'แขกที่กำลังมา',
-                          value: '${upcoming.fold<int>(0, (s, a) => s + a.pax)} ท่าน',
+                          label: app.t('แขกที่กำลังมา', 'Upcoming guests'),
+                          value: '${upcoming.fold<int>(0, (s, a) => s + a.pax)} ${app.t('ท่าน', 'pax')}',
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: _Stat(label: 'ค่าคอมสะสม (10%)', value: baht(d.commissionTotal)),
+                        child: _Stat(
+                          label: app.t('ค่าคอมสะสม (10%)', 'Commission (10%)'),
+                          value: baht(d.commissionTotal),
+                        ),
                       ),
                     ],
                   ),
                 ),
                 if (upcoming.isEmpty)
-                  const MessageView(icon: Icons.hotel, text: 'ยังไม่มีแขกที่จองผ่านลิงก์ของรีสอร์ต'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 64),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.hotel, size: 48, color: SeaColors.muted),
+                        const SizedBox(height: 12),
+                        Text(
+                          app.t('ยังไม่มีแขกที่จองผ่านลิงก์ของรีสอร์ต', 'No guests booked through your link yet'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: SeaColors.muted, fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  ),
                 for (final day in byDay.keys) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                     child: Text(
-                      day == today ? 'วันนี้ · ${thaiDate(day)}' : thaiDate(day),
+                      day == today ? '${app.t('วันนี้', 'Today')} · ${thaiDate(day)}' : thaiDate(day),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: day == today ? SeaColors.coral : SeaColors.navy,
@@ -112,14 +144,23 @@ class _ResortScreenState extends State<ResortScreen> {
                       color: Colors.white,
                       child: ListTile(
                         leading: const Icon(Icons.directions_boat, color: SeaColors.navy),
-                        title: Text('${a.guest} · ${a.pax} ท่าน', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        title: Text(
+                          '${a.guest} · ${a.pax} ${app.t('ท่าน', 'pax')}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
                         subtitle: Text(
-                          'เรือ ${a.boat} · ${a.flightCode} ลง ${a.scheduledArrival} · กลับ ${thaiDate(a.returnDate)}',
+                          app.t(
+                            'เรือ ${a.boat} · ${a.flightCode} ลง ${a.scheduledArrival} · กลับ ${thaiDate(a.returnDate)}',
+                            'Boat ${a.boat} · ${a.flightCode} arr. ${a.scheduledArrival} · return ${thaiDate(a.returnDate)}',
+                          ),
                         ),
                         trailing: a.guarantee != null
-                            ? Pill(guaranteeLabel(a.guarantee!), color: guaranteeTone(a.guarantee!))
+                            ? Pill(
+                                seaLabel('guarantee.${a.guarantee!}', thai: app.thai),
+                                color: guaranteeTone(a.guarantee!),
+                              )
                             : a.status == 'pending_payment'
-                            ? Pill(bookingLabel(a.status), color: seaTone('booking', a.status))
+                            ? Pill(seaLabel('booking.${a.status}', thai: app.thai), color: seaTone('booking', a.status))
                             : Text(
                                 baht(a.commission),
                                 style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w600),
@@ -141,7 +182,11 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(SeaRadius.lg),
+      border: Border.all(color: SeaColors.hairline),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

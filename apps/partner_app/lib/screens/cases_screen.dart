@@ -84,7 +84,10 @@ class _CasesScreenState extends State<CasesScreen> {
             child: cases == null
                 ? (_error != null
                       ? MessageView(icon: Icons.cloud_off, text: errorText(_error!), onRetry: _load)
-                      : const MessageView(icon: Icons.hourglass_empty, text: 'กำลังโหลด…'))
+                      : ListView(
+                          padding: const EdgeInsets.only(top: 12),
+                          children: const [SeaSkeletonCard(height: 120), SeaSkeletonCard(height: 120)],
+                        ))
                 : cases.isEmpty
                 ? const MessageView(icon: Icons.verified, text: 'ไม่มีเคสค้าง — ทุกคนทันเรือ')
                 : ListView(
@@ -195,8 +198,14 @@ class _ActionSheet extends StatefulWidget {
 
 class _ActionSheetState extends State<_ActionSheet> {
   static const _boats = ['09:30', '11:30', '13:30'];
-  late String _boatDate = widget.guaranteeCase.booking?.date ?? bangkokToday();
-  String _boat = '09:30';
+  late String _boatDate = widget.guaranteeCase.originalBoat == '13:30'
+      ? addDaysIso(widget.guaranteeCase.booking?.date ?? bangkokToday(), 1)
+      : (widget.guaranteeCase.booking?.date ?? bangkokToday());
+  late String _boat = switch (widget.guaranteeCase.originalBoat) {
+    '09:30' => '11:30',
+    '11:30' => '13:30',
+    _ => '09:30',
+  };
   bool _zeroFeeRollover = true;
   final _partner = TextEditingController();
   final _rooms = TextEditingController(text: '1');

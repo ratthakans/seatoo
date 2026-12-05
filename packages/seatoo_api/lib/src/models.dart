@@ -551,6 +551,12 @@ class GuestBooking {
   /// Auto-Dispatch driver/van details at HDY Gate 4 (v8.0).
   final DispatchInfo? dispatch;
 
+  /// Optional stay name / villa / room number (v8.0).
+  final String? roomNumber;
+
+  /// ISO timestamp when guest confirmed meeting the driver at Gate 4 (v8.0).
+  final String? guestMetDriverAt;
+
   const GuestBooking({
     required this.code,
     required this.status,
@@ -574,6 +580,8 @@ class GuestBooking {
     required this.paidAt,
     required this.checkIn,
     this.dispatch,
+    this.roomNumber,
+    this.guestMetDriverAt,
   });
 
   bool get isPending => status == 'pending_payment';
@@ -587,6 +595,7 @@ class GuestBooking {
     final ci = _o(j, 'checkIn') ?? const {};
     final payment = _o(j, 'payment') ?? const {};
     final disp = _o(j, 'dispatch');
+    final telemetry = _o(j, 'telemetry');
     return GuestBooking(
       code: _s(j, 'code'),
       status: _s(j, 'status'),
@@ -614,6 +623,9 @@ class GuestBooking {
           if (ci[p.name] is Map) p: CheckInMark.fromJson(Map<String, dynamic>.from(ci[p.name] as Map)),
       },
       dispatch: disp == null ? null : DispatchInfo.fromJson(disp),
+      roomNumber:
+          (j['roomNumber'] is String && (j['roomNumber'] as String).isNotEmpty) ? j['roomNumber'] as String : null,
+      guestMetDriverAt: telemetry?['guestMetDriverAt'] as String?,
     );
   }
 }

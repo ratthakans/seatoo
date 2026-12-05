@@ -73,7 +73,8 @@ void main() {
 
     expect(patched?['status'], 'rebooked');
     expect(patched?['newBoat'], '09:30');
-    expect(patched?['newBoatDate'], bangkokToday());
+    // Missing the last 13:30 boat defaults to tomorrow's 09:30 boat.
+    expect(patched?['newBoatDate'], addDaysIso(bangkokToday(), 1));
 
     // The list reloads and now only offers what the server says comes next.
     expect(find.text(guaranteeLabel('rebooked')), findsWidgets);

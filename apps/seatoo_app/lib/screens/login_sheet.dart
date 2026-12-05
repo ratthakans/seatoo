@@ -116,6 +116,17 @@ class _LoginSheetState extends State<_LoginSheet> {
                 onPressed: _busy ? null : _go,
                 child: Text(seaLabel(_sent ? 'action.sign_in' : 'action.send_code', thai: app.thai)),
               ),
+              if (_sent)
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _sent = false;
+                          _otp.clear();
+                          _error = null;
+                        }),
+                  child: Text(t('Change phone number', 'เปลี่ยนเบอร์โทร')),
+                ),
             ],
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
 
@@ -372,14 +373,32 @@ class _BookingCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${b.code} · ${b.flightCode} ลง ${b.scheduledArrival} · ตัดรับ ${b.cutoff}',
+              '${b.code} · ${b.flightCode} ลง ${b.scheduledArrival} · ตัดรับ ${b.cutoff}${b.roomNumber != null ? ' · ${b.roomNumber}' : ''}',
               style: const TextStyle(color: SeaColors.muted, fontSize: 13),
             ),
-            Text(b.passengers.map((p) => p.fullName).join(', '), style: const TextStyle(fontSize: 13)),
+            if (b.passengers.length > 1 || (b.passengers.isNotEmpty && b.passengers.first.fullName != b.contactName))
+              Text(b.passengers.map((p) => p.fullName).join(', '), style: const TextStyle(fontSize: 13)),
             if (b.contactPhone.isNotEmpty)
-              Text(
-                'โทร ${b.contactPhone}${b.whatsapp != null ? ' · WhatsApp ${b.whatsapp}' : ''}',
-                style: const TextStyle(fontSize: 13, color: SeaColors.sea),
+              InkWell(
+                onTap: () {
+                  hapticTap();
+                  Clipboard.setData(ClipboardData(text: b.contactPhone));
+                  showSnack(context, 'คัดลอกเบอร์ ${b.contactPhone} แล้ว');
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'โทร ${b.contactPhone}${b.whatsapp != null ? ' · WhatsApp ${b.whatsapp}' : ''}',
+                        style: const TextStyle(fontSize: 13, color: SeaColors.sea),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.copy, size: 13, color: SeaColors.sea),
+                    ],
+                  ),
+                ),
               ),
             const SizedBox(height: 8),
             Wrap(

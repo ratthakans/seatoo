@@ -38,6 +38,7 @@ class _BookScreenState extends State<BookScreen> {
   final _whatsapp = TextEditingController();
   final _email = TextEditingController();
   final _roomNumber = TextEditingController();
+  String? _returnBoat;
   bool _pdpa = false;
   bool _busy = false;
   String? _error;
@@ -161,13 +162,18 @@ class _BookScreenState extends State<BookScreen> {
         whatsapp: _whatsapp.text.trim(),
         email: _email.text.trim(),
         roomNumber: _roomNumber.text.trim().isEmpty ? null : _roomNumber.text.trim(),
+        returnBoat: _returnBoat,
         passengers: [for (final t in _travellers) NewPassenger(t.name.text.trim(), t.id.text.trim(), t.nationality)],
         pdpaAccepted: _pdpa,
       );
       await app.rememberCode(b.code);
       if (mounted) Navigator.of(context).pop(b.code);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = errorText(e, app));
+      final msg = errorText(e, app);
+      if (mounted) {
+        setState(() => _error = msg);
+        showSnack(context, msg, error: true);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -246,7 +252,7 @@ class _BookScreenState extends State<BookScreen> {
                                   height: 20,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : Text('${t('Reserve', 'จองเลย')} · ${baht(_quote!.total)}'),
+                              : Text(t('Reserve', 'จองเลย')),
                         ),
                       ],
                     ),
@@ -446,6 +452,29 @@ class _BookScreenState extends State<BookScreen> {
               onPressed: () => _pickDate(outbound: false),
               icon: const Icon(Icons.event_repeat),
               label: Text('${t('Return date', 'วันกลับ')}: ${prettyDate(_returnDate, thai: app.thai)}'),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              t('Return boat from Koh Lipe (optional)', 'รอบเรือขากลับจากเกาะหลีเป๊ะ (ไม่บังคับ)'),
+              style: SeaType.style(SeaType.small, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: Text(t('Choose later', 'เลือกทีหลัง')),
+                  selected: _returnBoat == null,
+                  onSelected: (_) => setState(() => _returnBoat = null),
+                ),
+                for (final (boat, minHdy) in const [('09:30', '15:30'), ('11:30', '17:30'), ('13:30', '19:30')])
+                  ChoiceChip(
+                    label: Text('$boat (HDY ≥ $minHdy)'),
+                    selected: _returnBoat == boat,
+                    onSelected: (_) => setState(() => _returnBoat = boat),
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             CheckboxListTile(

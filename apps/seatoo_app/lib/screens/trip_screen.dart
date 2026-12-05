@@ -103,16 +103,30 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
                   _Header(view: v),
-                  if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay),
+                  if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay, onRefresh: _load),
                   if (v.booking.isConfirmed) _Ticket(view: v),
                   if (v.booking.isConfirmed) _DispatchCard(booking: v.booking, onRefresh: _load),
-                  if (v.booking.isConfirmed) _ReturnBoatCard(booking: v.booking, onRefresh: _load),
+                  if ((v.booking.isConfirmed || v.booking.isPending) &&
+                      v.booking.returnDate.compareTo(bangkokToday()) >= 0)
+                    _ReturnBoatCard(booking: v.booking, onRefresh: _load),
                   if (v.guarantee != null) _GuaranteeCard(view: v),
                   if (v.booking.isConfirmed) _Timeline(view: v),
                   _Details(booking: v.booking),
                   // V-6: each loads on its own and hides itself if its call fails.
                   const SeaCard(),
                   const IslandGuide(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(SeaSpace.lg, SeaSpace.md, SeaSpace.lg, 0),
+                    child: OutlinedButton.icon(
+                      key: const Key('whatsapp-support'),
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://wa.me/66619645369?text=${Uri.encodeComponent('SEATOO ${v.booking.code}')}'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
+                      label: Text(app.t('Message SEATOO on WhatsApp', 'ติดต่อ SEATOO ทาง WhatsApp')),
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -194,9 +208,17 @@ class _DispatchCardState extends State<_DispatchCard> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _send('met_driver'),
-                    icon: const Icon(Icons.check_circle_outline, size: 16),
-                    label: Text(app.t('Met driver', 'เจอคนขับแล้ว')),
+                    onPressed: (_busy || widget.booking.guestMetDriverAt != null) ? null : () => _send('met_driver'),
+                    icon: Icon(
+                      widget.booking.guestMetDriverAt != null ? Icons.check_circle : Icons.check_circle_outline,
+                      size: 16,
+                      color: widget.booking.guestMetDriverAt != null ? SeaColors.ok : null,
+                    ),
+                    label: Text(
+                      widget.booking.guestMetDriverAt != null
+                          ? app.t('Driver met ✓', 'เจอคนขับแล้ว ✓')
+                          : app.t('Met driver', 'เจอคนขับแล้ว'),
+                    ),
                   ),
                   OutlinedButton.icon(
                     onPressed: _busy ? null : () => _send('needs_help'),
@@ -326,9 +348,10 @@ class _Header extends StatelessWidget {
 }
 
 class _PayCard extends StatelessWidget {
-  const _PayCard({required this.booking, required this.onPay});
+  const _PayCard({required this.booking, required this.onPay, required this.onRefresh});
   final GuestBooking booking;
   final VoidCallback onPay;
+  final Future<void> Function() onRefresh;
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -367,6 +390,14 @@ class _PayCard extends StatelessWidget {
                 'จะเปิดหน้าชำระเงินของ SEATOO ข้อมูลบัตรไม่ผ่านแอปนี้',
               ),
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onRefresh,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: Text(t("I've paid · Refresh", 'ชำระแล้ว · รีเฟรช')),
+              ),
             ),
           ],
         ),
@@ -464,22 +495,33 @@ class _Timeline extends StatelessWidget {
     final app = AppScope.of(context);
     final t = app.t;
     final ci = view.booking.checkIn;
+    final dStatus = view.booking.dispatch?.status;
+    final airportDone =
+        ci[CheckInPoint.airport] != null ||
+        dStatus == 'picked_up' ||
+        dStatus == 'arrived_pier' ||
+        view.booking.guestMetDriverAt != null;
+    final pierDone = ci[CheckInPoint.pier] != null || dStatus == 'arrived_pier';
+    final beachDone = ci[CheckInPoint.beach] != null || view.booking.status == 'completed';
     final steps = [
       (
         CheckInPoint.airport,
         Icons.flight_land,
+        airportDone,
         t('Picked up at HDY Gate 4 (Auto-Dispatch)', 'รับที่สนามบินหาดใหญ่ Gate 4 (Auto-Dispatch)'),
         t('Van to Pak Bara (~2 h)', 'รถตู้ไปปากบารา (~2 ชม.)'),
       ),
       (
         CheckInPoint.pier,
         Icons.anchor,
+        pierDone,
         t('Welcomed by Pier Host at Pak Bara (Counter B)', 'SEATOO Host ต้อนรับที่ท่าเรือปากบารา (Counter B)'),
         t('Speedboat at ${view.effectiveBoat}', 'สปีดโบ๊ทรอบ ${view.effectiveBoat}'),
       ),
       (
         CheckInPoint.beach,
         Icons.beach_access,
+        beachDone,
         t('Landed on Koh Lipe (100% Cashless)', 'ถึงเกาะหลีเป๊ะ (100% Cashless)'),
         t('Longtail included · Resort alerted 15 min out', 'หางยาวรวมแล้ว · แจ้งรีสอร์ตล่วงหน้า 15 นาที'),
       ),
@@ -492,19 +534,21 @@ class _Timeline extends StatelessWidget {
           children: [
             Text(t('Your journey', 'การเดินทางของคุณ'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            for (final (point, icon, title, sub) in steps)
+            for (final (point, icon, done, title, sub) in steps)
               ListTile(
                 key: Key('step-${point.name}'),
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(
-                  backgroundColor: ci[point] != null ? SeaColors.ok : SeaColors.muted.withValues(alpha: 0.15),
-                  foregroundColor: ci[point] != null ? Colors.white : SeaColors.navy,
-                  child: Icon(ci[point] != null ? Icons.check : icon, size: 20),
+                  backgroundColor: done ? SeaColors.ok : SeaColors.muted.withValues(alpha: 0.15),
+                  foregroundColor: done ? Colors.white : SeaColors.navy,
+                  child: Icon(done ? Icons.check : icon, size: 20),
                 ),
-                title: Text(title, style: TextStyle(fontWeight: ci[point] != null ? FontWeight.w700 : FontWeight.w500)),
+                title: Text(title, style: TextStyle(fontWeight: done ? FontWeight.w700 : FontWeight.w500)),
                 subtitle: Text(
                   ci[point] != null
                       ? '${seaLabel('checkin.${point.name}', thai: app.thai)} ${hhmm(ci[point]!.at)} · ${ci[point]!.by}'
+                      : done
+                      ? seaLabel('checkin.${point.name}', thai: app.thai)
                       : sub,
                 ),
               ),
@@ -545,9 +589,10 @@ class _Details extends StatelessWidget {
             Text(t('Booking details', 'รายละเอียดการจอง'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             row(t('Travellers', 'ผู้เดินทาง'), b.passengers.map((p) => '${p.fullName} (${p.idNumber})').join('\n')),
+            if (b.roomNumber != null) row(t('Stay / Room', 'ที่พัก / ห้องพัก'), b.roomNumber!),
             row(
               t('Return', 'ขากลับ'),
-              '${prettyDate(b.returnDate, thai: app.thai)} · ${t('pickup time confirmed 24 h before', 'ยืนยันเวลารับล่วงหน้า 24 ชม.')}',
+              '${prettyDate(b.returnDate, thai: app.thai)} · ${b.returnBoat != null ? t('${b.returnBoat} boat', 'เรือ ${b.returnBoat}') : t('choose boat above', 'เลือกรอบเรือด้านบน')}',
             ),
             row(
               b.isConfirmed ? t('Paid', 'ชำระแล้ว') : t('Price', 'ราคา'),

@@ -63,4 +63,22 @@ void main() {
 
     await closeApp(tester, state);
   });
+
+  testWidgets('empty resort arrivals renders cleanly without ListView crash and translates to EN', (tester) async {
+    resetDevice(token: 'tok-resort-empty');
+    final server = FakeServer({
+      'GET /me': (_, _) => {'user': userJson('resort', name: 'New Resort Front Desk')},
+      'GET /resort/arrivals': (_, _) => {'resort': 'new-resort', 'arrivals': <Object>[], 'commissionTotal': 0},
+    });
+    final state = await launchApp(tester, server);
+
+    expect(find.text('ยังไม่มีแขกที่จองผ่านลิงก์ของรีสอร์ต'), findsOneWidget);
+    expect(find.text('0 ท่าน'), findsOneWidget);
+
+    await tester.tap(find.text('EN'));
+    await tester.pumpAndSettle();
+    expect(find.text('No guests booked through your link yet'), findsOneWidget);
+
+    await closeApp(tester, state);
+  });
 }
