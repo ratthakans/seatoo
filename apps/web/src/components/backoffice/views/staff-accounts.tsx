@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, UserMinus, UserPlus, Users } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
+import { samePhone } from "@seatoo/domain/phone";
 import type { User } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, Field, Input, Modal, Select } from "@/components/shared/ui";
@@ -63,7 +64,7 @@ export function StaffAccountsPanel() {
             <UserPlus className="h-4 w-4" />
             {t("เพิ่มบัญชี", "Add account")}
           </Button>
-          <Button size="sm" variant="ghost" loading={loading} onClick={load} aria-label={label("action.retry", lang)}>
+          <Button size="sm" variant="ghost" loading={loading} onClick={load} aria-label={t("รีเฟรช", "Refresh")}>
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
@@ -109,6 +110,7 @@ export function StaffAccountsPanel() {
       {editing && (
         <StaffForm
           initial={editing}
+          existingStaff={staff ?? []}
           onClose={() => setEditing(null)}
           onSaved={(u) => {
             toast("success", `${u.name} · ${roleLabel(u.role, lang)}`);
@@ -143,7 +145,17 @@ export function StaffAccountsPanel() {
 }
 
 /** Add a new account or change an existing one's role (same POST). */
-function StaffForm({ initial, onClose, onSaved }: { initial: Partial<User>; onClose: () => void; onSaved: (u: User) => void }) {
+function StaffForm({
+  initial,
+  existingStaff,
+  onClose,
+  onSaved,
+}: {
+  initial: Partial<User>;
+  existingStaff: User[];
+  onClose: () => void;
+  onSaved: (u: User) => void;
+}) {
   const { lang, t } = useT();
   const isNew = !initial.id;
   const [phone, setPhone] = useState(initial.phone ?? "");
@@ -159,12 +171,24 @@ function StaffForm({ initial, onClose, onSaved }: { initial: Partial<User>; onCl
     e.preventDefault();
     const invalid = staffInputError({ phone, role, resortSlug });
     if (invalid) return setError(invalid);
+    const cleanPhone = normalizePhone(phone);
+    if (isNew) {
+      const dup = existingStaff.find((u) => samePhone(u.phone, cleanPhone));
+      if (dup) {
+        return setError(
+          t(
+            `เบอร์นี้มีบัญชีทีมงานอยู่แล้ว (${dup.name} · ${roleLabel(dup.role, lang)}) — กดปุ่ม “แก้ไข” ที่รายการเดิมแทน`,
+            `This phone already belongs to ${dup.name} (${roleLabel(dup.role, lang)}) — use Edit on that row instead.`,
+          ),
+        );
+      }
+    }
     setError(null);
     setSaving(true);
     const r = await callApi<{ user: User }>("/api/v1/ops/staff", {
       method: "POST",
       body: {
-        phone: normalizePhone(phone),
+        phone: cleanPhone,
         role,
         ...(name.trim() ? { name: name.trim() } : {}),
         ...(role === "resort" ? { resortSlug: resortSlug.trim() } : {}),
@@ -175,13 +199,17 @@ function StaffForm({ initial, onClose, onSaved }: { initial: Partial<User>; onCl
     onSaved(r.data.user);
   }
 
+  const fieldError =
+    error === "invalid_phone"
+      ? apiErrorText(error, lang)
+      : error && !["invalid_role", "invalid_resort_slug", "cannot_change_admin"].includes(error) && error.includes(" ")
+        ? error
+        : undefined;
+
   return (
     <Modal open onClose={onClose} title={isNew ? t("เพิ่มบัญชี", "Add account") : t(`แก้ไข ${initial.name}`, `Edit ${initial.name}`)}>
       <form onSubmit={save} className="space-y-4">
-        <Field
-          label={t("เบอร์โทร (ใช้เข้าระบบ)", "Phone (used to sign in)")}
-          error={error === "invalid_phone" ? apiErrorText(error, lang) : undefined}
-        >
+        <Field label={t("เบอร์โทร (ใช้เข้าระบบ)", "Phone (used to sign in)")} error={fieldError}>
           <Input
             type="tel"
             name="phone"

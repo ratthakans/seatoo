@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CloudLightning, Plane, RefreshCw } from "lucide-react";
 import { fmtDate } from "@seatoo/domain/format";
+import type { GuaranteeStatus } from "@seatoo/domain/guarantee";
 import type { FlightDelayRecord } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, Input, cn } from "@/components/shared/ui";
@@ -14,7 +15,7 @@ import {
   useGuaranteeCases,
   useSortedCases,
 } from "@/components/backoffice/guarantee-cases";
-import { apiErrorText } from "@/components/backoffice/status";
+import { apiErrorText, guaranteeLabel } from "@/components/backoffice/status";
 
 /** Minimal booking row the admin page passes in for the force-majeure picker. */
 export interface FmBookingRow {
@@ -24,11 +25,11 @@ export interface FmBookingRow {
   date: string;
   flight: string;
   boat: string;
-  guarantee: string | null;
+  guarantee: GuaranteeStatus | null;
 }
 
 /** R-3: open guarantee cases (same actions as the Host portal). */
-export function OpsGuaranteeCases({ refreshKey }: { refreshKey?: number }) {
+export function OpsGuaranteeCases({ refreshKey, onChanged }: { refreshKey?: number; onChanged?: () => void }) {
   const { lang, t } = useT();
   const { cases, error, loading, reload } = useGuaranteeCases();
   const sorted = useSortedCases(cases);
@@ -44,7 +45,13 @@ export function OpsGuaranteeCases({ refreshKey }: { refreshKey?: number }) {
       {cases === null && !error ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
       ) : (
-        <GuaranteeCaseList cases={sorted} onChanged={reload} />
+        <GuaranteeCaseList
+          cases={sorted}
+          onChanged={() => {
+            reload();
+            onChanged?.();
+          }}
+        />
       )}
     </div>
   );
@@ -160,7 +167,7 @@ export function ForceMajeurePanel({ bookings, onOpened }: { bookings: FmBookingR
                     <span className="font-mono">{b.code}</span> · {fmtDate(b.date, lang)} · {b.flight} · {t("เรือ", "boat")} {b.boat}
                   </p>
                 </div>
-                {b.guarantee && <Badge tone="warning">{b.guarantee}</Badge>}
+                {b.guarantee && <Badge tone="warning">{guaranteeLabel(b.guarantee, lang)}</Badge>}
               </label>
             );
           })}

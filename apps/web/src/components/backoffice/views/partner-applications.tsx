@@ -64,9 +64,13 @@ export function PartnerApplicationsPanel() {
         <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
           <Building2 className="h-4 w-4 text-brand-700" />
           {t("ใบสมัครพาร์ทเนอร์", "Partner applications")}
-          {leads && <Badge tone={open ? "coral" : "neutral"}>{open}</Badge>}
+          {leads && (
+            <Badge tone={open ? "coral" : "neutral"}>
+              {open > 0 ? t(`รอตรวจ ${open} / ${leads.length}`, `${open} open / ${leads.length}`) : leads.length}
+            </Badge>
+          )}
         </h2>
-        <Button size="sm" variant="ghost" loading={loading} onClick={load} aria-label={label("action.retry", lang)}>
+        <Button size="sm" variant="ghost" loading={loading} onClick={load} aria-label={t("รีเฟรช", "Refresh")}>
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
@@ -228,9 +232,19 @@ function ApproveModal({ lead, onClose, onApproved }: { lead: PartnerLead; onClos
             />
           </Field>
           <Field
-            label={t("เบอร์โทรสำหรับเข้าระบบ (ถ้าไม่ใช้เบอร์ในใบสมัคร)", "Login phone (if not the one on the application)")}
+            label={
+              lead.phone
+                ? t("เบอร์โทรสำหรับเข้าระบบ (ถ้าไม่ใช้เบอร์ในใบสมัคร)", "Login phone (if not the one on the application)")
+                : t("เบอร์โทรสำหรับเข้าระบบ (จำเป็น)", "Login phone (required)")
+            }
             hint={lead.phone ? t(`เว้นว่าง = ใช้ ${lead.phone}`, `Leave empty to use ${lead.phone}`) : undefined}
-            error={error === "phone_required" || error === "invalid_phone" ? apiErrorText(error, lang) : undefined}
+            error={
+              error === "phone_required"
+                ? t("กรุณากรอกเบอร์โทรสำหรับเข้าระบบรีสอร์ต", "Enter a phone number for the resort login")
+                : error === "invalid_phone"
+                  ? apiErrorText(error, lang)
+                  : undefined
+            }
           >
             <Input
               type="tel"
@@ -238,6 +252,7 @@ function ApproveModal({ lead, onClose, onApproved }: { lead: PartnerLead; onClos
               onChange={(e) => setPhone(e.target.value)}
               name="phone"
               placeholder={lead.phone ?? "081-234-5678"}
+              invalid={error === "phone_required" || error === "invalid_phone"}
             />
           </Field>
           {error && !["invalid_resort_slug", "phone_required", "invalid_phone"].includes(error) && (

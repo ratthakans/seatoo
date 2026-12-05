@@ -163,7 +163,13 @@ export function AdminConsole({ user }: { user: User | null }) {
         // Force-majeure panel sits beside the cases only on wide screens (xl); below that it stacks underneath.
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
-            <OpsGuaranteeCases refreshKey={casesRefresh} />
+            <OpsGuaranteeCases
+              refreshKey={casesRefresh}
+              onChanged={() => {
+                ops.reload();
+                router.refresh();
+              }}
+            />
           </div>
           <div className="min-w-0">
             <ForceMajeurePanel

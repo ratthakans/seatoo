@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { RESORTS, findResort } from "@seatoo/domain/resorts";
 import type { User } from "@seatoo/domain/types";
-import { getUser } from "@/lib/session";
+import { getT, getUser } from "@/lib/session";
 import { PartnerShell } from "@/components/backoffice/partner-shell";
 import { AdminConsole } from "@/components/backoffice/admin-console";
 import { ResortDashboard } from "@/components/backoffice/resort-dashboard";
@@ -21,20 +21,26 @@ export const metadata: Metadata = { title: "Dashboard", robots: { index: false }
  * with no Backoffice view see a "no access" screen.
  */
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string; resort?: string }> }) {
-  const [user, sp] = await Promise.all([getUser(), searchParams]);
+  const [user, sp, { t }] = await Promise.all([getUser(), searchParams, getT()]);
   const dest = dashboardDestination(user, sp.view);
   if ("redirect" in dest || !user) redirect("redirect" in dest ? dest.redirect : "/login?next=/dashboard");
   if ("noAccess" in dest) {
     return (
-      <PartnerShell user={user} portalTitle="SEATOO" portalSubtitle="Backoffice">
+      <PartnerShell user={user} portalTitle="SEATOO" portalSubtitle={t("ระบบหลังบ้าน", "Backoffice")}>
         <NoBackofficeAccess />
       </PartnerShell>
     );
   }
-  return renderView(user, dest.view, dest.support, sp.resort);
+  return renderView(user, dest.view, dest.support, sp.resort, t);
 }
 
-function renderView(user: User, view: BackofficeView, support: boolean, resortParam: string | undefined) {
+function renderView(
+  user: User,
+  view: BackofficeView,
+  support: boolean,
+  resortParam: string | undefined,
+  t: (th: string, en: string) => string,
+) {
   switch (view) {
     case "resort": {
       // Resort users always see their own resort; admin picks one with ?resort=<slug>.
@@ -45,7 +51,7 @@ function renderView(user: User, view: BackofficeView, support: boolean, resortPa
           user={user}
           activeView={view}
           portalTitle={resort?.name ?? "SEATOO Resort Partner"}
-          portalSubtitle="Arrival Sync & commission"
+          portalSubtitle={t("แจ้งแขกมาถึง & ค่าคอมมิชชัน", "Arrival Sync & commission")}
         >
           {support && slug && <AdminResortPicker slug={slug} />}
           <ResortDashboard user={user} resortSlug={slug} resortName={resort?.name ?? slug ?? "—"} />
@@ -55,7 +61,12 @@ function renderView(user: User, view: BackofficeView, support: boolean, resortPa
 
     case "pier":
       return (
-        <PartnerShell user={user} activeView={view} portalTitle="SEATOO Host" portalSubtitle="Hat Yai airport · Pak Bara pier">
+        <PartnerShell
+          user={user}
+          activeView={view}
+          portalTitle="SEATOO Host"
+          portalSubtitle={t("ท่าเรือปากบารา · เช็กอินและส่งต่อหน้าหาด", "Pak Bara pier · check-in & beach handover")}
+        >
           {support && <AdminViewingAs label="SEATOO Host" />}
           <HostView user={user} />
         </PartnerShell>
@@ -67,7 +78,7 @@ function renderView(user: User, view: BackofficeView, support: boolean, resortPa
           user={user}
           activeView={view}
           portalTitle={support ? "SEATOO Driver" : user.name || "SEATOO Driver"}
-          portalSubtitle="HDY airport ↔ Pak Bara pier"
+          portalSubtitle={t("สนามบินหาดใหญ่ (Gate 4) ↔ ท่าเรือปากบารา", "HDY airport (Gate 4) ↔ Pak Bara pier")}
         >
           {support && <AdminViewingAs label="Driver" />}
           <DriverView user={user} />
@@ -80,7 +91,7 @@ function renderView(user: User, view: BackofficeView, support: boolean, resortPa
           user={user}
           activeView={view}
           portalTitle="SEATOO Operations"
-          portalSubtitle="Guarantee cases, refunds, bookings, leads & delay log"
+          portalSubtitle={t("เคสการันตี · Auto-Ops · จัดรถ Gate 4 · การจอง", "Guarantee cases, Auto-Ops, Gate 4 vans & bookings")}
         >
           <AdminConsole user={user} />
         </PartnerShell>

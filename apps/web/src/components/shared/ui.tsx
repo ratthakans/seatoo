@@ -134,7 +134,7 @@ export function Select({ className, children, ...rest }: React.SelectHTMLAttribu
   return (
     <select
       className={cn(
-        "h-11 w-full appearance-none rounded-xl border border-slate-300 bg-white bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%2364748b%22 stroke-width=%222%22><path d=%22M4 6l4 4 4-4%22/></svg>')] bg-[length:16px] bg-[right_12px_center] bg-no-repeat pl-3.5 pr-9 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100",
+        "h-11 w-full appearance-none rounded-xl border border-slate-300 bg-white bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%2364748b%22 stroke-width=%222%22><path d=%22M4 6l4 4 4-4%22/></svg>')] bg-[length:16px] bg-[right_12px_center] bg-no-repeat py-0 pl-3.5 pr-9 text-sm leading-normal text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100",
         className,
       )}
       {...rest}

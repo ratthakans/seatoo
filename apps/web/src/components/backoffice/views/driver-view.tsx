@@ -82,10 +82,15 @@ export function DriverView({ user }: { user: User | null }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant={date === today ? "primary" : "outline"} onClick={() => setDate(today)}>
+        <Button size="sm" className="min-h-11 sm:min-h-9" variant={date === today ? "primary" : "outline"} onClick={() => setDate(today)}>
           {t("วันนี้", "Today")}
         </Button>
-        <Button size="sm" variant={date === addDays(today, 1) ? "primary" : "outline"} onClick={() => setDate(addDays(today, 1))}>
+        <Button
+          size="sm"
+          className="min-h-11 sm:min-h-9"
+          variant={date === addDays(today, 1) ? "primary" : "outline"}
+          onClick={() => setDate(addDays(today, 1))}
+        >
           {t("พรุ่งนี้", "Tomorrow")}
         </Button>
         <div className="w-40">
@@ -93,11 +98,11 @@ export function DriverView({ user }: { user: User | null }) {
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="h-9"
+            className="h-11 sm:h-9"
             aria-label={t("วันที่", "Date")}
           />
         </div>
-        <Button size="sm" variant="ghost" loading={loading} onClick={() => void load(date)} className="ml-auto">
+        <Button size="sm" variant="ghost" loading={loading} onClick={() => void load(date)} className="ml-auto min-h-11 sm:min-h-9">
           <RefreshCw className="h-4 w-4" />
           {t("รีเฟรช", "Refresh")}
         </Button>
@@ -119,7 +124,7 @@ export function DriverView({ user }: { user: User | null }) {
         !error && <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
       ) : shown.runs.length === 0 ? (
         <Card className="p-5 text-sm text-slate-600" data-testid="driver-no-runs">
-          {t("ไม่มีงานรับส่งในวันนี้", "No runs on this date.")}
+          {date === today ? t("ไม่มีงานรับส่งในวันนี้", "No runs today.") : t("ไม่มีงานรับส่งในวันที่เลือก", "No runs on this date.")}
         </Card>
       ) : (
         <>
@@ -165,14 +170,14 @@ function RunCard({ run, t, lang, onUpdated }: { run: DriverRun; t: T; lang: "th"
   const title = toPier
     ? t(`เรือ ${run.boat ?? "—"}`, `Boat ${run.boat ?? "—"}`)
     : run.boat
-      ? t(`เรือกลับถึงปากบารา ${run.boat}`, `Return boat ${run.boat}`)
+      ? t(`เรือออกจากหลีเป๊ะ ${run.boat} (ถึงปากบารา +1.5 ชม.)`, `Boat leaves Lipe ${run.boat} (arr. Pak Bara +1.5h)`)
       : t("แขกยังไม่ได้เลือกเรือกลับ", "Return boat not chosen yet");
 
   async function sendEvent(code: string, event: "at_gate_4" | "picked_up" | "arrived_pier") {
     setBusy(`${code}:${event}`);
     const r = await callApi<{ ok: boolean }>("/api/v1/driver/events", {
       method: "POST",
-      body: JSON.stringify({ bookingCode: code, event }),
+      body: { bookingCode: code, event },
     });
     setBusy(null);
     if (r.ok) {
@@ -235,6 +240,7 @@ function RunCard({ run, t, lang, onUpdated }: { run: DriverRun; t: T; lang: "th"
                       key={ev}
                       size="sm"
                       variant="outline"
+                      className="min-h-11"
                       loading={busy === `${b.code}:${ev}`}
                       disabled={busy !== null}
                       onClick={() => void sendEvent(b.code, ev)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, Building2, Bus, Globe, Grid, LayoutDashboard, LogOut, Menu, QrCode, X } from "lucide-react";
@@ -43,6 +43,15 @@ export function PartnerShell({
   const { openAuth } = useAuthModal();
   const toast = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
 
   async function logout() {
     await fetch("/api/v1/auth/logout", { method: "POST" });
@@ -168,7 +177,7 @@ export function PartnerShell({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-linen lg:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-linen lg:hidden"
               aria-label="menu"
             >
               <Menu className="h-5 w-5" />

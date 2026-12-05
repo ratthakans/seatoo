@@ -7,10 +7,20 @@ import { thb } from "@seatoo/domain/format";
 import { ROUTES } from "@seatoo/domain/routes";
 import type { DriverProfile } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
-import { Button, Card, Input } from "@/components/shared/ui";
+import { Button, Card, Input, Select } from "@/components/shared/ui";
 import { addDays, bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { callApi } from "./api";
 import type { OpsRow } from "./ops-bookings";
+
+/** Default HDY Gate 4 van pickup time = scheduled flight arrival + 45 min baggage/deplane buffer. */
+function defaultVanTime(arrival: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(arrival.trim());
+  if (!m) return arrival;
+  const total = Number(m[1]) * 60 + Number(m[2]) + 45;
+  const hh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+  const mm = String(total % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
 
 interface GateMetrics {
   paymentProvider: string;
@@ -112,14 +122,15 @@ export function AutoOpsOverviewPanel() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <GateCard
               icon={<TrendingUp className="h-4 w-4 text-brand-700" />}
-              title={t("Paid Passengers (ด่าน 2)", "Paid Passengers (Gate 2)")}
+              title={t("ผู้โดยสารชำระเงิน (ด่าน 2)", "Paid Passengers (Gate 2)")}
               value={`${metrics.paidPax} / ${metrics.gate2.paxTargetMin}–${metrics.gate2.paxTargetMax}`}
               sub={t(`${metrics.paidBookings} การจอง · เป้า 60–100 คน`, `${metrics.paidBookings} bookings · target 60–100 pax`)}
               passed={metrics.gate2.paxPassed}
+              progressPct={Math.min(100, Math.round((metrics.paidPax / metrics.gate2.paxTargetMax) * 100))}
             />
             <GateCard
               icon={<Activity className="h-4 w-4 text-brand-700" />}
-              title={t("Avg Contribution / คน (Stripe)", "Avg Contribution / pax (Stripe)")}
+              title={t("กำไรขั้นต้นเฉลี่ย / คน", "Avg Contribution / pax")}
               value={thb(metrics.avgContributionPerPaxThb)}
               sub={t(
                 `เกณฑ์ ≥ ${thb(metrics.gate2.marginTargetThb)} · คุ้มทุน ${metrics.leanBreakEvenPax} คน/ด.`,
@@ -129,17 +140,21 @@ export function AutoOpsOverviewPanel() {
             />
             <GateCard
               icon={<CheckCircle2 className="h-4 w-4 text-brand-700" />}
-              title={t("Completion Rate", "Completion Rate")}
-              value={`${metrics.completionRatePct}%`}
-              sub={t(
-                `ถึงเกาะ ${metrics.completedTripsCount}/${metrics.pastTripsCount} ทริป · เกณฑ์ ≥ ${metrics.gate2.completionTargetPct}%`,
-                `Arrived ${metrics.completedTripsCount}/${metrics.pastTripsCount} · target ≥ ${metrics.gate2.completionTargetPct}%`,
-              )}
-              passed={metrics.gate2.completionPassed}
+              title={t("อัตราถึงเกาะสำเร็จ", "Completion Rate")}
+              value={metrics.pastTripsCount > 0 ? `${metrics.completionRatePct}%` : "—"}
+              sub={
+                metrics.pastTripsCount > 0
+                  ? t(
+                      `ถึงเกาะ ${metrics.completedTripsCount}/${metrics.pastTripsCount} ทริป · เกณฑ์ ≥ ${metrics.gate2.completionTargetPct}%`,
+                      `Arrived ${metrics.completedTripsCount}/${metrics.pastTripsCount} · target ≥ ${metrics.gate2.completionTargetPct}%`,
+                    )
+                  : t("รอทริปแรกเดินทางเสร็จสิ้น", "Awaiting first completed trip")
+              }
+              passed={metrics.pastTripsCount > 0 && metrics.gate2.completionPassed}
             />
             <GateCard
               icon={<Gauge className="h-4 w-4 text-brand-700" />}
-              title={t("Zero-Fee Rollover & Delay Cost", "Zero-Fee Rollover & Delay Cost")}
+              title={t("เลื่อนเรือฟรี & ต้นทุนดีเลย์", "Zero-Fee Rollover & Delay Cost")}
               value={`${metrics.zeroFeeRolloverCount} ${t("เคสฟรี", "free")}`}
               sub={t(
                 `ต้นทุนแก้เหตุสะสม ${thb(metrics.totalGuaranteeCostAbsorbedThb)} · Stripe fee ${thb(metrics.totalStripeFeesThb)}`,
@@ -149,13 +164,29 @@ export function AutoOpsOverviewPanel() {
             />
           </div>
 
-          <Card className="grid gap-3 p-4 text-sm sm:grid-cols-4">
+          <Card className="grid gap-3 p-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <p className="text-xs text-slate-500">{t("รายได้รวม (Gross)", "Gross Revenue")}</p>
               <p className="font-bold text-slate-900 tabular">{thb(metrics.grossRevenueThb)}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">{t("ค่าธรรมเนียม Stripe ประมาณการ", "Est. Stripe Fees")}</p>
+              <p className="text-xs text-slate-500">{t("ต้นทุนรถ–เรือ–หางยาว (COGS)", "Est. Van/Boat COGS")}</p>
+              <p className="font-bold text-slate-900 tabular">
+                -
+                {thb(
+                  Math.max(
+                    0,
+                    metrics.grossRevenueThb -
+                      metrics.totalStripeFeesThb -
+                      metrics.totalCommissionThb -
+                      metrics.totalGuaranteeCostAbsorbedThb -
+                      metrics.totalContributionThb,
+                  ),
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">{t("ค่าธรรมเนียม Stripe", "Est. Stripe Fees")}</p>
               <p className="font-bold text-slate-900 tabular">-{thb(metrics.totalStripeFeesThb)}</p>
             </div>
             <div>
@@ -292,7 +323,7 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
     setAdding(true);
     const r = await callApi<{ driver: DriverProfile }>("/api/v1/ops/drivers", {
       method: "POST",
-      body: JSON.stringify({ name: newName, phone: newPhone, vanPlate: newPlate }),
+      body: { name: newName, phone: newPhone, vanPlate: newPlate },
     });
     setAdding(false);
     if (r.ok) {
@@ -315,12 +346,12 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
     setBusyCode(b.code);
     const r = await callApi<{ magicUrl: string; notified: boolean }>(`/api/v1/ops/bookings/${encodeURIComponent(b.code)}/dispatch`, {
       method: "PATCH",
-      body: JSON.stringify({
+      body: {
         driverId,
-        vanTime: vanTime[b.code] || b.dispatch?.vanTime || b.flight.scheduledArrival,
+        vanTime: vanTime[b.code] || b.dispatch?.vanTime || defaultVanTime(b.flight.scheduledArrival),
         roomNumber: roomNumber[b.code] ?? b.roomNumber,
         notifyGuest: true,
-      }),
+      },
     });
     setBusyCode(null);
     if (r.ok) {
@@ -411,20 +442,20 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-4">
-                  <select
-                    className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                  <Select
                     value={selectedDriver[b.code] ?? b.dispatch?.driverId ?? drivers[0]?.id ?? ""}
                     onChange={(e) => setSelectedDriver((s) => ({ ...s, [b.code]: e.target.value }))}
+                    aria-label={t("เลือกคนขับ", "Select driver")}
                   >
                     {drivers.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name} ({d.vanPlate})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <Input
-                    placeholder={t("เวลารถตู้ (เช่น 08:45)", "Van time")}
-                    value={vanTime[b.code] ?? b.dispatch?.vanTime ?? b.flight.scheduledArrival}
+                    placeholder={t("เวลารถตู้ (เช่น 08:50)", "Van time")}
+                    value={vanTime[b.code] ?? b.dispatch?.vanTime ?? defaultVanTime(b.flight.scheduledArrival)}
                     onChange={(e) => setVanTime((s) => ({ ...s, [b.code]: e.target.value }))}
                   />
                   <Input
@@ -470,15 +501,17 @@ function GateCard({
   value,
   sub,
   passed,
+  progressPct,
 }: {
   icon: React.ReactNode;
   title: string;
   value: string;
   sub: string;
   passed: boolean;
+  progressPct?: number;
 }) {
   return (
-    <Card className="space-y-1 p-4">
+    <Card className="space-y-1.5 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
           {icon}
@@ -493,6 +526,11 @@ function GateCard({
         </span>
       </div>
       <p className="text-2xl font-bold text-slate-900 tabular">{value}</p>
+      {progressPct !== undefined && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-hairline">
+          <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${progressPct}%` }} />
+        </div>
+      )}
       <p className="text-xs text-slate-500">{sub}</p>
     </Card>
   );

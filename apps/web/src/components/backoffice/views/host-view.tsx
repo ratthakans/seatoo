@@ -125,10 +125,15 @@ export function HostView({ user }: { user: User | null }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant={date === today ? "primary" : "outline"} onClick={() => setDate(today)}>
+        <Button size="sm" className="min-h-11 sm:min-h-9" variant={date === today ? "primary" : "outline"} onClick={() => setDate(today)}>
           {t("วันนี้", "Today")}
         </Button>
-        <Button size="sm" variant={date === addDays(today, 1) ? "primary" : "outline"} onClick={() => setDate(addDays(today, 1))}>
+        <Button
+          size="sm"
+          className="min-h-11 sm:min-h-9"
+          variant={date === addDays(today, 1) ? "primary" : "outline"}
+          onClick={() => setDate(addDays(today, 1))}
+        >
           {t("พรุ่งนี้", "Tomorrow")}
         </Button>
         <div className="w-40">
@@ -136,11 +141,11 @@ export function HostView({ user }: { user: User | null }) {
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="h-9"
+            className="h-11 sm:h-9"
             aria-label={t("วันที่", "Date")}
           />
         </div>
-        <Button size="sm" variant="ghost" loading={loading} onClick={reload} className="ml-auto">
+        <Button size="sm" variant="ghost" loading={loading} onClick={reload} className="ml-auto min-h-11 sm:min-h-9">
           <RefreshCw className="h-4 w-4" />
           {t("รีเฟรช", "Refresh")}
         </Button>
@@ -153,7 +158,7 @@ export function HostView({ user }: { user: User | null }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("ค้นหาด่วน: ชื่อแขก, รหัส ST-, ไฟลท์ หรือทะเบียนรถตู้…", "Quick search: guest name, ST- code, flight or van plate…")}
+          placeholder={t("ค้นหาด่วน: ชื่อแขก, ST-, ไฟลท์, ทะเบียนรถ…", "Quick search: name, ST-, flight, plate…")}
           aria-label={t("ค้นหาแขกวันนี้", "Search today's guests")}
           className="pl-10"
         />
@@ -285,18 +290,17 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
       `/api/v1/ops/bookings/${encodeURIComponent(b.code)}/arrival-sync`,
       {
         method: "POST",
-        body: JSON.stringify({}),
+        body: {},
       },
     );
     setSyncing(false);
     if (r.ok) {
       onUpdated(r.data.booking);
-      toast(
-        "success",
-        r.data.sent
-          ? t("ส่ง LINE Arrival Sync แล้ว", "LINE Arrival Sync sent")
-          : t("บันทึก Arrival Sync แล้ว (รอตั้งค่า LINE key)", "Arrival Sync logged (LINE unconfigured)"),
-      );
+      if (r.data.sent) {
+        toast("success", t("ส่ง LINE Arrival Sync ถึงฟร้อนท์รีสอร์ตแล้ว", "LINE Arrival Sync sent to resort front desk"));
+      } else {
+        toast("info", t("บันทึกเวลา sync แล้ว (ยังไม่ได้ตั้งค่า LINE key)", "Arrival Sync logged (LINE key not configured yet)"));
+      }
     } else {
       toast("error", apiErrorText(r.error, lang));
     }
@@ -335,8 +339,10 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
               {b.contact.phone}
             </a>
           </p>
-          {/* Names only — never the ID numbers (those live in the manifest CSV). */}
-          <p className="mt-0.5 text-xs text-slate-500">{b.passengers.map((p) => p.fullName).join(", ")}</p>
+          {/* Names only — skip if single traveller with identical contact name. */}
+          {(b.passengers.length > 1 || b.passengers[0]?.fullName !== b.contact.name) && (
+            <p className="mt-0.5 text-xs text-slate-500">{b.passengers.map((p) => p.fullName).join(", ")}</p>
+          )}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
             {b.dispatch && (
               <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-800">

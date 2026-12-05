@@ -88,10 +88,11 @@ export function ResortDashboard({
   }, [load]);
 
   const today = bangkokToday();
+  const pendingCount = useMemo(() => (arrivals ?? []).filter((a) => a.status === "pending_payment").length, [arrivals]);
   const groups = useMemo(() => {
     const map = new Map<string, Arrival[]>();
     for (const a of arrivals ?? []) {
-      if (a.status === "cancelled") continue;
+      if (a.status === "cancelled" || a.status === "pending_payment") continue;
       const key = a.boatDate || a.date;
       map.set(key, [...(map.get(key) ?? []), a]);
     }
@@ -125,7 +126,9 @@ export function ResortDashboard({
   }
 
   const resortLink = `${PUBLIC_ORIGIN}/r/${resortSlug}`;
-  const upcoming = (arrivals ?? []).filter((a) => a.status !== "cancelled" && (a.boatDate || a.date) >= today);
+  const upcoming = (arrivals ?? []).filter(
+    (a) => (a.status === "confirmed" || a.status === "completed") && (a.boatDate || a.date) >= today,
+  );
   const upcomingPax = upcoming.reduce((s, a) => s + a.pax, 0);
   const openIssues = upcoming.filter((a) => a.guarantee && a.guarantee !== "resolved" && a.guarantee !== "on_track").length;
 
@@ -150,12 +153,16 @@ export function ResortDashboard({
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi
           icon={<Users className="h-4 w-4" />}
           label={t("แขกที่จะมาถึง", "Upcoming guests")}
           value={arrivals ? `${upcomingPax}` : "…"}
-          sub={t(`${upcoming.length} การจอง`, `${upcoming.length} bookings`)}
+          sub={
+            pendingCount > 0
+              ? t(`${upcoming.length} ยืนยัน · ${pendingCount} รอชำระ`, `${upcoming.length} confirmed · ${pendingCount} unpaid`)
+              : t(`${upcoming.length} การจอง`, `${upcoming.length} bookings`)
+          }
         />
         <Kpi
           icon={<Wallet className="h-4 w-4" />}

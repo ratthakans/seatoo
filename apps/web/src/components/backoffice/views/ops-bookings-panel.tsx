@@ -70,8 +70,8 @@ export function OpsBookingsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 flex-1 basis-56">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
           <Input
             type="search"
@@ -82,28 +82,31 @@ export function OpsBookingsPanel({
             className="pl-9"
           />
         </div>
-        <Select
-          value={status}
-          onChange={(e) => setStatus(e.target.value as ConciergeStatus | "all")}
-          aria-label={t("สถานะ", "Status")}
-          className="w-auto min-w-0 max-w-full"
-        >
-          <option value="all">{t("ทุกสถานะ", "All statuses")}</option>
-          {BOOKING_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {bookingLabel(s, lang)}
-            </option>
-          ))}
-        </Select>
-        <Button
-          size="sm"
-          variant="ghost"
-          loading={loading || (wanted !== null && search.loading)}
-          onClick={reloadAll}
-          aria-label={label("action.retry", lang)}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ConciergeStatus | "all")}
+            aria-label={t("สถานะ", "Status")}
+            className="w-full sm:w-44"
+          >
+            <option value="all">{t("ทุกสถานะ", "All statuses")}</option>
+            {BOOKING_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {bookingLabel(s, lang)}
+              </option>
+            ))}
+          </Select>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-11 w-11 shrink-0 p-0"
+            loading={loading || (wanted !== null && search.loading)}
+            onClick={reloadAll}
+            aria-label={t("รีเฟรช", "Refresh")}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {shownError && <p className="text-sm text-red-700">{apiErrorText(shownError, lang)}</p>}
