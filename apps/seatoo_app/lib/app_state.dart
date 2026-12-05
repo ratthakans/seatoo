@@ -19,9 +19,11 @@ class AppState extends ChangeNotifier {
   static const _tokenKey = 'seatoo_guest_token';
   static const _codesKey = 'seatoo_booking_codes';
   static const _langKey = 'seatoo_lang';
+  static const _cachePrefix = 'seatoo_ticket_cache_';
 
   final SeatooApi api;
   final FlutterSecureStorage _storage;
+  final Map<String, ({BookingView view, DateTime savedAt})> _memCache = {};
 
   User? user;
   bool ready = false;
@@ -76,10 +78,45 @@ class AppState extends ChangeNotifier {
 
   Future<void> forgetCode(String code) async {
     savedCodes = savedCodes.where((c) => c != code).toList();
+    _memCache.remove(code.trim().toUpperCase());
     notifyListeners();
     try {
       await _storage.write(key: _codesKey, value: jsonEncode(savedCodes));
+      await _storage.delete(key: '$_cachePrefix${code.trim().toUpperCase()}');
     } catch (_) {}
+  }
+
+  /// Stores the latest Boarding Pass locally so guests can open their QR & Gate 4 details
+  /// even without signal at Pak Bara Pier or out at sea.
+  Future<void> cacheBookingView(BookingView view) async {
+    final code = view.booking.code.trim().toUpperCase();
+    if (code.isEmpty) return;
+    final now = DateTime.now();
+    _memCache[code] = (view: view, savedAt: now);
+    try {
+      await _storage.write(
+        key: '$_cachePrefix$code',
+        value: jsonEncode({'savedAt': now.toUtc().toIso8601String(), 'view': view.toJson()}),
+      );
+    } catch (_) {}
+  }
+
+  Future<({BookingView view, DateTime savedAt})?> loadCachedBookingView(String code) async {
+    final c = code.trim().toUpperCase();
+    final mem = _memCache[c];
+    if (mem != null) return mem;
+    try {
+      final raw = await _storage.read(key: '$_cachePrefix$c');
+      if (raw == null) return null;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final view = BookingView.fromJson(Map<String, dynamic>.from(map['view'] as Map));
+      final savedAt = DateTime.tryParse((map['savedAt'] as String?) ?? '')?.toLocal() ?? DateTime.now();
+      final entry = (view: view, savedAt: savedAt);
+      _memCache[c] = entry;
+      return entry;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Returns null on success, or a message.

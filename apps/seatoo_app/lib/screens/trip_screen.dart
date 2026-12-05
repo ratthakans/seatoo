@@ -20,6 +20,8 @@ class TripScreen extends StatefulWidget {
 class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   BookingView? _view;
   ApiException? _error;
+  bool _offline = false;
+  DateTime? _cachedAt;
 
   @override
   void initState() {
@@ -47,16 +49,34 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     final app = AppScope.of(context);
+    if (_view == null) {
+      final cached = await app.loadCachedBookingView(widget.code);
+      if (cached != null && mounted) {
+        setState(() {
+          _view = cached.view;
+          _cachedAt = cached.savedAt;
+        });
+      }
+    }
     try {
       final v = await app.api.booking(widget.code);
+      await app.cacheBookingView(v);
       if (mounted) {
         setState(() {
           _view = v;
           _error = null;
+          _offline = false;
+          _cachedAt = DateTime.now();
         });
       }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted) {
+        if (_view != null) {
+          setState(() => _offline = true);
+        } else {
+          setState(() => _error = e);
+        }
+      }
     }
   }
 
@@ -100,13 +120,43 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                         ),
                       ],
                     )
-            : ListView(
+            : SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 32),
-                children: [
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   _Header(view: v),
+                  if (_offline)
+                    Container(
+                      key: const Key('offline-banner'),
+                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: SeaColors.warn.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(SeaRadius.md),
+                        border: Border.all(color: SeaColors.warn.withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.cloud_off, size: 18, color: SeaColors.warn),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              app.t(
+                                'Offline Boarding Pass${_cachedAt != null ? ' · Saved ${hhmm(_cachedAt!)}' : ''} — your QR works without signal. Pull down to refresh when online.',
+                                'โหมดออฟไลน์${_cachedAt != null ? ' · บันทึกเมื่อ ${hhmm(_cachedAt!)} น.' : ''} — แสดง QR ขึ้นรถ–เรือได้โดยไม่ต้องใช้เน็ต ดึงลงเพื่ออัปเดตเมื่อมีสัญญาณ',
+                              ),
+                              style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay, onRefresh: _load),
                   if (v.booking.isConfirmed) _Ticket(view: v),
                   if (v.booking.isConfirmed) _DispatchCard(booking: v.booking, onRefresh: _load),
+                  if (v.booking.isConfirmed) const _WayfindingCard(),
                   if ((v.booking.isConfirmed || v.booking.isPending) &&
                       v.booking.returnDate.compareTo(bangkokToday()) >= 0)
                     _ReturnBoatCard(booking: v.booking, onRefresh: _load),
@@ -129,6 +179,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ],
+                ),
               ),
       ),
     );
@@ -194,14 +245,61 @@ class _DispatchCardState extends State<_DispatchCard> {
             ),
             const SizedBox(height: 8),
             if (d != null) ...[
-              Text('${d.driverName} · ${d.vanPlate}', style: SeaType.style(SeaType.body, weight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(
-                app.t(
-                  'Meet at ${d.pickupPoint} (${d.vanTime}) — look for the SEATOO sign.',
-                  'จุดนัดพบ ${d.pickupPoint} (รอบรถ ${d.vanTime}) — มองหาป้าย SEATOO',
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: SeaColors.background,
+                  borderRadius: BorderRadius.circular(SeaRadius.md),
+                  border: Border.all(color: SeaColors.hairline),
                 ),
-                style: SeaType.style(SeaType.small, color: SeaColors.muted),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: SeaColors.navy,
+                      child: Text(
+                        d.driverName.isNotEmpty ? d.driverName.characters.first : 'D',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(d.driverName, style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy)),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${d.vanPlate} · ★ 4.97 ${app.t('Verified Driver', 'คนขับผ่านการรับรอง')}',
+                            style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.sea),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            app.t(
+                              'Meet at ${d.pickupPoint} (${d.vanTime}) — SEATOO sign',
+                              'จุดนัดพบ ${d.pickupPoint} (รอบรถ ${d.vanTime}) — ป้าย SEATOO',
+                            ),
+                            style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (d.driverPhone != null && d.driverPhone!.isNotEmpty)
+                      IconButton.outlined(
+                        tooltip: app.t('Call driver', 'โทรหาคนขับ'),
+                        onPressed: () async {
+                          hapticTap();
+                          final tel = Uri(scheme: 'tel', path: d.driverPhone);
+                          final ok = await launchUrl(tel);
+                          if (!ok && context.mounted) {
+                            Clipboard.setData(ClipboardData(text: d.driverPhone!));
+                            showSnack(context, app.t('Copied driver phone: ${d.driverPhone}', 'คัดลอกเบอร์คนขับแล้ว: ${d.driverPhone}'));
+                          }
+                        },
+                        icon: const Icon(Icons.call, size: 18, color: SeaColors.navy),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -392,6 +490,22 @@ class _PayCard extends StatelessWidget {
                 'เปิดหน้าชำระเงิน Stripe ของ SEATOO เมื่อจ่ายเสร็จสลับกลับมาที่แอปนี้ ตั๋ว QR จะขึ้นอัตโนมัติ',
               ),
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.verified_user_outlined, size: 14, color: SeaColors.ok),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    t(
+                      'Free date change ≥48 h prior · Missed-boat rebooking & overnight covered',
+                      'เลื่อนวันฟรีล่วงหน้า ≥48 ชม. · คุ้มครองตกรอบเรือและที่พักค้างคืน',
+                    ),
+                    style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.navy),
+                  ),
+                ),
+              ],
             ),
             Align(
               alignment: Alignment.centerRight,
@@ -687,6 +801,115 @@ class _Details extends StatelessWidget {
             row(
               t('Pay on site', 'ชำระหน้างาน'),
               '${baht(b.parkFeeDueOnSite)} ${t('Tarutao park fee', 'ค่าอุทยานตะรุเตา')}',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Visual meeting-point guide + 1-tap Maps links for HDY Gate 4 and Pak Bara Pier Counter B.
+class _WayfindingCard extends StatelessWidget {
+  const _WayfindingCard();
+
+  Future<void> _openMaps(BuildContext context, String query) async {
+    hapticTap();
+    final app = AppScope.of(context);
+    final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}');
+    var ok = false;
+    try {
+      ok = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok && context.mounted) {
+      showSnack(context, app.t('Couldn’t open Maps.', 'เปิดแผนที่ไม่ได้'), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    Widget spot({
+      required IconData icon,
+      required String title,
+      required String badge,
+      required String directions,
+      required String mapQuery,
+      required String mapLabel,
+    }) => Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: SeaColors.background,
+        borderRadius: BorderRadius.circular(SeaRadius.md),
+        border: Border.all(color: SeaColors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: SeaColors.sea),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title, style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy)),
+              ),
+              Pill(badge, color: SeaColors.sea),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(directions, style: SeaType.style(SeaType.caption, color: SeaColors.ink)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(44, 36)),
+            onPressed: () => _openMaps(context, mapQuery),
+            icon: const Icon(Icons.map_outlined, size: 16),
+            label: Text(mapLabel),
+          ),
+        ],
+      ),
+    );
+
+    return Card(
+      key: const Key('wayfinding-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.place_outlined, size: 19, color: SeaColors.navy),
+                const SizedBox(width: 8),
+                Text(
+                  t('Meeting points & maps', 'จุดนัดพบและแผนที่เดินทาง'),
+                  style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            spot(
+              icon: Icons.flight_land,
+              title: t('Hat Yai Airport (HDY) · Gate 4', 'สนามบินหาดใหญ่ (HDY) · ประตู 4'),
+              badge: t('Stop 1', 'จุดที่ 1'),
+              directions: t(
+                'Collect baggage, walk out Domestic Arrivals Hall and turn right toward Exit Gate 4. Your SEATOO driver holds a navy SEATOO sign by the outer curb.',
+                'รับกระเป๋าแล้วเดินออกโถงผู้โดยสารขาเข้า เลี้ยวขวาไปทางประตู 4 (Gate 4) คนขับจะถือป้าย SEATOO สีกรมท่ารอรับริมถนนด้านนอก',
+              ),
+              mapQuery: 'Hat Yai International Airport',
+              mapLabel: t('Open HDY Airport in Maps', 'เปิดแผนที่สนามบินหาดใหญ่'),
+            ),
+            const SizedBox(height: 10),
+            spot(
+              icon: Icons.anchor,
+              title: t('Pak Bara Pier · SEATOO Counter B', 'ท่าเรือปากบารา · SEATOO Counter B'),
+              badge: t('Stop 2 · Fast-Track', 'จุดที่ 2 · Fast-Track'),
+              directions: t(
+                'Your van stops directly in front of Pak Bara Terminal. Meet our Pier Host (Mind · ★ 5.0) at Counter B on the right — show your QR code to skip the ticket line.',
+                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบ SEATOO Host (มายด์ · ★ 5.0) ที่ Counter B ด้านขวา แสดง QR เพื่อเช็กอิน Fast-Track ได้เลยไม่ต้องต่อคิว',
+              ),
+              mapQuery: 'Pak Bara Pier Satun',
+              mapLabel: t('Open Pak Bara Pier in Maps', 'เปิดแผนที่ท่าเรือปากบารา'),
             ),
           ],
         ),

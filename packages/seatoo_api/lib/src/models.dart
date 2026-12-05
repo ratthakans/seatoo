@@ -59,6 +59,8 @@ class Passenger {
   const Passenger({required this.fullName, required this.idNumber, required this.nationality});
   factory Passenger.fromJson(Json j) =>
       Passenger(fullName: _s(j, 'fullName'), idNumber: _s(j, 'idNumber'), nationality: _s(j, 'nationality', 'INTL'));
+
+  Json toJson() => {'fullName': fullName, 'idNumber': idNumber, 'nationality': nationality};
 }
 
 enum CheckInPoint { airport, pier, beach }
@@ -69,11 +71,14 @@ class CheckInMark {
   const CheckInMark(this.at, this.by);
   factory CheckInMark.fromJson(Json j) =>
       CheckInMark(DateTime.tryParse(_s(j, 'at'))?.toLocal() ?? DateTime.now(), _s(j, 'by'));
+
+  Json toJson() => {'at': at.toUtc().toIso8601String(), 'by': by};
 }
 
 /// Auto-Dispatch assignment at HDY Gate 4 (Master Edition v8.0).
 class DispatchInfo {
   final String driverName;
+  final String? driverPhone;
   final String? driverPhoto;
   final String vanPlate;
   final String vanTime;
@@ -82,6 +87,7 @@ class DispatchInfo {
 
   const DispatchInfo({
     required this.driverName,
+    this.driverPhone,
     this.driverPhoto,
     required this.vanPlate,
     required this.vanTime,
@@ -91,12 +97,23 @@ class DispatchInfo {
 
   factory DispatchInfo.fromJson(Json j) => DispatchInfo(
         driverName: _s(j, 'driverName'),
+        driverPhone: j['driverPhone'] as String?,
         driverPhoto: j['driverPhoto'] as String?,
         vanPlate: _s(j, 'vanPlate'),
         vanTime: _s(j, 'vanTime'),
         pickupPoint: _s(j, 'pickupPoint', 'Gate 4'),
         status: _s(j, 'status', 'assigned'),
       );
+
+  Json toJson() => {
+        'driverName': driverName,
+        if (driverPhone != null) 'driverPhone': driverPhone,
+        if (driverPhoto != null) 'driverPhoto': driverPhoto,
+        'vanPlate': vanPlate,
+        'vanTime': vanTime,
+        'pickupPoint': pickupPoint,
+        'status': status,
+      };
 }
 
 class DriverRunBooking {
@@ -628,6 +645,33 @@ class GuestBooking {
       guestMetDriverAt: telemetry?['guestMetDriverAt'] as String?,
     );
   }
+
+  Json toJson() => {
+        'code': code,
+        'status': status,
+        if (cancelReason != null) 'cancelReason': cancelReason,
+        'contact': {'name': contactName, 'phone': contactPhone},
+        'passengers': [for (final p in passengers) p.toJson()],
+        'date': date,
+        'flight': {'code': flightCode, 'scheduledArrival': scheduledArrival},
+        'boat': boat,
+        'cutoff': cutoff,
+        'returnDate': returnDate,
+        if (returnBoat != null) 'returnBoat': returnBoat,
+        'quote': {
+          'pax': pax,
+          'pricePerPerson': pricePerPerson,
+          'total': total,
+          'parkFeeDueOnSite': parkFeeDueOnSite,
+        },
+        if (resortSlug != null) 'source': {'type': 'resort', 'resortSlug': resortSlug},
+        if (holdExpiresAt != null) 'holdExpiresAt': holdExpiresAt!.toUtc().toIso8601String(),
+        if (paidAt != null) 'payment': {'paidAt': paidAt!.toUtc().toIso8601String()},
+        'checkIn': {for (final e in checkIn.entries) e.key.name: e.value.toJson()},
+        if (dispatch != null) 'dispatch': dispatch!.toJson(),
+        if (roomNumber != null) 'roomNumber': roomNumber,
+        if (guestMetDriverAt != null) 'telemetry': {'guestMetDriverAt': guestMetDriverAt},
+      };
 }
 
 /// Guarantee status as the guest sees it (from GET /bookings/:code).
@@ -643,12 +687,32 @@ class GuestGuarantee {
         newBoatDate: j['newBoatDate'] as String?,
         overnight: j['overnight'] as String?,
       );
+
+  Json toJson() => {
+        'status': status,
+        if (newBoat != null) 'newBoat': newBoat,
+        if (newBoatDate != null) 'newBoatDate': newBoatDate,
+        if (overnight != null) 'overnight': overnight,
+      };
 }
 
 class BookingView {
   final GuestBooking booking;
   final GuestGuarantee? guarantee;
   const BookingView(this.booking, this.guarantee);
+
+  factory BookingView.fromJson(Json j) {
+    final g = _o(j, 'guarantee');
+    return BookingView(
+      GuestBooking.fromJson(_o(j, 'booking') ?? const {}),
+      g == null ? null : GuestGuarantee.fromJson(g),
+    );
+  }
+
+  Json toJson() => {
+        'booking': booking.toJson(),
+        if (guarantee != null) 'guarantee': guarantee!.toJson(),
+      };
 
   /// Boat/date the guest will actually take after any rebooking.
   String get effectiveBoat => guarantee?.newBoat ?? booking.boat;

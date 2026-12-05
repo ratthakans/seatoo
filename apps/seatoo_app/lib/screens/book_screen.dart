@@ -3,6 +3,7 @@ import 'package:seatoo_api/seatoo_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../packages_catalog.dart';
 import '../ui.dart';
 
 /// Book: date + flight → live eligibility/seats → travellers → create booking.
@@ -40,6 +41,7 @@ class _BookScreenState extends State<BookScreen> {
   final _email = TextEditingController();
   final _roomNumber = TextEditingController();
   String? _returnBoat;
+  final Set<String> _selectedAddOns = {};
   bool _pdpa = false;
   bool _busy = false;
   String? _error;
@@ -157,6 +159,15 @@ class _BookScreenState extends State<BookScreen> {
       _error = null;
     });
     try {
+      final stayBase = _roomNumber.text.trim();
+      final addOnNames = [
+        for (final exp in seatooExperiences)
+          if (_selectedAddOns.contains(exp.id)) exp.titleEn,
+      ];
+      final combinedStay = [
+        if (stayBase.isNotEmpty) stayBase,
+        if (addOnNames.isNotEmpty) 'Add-ons: ${addOnNames.join(', ')}',
+      ].join(' · ');
       final b = await app.api.createBooking(
         flightCode: _avail!.eligibility.flightCode,
         date: _date,
@@ -165,7 +176,7 @@ class _BookScreenState extends State<BookScreen> {
         contactPhone: _phone.text.trim(),
         whatsapp: _whatsapp.text.trim(),
         email: _email.text.trim(),
-        roomNumber: _roomNumber.text.trim().isEmpty ? null : _roomNumber.text.trim(),
+        roomNumber: combinedStay.isEmpty ? null : combinedStay,
         returnBoat: _returnBoat,
         passengers: [for (final t in _travellers) NewPassenger(t.name.text.trim(), t.id.text.trim(), t.nationality)],
         pdpaAccepted: _pdpa,
@@ -584,6 +595,33 @@ class _BookScreenState extends State<BookScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    Text(
+                      t(
+                        'Optional Koh Lipe experiences (pay on island — no upfront charge)',
+                        'เพิ่มทริปเสริมบนเกาะหลีเป๊ะ (ไม่บังคับ · ชำระที่เกาะ)',
+                      ),
+                      style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final exp in seatooExperiences)
+                          FilterChip(
+                            label: Text('${app.thai ? exp.titleTh : exp.titleEn} · ${baht(exp.priceFrom)}+'),
+                            selected: _selectedAddOns.contains(exp.id),
+                            onSelected: (v) => setState(() {
+                              if (v) {
+                                _selectedAddOns.add(exp.id);
+                              } else {
+                                _selectedAddOns.remove(exp.id);
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     CheckboxListTile(
                       key: const Key('pdpa'),
                       contentPadding: EdgeInsets.zero,
@@ -613,8 +651,8 @@ class _BookScreenState extends State<BookScreen> {
                     ),
                     Text(
                       t(
-                        'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site.',
-                        'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน',
+                        'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site. Free date change ≥48 h prior.',
+                        'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน · เลื่อนวันฟรีล่วงหน้า ≥48 ชม.',
                       ),
                       style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                     ),

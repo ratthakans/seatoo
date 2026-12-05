@@ -299,4 +299,29 @@ void main() {
     expect(find.textContaining(seaLabel('flight.seats_left', thai: false).replaceAll('{n}', '5')), findsOneWidget);
     expect(find.textContaining(seaLabel('flight.full', thai: false)), findsOneWidget);
   });
+
+  testWidgets('Offline Boarding Pass cache shows QR & wayfinding when network drops', (tester) async {
+    var online = true;
+    final fake = FakeApi({
+      'GET /bookings/ST-OFF001': (dynamic _) => online ? {'booking': bookingJson('ST-OFF001')} : 'NETWORK',
+    });
+    await pumpApp(tester, fake);
+    await openTrip(tester, 'ST-OFF001');
+    expect(find.byKey(const Key('ticket-qr')), findsOneWidget);
+    expect(find.byKey(const Key('wayfinding-card')), findsOneWidget);
+    expect(find.byKey(const Key('offline-banner')), findsNothing);
+
+    // Go back, lose signal, reopen the same booking → cached Boarding Pass still renders!
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    online = false;
+
+    // Tap the saved trip banner or look up via code from memory
+    await tester.tap(find.byKey(const Key('trip-ST-OFF001')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ticket-qr')), findsOneWidget);
+    expect(find.byKey(const Key('offline-banner')), findsOneWidget);
+    expect(find.byKey(const Key('wayfinding-card')), findsOneWidget);
+  });
 }

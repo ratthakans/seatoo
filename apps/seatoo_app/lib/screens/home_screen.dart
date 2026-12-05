@@ -640,6 +640,70 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             _TripCard(booking: upcoming.first, onTap: () => _open(upcoming.first.code)),
           ],
+          // Destination switcher strip (Koh Lipe live + Thailand Islands roadmap)
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              scrollDirection: Axis.horizontal,
+              itemCount: seatooIslandsRoadmap.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final d = seatooIslandsRoadmap[i];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(SeaRadius.pill),
+                  onTap: d.live
+                      ? null
+                      : () {
+                          hapticTap();
+                          _launchWhatsApp(
+                            t(
+                              'Hi SEATOO, please notify me when ${d.nameEn} transfers launch!',
+                              'สวัสดี SEATOO แจ้งเตือนเมื่อเส้นทาง ${d.nameTh} เปิดให้บริการด้วยนะครับ',
+                            ),
+                          );
+                        },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: d.live ? SeaColors.navy : SeaColors.surface,
+                      borderRadius: BorderRadius.circular(SeaRadius.pill),
+                      border: Border.all(color: d.live ? SeaColors.navy : SeaColors.hairline),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: d.live ? const Color(0xFF34D399) : SeaColors.muted.withValues(alpha: 0.45),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          app.thai ? d.nameTh : d.nameEn,
+                          style: SeaType.style(
+                            SeaType.caption,
+                            weight: FontWeight.w700,
+                            color: d.live ? Colors.white : SeaColors.ink,
+                          ),
+                        ),
+                        if (!d.live) ...[
+                          const SizedBox(width: 5),
+                          Text(
+                            t('Soon', 'เร็วๆ นี้'),
+                            style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
           // 1. Flagship Bookable Package
           _SectionHeader(
             title: t('Featured transfer package', 'แพ็กเกจยอดนิยม · จองได้ทันที'),
@@ -685,7 +749,23 @@ class _HomeScreenState extends State<HomeScreen> {
           // 4. How SEATOO Works
           _SectionHeader(title: t('How it works', 'เดินทางกับ SEATOO ง่ายใน 3 ขั้นตอน')),
           const _HowItWorksCard(),
-          // 5. Live Sea & Island Guide teaser
+          // 5. Verified Traveller Reviews & Trust Strip
+          _SectionHeader(
+            title: t('Trusted by island travellers', 'เสียงจากผู้เดินทางจริง · ★ 4.9'),
+            subtitle: t('Licensed operator · Free date change ≥48 h prior', 'ผู้ให้บริการมีใบอนุญาต ททท. · เลื่อนวันฟรีล่วงหน้า 48 ชม.'),
+          ),
+          SizedBox(
+            height: 176,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: seatooGuestReviews.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (_, i) => _ReviewCard(review: seatooGuestReviews[i]),
+            ),
+          ),
+          const _TrustGuaranteeCard(),
+          // 6. Live Sea & Island Guide teaser
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Card(
@@ -1090,7 +1170,7 @@ class _FlagshipPackageCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(SeaRadius.pill),
                     ),
                     child: Text(
-                      '฿3,400 ${t('/ person · round trip', '/ ท่าน · ไป–กลับ')}',
+                      app.thai ? '฿3,400 / ท่าน · ไป–กลับ' : '฿3,400 (~US\$95) · round trip',
                       style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -1471,4 +1551,99 @@ class _TripCard extends StatelessWidget {
   final key = b.status == 'cancelled' && b.cancelReason == 'payment_timeout' ? 'expired' : b.status;
   final label = seaLabel('booking.$key', thai: app.thai);
   return (label == 'booking.$key' ? b.status : label, seaTone('booking', b.status));
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({required this.review});
+  final GuestReview review;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return SizedBox(
+      width: 276,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text('★★★★★', style: TextStyle(color: Color(0xFFE09F3E), fontSize: 12, letterSpacing: 1)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      review.stay,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.sea),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Text(
+                  '“${app.thai ? review.quoteTh : review.quoteEn}”',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: SeaType.style(SeaType.small, color: SeaColors.ink),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${review.name} · ${review.origin}',
+                style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrustGuaranteeCard extends StatelessWidget {
+  const _TrustGuaranteeCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppScope.of(context).t;
+    final items = [
+      (Icons.verified_user_outlined, t('TAT Licensed Tour Operator', 'จดทะเบียนใบอนุญาต ททท. ถูกต้อง')),
+      (Icons.event_available_outlined, t('Free date change ≥48 h prior', 'เลื่อนวันเดินทางฟรี ล่วงหน้า ≥48 ชม.')),
+      (Icons.hotel_outlined, t('Missed-boat hotel & rebooking covered', 'คุ้มครองเลื่อนเรือ + ที่พักหากไฟลท์ดีเลย์')),
+      (Icons.lock_outline, t('Stripe encrypted payment · THB', 'ชำระเงินปลอดภัยผ่าน Stripe (บาท)')),
+    ];
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      color: SeaColors.sand,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t('Book with total peace of mind', 'จองได้อย่างสบายใจ 100%'),
+              style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
+            ),
+            const SizedBox(height: 8),
+            for (final (icon, text) in items)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 16, color: SeaColors.sea),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(text, style: SeaType.style(SeaType.caption, color: SeaColors.ink))),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
