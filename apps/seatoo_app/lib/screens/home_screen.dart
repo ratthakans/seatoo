@@ -1052,20 +1052,16 @@ class _PhotoHero extends StatelessWidget {
                 // Translucent brand bar floating over the island photo
                 Row(
                   children: [
+                    Image.asset('assets/images/seatoo-mark-dark.png', width: 32, height: 32),
+                    const SizedBox(width: 9),
                     const Text(
                       'SEATOO',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2.6,
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(color: SeaColors.coral, shape: BoxShape.circle),
                     ),
                     const Spacer(),
                     InkWell(

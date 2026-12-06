@@ -122,25 +122,22 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
+                            spacing: 10,
                             runSpacing: 6,
                             children: [
-                              const Row(
+                              Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
+                                  Image.asset('assets/images/seatoo-mark-light.png', width: 40, height: 40),
+                                  const SizedBox(width: 10),
+                                  const Text(
                                     'SEATOO',
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 3,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 3.2,
                                     ),
-                                  ),
-                                  SizedBox(width: 5),
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(color: SeaColors.coral, shape: BoxShape.circle),
-                                    child: SizedBox(width: 7, height: 7),
                                   ),
                                 ],
                               ),
