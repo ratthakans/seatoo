@@ -341,6 +341,56 @@ extension GuestApi on SeatooApi {
 
   /// Web page where the guest can pay (Stripe Checkout) / see the ticket.
   Uri bookingPageUrl(String code) => Uri.parse('$baseUrl/booking/${Uri.encodeComponent(code)}');
+
+  // ---------------------------------------------------------------- Marketplace Orders (v10.1 Phase 2)
+
+  /// Create a unified multi-item Trip Cart order (Transfers + Stays + Activities).
+  Future<MarketplaceOrder> createOrder({
+    required List<CartLineDraft> items,
+    required String contactName,
+    required String contactPhone,
+    String? email,
+    List<NewPassenger> passengers = const [],
+    String? whiteLabelResort,
+  }) async {
+    final j = await _send('POST', '/orders', body: {
+      'items': items.map((e) => e.toOrderLineJson()).toList(),
+      'contact': {
+        'name': contactName,
+        'phone': contactPhone,
+        if (email != null && email.isNotEmpty) 'email': email,
+      },
+      if (passengers.isNotEmpty) 'passengers': passengers.map((p) => p.toJson()).toList(),
+      if (whiteLabelResort != null) 'whiteLabelResort': whiteLabelResort,
+    });
+    return MarketplaceOrder.fromJson(j['order'] as Json? ?? const {});
+  }
+
+  /// Fetch a Marketplace Order and its Color-Coded QR Vouchers.
+  Future<MarketplaceOrder> order(String code) async {
+    final j = await _send('GET', '/orders/${Uri.encodeComponent(code.trim().toUpperCase())}');
+    return MarketplaceOrder.fromJson(j['order'] as Json? ?? const {});
+  }
+
+  /// Pay a Marketplace Order via Stripe Checkout or local Sandbox.
+  Future<PayResult> payOrder(String code, {required String method}) async {
+    final j = await _send('POST', '/orders/${Uri.encodeComponent(code.trim().toUpperCase())}/pay', body: {
+      'method': method,
+    });
+    return PayResult(_str(j['status']) ?? 'unknown', _str(j['checkoutUrl']), _str(j['failureMessage']));
+  }
+
+  /// 1-tap Weather Promise date reschedule for an issued voucher.
+  Future<MarketplaceOrder> rescheduleVoucher(String orderCode, String voucherCode, String newDate) async {
+    final j = await _send('PATCH', '/orders/${Uri.encodeComponent(orderCode.trim().toUpperCase())}', body: {
+      'voucherCode': voucherCode,
+      'date': newDate,
+    });
+    return MarketplaceOrder.fromJson(j['order'] as Json? ?? const {});
+  }
+
+  /// Web page for the Color-Coded Offline QR Trip Wallet.
+  Uri orderPageUrl(String code) => Uri.parse('$baseUrl/order/${Uri.encodeComponent(code)}');
 }
 
 String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;

@@ -803,6 +803,7 @@ class LText {
   final String en;
   const LText(this.th, this.en);
   factory LText.fromJson(Json? j) => LText(_s(j ?? const {}, 'th'), _s(j ?? const {}, 'en'));
+  Json toJson() => {'th': th, 'en': en};
   String of(String lang) => lang == 'th' ? th : en;
 }
 
@@ -1112,4 +1113,286 @@ class CatalogItem {
         directBookHref: j['directBookHref'] as String?,
         resortSlug: j['resortSlug'] as String?,
       );
+}
+
+// ============================================================== Unified Trip Cart & Orders (v10.1 Phase 2)
+
+class CartLineDraft {
+  final String id;
+  final String itemSlug;
+  final String optionId;
+  final String kind; // transfer | stay | activity
+  final LText title;
+  final LText optionName;
+  final String image;
+  final String date;
+  final int pax;
+  final String unit;
+  final int lineTotalThb;
+  final int perPersonThb;
+  final bool usesParkPass;
+
+  const CartLineDraft({
+    required this.id,
+    required this.itemSlug,
+    required this.optionId,
+    required this.kind,
+    required this.title,
+    required this.optionName,
+    required this.image,
+    required this.date,
+    required this.pax,
+    required this.unit,
+    required this.lineTotalThb,
+    required this.perPersonThb,
+    required this.usesParkPass,
+  });
+
+  CartLineDraft copyWith({String? date, int? pax, int? lineTotalThb, int? perPersonThb}) => CartLineDraft(
+        id: id,
+        itemSlug: itemSlug,
+        optionId: optionId,
+        kind: kind,
+        title: title,
+        optionName: optionName,
+        image: image,
+        date: date ?? this.date,
+        pax: pax ?? this.pax,
+        unit: unit,
+        lineTotalThb: lineTotalThb ?? this.lineTotalThb,
+        perPersonThb: perPersonThb ?? this.perPersonThb,
+        usesParkPass: usesParkPass,
+      );
+
+  Json toOrderLineJson() => {
+        'id': id,
+        'itemSlug': itemSlug,
+        'optionId': optionId,
+        'date': date,
+        'pax': pax,
+      };
+}
+
+class ParkPassDedup {
+  final bool applies;
+  final int coveredItemCount;
+  final String? firstDate;
+  final String? validUntil;
+  final int savedIntlPerPax;
+  final int savedThaiPerPax;
+
+  const ParkPassDedup({
+    required this.applies,
+    required this.coveredItemCount,
+    this.firstDate,
+    this.validUntil,
+    required this.savedIntlPerPax,
+    required this.savedThaiPerPax,
+  });
+
+  factory ParkPassDedup.fromJson(Json j) => ParkPassDedup(
+        applies: j['applies'] == true,
+        coveredItemCount: _i(j, 'coveredItemCount'),
+        firstDate: j['firstDate'] as String?,
+        validUntil: j['validUntil'] as String?,
+        savedIntlPerPax: _i(j, 'savedIntlPerPax'),
+        savedThaiPerPax: _i(j, 'savedThaiPerPax'),
+      );
+
+  Json toJson() => {
+        'applies': applies,
+        'coveredItemCount': coveredItemCount,
+        if (firstDate != null) 'firstDate': firstDate,
+        if (validUntil != null) 'validUntil': validUntil,
+        'savedIntlPerPax': savedIntlPerPax,
+        'savedThaiPerPax': savedThaiPerPax,
+      };
+}
+
+class VoucherBriefing {
+  final String meetingTime;
+  final LText pickupSpot;
+  final List<LText> checklist;
+  final String conciergePhone;
+  final String conciergeWhatsapp;
+  final LText operatorNote;
+
+  const VoucherBriefing({
+    required this.meetingTime,
+    required this.pickupSpot,
+    required this.checklist,
+    required this.conciergePhone,
+    required this.conciergeWhatsapp,
+    required this.operatorNote,
+  });
+
+  factory VoucherBriefing.fromJson(Json j) => VoucherBriefing(
+        meetingTime: _s(j, 'meetingTime'),
+        pickupSpot: LText.fromJson(_o(j, 'pickupSpot')),
+        checklist: _l(j, 'checklist').map(LText.fromJson).toList(),
+        conciergePhone: _s(j, 'conciergePhone'),
+        conciergeWhatsapp: _s(j, 'conciergeWhatsapp'),
+        operatorNote: LText.fromJson(_o(j, 'operatorNote')),
+      );
+
+  Json toJson() => {
+        'meetingTime': meetingTime,
+        'pickupSpot': pickupSpot.toJson(),
+        'checklist': checklist.map((e) => e.toJson()).toList(),
+        'conciergePhone': conciergePhone,
+        'conciergeWhatsapp': conciergeWhatsapp,
+        'operatorNote': operatorNote.toJson(),
+      };
+}
+
+class OrderVoucher {
+  final String voucherCode;
+  final String lineId;
+  final String kind; // transfer | activity | stay
+  final String color; // navy | teal | sand
+  final String status; // issued | redeemed | cancelled
+  final String itemSlug;
+  final LText title;
+  final LText optionName;
+  final String date;
+  final int pax;
+  final String unit;
+  final int lineTotalThb;
+  final String image;
+  final LText meetingPoint;
+  final LText weatherPromise;
+  final VoucherBriefing briefing;
+
+  const OrderVoucher({
+    required this.voucherCode,
+    required this.lineId,
+    required this.kind,
+    required this.color,
+    required this.status,
+    required this.itemSlug,
+    required this.title,
+    required this.optionName,
+    required this.date,
+    required this.pax,
+    required this.unit,
+    required this.lineTotalThb,
+    required this.image,
+    required this.meetingPoint,
+    required this.weatherPromise,
+    required this.briefing,
+  });
+
+  factory OrderVoucher.fromJson(Json j) => OrderVoucher(
+        voucherCode: _s(j, 'voucherCode'),
+        lineId: _s(j, 'lineId'),
+        kind: _s(j, 'kind', 'activity'),
+        color: _s(j, 'color', 'teal'),
+        status: _s(j, 'status', 'issued'),
+        itemSlug: _s(j, 'itemSlug'),
+        title: LText.fromJson(_o(j, 'title')),
+        optionName: LText.fromJson(_o(j, 'optionName')),
+        date: _s(j, 'date'),
+        pax: _i(j, 'pax', 1),
+        unit: _s(j, 'unit', 'person'),
+        lineTotalThb: _i(j, 'lineTotalThb'),
+        image: _s(j, 'image'),
+        meetingPoint: LText.fromJson(_o(j, 'meetingPoint')),
+        weatherPromise: LText.fromJson(_o(j, 'weatherPromise')),
+        briefing: VoucherBriefing.fromJson(_o(j, 'briefing') ?? const {}),
+      );
+
+  Json toJson() => {
+        'voucherCode': voucherCode,
+        'lineId': lineId,
+        'kind': kind,
+        'color': color,
+        'status': status,
+        'itemSlug': itemSlug,
+        'title': title.toJson(),
+        'optionName': optionName.toJson(),
+        'date': date,
+        'pax': pax,
+        'unit': unit,
+        'lineTotalThb': lineTotalThb,
+        'image': image,
+        'meetingPoint': meetingPoint.toJson(),
+        'weatherPromise': weatherPromise.toJson(),
+        'briefing': briefing.toJson(),
+      };
+}
+
+class MarketplaceOrder {
+  final String code;
+  final String status; // pending_payment | confirmed | cancelled
+  final String createdAt;
+  final String contactName;
+  final String contactPhone;
+  final String? contactEmail;
+  final int subtotalThb;
+  final double bundleDiscountRate;
+  final int bundleDiscountThb;
+  final int totalThb;
+  final ParkPassDedup parkPassDedup;
+  final List<OrderVoucher> vouchers;
+  final int itemCount;
+
+  const MarketplaceOrder({
+    required this.code,
+    required this.status,
+    required this.createdAt,
+    required this.contactName,
+    required this.contactPhone,
+    this.contactEmail,
+    required this.subtotalThb,
+    required this.bundleDiscountRate,
+    required this.bundleDiscountThb,
+    required this.totalThb,
+    required this.parkPassDedup,
+    required this.vouchers,
+    required this.itemCount,
+  });
+
+  bool get isConfirmed => status == 'confirmed';
+  bool get isPending => status == 'pending_payment';
+
+  factory MarketplaceOrder.fromJson(Json j) {
+    final c = _o(j, 'contact') ?? const {};
+    final p = _o(j, 'pricing') ?? const {};
+    final items = _l(j, 'items');
+    final vouchers = _l(j, 'vouchers').map(OrderVoucher.fromJson).toList();
+    return MarketplaceOrder(
+      code: _s(j, 'code'),
+      status: _s(j, 'status', 'pending_payment'),
+      createdAt: _s(j, 'createdAt'),
+      contactName: _s(c, 'name'),
+      contactPhone: _s(c, 'phone'),
+      contactEmail: c['email'] as String?,
+      subtotalThb: _i(p, 'subtotalThb'),
+      bundleDiscountRate: _d(p, 'bundleDiscountRate'),
+      bundleDiscountThb: _i(p, 'bundleDiscountThb'),
+      totalThb: _i(p, 'totalThb'),
+      parkPassDedup: ParkPassDedup.fromJson(_o(j, 'parkPassDedup') ?? const {}),
+      vouchers: vouchers,
+      itemCount: items.isNotEmpty ? items.length : vouchers.length,
+    );
+  }
+
+  Json toJson() => {
+        'code': code,
+        'status': status,
+        'createdAt': createdAt,
+        'contact': {
+          'name': contactName,
+          'phone': contactPhone,
+          if (contactEmail != null) 'email': contactEmail,
+        },
+        'pricing': {
+          'subtotalThb': subtotalThb,
+          'bundleDiscountRate': bundleDiscountRate,
+          'bundleDiscountThb': bundleDiscountThb,
+          'totalThb': totalThb,
+        },
+        'parkPassDedup': parkPassDedup.toJson(),
+        'vouchers': vouchers.map((v) => v.toJson()).toList(),
+      };
 }

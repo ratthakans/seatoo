@@ -22,6 +22,7 @@ import { listCatalog, type CatalogItem, type CatalogKind } from "@seatoo/domain/
 import { ROUTES, type RouteId } from "@seatoo/domain/routes";
 import type { Lang } from "@seatoo/domain/types";
 import { Img, Rating } from "@/components/shared/ui";
+import { TransferSearchWidget } from "./transfer-search-widget";
 
 const ISLAND_PHOTOS: Record<RouteId, string> = {
   lipe: "/images/dest-koh-lipe.jpg",
@@ -214,6 +215,9 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
             </div>
           </div>
 
+          {/* Point-to-Point Transfer Search Widget when viewing Transfers tab */}
+          {kind === "transfer" && <TransferSearchWidget lang={lang} />}
+
           {/* Pillar 1: Transfers & Tickets (Precision Cards) */}
           {(kind === "all" || kind === "transfer") && transfers.length > 0 && (
             <div className="space-y-4">
@@ -227,13 +231,12 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
                   </h3>
                 </div>
                 {kind === "all" && (
-                  <button
-                    type="button"
-                    onClick={() => setKind("transfer")}
+                  <Link
+                    href="/transfers"
                     className="hidden items-center gap-1 text-sm font-semibold text-brand-800 hover:underline sm:inline-flex"
                   >
-                    {t("ดูตั๋วทั้งหมด", "All transfers")} <ArrowRight className="h-4 w-4" />
-                  </button>
+                    {t("ค้นหาตั๋วตามเส้นทาง", "Route search")} <ArrowRight className="h-4 w-4" />
+                  </Link>
                 )}
               </div>
               <div className="grid gap-5 md:grid-cols-2">

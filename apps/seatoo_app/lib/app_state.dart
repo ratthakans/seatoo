@@ -18,18 +18,53 @@ class AppState extends ChangeNotifier {
 
   static const _tokenKey = 'seatoo_guest_token';
   static const _codesKey = 'seatoo_booking_codes';
+  static const _orderCodesKey = 'seatoo_order_codes';
   static const _langKey = 'seatoo_lang';
   static const _cachePrefix = 'seatoo_ticket_cache_';
+  static const _orderCachePrefix = 'seatoo_order_cache_';
 
   final SeatooApi api;
   final FlutterSecureStorage _storage;
   final Map<String, ({BookingView view, DateTime savedAt})> _memCache = {};
+  final Map<String, ({MarketplaceOrder order, DateTime savedAt})> _orderMemCache = {};
 
   User? user;
   bool ready = false;
 
   /// Booking codes this phone has opened or created (works without signing in).
   List<String> savedCodes = [];
+
+  /// Marketplace Trip Wallet order codes (`SO-…`) saved locally for 100% offline access.
+  List<String> savedOrderCodes = [];
+
+  /// Unified Trip Cart (Transfers + Stays + Activities) for single checkout.
+  List<CartLineDraft> cart = [];
+
+  int get cartSubtotal => cart.fold(0, (sum, e) => sum + e.lineTotalThb);
+  int get cartPillarCount => cart.map((e) => e.kind).toSet().length;
+  double get cartBundleRate => cartPillarCount >= 3 ? 0.08 : (cartPillarCount == 2 ? 0.05 : 0);
+  int get cartBundleDiscount => cartBundleRate > 0 ? ((cartSubtotal * cartBundleRate) / 10).round() * 10 : 0;
+  int get cartTotal => (cartSubtotal - cartBundleDiscount).clamp(0, 99999999);
+
+  void addToCart(CartLineDraft draft) {
+    cart = [...cart, draft];
+    notifyListeners();
+  }
+
+  void removeFromCart(String id) {
+    cart = cart.where((e) => e.id != id).toList();
+    notifyListeners();
+  }
+
+  void updateCartDate(String id, String newDate) {
+    cart = cart.map((e) => e.id == id ? e.copyWith(date: newDate) : e).toList();
+    notifyListeners();
+  }
+
+  void clearCart() {
+    cart = [];
+    notifyListeners();
+  }
 
   /// English first (most guests are international); Thai if the phone is set to Thai.
   bool thai = PlatformDispatcher.instance.locale.languageCode == 'th';
@@ -43,6 +78,10 @@ class AppState extends ChangeNotifier {
       final codes = await _storage.read(key: _codesKey);
       if (codes != null) {
         savedCodes = List<String>.from(jsonDecode(codes) as List);
+      }
+      final orderCodes = await _storage.read(key: _orderCodesKey);
+      if (orderCodes != null) {
+        savedOrderCodes = List<String>.from(jsonDecode(orderCodes) as List);
       }
       final token = await _storage.read(key: _tokenKey);
       if (token != null) {
@@ -113,6 +152,48 @@ class AppState extends ChangeNotifier {
       final savedAt = DateTime.tryParse((map['savedAt'] as String?) ?? '')?.toLocal() ?? DateTime.now();
       final entry = (view: view, savedAt: savedAt);
       _memCache[c] = entry;
+      return entry;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> rememberOrderCode(String code) async {
+    final c = code.trim().toUpperCase();
+    if (c.isEmpty || savedOrderCodes.contains(c)) return;
+    savedOrderCodes = [c, ...savedOrderCodes].take(20).toList();
+    notifyListeners();
+    try {
+      await _storage.write(key: _orderCodesKey, value: jsonEncode(savedOrderCodes));
+    } catch (_) {}
+  }
+
+  Future<void> cacheOrder(MarketplaceOrder order) async {
+    final code = order.code.trim().toUpperCase();
+    if (code.isEmpty) return;
+    final now = DateTime.now();
+    _orderMemCache[code] = (order: order, savedAt: now);
+    await rememberOrderCode(code);
+    try {
+      await _storage.write(
+        key: '$_orderCachePrefix$code',
+        value: jsonEncode({'savedAt': now.toUtc().toIso8601String(), 'order': order.toJson()}),
+      );
+    } catch (_) {}
+  }
+
+  Future<({MarketplaceOrder order, DateTime savedAt})?> loadCachedOrder(String code) async {
+    final c = code.trim().toUpperCase();
+    final mem = _orderMemCache[c];
+    if (mem != null) return mem;
+    try {
+      final raw = await _storage.read(key: '$_orderCachePrefix$c');
+      if (raw == null) return null;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final order = MarketplaceOrder.fromJson(Map<String, dynamic>.from(map['order'] as Map));
+      final savedAt = DateTime.tryParse((map['savedAt'] as String?) ?? '')?.toLocal() ?? DateTime.now();
+      final entry = (order: order, savedAt: savedAt);
+      _orderMemCache[c] = entry;
       return entry;
     } catch (_) {
       return null;

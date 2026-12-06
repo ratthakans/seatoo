@@ -3,10 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, Globe, LayoutDashboard, LogOut, Menu, MessageCircle, Phone, Ticket, User as UserIcon, X } from "lucide-react";
+import {
+  ChevronDown,
+  Globe,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Phone,
+  ShoppingBag,
+  Ticket,
+  User as UserIcon,
+  X,
+} from "lucide-react";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
 import { JOURNAL_CATEGORIES } from "@seatoo/domain/journal";
 import { SeatooLogo } from "@/components/shared/brand-logo";
+import { FloatingCartPill, useCart } from "@/components/shared/cart-provider";
 import { useAuthModal, useSessionUser, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, cn } from "@/components/shared/ui";
 
@@ -15,6 +28,7 @@ export function SiteShell({ children, minimal }: { children: React.ReactNode; mi
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1">{children}</main>
+      <FloatingCartPill />
       {!minimal && <Footer />}
     </div>
   );
@@ -26,7 +40,9 @@ export function Header() {
   const { lang, setLang, t } = useT();
   const { user, setUser } = useSessionUser();
   const { openAuth } = useAuthModal();
+  const { evaluation, hydrated } = useCart();
   const toast = useToast();
+  const cartCount = hydrated ? evaluation.lines.length : 0;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -86,6 +102,23 @@ export function Header() {
               {t("จองรับ–ส่ง", "Book transfer")}
             </Link>
           )}
+
+          {/* Trip Cart shortcut */}
+          <Link
+            href="/cart"
+            className={cn(
+              "relative inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold transition",
+              pathname === "/cart" ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-linen hover:text-brand-900",
+            )}
+            aria-label={t("ตะกร้าทริป", "Trip Cart")}
+          >
+            <ShoppingBag className="h-4 w-4" />
+            {cartCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-coral-500 px-1 text-[11px] font-extrabold text-white tabular">
+                {cartCount}
+              </span>
+            )}
+          </Link>
 
           {/* Language switcher */}
           <button

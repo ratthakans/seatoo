@@ -7,8 +7,10 @@ import '../app_state.dart';
 import '../packages_catalog.dart';
 import '../ui.dart';
 import 'book_screen.dart';
+import 'cart_screen.dart';
 import 'item_detail_screen.dart';
 import 'login_sheet.dart';
+import 'order_wallet_screen.dart';
 import 'trip_info.dart';
 import 'trip_screen.dart';
 
@@ -584,6 +586,26 @@ class _HomeScreenState extends State<HomeScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
+        floatingActionButton: app.cart.isEmpty
+            ? null
+            : FloatingActionButton.extended(
+                key: const Key('floating-cart-pill'),
+                backgroundColor: SeaColors.navy,
+                foregroundColor: Colors.white,
+                onPressed: () {
+                  hapticTap();
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+                },
+                icon: Badge(
+                  backgroundColor: SeaColors.coral,
+                  label: Text('${app.cart.length}'),
+                  child: const Icon(Icons.shopping_bag_outlined),
+                ),
+                label: Text(
+                  '${t('Trip Cart', 'ตะกร้าทริป')} · ${baht(app.cartTotal)}${app.cartBundleDiscount > 0 ? ' (-${(app.cartBundleRate * 100).round()}%)' : ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
         body: IndexedStack(
           index: _tab,
           children: [
@@ -1242,6 +1264,36 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+            if (app.savedOrderCodes.isNotEmpty) ...[
+              _SectionHeader(title: t('SEATOO Trip Wallets (QR)', 'กระเป๋าตั๋วทริป SEATOO (QR)')),
+              for (final orderCode in app.savedOrderCodes)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: SeaColors.navy,
+                      child: Icon(Icons.qr_code_2, color: Colors.white, size: 20),
+                    ),
+                    title: Text(
+                      orderCode,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.w800,
+                        color: SeaColors.navy,
+                      ),
+                    ),
+                    subtitle: Text(
+                      t('Color-Coded Offline QR Wallet & Briefing', 'กระเป๋าตั๋ว QR แยกสี (ใช้งานออฟไลน์ได้)'),
+                      style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      hapticTap();
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderWalletScreen(code: orderCode)));
+                    },
+                  ),
+                ),
+            ],
             if (upcoming.isNotEmpty) ...[
               _SectionHeader(title: t('Upcoming trips', 'ทริปที่กำลังจะถึง')),
               for (final b in upcoming) _TripCard(booking: b, onTap: () => _open(b.code)),

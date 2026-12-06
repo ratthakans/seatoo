@@ -5,7 +5,9 @@ import { ArrowLeft, Check, Clock, Info, MapPin, ShieldCheck, X } from "lucide-re
 import { loc } from "@seatoo/domain/format";
 import { findCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
 import { addDays } from "@seatoo/domain/clock";
+import { routeById } from "@seatoo/domain/routes";
 import { today } from "@seatoo/server/db";
+import { seaReport } from "@seatoo/server/sea";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { Img, Rating } from "@/components/shared/ui";
@@ -31,6 +33,8 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
 
   const { lang, t } = await getT();
   const defaultDate = addDays(today(), 1);
+  const route = routeById(item.routeId);
+  const sea = await seaReport(fetch, Date.now(), route);
   const related = listCatalog({ route: item.routeId, kind: item.kind })
     .filter((x) => x.slug !== item.slug)
     .slice(0, 3);
@@ -200,7 +204,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
           {/* Sticky Booking Sidebar */}
           <aside className="lg:col-span-5">
             <div className="lg:sticky lg:top-24">
-              <ItemDetailBookingCard item={item} lang={lang} defaultDate={defaultDate} />
+              <ItemDetailBookingCard item={item} lang={lang} defaultDate={defaultDate} sea={sea} />
             </div>
           </aside>
         </div>

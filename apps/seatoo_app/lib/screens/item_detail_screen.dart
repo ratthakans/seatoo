@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../ui.dart';
 import 'book_screen.dart';
+import 'cart_screen.dart';
 
 /// Maps web catalog image paths (`/images/foo.jpg`) to our bundled Flutter asset path safely.
 String catalogAssetPath(String imagePath) {
@@ -46,6 +46,28 @@ class ItemDetailScreen extends StatefulWidget {
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
   late String _selectedOptId = widget.item.options.isNotEmpty ? widget.item.options.first.id : '';
   int _pax = 2;
+  late String _selectedDate = _isoPlus(1);
+  SeaReport? _sea;
+  bool _seaLoaded = false;
+
+  static String _isoPlus(int days) {
+    final d = DateTime.now().add(Duration(days: days));
+    return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_seaLoaded) {
+      _seaLoaded = true;
+      AppScope.of(context).api
+          .sea(route: widget.item.routeId)
+          .then((r) {
+            if (mounted) setState(() => _sea = r);
+          })
+          .catchError((_) {});
+    }
+  }
 
   CatalogOption? get _selectedOpt {
     for (final o in widget.item.options) {
@@ -61,41 +83,63 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     _ => thai ? '/ ท่าน' : '/ person',
   };
 
-  Future<void> _handlePrimary(BuildContext context) async {
+  void _addToCart(BuildContext context, {bool openCart = false}) {
     hapticTap();
     final app = AppScope.of(context);
     final item = widget.item;
     final opt = _selectedOpt;
-    final isDirectTransfer =
-        item.slug == 'hdy-lipe-roundtrip' || (item.kind == 'stay' && opt?.id == 'transfer-to-resort');
+    if (opt == null) return;
+    final calc = opt.priceFor(_pax);
 
-    if (isDirectTransfer) {
-      final code = await Navigator.of(context).push<String>(
-        MaterialPageRoute(builder: (_) => BookScreen(initialStay: item.kind == 'stay' ? item.title.en : null)),
-      );
-      if (code != null && context.mounted) {
-        Navigator.of(context).pop(code);
-        widget.onBookedCode?.call(code);
-      }
+    app.addToCart(
+      CartLineDraft(
+        id: 'app-${DateTime.now().microsecondsSinceEpoch}',
+        itemSlug: item.slug,
+        optionId: opt.id,
+        kind: item.kind,
+        title: item.title,
+        optionName: opt.name,
+        image: item.image,
+        date: _selectedDate,
+        pax: _pax,
+        unit: opt.unit,
+        lineTotalThb: calc.totalThb,
+        perPersonThb: calc.perPersonThb,
+        usesParkPass: item.usesParkPass,
+      ),
+    );
+
+    if (openCart) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen()));
       return;
     }
 
-    final calc = opt?.priceFor(_pax);
-    final total = calc?.totalThb ?? item.priceFrom * _pax;
-    final lang = app.thai ? 'th' : 'en';
-    final text = app.t(
-      'Hi SEATOO, I want to book "${item.title.en}" · Option: ${opt?.name.of('en') ?? ''} · $_pax guests (est. ${baht(total)}).',
-      'สวัสดี SEATOO ต้องการจอง "${item.title.of(lang)}" · แพ็กเกจ: ${opt?.name.of(lang) ?? ''} · $_pax ท่าน (ประมาณ ${baht(total)})',
-    );
-    var ok = false;
-    try {
-      ok = await launchUrl(
-        Uri.parse('https://wa.me/66619645369?text=${Uri.encodeComponent(text)}'),
-        mode: LaunchMode.externalApplication,
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            app.t('Added to Trip Cart (${app.cart.length} items)', 'เพิ่มลงตะกร้าทริปแล้ว (${app.cart.length} รายการ)'),
+          ),
+          action: SnackBarAction(
+            label: app.t('View Cart', 'ดูตะกร้า'),
+            onPressed: () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+            },
+          ),
+        ),
       );
-    } catch (_) {}
-    if (!ok && context.mounted) {
-      showSnack(context, app.t('Couldn’t open WhatsApp.', 'เปิด WhatsApp ไม่ได้'), error: true);
+  }
+
+  Future<void> _openDirectTransfer(BuildContext context) async {
+    hapticTap();
+    final item = widget.item;
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => BookScreen(initialStay: item.kind == 'stay' ? item.title.en : null)),
+    );
+    if (code != null && context.mounted) {
+      Navigator.of(context).pop(code);
+      widget.onBookedCode?.call(code);
     }
   }
 
@@ -208,7 +252,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Interactive Pax Stepper + Package Options (Auto Per-Person Math!)
+                // Interactive Sea-Aware Date Picker + Pax Stepper + Package Options (Auto Per-Person Math!)
                 Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -216,6 +260,91 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.waves, size: 16, color: SeaColors.sea),
+                            const SizedBox(width: 6),
+                            Text(
+                              t('Sea-Aware Date Picker', 'เลือกวันเดินทาง (พยากรณ์คลื่นสด)'),
+                              style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 62,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: 6,
+                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            itemBuilder: (_, idx) {
+                              final iso = _isoPlus(idx + 1);
+                              final active = iso == _selectedDate;
+                              SeaDay? sDay;
+                              for (final d in _sea?.days ?? const <SeaDay>[]) {
+                                if (d.date == iso) {
+                                  sDay = d;
+                                  break;
+                                }
+                              }
+                              final dotColor = sDay == null
+                                  ? SeaColors.sea
+                                  : sDay.level == 'calm'
+                                  ? SeaColors.ok
+                                  : sDay.level == 'moderate'
+                                  ? SeaColors.warn
+                                  : SeaColors.danger;
+                              final labelWave = sDay != null ? '${sDay.waveHeightMaxM}m' : t('Good', 'สวย');
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(SeaRadius.md),
+                                onTap: () => setState(() => _selectedDate = iso),
+                                child: Container(
+                                  width: 72,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: active ? SeaColors.navy : SeaColors.sand,
+                                    borderRadius: BorderRadius.circular(SeaRadius.md),
+                                    border: Border.all(color: active ? SeaColors.navy : SeaColors.hairline),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        iso.substring(5),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: active ? Colors.white : SeaColors.navy,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            labelWave,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: active ? Colors.white70 : SeaColors.muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         Row(
                           children: [
                             Expanded(
@@ -442,11 +571,20 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ],
                 ),
               ),
-              FilledButton(
+              if (isDirectTransfer)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: OutlinedButton(
+                    onPressed: () => _openDirectTransfer(context),
+                    child: Text(t('Flight', 'เลือกไฟลท์')),
+                  ),
+                ),
+              FilledButton.icon(
                 key: const Key('pdp-book-btn'),
                 style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
-                onPressed: () => _handlePrimary(context),
-                child: Text(isDirectTransfer ? t('Book now', 'จองเลย') : t('Reserve', 'จองแพ็กเกจ')),
+                onPressed: () => _addToCart(context),
+                icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                label: Text(t('Add to Cart', 'เพิ่มลงตะกร้า')),
               ),
             ],
           ),

@@ -7,6 +7,7 @@ import { ArrowRight, LayoutDashboard, LogOut, Plane, Search, Ship, Ticket, Users
 import { errorText, label } from "@seatoo/design-tokens";
 import type { PublicBooking } from "@seatoo/domain/concierge";
 import { fmtDate, thb } from "@seatoo/domain/format";
+import type { MarketplaceOrder } from "@seatoo/domain/orders";
 import type { User } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
 import { Button, Card, EmptyState, Input, Skeleton, Tabs } from "@/components/shared/ui";
@@ -23,6 +24,7 @@ export function AccountTrips() {
   const toast = useToast();
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
+  const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [code, setCode] = useState("");
@@ -42,6 +44,15 @@ export function AccountTrips() {
         return;
       }
       setMe(d as Me);
+      try {
+        const or = await fetch("/api/v1/orders", { cache: "no-store" });
+        if (or.ok) {
+          const od = await or.json().catch(() => ({}));
+          if (Array.isArray(od?.orders)) setOrders(od.orders as MarketplaceOrder[]);
+        }
+      } catch {
+        /* ignore optional orders fetch */
+      }
     } catch {
       setError("network");
     }
@@ -56,7 +67,9 @@ export function AccountTrips() {
   function findByCode(e: React.FormEvent) {
     e.preventDefault();
     const c = normaliseCode(code);
-    if (c) router.push(`/booking/${c}`);
+    if (!c) return;
+    if (c.startsWith("SO-")) router.push(`/order/${c}`);
+    else router.push(`/booking/${c}`);
   }
 
   async function signOut() {
@@ -139,7 +152,7 @@ export function AccountTrips() {
         <Input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder={t("หาการจองด้วยรหัส เช่น ST-XXXX", "Find a booking by code, e.g. ST-XXXX")}
+          placeholder={t("หาการจองด้วยรหัส เช่น ST-XXXX หรือ SO-XXXX", "Find a trip by code, e.g. ST-XXXX or SO-XXXX")}
           aria-label={t("รหัสการจอง", "Booking code")}
           className="uppercase"
           maxLength={24}
@@ -148,6 +161,46 @@ export function AccountTrips() {
           <Search className="h-4 w-4" />
         </Button>
       </form>
+
+      {orders.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold uppercase tracking-[0.12em] text-brand-800">
+              {t(`SEATOO Trip Wallets (${orders.length})`, `SEATOO Trip Wallets (${orders.length})`)}
+            </h2>
+            <Link href="/explore" className="text-xs font-bold text-brand-700 hover:underline">
+              {t("จองแพ็กเกจเพิ่ม", "Explore more")}
+            </Link>
+          </div>
+          <ul className="space-y-2.5">
+            {orders.map((o) => (
+              <li key={o.code}>
+                <Link
+                  href={`/order/${encodeURIComponent(o.code)}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-white p-4 shadow-xs transition hover:border-brand-400 hover:shadow-card"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-brand-900 px-2 py-0.5 font-mono text-xs font-extrabold text-white">{o.code}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          o.status === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {o.status === "confirmed" ? t("ยืนยันแล้ว · QR พร้อมใช้", "Confirmed · QR Ready") : t("รอชำระเงิน", "Pending")}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-bold text-brand-900">
+                      {t(`${o.items.length} รายการในทริป`, `${o.items.length} items in Trip Wallet`)} · {thb(o.pricing.totalThb)}
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-brand-700" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Tabs
         value={tab}

@@ -65,6 +65,7 @@ describe("postgres store (P-16)", () => {
       "drivers",
       "guarantee_cases",
       "kv",
+      "orders",
       "partner_leads",
       "sessions",
       "users",

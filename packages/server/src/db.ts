@@ -93,7 +93,17 @@ function seed(): Database {
 }
 
 function emptyDb(): Database {
-  return { users: [], sessions: [], bookings: [], guaranteeCases: [], delayLog: [], partnerLeads: [], waitlist: [], drivers: [] };
+  return {
+    users: [],
+    sessions: [],
+    bookings: [],
+    orders: [],
+    guaranteeCases: [],
+    delayLog: [],
+    partnerLeads: [],
+    waitlist: [],
+    drivers: [],
+  };
 }
 
 type Collection = keyof Database;
@@ -106,6 +116,7 @@ const TABLES: Record<Collection, { table: string; key: string; newestFirst: bool
   users: { table: "users", key: "id", newestFirst: false },
   sessions: { table: "sessions", key: "token", newestFirst: false },
   bookings: { table: "bookings", key: "code", newestFirst: true },
+  orders: { table: "orders", key: "code", newestFirst: true },
   guaranteeCases: { table: "guarantee_cases", key: "id", newestFirst: true },
   delayLog: { table: "delay_log", key: "key", newestFirst: false },
   partnerLeads: { table: "partner_leads", key: "id", newestFirst: true },

@@ -1,52 +1,110 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calendar, Check, MessageCircle, Minus, Plus, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Calendar, Check, Minus, Plus, ShieldCheck, ShoppingBag, Sparkles, Users, Waves } from "lucide-react";
+import { addDays } from "@seatoo/domain/clock";
 import { loc, thb } from "@seatoo/domain/format";
 import { perPersonPrice, type CatalogItem } from "@seatoo/domain/marketplace";
-import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
+import type { SeaDay, SeaReport } from "@seatoo/domain/sea";
 import type { Lang } from "@seatoo/domain/types";
+import { useCart } from "@/components/shared/cart-provider";
+import { useToast } from "@/components/shared/providers";
+
+function formatShortDay(iso: string, lang: Lang): { dow: string; day: string } {
+  const d = new Date(`${iso}T00:00:00+07:00`);
+  const dow = d.toLocaleDateString(lang === "th" ? "th-TH" : "en-US", { weekday: "short" });
+  const day = d.toLocaleDateString(lang === "th" ? "th-TH" : "en-US", { day: "numeric", month: "short" });
+  return { dow, day };
+}
+
+function seaBadgeStyle(day?: SeaDay) {
+  if (!day) return { dot: "bg-sky-400", labelTh: "อากาศดี", labelEn: "Good", text: "text-sky-700" };
+  if (day.level === "calm")
+    return {
+      dot: "bg-emerald-500",
+      labelTh: `${day.waveHeightMaxM}ม. นิ่ง`,
+      labelEn: `${day.waveHeightMaxM}m Calm`,
+      text: "text-emerald-700",
+    };
+  if (day.level === "moderate")
+    return {
+      dot: "bg-amber-500",
+      labelTh: `${day.waveHeightMaxM}ม. ปานกลาง`,
+      labelEn: `${day.waveHeightMaxM}m Mod`,
+      text: "text-amber-700",
+    };
+  return { dot: "bg-rose-500", labelTh: `${day.waveHeightMaxM}ม. แรง`, labelEn: `${day.waveHeightMaxM}m Rough`, text: "text-rose-700" };
+}
 
 /**
- * Interactive Klook-grade Product Detail Page (PDP) Booking Card:
- * - Date & Traveller stepper
- * - Package Options selector with LIVE Auto Per-Person Math (highlights when private boat beats join-in!)
- * - Zero raw partner phone leaks (Pre-Payment Contact Masking: routes non-instant inquiries via SEATOO Concierge).
+ * Interactive Klook-grade Product Detail Page (PDP) Booking Card (SEATOO v10.1 Phase 2):
+ * - Sea-Aware Date Picker (live Open-Meteo wave heights + 7-day strip)
+ * - Traveller / Night stepper + LIVE Auto Per-Person Math
+ * - Unified Trip Cart integration ("Add to Trip Cart" + "Checkout Now" + Instant Direct Transfer)
  */
-export function ItemDetailBookingCard({ item, lang, defaultDate }: { item: CatalogItem; lang: Lang; defaultDate: string }) {
+export function ItemDetailBookingCard({
+  item,
+  lang,
+  defaultDate,
+  sea,
+}: {
+  item: CatalogItem;
+  lang: Lang;
+  defaultDate: string;
+  sea?: SeaReport;
+}) {
+  const router = useRouter();
+  const { addItem } = useCart();
+  const toast = useToast();
   const t = (th: string, en: string) => (lang === "th" ? th : en);
+
   const [selectedOptId, setSelectedOptId] = useState(item.options[0]?.id ?? "");
   const [pax, setPax] = useState(2);
   const [date, setDate] = useState(defaultDate);
+  const [justAdded, setJustAdded] = useState(false);
 
   const selectedOpt = item.options.find((o) => o.id === selectedOptId) ?? item.options[0];
   const calc = selectedOpt
     ? perPersonPrice(selectedOpt, pax)
     : { totalThb: item.priceFrom * pax, perPersonThb: item.priceFrom, boatsNeeded: 1 };
 
+  const seaByDate = useMemo(() => {
+    const map = new Map<string, SeaDay>();
+    for (const d of sea?.days ?? []) map.set(d.date, d);
+    return map;
+  }, [sea]);
+
+  const quickDates = useMemo(() => Array.from({ length: 6 }, (_, i) => addDays(defaultDate, i)), [defaultDate]);
+  const selectedSea = seaByDate.get(date);
+
   // Find lowest per-person option for Auto Per-Person Math comparison badge!
   const joinOption = item.options.find((o) => o.unit === "person");
-  const isDirectBook = item.slug === "hdy-lipe-roundtrip" || (item.kind === "stay" && selectedOpt?.id === "transfer-to-resort");
+  const isFlagshipTransfer = item.slug === "hdy-lipe-roundtrip";
 
-  const directHref =
-    item.slug === "hdy-lipe-roundtrip"
-      ? `/book?date=${encodeURIComponent(date)}&pax=${pax}`
-      : item.directBookHref
-        ? `${item.directBookHref}?date=${encodeURIComponent(date)}&pax=${pax}`
-        : `/book?date=${encodeURIComponent(date)}&pax=${pax}`;
-
-  const waDigits = SUPPORT_WHATSAPP.replace(/\D/g, "");
-  const waText = t(
-    `สวัสดี SEATOO ต้องการจอง "${item.title.th}" · แพ็กเกจ: ${selectedOpt?.name.th ?? ""} · วันที่ ${date} · ${pax} ท่าน (ประมาณ ${thb(calc.totalThb)})`,
-    `Hi SEATOO, I'd like to book "${item.title.en}" · Option: ${selectedOpt?.name.en ?? ""} · Date: ${date} · ${pax} guests (est. ${thb(calc.totalThb)})`,
-  );
+  function handleAddToCart(goCheckout = false) {
+    if (!selectedOpt) return;
+    addItem({
+      itemSlug: item.slug,
+      optionId: selectedOpt.id,
+      date,
+      pax,
+    });
+    if (goCheckout) {
+      router.push("/cart");
+      return;
+    }
+    setJustAdded(true);
+    toast("success", t("เพิ่มลงตะกร้าทริปแล้ว!", "Added to Trip Cart!"), `${loc(item.title, lang)} · ${date} · ${thb(calc.totalThb)}`);
+    setTimeout(() => setJustAdded(false), 2600);
+  }
 
   return (
     <div className="rounded-3xl border border-stone-hairline bg-white p-6 shadow-card">
       <div className="flex items-baseline justify-between gap-2 border-b border-stone-hairline pb-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{t("ราคารวมประมาณการ", "Estimated total")}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{t("ราคารวม", "Total")}</p>
           <p className="mt-0.5 text-3xl font-extrabold text-brand-900 tabular">{thb(calc.totalThb)}</p>
         </div>
         <div className="text-right text-xs text-neutral-500">
@@ -59,44 +117,91 @@ export function ItemDetailBookingCard({ item, lang, defaultDate }: { item: Catal
         </div>
       </div>
 
-      {/* Date & Pax controls */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-neutral-600">
-            <Calendar className="h-3.5 w-3.5 text-brand-700" />
-            {item.kind === "stay" ? t("วันเช็กอิน", "Check-in date") : t("วันเดินทาง", "Travel date")}
+      {/* Sea-Aware Date Picker (Live Wave Forecast Strip + Custom Date Input) */}
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-neutral-700">
+            <Waves className="h-3.5 w-3.5 text-brand-700" />
+            {item.kind === "stay"
+              ? t("วันเช็กอิน (Sea-Aware)", "Check-in date (Sea-Aware)")
+              : t("เลือกวันเดินทาง (พยากรณ์คลื่นสด)", "Sea-Aware Date Picker")}
           </span>
-          <input
-            type="date"
-            value={date}
-            min={defaultDate}
-            onChange={(e) => setDate(e.target.value)}
-            className="h-11 w-full rounded-xl border border-stone-hairline bg-linen px-3 text-sm font-semibold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
-          />
-        </label>
-        <div>
-          <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-neutral-600">
-            <Users className="h-3.5 w-3.5 text-brand-700" />
-            {selectedOpt?.unit === "night" ? t("จำนวนคืน", "Nights") : t("จำนวนท่าน", "Travellers")}
-          </span>
-          <div className="flex h-11 items-center justify-between rounded-xl border border-stone-hairline bg-linen px-2">
-            <button
-              type="button"
-              onClick={() => setPax((p) => Math.max(1, p - 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-900 shadow-xs transition hover:bg-brand-50"
-              aria-label="Decrease"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <span className="text-sm font-bold text-neutral-900 tabular">{pax}</span>
-            <button
-              type="button"
-              onClick={() => setPax((p) => Math.min(8, p + 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-900 shadow-xs transition hover:bg-brand-50"
-              aria-label="Increase"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
+          {selectedSea && (
+            <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${seaBadgeStyle(selectedSea).text}`}>
+              <span className={`h-2 w-2 rounded-full ${seaBadgeStyle(selectedSea).dot}`} />
+              {lang === "th" ? seaBadgeStyle(selectedSea).labelTh : seaBadgeStyle(selectedSea).labelEn}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+          {quickDates.map((d) => {
+            const active = d === date;
+            const info = formatShortDay(d, lang);
+            const sDay = seaByDate.get(d);
+            const badge = seaBadgeStyle(sDay);
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDate(d)}
+                className={`flex flex-col items-center rounded-xl border px-1.5 py-2 text-center transition ${
+                  active
+                    ? "border-brand-900 bg-brand-900 text-white shadow-xs"
+                    : "border-stone-hairline bg-linen/70 text-neutral-800 hover:border-brand-300 hover:bg-white"
+                }`}
+              >
+                <span className={`text-[10px] font-semibold ${active ? "text-brand-200" : "text-neutral-500"}`}>{info.dow}</span>
+                <span className="text-xs font-extrabold tabular">{info.day}</span>
+                <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold">
+                  <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+                  <span className={active ? "text-brand-100" : badge.text}>
+                    {sDay ? `${sDay.waveHeightMaxM}m` : sea?.season === "high" ? t("สวย", "Hi") : t("ดู", "Est")}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <label className="block">
+            <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+              <Calendar className="h-3 w-3 text-brand-700" />
+              {t("หรือเลือกวันอื่น", "Or pick another date")}
+            </span>
+            <input
+              type="date"
+              value={date}
+              min={defaultDate}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-10 w-full rounded-xl border border-stone-hairline bg-linen px-2.5 text-xs font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
+            />
+          </label>
+          <div>
+            <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+              <Users className="h-3 w-3 text-brand-700" />
+              {selectedOpt?.unit === "night" ? t("จำนวนคืน", "Nights") : t("จำนวนท่าน", "Travellers")}
+            </span>
+            <div className="flex h-10 items-center justify-between rounded-xl border border-stone-hairline bg-linen px-2">
+              <button
+                type="button"
+                onClick={() => setPax((p) => Math.max(1, p - 1))}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-900 shadow-xs transition hover:bg-brand-50"
+                aria-label="Decrease"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <span className="text-sm font-bold text-neutral-900 tabular">{pax}</span>
+              <button
+                type="button"
+                onClick={() => setPax((p) => Math.min(8, p + 1))}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-900 shadow-xs transition hover:bg-brand-50"
+                aria-label="Increase"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -154,39 +259,32 @@ export function ItemDetailBookingCard({ item, lang, defaultDate }: { item: Catal
         })}
       </div>
 
-      {/* Primary Coral CTA */}
+      {/* Primary Coral CTA — Unified Trip Cart */}
       <div className="mt-5 space-y-2.5">
-        {isDirectBook ? (
+        <button
+          type="button"
+          onClick={() => handleAddToCart(false)}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-700 active:scale-[0.99]"
+        >
+          {justAdded ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+          {justAdded ? t("เพิ่มลงตะกร้าทริปเรียบร้อย!", "Added to Trip Cart!") : t("เพิ่มลงตะกร้าทริป", "Add to Trip Cart")}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleAddToCart(true)}
+          className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-900 px-4 text-xs font-bold text-white transition hover:bg-brand-800"
+        >
+          {t("จองและไปหน้าชำระเงินเลย", "Instant Checkout Now")}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+
+        {isFlagshipTransfer && (
           <Link
-            href={directHref}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-700"
+            href={`/book?date=${encodeURIComponent(date)}&pax=${pax}`}
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-hairline bg-linen px-4 text-xs font-bold text-brand-900 transition hover:bg-brand-50"
           >
-            {t("จองและยืนยันทันที", "Book with Instant Confirm")}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        ) : (
-          <a
-            href={`https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-700"
-          >
-            <MessageCircle className="h-4 w-4" />
-            {item.confirmation === "instant"
-              ? t("จองแพ็กเกจนี้ผ่าน SEATOO Concierge", "Reserve via SEATOO Concierge")
-              : t("เช็กว่าง & จองกับ SEATOO (ตอบใน 2 ชม.)", "Check availability via SEATOO (2 h)")}
-          </a>
-        )}
-        {item.kind !== "transfer" && (
-          <Link
-            href={
-              item.resortSlug
-                ? `/r/${item.resortSlug}?date=${encodeURIComponent(date)}&pax=${pax}`
-                : `/book?date=${encodeURIComponent(date)}&pax=${pax}`
-            }
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-hairline bg-linen px-4 text-xs font-bold text-brand-900 transition hover:bg-brand-50"
-          >
-            {t("ยังไม่มีรถ–เรือ? จอง HDY ↔ หลีเป๊ะ ฿3,400 ไป–กลับ", "Need airport transfer too? Book HDY ↔ Lipe ฿3,400")}
+            {t("หรือเลือกไฟลท์ HDY แบบละเอียดในหน้า /book", "Or match your exact HDY flight on /book")}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )}

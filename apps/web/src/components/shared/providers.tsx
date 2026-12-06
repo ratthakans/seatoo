@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useRouter } from "next/navigation";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { LText, Lang, User } from "@seatoo/domain/types";
+import { CartProvider } from "./cart-provider";
 
 /* ---------------- Language ---------------- */
 interface LangCtx {
@@ -115,7 +116,7 @@ export function Providers({
               closeAuth: () => setAuthOpen(false),
             }}
           >
-            {children}
+            <CartProvider>{children}</CartProvider>
             <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[100] flex flex-col items-center gap-2 px-3 sm:items-end sm:pr-5">
               {toasts.map((t) => (
                 <div
