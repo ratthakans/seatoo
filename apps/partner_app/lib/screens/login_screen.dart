@@ -62,111 +62,261 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    // Navy background → white status-bar icons and clock.
-    value: SystemUiOverlayStyle.light,
-    child: Scaffold(
-      backgroundColor: SeaColors.navy,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final t = app.t;
+    final roles = [
+      (Icons.anchor, t('Pier Host', 'Pier Host')),
+      (Icons.airport_shuttle_outlined, t('คนขับ Gate 4', 'Gate 4 Driver')),
+      (Icons.hotel_outlined, t('ฟร้อนท์รีสอร์ต', 'Resort Desk')),
+    ];
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Navy background → white status-bar icons and clock.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: SeaColors.navy,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [SeaColors.navy, Color(0xFF0A3D58)],
+            ),
+          ),
+          child: SafeArea(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'SEATOO',
-                  style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 4),
-                ),
-                Text('Partner', style: SeaType.style(SeaType.lead, color: Colors.white70)),
-                const SizedBox(height: 8),
-                Text(
-                  'สำหรับ ${[UserRole.pier, UserRole.driver, UserRole.resort].map(roleLabel).join(' · ')}',
-                  style: const TextStyle(color: Colors.white60),
-                ),
-                const SizedBox(height: 32),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextField(
-                          key: const Key('phone'),
-                          controller: _phone,
-                          enabled: !_otpSent && !_busy,
-                          keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'เบอร์โทรศัพท์',
-                            hintText: '08x-xxx-xxxx',
-                            prefixIcon: Icon(Icons.phone),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          hapticTap();
+                          app.setThai(!app.thai);
+                        },
+                        borderRadius: BorderRadius.circular(SeaRadius.pill),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(SeaRadius.pill),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Text(
+                            app.thai ? 'EN' : 'ไทย',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
                           ),
                         ),
-                        if (_otpSent) ...[
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'SEATOO',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 3,
+                                    ),
+                                  ),
+                                  SizedBox(width: 5),
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(color: SeaColors.coral, shape: BoxShape.circle),
+                                    child: SizedBox(width: 7, height: 7),
+                                  ),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(SeaRadius.pill),
+                                  border: Border.all(color: Colors.white24),
+                                ),
+                                child: const Text(
+                                  'PARTNER',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 12),
-                          TextField(
-                            key: const Key('otp'),
-                            controller: _otp,
-                            enabled: !_busy,
-                            keyboardType: TextInputType.number,
-                            maxLength: 6,
-                            autofocus: true,
-                            decoration: InputDecoration(
-                              labelText: 'รหัส OTP 6 หลัก',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              helperText: _mode == 'sandbox'
-                                  ? 'โหมดทดสอบ: ใช้รหัส 123456'
-                                  : 'ส่ง SMS ไปที่เบอร์นี้แล้ว',
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final (icon, label) in roles)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(SeaRadius.pill),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(icon, size: 14, color: Colors.white70),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        label,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Card(
+                            margin: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    t('เข้าสู่ระบบทีมหน้างาน', 'Partner sign in'),
+                                    style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    t(
+                                      'ใช้เบอร์โทรศัพท์ที่ลงทะเบียนกับ SEATOO Ops',
+                                      'Use the staff phone number registered with SEATOO Ops',
+                                    ),
+                                    style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  TextField(
+                                    key: const Key('phone'),
+                                    controller: _phone,
+                                    enabled: !_otpSent && !_busy,
+                                    keyboardType: TextInputType.phone,
+                                    decoration: InputDecoration(
+                                      labelText: t('เบอร์โทรศัพท์', 'Phone number'),
+                                      hintText: '08x-xxx-xxxx',
+                                      prefixIcon: const Icon(Icons.phone),
+                                    ),
+                                  ),
+                                  if (_otpSent) ...[
+                                    const SizedBox(height: 12),
+                                    TextField(
+                                      key: const Key('otp'),
+                                      controller: _otp,
+                                      enabled: !_busy,
+                                      keyboardType: TextInputType.number,
+                                      maxLength: 6,
+                                      autofocus: true,
+                                      decoration: InputDecoration(
+                                        labelText: t('รหัส OTP 6 หลัก', '6-digit OTP code'),
+                                        prefixIcon: const Icon(Icons.lock_outline),
+                                        helperText: _mode == 'sandbox'
+                                            ? t('โหมดทดสอบ: ใช้รหัส 123456', 'Test mode: use 123456')
+                                            : t('ส่ง SMS ไปที่เบอร์นี้แล้ว', 'SMS code sent to this number'),
+                                      ),
+                                      onSubmitted: (_) => _verify(),
+                                    ),
+                                  ],
+                                  if (_error != null) ...[
+                                    const SizedBox(height: 8),
+                                    Text(_error!, style: const TextStyle(color: SeaColors.danger)),
+                                  ],
+                                  const SizedBox(height: 16),
+                                  FilledButton(
+                                    key: const Key('submit'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _otpSent ? SeaColors.coral : SeaColors.navy,
+                                    ),
+                                    onPressed: _busy ? null : (_otpSent ? _verify : _requestOtp),
+                                    child: _busy
+                                        ? const SizedBox(
+                                            height: 20,
+                                            width: 20,
+                                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                          )
+                                        : Text(
+                                            seaLabel(_otpSent ? 'action.sign_in' : 'action.send_code', thai: app.thai),
+                                          ),
+                                  ),
+                                  if (_otpSent)
+                                    TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => setState(() {
+                                              _otpSent = false;
+                                              _otp.clear();
+                                              _error = null;
+                                            }),
+                                      child: Text(t('เปลี่ยนเบอร์', 'Change phone number')),
+                                    ),
+                                ],
+                              ),
                             ),
-                            onSubmitted: (_) => _verify(),
                           ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 8),
-                          Text(_error!, style: const TextStyle(color: SeaColors.danger)),
-                        ],
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          key: const Key('submit'),
-                          onPressed: _busy ? null : (_otpSent ? _verify : _requestOtp),
-                          child: _busy
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : Text(actionLabel(_otpSent ? 'sign_in' : 'send_code')),
-                        ),
-                        if (_otpSent)
-                          TextButton(
-                            onPressed: _busy
-                                ? null
-                                : () => setState(() {
-                                    _otpSent = false;
-                                    _otp.clear();
-                                    _error = null;
-                                  }),
-                            child: const Text('เปลี่ยนเบอร์'),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.cloud_done_outlined, size: 15, color: Colors.white60),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  t(
+                                    'รองรับเช็กอินออฟไลน์เมื่อสัญญาณท่าเรืออ่อน',
+                                    'Offline check-in queue ready for pier signal drops',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                                ),
+                              ),
+                            ],
                           ),
-                      ],
+                          if (widget.showApiUrl) ...[
+                            const SizedBox(height: 12),
+                            const Text(
+                              apiBaseUrl,
+                              key: Key('api-base-url'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.white38, fontSize: 11),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                if (widget.showApiUrl) ...[
-                  const SizedBox(height: 16),
-                  const Text(
-                    apiBaseUrl,
-                    key: Key('api-base-url'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white38, fontSize: 11),
-                  ),
-                ],
               ],
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

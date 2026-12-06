@@ -255,17 +255,14 @@ const seatooGuestReviews = <GuestReview>[
     name: 'Hannah & Tom',
     origin: 'London, UK',
     stay: 'Idyllic Concept · Sunrise Beach',
-    quoteEn:
-        'Our AirAsia flight landed 25 min late — SEATOO WhatsApped our driver plate before we even grabbed bags. Zero stress straight to the sand.',
-    quoteTh:
-        'ไฟลท์ลงช้ากว่ากำหนด 25 นาที แต่ทีม SEATOO ส่งทะเบียนรถตู้มาให้ก่อนรับกระเป๋าเสร็จอีก เดินทางถึงหน้าหาดแบบไร้กังวลเลย',
+    quoteEn: 'Our AirAsia flight landed 25 min late — SEATOO WhatsApped our driver plate before we even grabbed bags. Zero stress straight to the sand.',
+    quoteTh: 'ไฟลท์ลงช้ากว่ากำหนด 25 นาที แต่ทีม SEATOO ส่งทะเบียนรถตู้มาให้ก่อนรับกระเป๋าเสร็จอีก เดินทางถึงหน้าหาดแบบไร้กังวลเลย',
   ),
   GuestReview(
     name: 'Marcus L.',
     origin: 'Singapore',
     stay: 'Akira Lipe · Pattaya Beach',
-    quoteEn:
-        'No hunting for cash at the pontoon, no guessing which boat. Mind at Pak Bara Counter B checked us in under 2 minutes.',
+    quoteEn: 'No hunting for cash at the pontoon, no guessing which boat. Mind at Pak Bara Counter B checked us in under 2 minutes.',
     quoteTh:
         'ไม่ต้องวุ่นวายหาเงินสดจ่ายค่าเรือหางยาวที่โป๊ะ พี่มายด์ที่ Counter B ปากบาราเช็กอินพาขึ้นเรือเสร็จใน 2 นาที',
   ),
@@ -273,8 +270,7 @@ const seatooGuestReviews = <GuestReview>[
     name: 'คุณปริม & ครอบครัว',
     origin: 'Bangkok, TH',
     stay: 'Mali Resort · Pattaya Beach',
-    quoteEn:
-        'Travelled with parents and kids — having one QR ticket for van, speedboat, and longtail right to the resort was worth every baht.',
+    quoteEn: 'Travelled with parents and kids — having one QR ticket for van, speedboat, and longtail right to the resort was worth every baht.',
     quoteTh:
         'พาคุณพ่อคุณแม่กับเด็กๆ ไปด้วย มี QR ใบเดียวจบทั้งรถตู้ สปีดโบ๊ท และหางยาวส่งถึงหน้ารีสอร์ต สะดวกมากคุ้มทุกบาท',
   ),

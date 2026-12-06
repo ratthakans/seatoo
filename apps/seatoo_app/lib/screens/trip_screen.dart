@@ -126,59 +126,61 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                  _Header(view: v),
-                  if (_offline)
-                    Container(
-                      key: const Key('offline-banner'),
-                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: SeaColors.warn.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(SeaRadius.md),
-                        border: Border.all(color: SeaColors.warn.withValues(alpha: 0.35)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.cloud_off, size: 18, color: SeaColors.warn),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              app.t(
-                                'Offline Boarding Pass${_cachedAt != null ? ' · Saved ${hhmm(_cachedAt!)}' : ''} — your QR works without signal. Pull down to refresh when online.',
-                                'โหมดออฟไลน์${_cachedAt != null ? ' · บันทึกเมื่อ ${hhmm(_cachedAt!)} น.' : ''} — แสดง QR ขึ้นรถ–เรือได้โดยไม่ต้องใช้เน็ต ดึงลงเพื่ออัปเดตเมื่อมีสัญญาณ',
+                    _Header(view: v),
+                    if (_offline)
+                      Container(
+                        key: const Key('offline-banner'),
+                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: SeaColors.warn.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(SeaRadius.md),
+                          border: Border.all(color: SeaColors.warn.withValues(alpha: 0.35)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.cloud_off, size: 18, color: SeaColors.warn),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                app.t(
+                                  'Offline Boarding Pass${_cachedAt != null ? ' · Saved ${hhmm(_cachedAt!)}' : ''} — your QR works without signal. Pull down to refresh when online.',
+                                  'โหมดออฟไลน์${_cachedAt != null ? ' · บันทึกเมื่อ ${hhmm(_cachedAt!)} น.' : ''} — แสดง QR ขึ้นรถ–เรือได้โดยไม่ต้องใช้เน็ต ดึงลงเพื่ออัปเดตเมื่อมีสัญญาณ',
+                                ),
+                                style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
                               ),
-                              style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
                             ),
+                          ],
+                        ),
+                      ),
+                    if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay, onRefresh: _load),
+                    if (v.booking.isConfirmed) _Ticket(view: v),
+                    if (v.booking.isConfirmed) _DispatchCard(booking: v.booking, onRefresh: _load),
+                    if (v.booking.isConfirmed) const _WayfindingCard(),
+                    if ((v.booking.isConfirmed || v.booking.isPending) &&
+                        v.booking.returnDate.compareTo(bangkokToday()) >= 0)
+                      _ReturnBoatCard(booking: v.booking, onRefresh: _load),
+                    if (v.guarantee != null) _GuaranteeCard(view: v),
+                    if (v.booking.isConfirmed) _Timeline(view: v),
+                    _Details(booking: v.booking),
+                    // V-6: each loads on its own and hides itself if its call fails.
+                    const SeaCard(),
+                    const IslandGuide(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(SeaSpace.lg, SeaSpace.md, SeaSpace.lg, 0),
+                      child: OutlinedButton.icon(
+                        key: const Key('whatsapp-support'),
+                        onPressed: () => launchUrl(
+                          Uri.parse(
+                            'https://wa.me/66619645369?text=${Uri.encodeComponent('SEATOO ${v.booking.code}')}',
                           ),
-                        ],
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
+                        label: Text(app.t('Message SEATOO on WhatsApp', 'ติดต่อ SEATOO ทาง WhatsApp')),
                       ),
                     ),
-                  if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay, onRefresh: _load),
-                  if (v.booking.isConfirmed) _Ticket(view: v),
-                  if (v.booking.isConfirmed) _DispatchCard(booking: v.booking, onRefresh: _load),
-                  if (v.booking.isConfirmed) const _WayfindingCard(),
-                  if ((v.booking.isConfirmed || v.booking.isPending) &&
-                      v.booking.returnDate.compareTo(bangkokToday()) >= 0)
-                    _ReturnBoatCard(booking: v.booking, onRefresh: _load),
-                  if (v.guarantee != null) _GuaranteeCard(view: v),
-                  if (v.booking.isConfirmed) _Timeline(view: v),
-                  _Details(booking: v.booking),
-                  // V-6: each loads on its own and hides itself if its call fails.
-                  const SeaCard(),
-                  const IslandGuide(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(SeaSpace.lg, SeaSpace.md, SeaSpace.lg, 0),
-                    child: OutlinedButton.icon(
-                      key: const Key('whatsapp-support'),
-                      onPressed: () => launchUrl(
-                        Uri.parse('https://wa.me/66619645369?text=${Uri.encodeComponent('SEATOO ${v.booking.code}')}'),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
-                      label: Text(app.t('Message SEATOO on WhatsApp', 'ติดต่อ SEATOO ทาง WhatsApp')),
-                    ),
-                  ),
-                ],
+                  ],
                 ),
               ),
       ),
@@ -267,7 +269,10 @@ class _DispatchCardState extends State<_DispatchCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(d.driverName, style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy)),
+                          Text(
+                            d.driverName,
+                            style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                          ),
                           const SizedBox(height: 2),
                           Text(
                             '${d.vanPlate} · ★ 4.97 ${app.t('Verified Driver', 'คนขับผ่านการรับรอง')}',
@@ -293,7 +298,10 @@ class _DispatchCardState extends State<_DispatchCard> {
                           final ok = await launchUrl(tel);
                           if (!ok && context.mounted) {
                             Clipboard.setData(ClipboardData(text: d.driverPhone!));
-                            showSnack(context, app.t('Copied driver phone: ${d.driverPhone}', 'คัดลอกเบอร์คนขับแล้ว: ${d.driverPhone}'));
+                            showSnack(
+                              context,
+                              app.t('Copied driver phone: ${d.driverPhone}', 'คัดลอกเบอร์คนขับแล้ว: ${d.driverPhone}'),
+                            );
                           }
                         },
                         icon: const Icon(Icons.call, size: 18, color: SeaColors.navy),
@@ -569,7 +577,10 @@ class _Ticket extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  t('Show this QR to your driver & Pak Bara Host', 'แสดง QR นี้ให้คนขับรถตู้และ SEATOO Host ที่ท่าเรือ'),
+                  t(
+                    'Show this QR to your driver & Pak Bara Host',
+                    'แสดง QR นี้ให้คนขับรถตู้และ SEATOO Host ที่ท่าเรือ',
+                  ),
                   style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
                   textAlign: TextAlign.center,
                 ),
@@ -581,7 +592,12 @@ class _Ticket extends StatelessWidget {
                     borderRadius: BorderRadius.circular(SeaRadius.md),
                     border: Border.all(color: SeaColors.hairline),
                   ),
-                  child: QrImageView(key: const Key('ticket-qr'), data: b.code, size: 196, backgroundColor: Colors.white),
+                  child: QrImageView(
+                    key: const Key('ticket-qr'),
+                    data: b.code,
+                    size: 196,
+                    backgroundColor: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -852,7 +868,10 @@ class _WayfindingCard extends StatelessWidget {
               Icon(icon, size: 18, color: SeaColors.sea),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(title, style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy)),
+                child: Text(
+                  title,
+                  style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
+                ),
               ),
               Pill(badge, color: SeaColors.sea),
             ],

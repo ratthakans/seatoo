@@ -463,7 +463,10 @@ class _BookScreenState extends State<BookScreen> {
                     ),
                     for (final (i, tr) in _travellers.indexed) ...[
                       const SizedBox(height: 12),
-                      Text('${t('Traveller', 'ผู้เดินทาง')} ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                        '${t('Traveller', 'ผู้เดินทาง')} ${i + 1}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       const SizedBox(height: 6),
                       TextField(
                         key: Key('name-$i'),
@@ -537,10 +540,7 @@ class _BookScreenState extends State<BookScreen> {
                       key: const Key('contact-phone'),
                       controller: _phone,
                       keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: t('Phone', 'เบอร์โทร'),
-                        hintText: '081-234-5678 / +66…',
-                      ),
+                      decoration: InputDecoration(labelText: t('Phone', 'เบอร์โทร'), hintText: '081-234-5678 / +66…'),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -561,7 +561,10 @@ class _BookScreenState extends State<BookScreen> {
                     TextField(
                       controller: _roomNumber,
                       decoration: InputDecoration(
-                        labelText: t('Koh Lipe stay / room (optional)', 'ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)'),
+                        labelText: t(
+                          'Koh Lipe stay / room (optional)',
+                          'ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)',
+                        ),
                         hintText: t('e.g. Akira Lipe, Villa 12', 'เช่น Akira Lipe, Villa 12'),
                       ),
                     ),

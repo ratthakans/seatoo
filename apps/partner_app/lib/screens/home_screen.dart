@@ -44,6 +44,67 @@ class _HomeScreenState extends State<HomeScreen> {
     _ => [_Tab(app.t('งานวันนี้', 'Runs'), Icons.local_taxi, const DriverScreen())],
   };
 
+  Future<void> _openAccountSheet(BuildContext context, AppState app) async {
+    hapticTap();
+    final u = widget.user;
+    final out = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: SeaColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: SeaColors.navy,
+                    child: Text(
+                      (u.name.isNotEmpty ? u.name.characters.first : 'P').toUpperCase(),
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          u.name,
+                          style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
+                        ),
+                        Text(
+                          '${u.phone} · ${roleLabel(u.role)}',
+                          style: SeaType.style(SeaType.small, color: SeaColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: const Icon(Icons.logout, size: 18, color: SeaColors.danger),
+                label: Text(
+                  seaLabel('action.sign_out', thai: app.thai),
+                  style: const TextStyle(color: SeaColors.danger),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (out == true) await app.signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -55,40 +116,46 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(tabs[i].label),
-            Text(widget.user.name, style: SeaType.style(SeaType.caption, color: Colors.white70)),
+            Text(tabs[i].label, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(
+              '${widget.user.name} · ${roleLabel(widget.user.role)}',
+              style: SeaType.style(SeaType.caption, color: Colors.white70),
+            ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              hapticTap();
-              app.setThai(!app.thai);
-            },
-            child: Text(app.thai ? 'EN' : 'ไทย', style: const TextStyle(color: Colors.white)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: InkWell(
+              onTap: () {
+                hapticTap();
+                app.setThai(!app.thai);
+              },
+              borderRadius: BorderRadius.circular(SeaRadius.pill),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(SeaRadius.pill),
+                ),
+                child: Text(
+                  app.thai ? 'EN' : 'ไทย',
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
           ),
           if (pending > 0)
             Padding(
-              padding: const EdgeInsets.only(right: 4),
+              padding: const EdgeInsets.only(left: 6),
               child: Center(
                 child: Pill(app.t('รอส่ง $pending', 'Queued $pending'), color: SeaColors.coral, icon: Icons.cloud_off),
               ),
             ),
-          PopupMenuButton<String>(
+          IconButton(
+            tooltip: app.t('บัญชี', 'Account'),
             icon: const Icon(Icons.account_circle),
-            onSelected: (v) async {
-              if (v == 'logout') await app.signOut();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                enabled: false,
-                child: Text('${widget.user.name}\n${widget.user.phone}\n${roleLabel(widget.user.role)}'),
-              ),
-              PopupMenuItem(
-                value: 'logout',
-                child: Text(seaLabel('action.sign_out', thai: app.thai)),
-              ),
-            ],
+            onPressed: () => _openAccountSheet(context, app),
           ),
         ],
       ),
@@ -136,6 +203,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: NavigationBar(
                 selectedIndex: i,
+                backgroundColor: SeaColors.surface,
+                indicatorColor: SeaColors.seaLight,
+                elevation: 0,
                 onDestinationSelected: (v) {
                   hapticTap();
                   setState(() => _index = v);

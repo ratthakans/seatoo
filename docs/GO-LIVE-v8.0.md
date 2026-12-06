@@ -44,3 +44,16 @@
 - [ ] เพิ่มรายชื่อคนขับจริง + ทะเบียนรถใน Backoffice → แท็บ **จัดรถ Gate 4**
 - [ ] ช่วยรีสอร์ตเพิ่ม `seatoo.co` เข้า Booking.com Extranet Allowlist (คู่มืออยู่ใน Resort Dashboard)
 - [ ] ทดสอบ Dry Run ครบวงจร 1 รอบ: จอง `/r/[resort]` → จ่าย Stripe → จัดรถ Gate 4 → คนขับกดลิงก์ LINE `/driver/run/[token]` → Host กดลงเรือ + กด **LINE Arrival Sync** → ตรวจตัวเลขบนแท็บ **Auto-Ops & Gate 2**
+
+---
+
+## 4. Mobile Apps Release (TestFlight & Google Play)
+
+| App | Display Name | iOS Bundle ID | Android Application ID | Production Build Command |
+| --- | --- | --- | --- | --- |
+| **SEATOO App** (แขก) | `SEATOO` | `co.seatoo.seatooApp` | `co.seatoo.seatoo_app` | `cd apps/seatoo_app && flutter build ipa --release --dart-define=API_BASE_URL=https://seatoo.co` / `flutter build appbundle --release --dart-define=API_BASE_URL=https://seatoo.co` |
+| **Partner App** (ทีมหน้างาน) | `SEATOO Partner` | `co.seatoo.seatooPartner` | `co.seatoo.seatoo_partner` | `cd apps/partner_app && flutter build ipa --release --dart-define=API_BASE_URL=https://seatoo.co` / `flutter build appbundle --release --dart-define=API_BASE_URL=https://seatoo.co` |
+
+- [ ] ตั้งค่า Apple Developer Team & Signing ใน Xcode (`apps/seatoo_app/ios/Runner.xcworkspace`, `apps/partner_app/ios/Runner.xcworkspace`)
+- [ ] สร้าง Android release keystore และตั้งค่า `signingConfigs.release` ก่อนอัปโหลด `.aab` ขึ้น Play Console
+- [ ] ยืนยันว่าทั้ง 2 แอป build ด้วย `--dart-define=API_BASE_URL=https://seatoo.co` (ใน Release mode ตัว Partner App จะไม่แสดง URL ด้านล่างหน้าล็อกอินโดยอัตโนมัติ)
