@@ -44,9 +44,9 @@ export function SeatooMark({ className = "h-9 w-9", variant = "dark" }: { classN
   return <BrandMark className={className} surface={surface} />;
 }
 
-/** The wordmark on its own (lower-case "seatoo", brand sans, extra bold). */
-export function SeatooWordmark({ className = "text-[21px] text-brand-800" }: { className?: string }) {
-  return <span className={`font-extrabold tracking-[-0.04em] select-none ${className}`}>seatoo</span>;
+/** The wordmark on its own (uppercase "SEATOO", brand sans, extra bold). */
+export function SeatooWordmark({ className = "text-[18px] text-brand-800" }: { className?: string }) {
+  return <span className={`font-extrabold tracking-[0.14em] select-none ${className}`}>SEATOO</span>;
 }
 
 export function SeatooLogo({
@@ -64,7 +64,7 @@ export function SeatooLogo({
     <span className={`inline-flex items-center gap-2.5 select-none ${className ?? ""}`}>
       <SeatooMark variant={variant} className={size === "sm" ? "h-8 w-8" : "h-9 w-9"} />
       <span className="flex items-center gap-1.5 leading-none">
-        <SeatooWordmark className={`text-brand-800 ${size === "sm" ? "text-[17px]" : "text-[21px]"}`} />
+        <SeatooWordmark className={`text-brand-800 ${size === "sm" ? "text-[15px]" : "text-[18px]"}`} />
         {showOpsBadge && (
           <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
             Ops

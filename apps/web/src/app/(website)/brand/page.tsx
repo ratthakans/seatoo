@@ -81,7 +81,7 @@ export default async function BrandKitPage() {
               <SeatooWordmark className="text-5xl text-white" />
               <span className="inline-flex items-center gap-2.5">
                 <BrandMark surface="dark" className="h-9 w-9" />
-                <SeatooWordmark className="text-[21px] text-white" />
+                <SeatooWordmark className="text-[18px] text-white" />
               </span>
             </div>
           </div>
