@@ -7,6 +7,7 @@ import '../app_state.dart';
 import '../packages_catalog.dart';
 import '../ui.dart';
 import 'book_screen.dart';
+import 'item_detail_screen.dart';
 import 'login_sheet.dart';
 import 'trip_info.dart';
 import 'trip_screen.dart';
@@ -27,7 +28,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, GuestBooking> _trips = {};
   int _tab = 0;
   String _selectedIslandId = 'lipe';
+  String _categoryFilter = 'all'; // 'all' | 'transfer' | 'activity' | 'stay'
   String _beachFilter = 'all';
+  List<CatalogItem> _catalog = const [];
+  bool _catalogLoaded = false;
   bool _loading = false;
   bool _finding = false;
   String? _error;
@@ -50,6 +54,30 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_trips.isEmpty && !_loading) _load();
+    if (!_catalogLoaded) {
+      _catalogLoaded = true;
+      _loadCatalog();
+    }
+  }
+
+  Future<void> _loadCatalog() async {
+    final routeId = _selectedIslandId;
+    try {
+      final items = await AppScope.of(context).api.catalog(route: routeId);
+      if (mounted && routeId == _selectedIslandId) {
+        setState(() => _catalog = items);
+      }
+    } catch (_) {
+      /* keep bundled fallback when offline or in minimal test stubs */
+    }
+  }
+
+  Future<void> _openCatalogItem(CatalogItem item) async {
+    hapticTap();
+    ScaffoldMessenger.of(context).clearSnackBars();
+    final code = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)));
+    if (code != null) await _open(code);
   }
 
   @override
@@ -614,13 +642,25 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildExploreTab(BuildContext context, AppState app, List<GuestBooking> upcoming) {
     final t = app.t;
     final island = _selectedIsland;
+    final liveTransfers = _catalog.where((c) => c.routeId == island.routeId && c.kind == 'transfer').toList();
+    final extraTransfers = liveTransfers.where((c) => c.slug != 'hdy-lipe-roundtrip').toList();
+    final liveActivities = _catalog.where((c) => c.routeId == island.routeId && c.kind == 'activity').toList();
+    final liveStays = _catalog
+        .where(
+          (c) =>
+              c.routeId == island.routeId && c.kind == 'stay' && (_beachFilter == 'all' || c.beachKey == _beachFilter),
+        )
+        .toList();
     final islandResorts = seatooResortBundles
         .where((r) => r.routeId == island.routeId && (_beachFilter == 'all' || r.beachKey == _beachFilter))
         .toList();
     final islandExperiences = seatooExperiences.where((e) => e.routeId == island.routeId).toList();
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () async {
+        await _load();
+        await _loadCatalog();
+      },
       child: ListView(
         padding: const EdgeInsets.only(bottom: 36),
         children: [
@@ -690,76 +730,153 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           _islandCardPicker(app),
           if (island.live) ...[
-            // STEP 2: Flagship Bookable Package for selected live island
-            _SectionHeader(
-              title: t('2 · Transfer package for ${island.nameEn}', '2 · แพ็กเกจเดินทางไป${island.nameTh}'),
-              subtitle: t('One ticket from airport gate to island beach', 'ตั๋วใบเดียวครบทุกต่อ จากสนามบินถึงหน้าหาด'),
-            ),
-            _FlagshipPackageCard(island: island, onBook: _openBook),
-            // STEP 3: Choose Resort / Hotel on selected island (with Beach Filter!)
-            _SectionHeader(
-              title: t('3 · Choose your hotel on ${island.nameEn}', '3 · เลือกโรงแรม / รีสอร์ตบน${island.nameTh}'),
-              subtitle: t(
-                'Pick your beach & resort — longtail drops you right on the sand',
-                'เลือกหาดและรีสอร์ตที่ใช่ เรือหางยาวเทียบส่งถึงหน้าหาด',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
+            // Category Tabs (Klook-grade 3 pillars: Transfers · Diving & Boats · Stays)
+            SizedBox(
+              height: 52,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                scrollDirection: Axis.horizontal,
                 children: [
-                  for (final (key, label) in [
-                    ('all', t('All beaches', 'ทุกหาด')),
-                    ('sunrise', t('Sunrise Beach', 'หาดซันไรส์')),
-                    ('pattaya', t('Pattaya Beach', 'หาดพัทยา')),
-                  ])
+                  for (final (key, icon, label) in [
+                    ('all', Icons.explore_outlined, t('All', 'ทั้งหมด')),
+                    ('transfer', Icons.directions_boat_outlined, t('Transfers & Boats', 'ตั๋วรถ–เรือ')),
+                    ('activity', Icons.scuba_diving, t('Diving & Sea Trips', 'ดำน้ำ & ล่องเรือ')),
+                    ('stay', Icons.hotel_outlined, t('Island Stays', 'ที่พักติดหาด')),
+                  ]) ...[
                     ChoiceChip(
-                      key: Key('beach-$key'),
+                      key: Key('cat-$key'),
+                      avatar: Icon(icon, size: 16, color: _categoryFilter == key ? SeaColors.navy : SeaColors.muted),
                       label: Text(label),
-                      selected: _beachFilter == key,
+                      selected: _categoryFilter == key,
                       onSelected: (_) {
                         hapticTap();
-                        setState(() => _beachFilter = key);
+                        setState(() => _categoryFilter = key);
                       },
                     ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
               ),
             ),
-            SizedBox(
-              height: 286,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: islandResorts.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) =>
-                    _ResortBundleCard(bundle: islandResorts[i], onTap: () => _showResortBundleSheet(islandResorts[i])),
-              ),
-            ),
-            // STEP 4: Island Experiences
-            if (islandExperiences.isNotEmpty) ...[
+            // PILLAR 1: Transfers & Tickets
+            if (_categoryFilter == 'all' || _categoryFilter == 'transfer') ...[
               _SectionHeader(
-                title: t('4 · ${island.nameEn} experiences', '4 · ทริปเสริมบน${island.nameTh}'),
+                title: t('Transfers & boat tickets', 'ตั๋วรถ–เรือ & รับส่งสนามบิน'),
                 subtitle: t(
-                  'Curated local captains & small-group reef trips',
-                  'กัปตันท้องถิ่นคัดสรร พร้อมบริการรับหน้าหาด',
+                  'Door-to-beach round trip, airport vans, speedboats & island ferries',
+                  'รถ–เรือครบวงจร รถตู้สนามบิน สปีดโบ๊ท และเรือข้ามเกาะ',
                 ),
               ),
-              SizedBox(
-                height: 256,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: islandExperiences.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) => _ExperienceCard(
-                    exp: islandExperiences[i],
-                    onTap: () => _showExperienceSheet(islandExperiences[i]),
+              _FlagshipPackageCard(island: island, onBook: _openBook),
+              if (extraTransfers.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 164,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: extraTransfers.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, i) =>
+                        _CatalogTransferCard(item: extraTransfers[i], onTap: () => _openCatalogItem(extraTransfers[i])),
                   ),
                 ),
+              ],
+            ],
+            // PILLAR 2: Diving, Snorkeling & Water Activities
+            if (_categoryFilter == 'all' || _categoryFilter == 'activity') ...[
+              _SectionHeader(
+                title: t('Diving, boats & sea experiences', 'แพ็กเกจดำน้ำ ล่องเรือ & กิจกรรมทางน้ำ'),
+                subtitle: t(
+                  'Vetted local captains & dive centers — with Weather Promise',
+                  'กัปตันและร้านดำน้ำคัดสรร พร้อมรับประกันสภาพอากาศ',
+                ),
               ),
+              if (liveActivities.isNotEmpty)
+                SizedBox(
+                  height: 266,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: liveActivities.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) =>
+                        _CatalogActivityCard(item: liveActivities[i], onTap: () => _openCatalogItem(liveActivities[i])),
+                  ),
+                )
+              else if (islandExperiences.isNotEmpty)
+                SizedBox(
+                  height: 256,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: islandExperiences.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) => _ExperienceCard(
+                      exp: islandExperiences[i],
+                      onTap: () => _showExperienceSheet(islandExperiences[i]),
+                    ),
+                  ),
+                ),
+            ],
+            // PILLAR 3: Curated Island Stays (with Beach Filter!)
+            if (_categoryFilter == 'all' || _categoryFilter == 'stay') ...[
+              _SectionHeader(
+                title: t('Curated coastal stays on ${island.nameEn}', 'ที่พักสายทะเลบน${island.nameTh}'),
+                subtitle: t(
+                  'Pick your beach & resort — longtail drops you right on the sand',
+                  'เลือกหาดและรีสอร์ตที่ใช่ เรือหางยาวเทียบส่งถึงหน้าหาด',
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final (key, label) in [
+                      ('all', t('All beaches', 'ทุกหาด')),
+                      ('sunrise', t('Sunrise Beach', 'หาดซันไรส์')),
+                      ('pattaya', t('Pattaya Beach', 'หาดพัทยา')),
+                    ])
+                      ChoiceChip(
+                        key: Key('beach-$key'),
+                        label: Text(label),
+                        selected: _beachFilter == key,
+                        onSelected: (_) {
+                          hapticTap();
+                          setState(() => _beachFilter = key);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              if (liveStays.isNotEmpty)
+                SizedBox(
+                  height: 286,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: liveStays.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) =>
+                        _CatalogStayCard(item: liveStays[i], onTap: () => _openCatalogItem(liveStays[i])),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 286,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: islandResorts.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) => _ResortBundleCard(
+                      bundle: islandResorts[i],
+                      onTap: () => _showResortBundleSheet(islandResorts[i]),
+                    ),
+                  ),
+                ),
             ],
             // How SEATOO Works
             _SectionHeader(title: t('How it works', 'เดินทางกับ SEATOO ง่ายใน 3 ขั้นตอน')),
@@ -2124,6 +2241,280 @@ class _TrustGuaranteeCard extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Precision Transfer Card for point-to-point vans, speedboats & island-hopping ferries (v10.1).
+class _CatalogTransferCard extends StatelessWidget {
+  const _CatalogTransferCard({required this.item, required this.onTap});
+  final CatalogItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final lang = app.thai ? 'th' : 'en';
+    final t = app.t;
+    return SizedBox(
+      width: 248,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('catalog-${item.slug}'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (item.routeLabel != null)
+                  Pill(item.routeLabel!.of(lang), color: SeaColors.sea, icon: Icons.directions_boat_outlined),
+                const SizedBox(height: 8),
+                Text(
+                  item.title.of(lang),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  item.duration.of(lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                ),
+                const Spacer(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${t('From', 'เริ่ม')} ${baht(item.priceFrom)}',
+                        style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.coral),
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios, size: 14, color: SeaColors.navy),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Energetic Activity Card for diving, snorkeling, sunset longtails & water sports (v10.1).
+class _CatalogActivityCard extends StatelessWidget {
+  const _CatalogActivityCard({required this.item, required this.onTap});
+  final CatalogItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final lang = app.thai ? 'th' : 'en';
+    final t = app.t;
+    return SizedBox(
+      width: 232,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('catalog-${item.slug}'),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  SizedBox(
+                    height: 122,
+                    width: double.infinity,
+                    child: Image.asset(catalogAssetPath(item.image), fit: BoxFit.cover),
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: item.confirmation == 'instant' ? SeaColors.ok : SeaColors.navy,
+                        borderRadius: BorderRadius.circular(SeaRadius.pill),
+                      ),
+                      child: Text(
+                        item.confirmation == 'instant' ? t('Instant', 'ยืนยันทันที') : t('2 h confirm', 'ยืนยัน 2 ชม.'),
+                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(SeaRadius.pill),
+                      ),
+                      child: Text(
+                        item.duration.of(lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(11),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '★ ${item.rating.toStringAsFixed(1)} (${item.reviews})',
+                        style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.navy),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.title.of(lang),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${t('From', 'เริ่ม')} ${baht(item.priceFrom)} ${item.unit == 'boat' ? t('/ boat', '/ ลำ') : t('/ pax', '/ ท่าน')}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SeaType.style(SeaType.caption, weight: FontWeight.w800, color: SeaColors.coral),
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, size: 17, color: SeaColors.navy),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Editorial Stay Card backed by the live `/api/v1/catalog` feed (v10.1).
+class _CatalogStayCard extends StatelessWidget {
+  const _CatalogStayCard({required this.item, required this.onTap});
+  final CatalogItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final lang = app.thai ? 'th' : 'en';
+    final t = app.t;
+    return SizedBox(
+      width: 244,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('catalog-${item.slug}'),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  SizedBox(
+                    height: 132,
+                    width: double.infinity,
+                    child: Image.asset(catalogAssetPath(item.image), fit: BoxFit.cover),
+                  ),
+                  if (item.beachLabel != null)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: SeaColors.navy.withValues(alpha: 0.82),
+                          borderRadius: BorderRadius.circular(SeaRadius.pill),
+                        ),
+                        child: Text(
+                          item.beachLabel!.of(lang),
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(SeaRadius.pill),
+                      ),
+                      child: Text(
+                        '★ ${item.rating.toStringAsFixed(1)}',
+                        style: const TextStyle(color: SeaColors.navy, fontSize: 11, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title.of(lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.summary.of(lang),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${t('Stay', 'พัก')} ${baht(item.priceFrom)}+ · ${t('Transfer', 'รถ–เรือ')} ฿3,400',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, size: 18, color: SeaColors.navy),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

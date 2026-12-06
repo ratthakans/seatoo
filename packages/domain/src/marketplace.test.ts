@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { findCatalogItem, listCatalog, MARKETPLACE_CATALOG, perPersonPrice } from "./marketplace";
+
+describe("SEATOO v10.1 Marketplace Catalog", () => {
+  it("exposes all 3 commercial pillars for Koh Lipe (transfers, stays, activities)", () => {
+    expect(listCatalog({ route: "lipe", kind: "transfer" }).length).toBeGreaterThanOrEqual(4);
+    expect(listCatalog({ route: "lipe", kind: "stay" }).length).toBeGreaterThanOrEqual(4);
+    expect(listCatalog({ route: "lipe", kind: "activity" }).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("Contextual White-Label: hides competitor stays when entering via /r/[resort]", () => {
+    const whiteLabel = listCatalog({ route: "lipe", whiteLabelResort: "idyllic-concept" });
+    expect(whiteLabel.some((i) => i.kind === "stay")).toBe(false);
+    expect(whiteLabel.some((i) => i.kind === "activity")).toBe(true);
+    expect(whiteLabel.some((i) => i.kind === "transfer")).toBe(true);
+  });
+
+  it("Pre-Payment Contact Masking: never leaks raw wa.me or phone numbers in public catalog copy", () => {
+    const json = JSON.stringify(MARKETPLACE_CATALOG);
+    expect(json).not.toMatch(/wa\.me\//i);
+    expect(json).not.toMatch(/\b0[689]\d[- ]?\d{3}[- ]?\d{4}\b/);
+  });
+
+  it("Auto Per-Person Math: private charter becomes cheaper per person than join-in for 4 guests", () => {
+    const snorkel = findCatalogItem("lipe-4-island-inner-snorkel")!;
+    const joinIn = snorkel.options.find((o) => o.id === "join-in")!;
+    const priv = snorkel.options.find((o) => o.id === "private-boat")!;
+
+    const join4 = perPersonPrice(joinIn, 4);
+    const priv4 = perPersonPrice(priv, 4);
+    expect(join4.totalThb).toBe(3800);
+    expect(join4.perPersonThb).toBe(950);
+    expect(priv4.totalThb).toBe(2800);
+    expect(priv4.perPersonThb).toBe(700);
+    expect(priv4.perPersonThb).toBeLessThan(join4.perPersonThb);
+    expect(priv4.boatsNeeded).toBe(1);
+
+    // 5 guests require 2 private boats (maxPax 4)
+    expect(perPersonPrice(priv, 5).boatsNeeded).toBe(2);
+  });
+
+  it("filters stays by beach and supports keyword search in TH and EN", () => {
+    const sunrise = listCatalog({ route: "lipe", kind: "stay", beach: "sunrise" });
+    expect(sunrise.length).toBeGreaterThan(0);
+    expect(sunrise.every((s) => s.beachKey === "sunrise")).toBe(true);
+
+    const scuba = listCatalog({ route: "lipe", q: "scuba" });
+    expect(scuba.some((i) => i.slug === "lipe-scuba-discover-fun-dive")).toBe(true);
+
+    const thaiQuery = listCatalog({ route: "lipe", q: "พระอาทิตย์ตก" });
+    expect(thaiQuery.some((i) => i.slug === "lipe-sunset-longtail-charter")).toBe(true);
+  });
+});

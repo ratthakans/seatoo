@@ -15,7 +15,7 @@ import { IslandTopics, SeaCategoryNav } from "@/components/website/sea-sections"
 import { siteUrl } from "@/components/website/seo";
 import { faqLd, organizationLd, transferOfferLd } from "@/components/website/structured-data";
 import { type Feature, FeatureCards, PhotoSectionHead, RouteLegs } from "@/components/website/home-sections";
-import { IslandResortExplorer } from "@/components/website/island-resort-explorer";
+import { MarketplaceExplorer } from "@/components/website/marketplace-explorer";
 import { keepWords } from "@/components/website/keep-words";
 import { CtaLink, Kicker, PRODUCT } from "@/components/website/marketing";
 
@@ -188,19 +188,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Island-first explorer: pick your island → filter resorts or join waitlist */}
+      {/* SEATOO v10.1 Sea & Island Marketplace: Island-first → Transfers, Diving/Boats & Curated Stays */}
       <section className="border-y border-stone-hairline bg-linen py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <PhotoSectionHead
-            kicker={t("เลือกเกาะและที่พัก", "CHOOSE YOUR ISLAND & STAY")}
-            title={t("เลือกเกาะก่อน แล้วเลือกรีสอร์ตที่คุณพัก", "Pick your island first, then your resort")}
+            kicker={t("SEATOO MARKETPLACE · ครบจบเรื่องทะเล", "SEATOO SEA & ISLAND MARKETPLACE")}
+            title={t("เลือกเกาะ แล้วเลือกตั๋วรถ–เรือ ที่พัก และทริปดำน้ำได้เลย", "Pick your island — book transfers, stays & sea trips")}
             lead={t(
-              "เริ่มให้บริการเกาะหลีเป๊ะแล้ววันนี้ — เลือกเกาะเพื่อดูรีสอร์ตพาร์ทเนอร์และจุดส่งหน้าหาด หรือรับแจ้งเตือนเมื่อเปิดเกาะถัดไป",
-              "Live on Koh Lipe today — pick an island to explore partner resorts & beach landings, or join the waitlist for upcoming Thai islands.",
+              "เริ่มจากเลือกเกาะที่อยากไป แล้วกรองดูตั๋วรถ–เรือสนามบิน ที่พักติดหาด หรือทริปดำน้ำ ล่องเรือหางยาวที่คัดสรรแล้ว",
+              "Choose your island first to explore verified airport transfers, beachfront stays, and vetted snorkeling, diving & private boat trips.",
             )}
-            link={{ href: "/account", text: t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip") }}
+            link={{ href: "/explore", text: t("เปิดหน้า Marketplace เต็มรูปแบบ", "Open full Marketplace") }}
           />
-          <IslandResortExplorer lang={lang} />
+          <MarketplaceExplorer lang={lang} />
           <Link
             href="/account"
             className="mt-10 inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline sm:hidden"

@@ -40,6 +40,7 @@ export function Header() {
   }
 
   const navLinks = [
+    { href: "/explore", label: t("แพ็กเกจทั้งหมด", "Explore") },
     { href: "/how-it-works", label: t("ใช้งานยังไง", "How it works") },
     { href: "/guarantee", label: t("การรับประกัน", "Guarantee") },
     { href: "/planner", label: t("เช็กไฟลท์ของฉัน", "Check my flight") },

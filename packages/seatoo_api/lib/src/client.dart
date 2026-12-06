@@ -246,6 +246,20 @@ extension GuestApi on SeatooApi {
       .map((e) => IslandRoute.fromJson(Map<String, dynamic>.from(e)))
       .toList();
 
+  /// Sea & Island Marketplace catalog (v10.1): transfers, coastal stays & sea activities.
+  Future<List<CatalogItem>> catalog({String? route, String? kind, String? beach, String? q}) async =>
+      ((await _send('GET', '/catalog', query: {'route': route, 'kind': kind, 'beach': beach, 'q': q}))['items']
+                  as List? ??
+              const [])
+          .whereType<Map>()
+          .map((e) => CatalogItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+  /// Full Product Detail Page (PDP) payload for one catalog item.
+  Future<CatalogItem> catalogItem(String slug) async => CatalogItem.fromJson(
+        (await _send('GET', '/catalog/${Uri.encodeComponent(slug)}'))['item'] as Json? ?? const {},
+      );
+
   /// "Tell me when this island opens" (I-2). Needs [phone] or [email]. Errors: unknown_route,
   /// consent_required, contact_required, route_is_live (409), rate_limited (429).
   Future<void> joinWaitlist(

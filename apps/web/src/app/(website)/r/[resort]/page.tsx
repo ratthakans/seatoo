@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { CONCIERGE } from "@seatoo/domain/concierge";
 import { findStay } from "@seatoo/domain/catalog";
 import { loc, thb } from "@seatoo/domain/format";
+import { listCatalog } from "@seatoo/domain/marketplace";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { keepWords } from "@/components/website/keep-words";
@@ -33,6 +36,8 @@ export default async function ResortGuestPage(props: {
   if (!stay) notFound();
 
   const { lang, t } = await getT();
+  // Contextual White-Label (v10.1): when entering via a partner resort link, show ONLY sea activities — never competitor hotels.
+  const islandActivities = listCatalog({ route: "lipe", kind: "activity", whiteLabelResort: stay.slug }).slice(0, 3);
 
   return (
     <SiteShell>
@@ -68,6 +73,40 @@ export default async function ResortGuestPage(props: {
         />
         <SeaWidget />
         <GuaranteeNote />
+        {/* Contextual White-Label Activities — zero competitor hotels shown */}
+        <section className="space-y-3 rounded-2xl border border-stone-hairline bg-linen p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">
+                <Sparkles className="h-3.5 w-3.5" />
+                {t("กิจกรรมแนะนำระหว่างพักที่ " + stay.name, "SEA EXPERIENCES FROM " + stay.name)}
+              </p>
+              <h2 className="mt-0.5 text-base font-bold text-neutral-900">
+                {t("ดำน้ำ ล่องเรือหางยาว — รับตรงหน้าหาดรีสอร์ต", "Snorkeling, diving & sunset boats — beach pickup")}
+              </h2>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {islandActivities.map((act) => (
+              <Link
+                key={act.slug}
+                href={`/item/${act.slug}`}
+                className="group overflow-hidden rounded-xl border border-stone-hairline bg-white transition hover:shadow-card"
+              >
+                <div className="relative aspect-[16/10] bg-brand-900">
+                  <Img src={act.image} alt={loc(act.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
+                </div>
+                <div className="p-3">
+                  <p className="line-clamp-2 text-xs font-bold text-neutral-900 group-hover:text-brand-700">{loc(act.title, lang)}</p>
+                  <p className="mt-1 inline-flex items-center gap-0.5 text-xs font-bold text-coral-600 tabular">
+                    {t("เริ่ม", "From")} {thb(act.priceFrom)}
+                    <ArrowRight className="h-3 w-3" />
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
     </SiteShell>
   );

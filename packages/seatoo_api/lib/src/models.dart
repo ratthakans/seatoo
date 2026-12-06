@@ -953,3 +953,163 @@ class PayResult {
   final String? failureMessage;
   const PayResult(this.status, this.checkoutUrl, this.failureMessage);
 }
+
+// ============================================================== Marketplace Catalog (v10.1)
+
+class CatalogOption {
+  final String id;
+  final LText name;
+  final LText description;
+  final int priceThb;
+  final String unit; // person | boat | night | group
+  final int? maxPax;
+  final LText? tag;
+
+  const CatalogOption({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.priceThb,
+    required this.unit,
+    this.maxPax,
+    this.tag,
+  });
+
+  factory CatalogOption.fromJson(Json j) => CatalogOption(
+        id: _s(j, 'id'),
+        name: LText.fromJson(_o(j, 'name')),
+        description: LText.fromJson(_o(j, 'description')),
+        priceThb: _i(j, 'priceThb'),
+        unit: _s(j, 'unit', 'person'),
+        maxPax: j['maxPax'] is num ? (j['maxPax'] as num).toInt() : null,
+        tag: _o(j, 'tag') == null ? null : LText.fromJson(_o(j, 'tag')),
+      );
+
+  /// Auto Per-Person Math: calculates total, effective price/person & boats needed for [pax].
+  ({int totalThb, int perPersonThb, int boatsNeeded}) priceFor(int pax) {
+    final n = pax < 1 ? 1 : pax;
+    if (unit == 'boat' || unit == 'group') {
+      final cap = (maxPax ?? 4) < 1 ? 4 : (maxPax ?? 4);
+      final boats = (n + cap - 1) ~/ cap;
+      final total = priceThb * boats;
+      return (totalThb: total, perPersonThb: (total / n).round(), boatsNeeded: boats);
+    }
+    return (totalThb: priceThb * n, perPersonThb: priceThb, boatsNeeded: 1);
+  }
+}
+
+class CatalogItineraryStep {
+  final String time;
+  final LText title;
+  final LText detail;
+
+  const CatalogItineraryStep({required this.time, required this.title, required this.detail});
+
+  factory CatalogItineraryStep.fromJson(Json j) => CatalogItineraryStep(
+        time: _s(j, 'time'),
+        title: LText.fromJson(_o(j, 'title')),
+        detail: LText.fromJson(_o(j, 'detail')),
+      );
+}
+
+class CatalogItem {
+  final String slug;
+  final String routeId;
+  final String kind; // transfer | stay | activity
+  final String category;
+  final String confirmation; // instant | request
+  final LText title;
+  final LText subtitle;
+  final LText summary;
+  final String image;
+  final List<String> gallery;
+  final int priceFrom;
+  final String unit;
+  final double rating;
+  final int reviews;
+  final LText duration;
+  final LText? routeLabel;
+  final String? beachKey;
+  final LText? beachLabel;
+  final bool arrivalGuarantee;
+  final bool usesParkPass;
+  final List<LText> badges;
+  final List<LText> highlights;
+  final List<LText> included;
+  final List<LText> excluded;
+  final List<CatalogItineraryStep> itinerary;
+  final LText meetingPoint;
+  final LText weatherPromise;
+  final LText cancellationPolicy;
+  final List<CatalogOption> options;
+  final String? directBookHref;
+  final String? resortSlug;
+
+  const CatalogItem({
+    required this.slug,
+    required this.routeId,
+    required this.kind,
+    required this.category,
+    required this.confirmation,
+    required this.title,
+    required this.subtitle,
+    required this.summary,
+    required this.image,
+    required this.gallery,
+    required this.priceFrom,
+    required this.unit,
+    required this.rating,
+    required this.reviews,
+    required this.duration,
+    this.routeLabel,
+    this.beachKey,
+    this.beachLabel,
+    this.arrivalGuarantee = false,
+    this.usesParkPass = false,
+    required this.badges,
+    required this.highlights,
+    required this.included,
+    required this.excluded,
+    required this.itinerary,
+    required this.meetingPoint,
+    required this.weatherPromise,
+    required this.cancellationPolicy,
+    required this.options,
+    this.directBookHref,
+    this.resortSlug,
+  });
+
+  factory CatalogItem.fromJson(Json j) => CatalogItem(
+        slug: _s(j, 'slug'),
+        routeId: _s(j, 'routeId', 'lipe'),
+        kind: _s(j, 'kind'),
+        category: _s(j, 'category'),
+        confirmation: _s(j, 'confirmation', 'instant'),
+        title: LText.fromJson(_o(j, 'title')),
+        subtitle: LText.fromJson(_o(j, 'subtitle')),
+        summary: LText.fromJson(_o(j, 'summary')),
+        image: _s(j, 'image'),
+        gallery: (j['gallery'] as List? ?? const []).whereType<String>().toList(),
+        priceFrom: _i(j, 'priceFrom'),
+        unit: _s(j, 'unit', 'person'),
+        rating: _d(j, 'rating', 4.9),
+        reviews: _i(j, 'reviews'),
+        duration: LText.fromJson(_o(j, 'duration')),
+        routeLabel: _o(j, 'routeLabel') == null ? null : LText.fromJson(_o(j, 'routeLabel')),
+        beachKey: j['beachKey'] as String?,
+        beachLabel: _o(j, 'beachLabel') == null ? null : LText.fromJson(_o(j, 'beachLabel')),
+        arrivalGuarantee: j['arrivalGuarantee'] == true,
+        usesParkPass: j['usesParkPass'] == true,
+        badges: _l(j, 'badges').map(LText.fromJson).toList(),
+        highlights: _l(j, 'highlights').map(LText.fromJson).toList(),
+        included: _l(j, 'included').map(LText.fromJson).toList(),
+        excluded: _l(j, 'excluded').map(LText.fromJson).toList(),
+        itinerary: _l(j, 'itinerary').map(CatalogItineraryStep.fromJson).toList(),
+        meetingPoint: LText.fromJson(_o(j, 'meetingPoint')),
+        weatherPromise: LText.fromJson(_o(j, 'weatherPromise')),
+        cancellationPolicy: LText.fromJson(_o(j, 'cancellationPolicy')),
+        options: _l(j, 'options').map(CatalogOption.fromJson).toList(),
+        directBookHref: j['directBookHref'] as String?,
+        resortSlug: j['resortSlug'] as String?,
+      );
+}

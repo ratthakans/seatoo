@@ -1,0 +1,234 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Check, Clock, Info, MapPin, ShieldCheck, X } from "lucide-react";
+import { loc } from "@seatoo/domain/format";
+import { findCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
+import { addDays } from "@seatoo/domain/clock";
+import { today } from "@seatoo/server/db";
+import { getT } from "@/lib/session";
+import { SiteShell } from "@/components/shared/shell";
+import { Img, Rating } from "@/components/shared/ui";
+import { ItemDetailBookingCard } from "@/components/website/item-detail-client";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await props.params;
+  const item = findCatalogItem(slug);
+  if (!item) return { title: "SEATOO" };
+  const { lang } = await getT();
+  return {
+    title: loc(item.title, lang),
+    description: loc(item.summary, lang),
+  };
+}
+
+export default async function CatalogItemPage(props: { params: Promise<{ slug: string }> }) {
+  const { slug } = await props.params;
+  const item = findCatalogItem(slug);
+  if (!item) notFound();
+
+  const { lang, t } = await getT();
+  const defaultDate = addDays(today(), 1);
+  const related = listCatalog({ route: item.routeId, kind: item.kind })
+    .filter((x) => x.slug !== item.slug)
+    .slice(0, 3);
+
+  const kindLabel =
+    item.kind === "transfer"
+      ? t("ตั๋วรถ–เรือ & สนามบิน", "Transfers & Tickets")
+      : item.kind === "stay"
+        ? t("ที่พักสายทะเล", "Island Stays")
+        : t("ดำน้ำ & กิจกรรมทางน้ำ", "Diving & Sea Experiences");
+
+  return (
+    <SiteShell>
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+        {/* Breadcrumb */}
+        <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-neutral-500">
+          <Link href="/explore" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {t("กลับไปหน้าสำรวจ", "Back to Explore")}
+          </Link>
+          <span>/</span>
+          <Link href={`/explore?kind=${item.kind}`} className="hover:text-brand-800 hover:underline">
+            {kindLabel}
+          </Link>
+          <span>/</span>
+          <span className="truncate text-neutral-800">{loc(item.title, lang)}</span>
+        </div>
+
+        {/* Title & Badges */}
+        <div className="mb-6 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {item.badges.map((b, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center rounded-full border border-stone-hairline bg-linen px-3 py-1 text-xs font-semibold text-brand-800"
+              >
+                {loc(b, lang)}
+              </span>
+            ))}
+          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">{loc(item.title, lang)}</h1>
+          <p className="max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base">{loc(item.subtitle, lang)}</p>
+          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600">
+            <Rating value={item.rating} reviews={item.reviews} />
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-4 w-4 text-brand-700" />
+              {loc(item.duration, lang)}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-4 w-4 text-brand-700" />
+              {loc(item.meetingPoint, lang)}
+            </span>
+          </div>
+        </div>
+
+        {/* Photo Gallery */}
+        <div className="mb-10 grid gap-3 sm:grid-cols-12">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-brand-900 sm:col-span-8">
+            <Img priority src={item.gallery[0] ?? item.image} alt={loc(item.title, lang)} className="h-full w-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:col-span-4 sm:grid-cols-1">
+            {(item.gallery.slice(1, 3).length > 0 ? item.gallery.slice(1, 3) : [item.image, "/images/hero-lipe.jpg"]).map((src, idx) => (
+              <div key={idx} className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-linen sm:aspect-auto sm:h-full">
+                <Img src={src} alt="" className="h-full w-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Main 2-column content + Sticky Booking Card */}
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="space-y-8 lg:col-span-7">
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold text-neutral-900">{t("ไฮไลท์ของแพ็กเกจนี้", "Highlights")}</h2>
+              <p className="text-sm leading-relaxed text-neutral-700">{loc(item.summary, lang)}</p>
+              <ul className="space-y-2 pt-1">
+                {item.highlights.map((h, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-sm text-neutral-800">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>{loc(h, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Smart 5-day Park Pass Reassurance */}
+            {item.usesParkPass && (
+              <div className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 text-sm text-brand-900">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                <div>
+                  <p className="font-bold">{t("สิทธิบัตรอุทยานตะรุเตา 5 วัน (ไม่เสียซ้ำ!)", "5-Day Tarutao Park Pass (Pay Once!)")}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-brand-800">
+                    {t(
+                      "ค่าธรรมเนียมอุทยานฯ (คนไทย ฿40 / ต่างชาติ ฿200) ชำระเพียงครั้งเดียวตอนเข้าเกาะ และนำบัตรใบเดิมใช้เข้าทริปดำน้ำทุกวันได้ฟรีตลอด 5 วันครับ",
+                      "The Tarutao National Park fee (฿200 intl / ฿40 Thai) is paid once on arrival and covers every snorkeling & diving trip for 5 consecutive days.",
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Itinerary */}
+            {item.itinerary.length > 0 && (
+              <section className="space-y-4 border-t border-stone-hairline pt-8">
+                <h2 className="text-xl font-bold text-neutral-900">{t("กำหนดการ & ขั้นตอน", "Itinerary & schedule")}</h2>
+                <ol className="space-y-4">
+                  {item.itinerary.map((step, idx) => (
+                    <li key={idx} className="flex gap-4">
+                      <span className="w-24 shrink-0 rounded-lg bg-linen px-2.5 py-1 text-center font-mono text-xs font-bold text-brand-800">
+                        {step.time}
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-neutral-900">{loc(step.title, lang)}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">{loc(step.detail, lang)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {/* Included / Excluded */}
+            <section className="grid gap-6 border-t border-stone-hairline pt-8 sm:grid-cols-2">
+              <div className="space-y-2.5">
+                <h3 className="text-base font-bold text-neutral-900">{t("รวมในราคานี้", "What's included")}</h3>
+                <ul className="space-y-2">
+                  {item.included.map((x, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-neutral-700">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>{loc(x, lang)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-2.5">
+                <h3 className="text-base font-bold text-neutral-900">{t("ไม่รวมในราคานี้", "Not included")}</h3>
+                <ul className="space-y-2">
+                  {item.excluded.map((x, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-neutral-600">
+                      <X className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
+                      <span>{loc(x, lang)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+
+            {/* Meeting Point & Weather Promise */}
+            <section className="space-y-3 rounded-2xl border border-stone-hairline bg-linen p-5">
+              <div className="flex items-start gap-2.5 text-sm">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+                <div>
+                  <p className="font-bold text-neutral-900">{t("จุดนัดพบ", "Meeting point")}</p>
+                  <p className="text-neutral-600">{loc(item.meetingPoint, lang)}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 text-sm">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <div>
+                  <p className="font-bold text-neutral-900">{t("Weather & Arrival Promise", "Weather & Arrival Promise")}</p>
+                  <p className="text-neutral-600">{loc(item.weatherPromise, lang)}</p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* Sticky Booking Sidebar */}
+          <aside className="lg:col-span-5">
+            <div className="lg:sticky lg:top-24">
+              <ItemDetailBookingCard item={item} lang={lang} defaultDate={defaultDate} />
+            </div>
+          </aside>
+        </div>
+
+        {/* Related Packages */}
+        {related.length > 0 && (
+          <section className="mt-16 border-t border-stone-hairline pt-12">
+            <h2 className="mb-6 text-xl font-bold text-neutral-900">{t("แพ็กเกจอื่นที่น่าสนใจ", "You may also like")}</h2>
+            <div className="grid gap-6 sm:grid-cols-3">
+              {related.map((r) => (
+                <Link
+                  key={r.slug}
+                  href={`/item/${r.slug}`}
+                  className="group overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:shadow-pop"
+                >
+                  <div className="relative aspect-[16/10] bg-linen">
+                    <Img src={r.image} alt={loc(r.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
+                  </div>
+                  <div className="p-4">
+                    <p className="line-clamp-1 font-bold text-neutral-900 group-hover:text-brand-700">{loc(r.title, lang)}</p>
+                    <p className="mt-1 line-clamp-1 text-xs text-neutral-500">{loc(r.subtitle, lang)}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </SiteShell>
+  );
+}
