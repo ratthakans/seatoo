@@ -324,4 +324,30 @@ void main() {
     expect(find.byKey(const Key('offline-banner')), findsOneWidget);
     expect(find.byKey(const Key('wayfinding-card')), findsOneWidget);
   });
+
+  testWidgets('Island-first selector switches to Koh Tao and joins real waitlist', (tester) async {
+    final fake = FakeApi({
+      'POST /waitlist': (dynamic _) => (201, {'ok': true}),
+    });
+    await pumpApp(tester, fake);
+
+    await tester.ensureVisible(find.byKey(const Key('island-tao')));
+    await tester.tap(find.byKey(const Key('island-tao')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('soon-route-tao')), findsOneWidget);
+    expect(find.byKey(const Key('pkg-flagship')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('waitlist-input-tao')));
+    await tester.enterText(find.byKey(const Key('waitlist-input-tao')), 'guest@example.com');
+    await tester.ensureVisible(find.byKey(const Key('waitlist-submit-tao')));
+    await tester.tap(find.byKey(const Key('waitlist-submit-tao')));
+    await tester.pumpAndSettle();
+
+    final post = fake.last('POST', '/waitlist')!;
+    final body = jsonDecode(post.body) as Map<String, dynamic>;
+    expect(body['route'], 'tao');
+    expect(body['email'], 'guest@example.com');
+    expect(body['consent'], true);
+  });
 }

@@ -1,8 +1,11 @@
-/// Curated Koh Lipe transfer + stay bundles and island experiences for SEATOO App.
-/// Matches the partner resorts in `packages/domain/src/resorts.ts` and v8.0 transfer pricing.
+/// Curated Thai island destinations, Koh Lipe resort + transfer bundles, experiences & reviews.
+/// Matches `packages/domain/src/routes.ts` and `packages/domain/src/resorts.ts`.
+/// Only `live: true` routes show pricing & booking; `soon` routes show route info, live sea forecast & waitlist.
 class ResortBundle {
   const ResortBundle({
     required this.slug,
+    required this.routeId,
+    required this.beachKey,
     required this.name,
     required this.beachEn,
     required this.beachTh,
@@ -19,6 +22,8 @@ class ResortBundle {
   });
 
   final String slug;
+  final String routeId;
+  final String beachKey; // 'sunrise' | 'pattaya'
   final String name;
   final String beachEn;
   final String beachTh;
@@ -37,6 +42,7 @@ class ResortBundle {
 class ExperiencePackage {
   const ExperiencePackage({
     required this.id,
+    required this.routeId,
     required this.titleEn,
     required this.titleTh,
     required this.subtitleEn,
@@ -52,6 +58,7 @@ class ExperiencePackage {
   });
 
   final String id;
+  final String routeId;
   final String titleEn;
   final String titleTh;
   final String subtitleEn;
@@ -66,9 +73,142 @@ class ExperiencePackage {
   final List<String> highlightsTh;
 }
 
+class IslandDestination {
+  const IslandDestination({
+    required this.routeId,
+    required this.nameEn,
+    required this.nameTh,
+    required this.provinceEn,
+    required this.provinceTh,
+    required this.airportEn,
+    required this.airportTh,
+    required this.pierEn,
+    required this.pierTh,
+    required this.bestSeasonEn,
+    required this.bestSeasonTh,
+    required this.summaryEn,
+    required this.summaryTh,
+    required this.heroAsset,
+    required this.cardAsset,
+    required this.live,
+  });
+
+  final String routeId;
+  final String nameEn;
+  final String nameTh;
+  final String provinceEn;
+  final String provinceTh;
+  final String airportEn;
+  final String airportTh;
+  final String pierEn;
+  final String pierTh;
+  final String bestSeasonEn;
+  final String bestSeasonTh;
+  final String summaryEn;
+  final String summaryTh;
+  final String heroAsset;
+  final String cardAsset;
+  final bool live;
+}
+
+const seatooIslandsRoadmap = <IslandDestination>[
+  IslandDestination(
+    routeId: 'lipe',
+    nameEn: 'Koh Lipe',
+    nameTh: 'เกาะหลีเป๊ะ',
+    provinceEn: 'Satun · Andaman',
+    provinceTh: 'สตูล · อันดามัน',
+    airportEn: 'Hat Yai (HDY)',
+    airportTh: 'หาดใหญ่ (HDY)',
+    pierEn: 'Pak Bara Pier',
+    pierTh: 'ท่าเรือปากบารา',
+    bestSeasonEn: 'Best Nov–Apr',
+    bestSeasonTh: 'สวย พ.ย.–เม.ย.',
+    summaryEn: 'Crystal-clear Andaman water & coral reefs. VIP airport van, speedboat & cashless longtail in one pass.',
+    summaryTh: 'ทะเลใสและแนวปะการังปลายสุดอันดามัน รถตู้ VIP สปีดโบ๊ท และเรือหางยาวไร้เงินสดครบในใบเดียว',
+    heroAsset: 'assets/images/hero-lipe.jpg',
+    cardAsset: 'assets/images/dest-koh-lipe.jpg',
+    live: true,
+  ),
+  IslandDestination(
+    routeId: 'tao',
+    nameEn: 'Koh Tao',
+    nameTh: 'เกาะเต่า',
+    provinceEn: 'Surat Thani · Gulf',
+    provinceTh: 'สุราษฎร์ฯ · อ่าวไทย',
+    airportEn: 'Chumphon / Samui (CJM / USM)',
+    airportTh: 'ชุมพร / สมุย (CJM / USM)',
+    pierEn: 'Chumphon or Samui Pier',
+    pierTh: 'ท่าเรือชุมพร / สมุย',
+    bestSeasonEn: 'Best Mar–Sep',
+    bestSeasonTh: 'สวย มี.ค.–ก.ย.',
+    summaryEn: "Thailand's iconic diving & clear-bay island. Join the waitlist to get first access when routes open.",
+    summaryTh: 'ศูนย์กลางดำน้ำและอ่าวเล็กน้ำใสแห่งอ่าวไทย ลงชื่อรับแจ้งเตือนก่อนใครเมื่อเปิดเส้นทาง',
+    heroAsset: 'assets/images/dest-koh-tao.jpg',
+    cardAsset: 'assets/images/dest-koh-tao.jpg',
+    live: false,
+  ),
+  IslandDestination(
+    routeId: 'kood',
+    nameEn: 'Koh Kood',
+    nameTh: 'เกาะกูด',
+    provinceEn: 'Trat · East',
+    provinceTh: 'ตราด · ตะวันออก',
+    airportEn: 'Trat (TDX)',
+    airportTh: 'ตราด (TDX)',
+    pierEn: 'Laem Sok Pier',
+    pierTh: 'ท่าเรือแหลมศอก',
+    bestSeasonEn: 'Best Nov–May',
+    bestSeasonTh: 'สวย พ.ย.–พ.ค.',
+    summaryEn: 'Quiet beaches, jungle waterfalls & boutique resorts. Register below to be notified on launch.',
+    summaryTh: 'เกาะเงียบสงบ น้ำตก หาดยาว และรีสอร์ตบูติก ลงชื่อด้านล่างเพื่อรับแจ้งเตือนวันเปิดจอง',
+    heroAsset: 'assets/images/dest-koh-kood.jpg',
+    cardAsset: 'assets/images/dest-koh-kood.jpg',
+    live: false,
+  ),
+  IslandDestination(
+    routeId: 'phiphi',
+    nameEn: 'Koh Phi Phi',
+    nameTh: 'เกาะพีพี',
+    provinceEn: 'Krabi · Andaman',
+    provinceTh: 'กระบี่ · อันดามัน',
+    airportEn: 'Phuket / Krabi (HKT / KBV)',
+    airportTh: 'ภูเก็ต / กระบี่ (HKT / KBV)',
+    pierEn: 'Rassada or Klong Jilad Pier',
+    pierTh: 'ท่าเรือรัษฎา / คลองจิหลาด',
+    bestSeasonEn: 'Best Nov–Apr',
+    bestSeasonTh: 'สวย พ.ย.–เม.ย.',
+    summaryEn: 'Dramatic limestone cliffs & emerald lagoons. Join the waitlist for seamless airport-to-beach launches.',
+    summaryTh: 'ผาหินปูนและลากูนสีมรกตระดับโลก ลงชื่อรอรับสิทธิ์จองล่วงหน้าก่อนเปิดเส้นทาง',
+    heroAsset: 'assets/images/dest-phi-phi.jpg',
+    cardAsset: 'assets/images/dest-phi-phi.jpg',
+    live: false,
+  ),
+  IslandDestination(
+    routeId: 'phangan',
+    nameEn: 'Koh Phangan',
+    nameTh: 'เกาะพะงัน',
+    provinceEn: 'Surat Thani · Gulf',
+    provinceTh: 'สุราษฎร์ฯ · อ่าวไทย',
+    airportEn: 'Samui / Surat Thani (USM / URT)',
+    airportTh: 'สมุย / สุราษฎร์ฯ (USM / URT)',
+    pierEn: 'Samui or Don Sak Pier',
+    pierTh: 'เรือจากสมุย / ท่าเรือดอนสัก',
+    bestSeasonEn: 'Best Mar–Sep',
+    bestSeasonTh: 'สวย มี.ค.–ก.ย.',
+    summaryEn: 'Quiet northern bays, wellness retreats & long stays in the Gulf of Thailand.',
+    summaryTh: 'หาดเงียบฝั่งเหนือ สายพักผ่อน โยคะ และทำงานริมทะเลในอ่าวไทย',
+    heroAsset: 'assets/images/dest-koh-lanta.jpg',
+    cardAsset: 'assets/images/dest-koh-lanta.jpg',
+    live: false,
+  ),
+];
+
 const seatooResortBundles = <ResortBundle>[
   ResortBundle(
     slug: 'idyllic-concept',
+    routeId: 'lipe',
+    beachKey: 'sunrise',
     name: 'Idyllic Concept Resort',
     beachEn: 'Sunrise Beach',
     beachTh: 'หาดซันไรส์',
@@ -85,6 +225,8 @@ const seatooResortBundles = <ResortBundle>[
   ),
   ResortBundle(
     slug: 'akira-lipe',
+    routeId: 'lipe',
+    beachKey: 'pattaya',
     name: 'Akira Lipe Resort',
     beachEn: 'Pattaya Beach',
     beachTh: 'หาดพัทยา',
@@ -101,6 +243,8 @@ const seatooResortBundles = <ResortBundle>[
   ),
   ResortBundle(
     slug: 'mali-resort',
+    routeId: 'lipe',
+    beachKey: 'pattaya',
     name: 'Mali Resort',
     beachEn: 'Pattaya Beach',
     beachTh: 'หาดพัทยา',
@@ -117,6 +261,8 @@ const seatooResortBundles = <ResortBundle>[
   ),
   ResortBundle(
     slug: 'castaway',
+    routeId: 'lipe',
+    beachKey: 'sunrise',
     name: 'Castaway Resort',
     beachEn: 'Sunrise Beach',
     beachTh: 'หาดซันไรส์',
@@ -136,6 +282,7 @@ const seatooResortBundles = <ResortBundle>[
 const seatooExperiences = <ExperiencePackage>[
   ExperiencePackage(
     id: 'inner-snorkel',
+    routeId: 'lipe',
     titleEn: '4-Island Snorkel Trip',
     titleTh: 'ทริปดำน้ำ 4 เกาะโซนใน',
     subtitleEn: 'Jabang soft corals, Koh Hin Ngam, Koh Yang & Koh Rawi',
@@ -151,6 +298,7 @@ const seatooExperiences = <ExperiencePackage>[
   ),
   ExperiencePackage(
     id: 'sunset-longtail',
+    routeId: 'lipe',
     titleEn: 'Private Sunset Longtail',
     titleTh: 'เหมาเรือหางยาวชมพระอาทิตย์ตก',
     subtitleEn: 'Golden hour cruise around Koh Adang & Sunset Beach',
@@ -166,6 +314,7 @@ const seatooExperiences = <ExperiencePackage>[
   ),
   ExperiencePackage(
     id: 'adang-freedive',
+    routeId: 'lipe',
     titleEn: 'Koh Adang & Reef Dive',
     titleTh: 'ดำน้ำเกาะอาดัง & แนวปะการัง',
     subtitleEn: 'Guided reef discovery for beginners and certified divers',
@@ -178,59 +327,6 @@ const seatooExperiences = <ExperiencePackage>[
     asset: 'assets/images/exp-freedive.jpg',
     highlightsEn: ['Small group (max 4 per guide)', 'Underwater photos included', 'Pickup directly from your beach'],
     highlightsTh: ['กลุ่มเล็ก สูงสุด 4 ท่านต่อไกด์', 'รวมภาพถ่ายใต้น้ำ', 'รับส่งตรงจากหน้าหาดที่พัก'],
-  ),
-];
-
-class IslandDestination {
-  const IslandDestination({
-    required this.slug,
-    required this.nameEn,
-    required this.nameTh,
-    required this.routeEn,
-    required this.routeTh,
-    required this.live,
-  });
-
-  final String slug;
-  final String nameEn;
-  final String nameTh;
-  final String routeEn;
-  final String routeTh;
-  final bool live;
-}
-
-const seatooIslandsRoadmap = <IslandDestination>[
-  IslandDestination(
-    slug: 'koh-lipe',
-    nameEn: 'Koh Lipe',
-    nameTh: 'เกาะหลีเป๊ะ',
-    routeEn: 'HDY → Pak Bara → Lipe',
-    routeTh: 'หาดใหญ่ → ปากบารา → หลีเป๊ะ',
-    live: true,
-  ),
-  IslandDestination(
-    slug: 'koh-tao',
-    nameEn: 'Koh Tao',
-    nameTh: 'เกาะเต่า',
-    routeEn: 'USM / URT → Koh Tao',
-    routeTh: 'สมุย / สุราษฎร์ → เกาะเต่า',
-    live: false,
-  ),
-  IslandDestination(
-    slug: 'koh-kood',
-    nameEn: 'Koh Kood',
-    nameTh: 'เกาะกูด',
-    routeEn: 'TDX → Laem Sok → Koh Kood',
-    routeTh: 'ตราด → แหลมศอก → เกาะกูด',
-    live: false,
-  ),
-  IslandDestination(
-    slug: 'phi-phi',
-    nameEn: 'Koh Phi Phi',
-    nameTh: 'เกาะพีพี',
-    routeEn: 'HKT / KBV → Phi Phi',
-    routeTh: 'ภูเก็ต / กระบี่ → พีพี',
-    live: false,
   ),
 ];
 

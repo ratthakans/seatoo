@@ -19,38 +19,62 @@ Future<void> _open(BuildContext context, Uri url) async {
   }
 }
 
-/// Loads [load] once; shows nothing while loading or when the call fails (V-6: never breaks the ticket screen).
+/// Loads [load] once (and reloads when [reloadKey] changes); shows nothing while loading or when the call fails (V-6).
 abstract class _Loader<T, W extends StatefulWidget> extends State<W> {
   T? data;
   bool _started = false;
 
+  String? get reloadKey => null;
   Future<T> load(SeatooApi api);
+
+  void _fetch() {
+    final key = reloadKey;
+    load(AppScope.of(context).api)
+        .then((v) {
+          if (mounted && key == reloadKey) setState(() => data = v);
+        })
+        .catchError((Object _) {
+          /* hide the section */
+        });
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    load(AppScope.of(context).api)
-        .then((v) {
-          if (mounted) setState(() => data = v);
-        })
-        .catchError((Object _) {
-          /* hide the section */
-        });
+    _fetch();
+  }
+
+  @override
+  void didUpdateWidget(covariant W oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_started) {
+      setState(() => data = null);
+      _fetch();
+    }
   }
 }
 
-/// Koh Lipe season + next days' sea forecast (V-8). Guidance only.
+/// Island season + next days' sea forecast (V-8, I-1). Guidance only.
 class SeaCard extends StatefulWidget {
-  const SeaCard({super.key});
+  const SeaCard({super.key, this.route});
+  final String? route;
   @override
   State<SeaCard> createState() => _SeaCardState();
 }
 
 class _SeaCardState extends _Loader<SeaReport, SeaCard> {
   @override
-  Future<SeaReport> load(SeatooApi api) => api.sea();
+  String? get reloadKey => widget.route;
+
+  @override
+  Future<SeaReport> load(SeatooApi api) => api.sea(route: widget.route);
+
+  @override
+  void didUpdateWidget(covariant SeaCard oldWidget) {
+    if (oldWidget.route != widget.route) super.didUpdateWidget(oldWidget);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -116,16 +140,25 @@ class _SeaCardState extends _Loader<SeaReport, SeaCard> {
   }
 }
 
-/// "What to do on Koh Lipe" (V-4/V-6): journal guides + curated partners per topic.
+/// "What to do on the island" (V-4/V-6/I-1): journal guides + curated partners per topic.
 class IslandGuide extends StatefulWidget {
-  const IslandGuide({super.key});
+  const IslandGuide({super.key, this.route});
+  final String? route;
   @override
   State<IslandGuide> createState() => _IslandGuideState();
 }
 
 class _IslandGuideState extends _Loader<List<GuideSection>, IslandGuide> {
   @override
-  Future<List<GuideSection>> load(SeatooApi api) => api.islandGuide();
+  String? get reloadKey => widget.route;
+
+  @override
+  Future<List<GuideSection>> load(SeatooApi api) => api.islandGuide(route: widget.route);
+
+  @override
+  void didUpdateWidget(covariant IslandGuide oldWidget) {
+    if (oldWidget.route != widget.route) super.didUpdateWidget(oldWidget);
+  }
 
   static IconData _icon(String kind) => switch (kind) {
     'islands' => Icons.landscape,

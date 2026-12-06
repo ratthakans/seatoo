@@ -14,7 +14,8 @@ import { JsonLd } from "@/components/website/json-ld";
 import { IslandTopics, SeaCategoryNav } from "@/components/website/sea-sections";
 import { siteUrl } from "@/components/website/seo";
 import { faqLd, organizationLd, transferOfferLd } from "@/components/website/structured-data";
-import { type Feature, FeatureCards, PhotoSectionHead, ResortCards, RouteLegs } from "@/components/website/home-sections";
+import { type Feature, FeatureCards, PhotoSectionHead, RouteLegs } from "@/components/website/home-sections";
+import { IslandResortExplorer } from "@/components/website/island-resort-explorer";
 import { keepWords } from "@/components/website/keep-words";
 import { CtaLink, Kicker, PRODUCT } from "@/components/website/marketing";
 
@@ -187,19 +188,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Partner resorts — v3 stay cards; the transfer is what we sell, not rooms */}
+      {/* Island-first explorer: pick your island → filter resorts or join waitlist */}
       <section className="border-y border-stone-hairline bg-linen py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <PhotoSectionHead
-            kicker={t("รีสอร์ตพาร์ทเนอร์บนเกาะหลีเป๊ะ", "PARTNER RESORTS ON KOH LIPE")}
-            title={t("พักที่ไหน เราส่งถึงหน้าหาดที่นั่น", "Wherever you're staying, we land you on its beach")}
+            kicker={t("เลือกเกาะและที่พัก", "CHOOSE YOUR ISLAND & STAY")}
+            title={t("เลือกเกาะก่อน แล้วเลือกรีสอร์ตที่คุณพัก", "Pick your island first, then your resort")}
             lead={t(
-              "ได้ลิงก์ SEATOO ในอีเมลยืนยันห้องพักแล้ว? ใช้ลิงก์นั้นได้เลย ไม่มีลิงก์ก็เลือกรีสอร์ตที่คุณพักด้านล่าง",
-              "Got a SEATOO link in your hotel confirmation email? Use it. No link? Pick the resort you're staying at below.",
+              "เริ่มให้บริการเกาะหลีเป๊ะแล้ววันนี้ — เลือกเกาะเพื่อดูรีสอร์ตพาร์ทเนอร์และจุดส่งหน้าหาด หรือรับแจ้งเตือนเมื่อเปิดเกาะถัดไป",
+              "Live on Koh Lipe today — pick an island to explore partner resorts & beach landings, or join the waitlist for upcoming Thai islands.",
             )}
             link={{ href: "/account", text: t("จองแล้ว? ดูสถานะทริป", "Already booked? Check your trip") }}
           />
-          <ResortCards lang={lang} t={t} />
+          <IslandResortExplorer lang={lang} />
           <Link
             href="/account"
             className="mt-10 inline-flex items-center gap-1 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline sm:hidden"
