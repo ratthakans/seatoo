@@ -4,8 +4,16 @@
  * payment, issuing Color-Coded Offline QR Vouchers + Tomorrow's Briefing upon confirmation.
  */
 import { samePhone } from "@seatoo/domain/phone";
-import { buildVouchersForOrder, evaluateCart, type CartLineInput, type MarketplaceOrder } from "@seatoo/domain/orders";
-import type { PassengerManifestEntry } from "@seatoo/domain/types";
+import {
+  buildVouchersForOrder,
+  evaluateCart,
+  type CartLineInput,
+  type MarketplaceOrder,
+  type OperatorRunStatus,
+  type OrderVoucher,
+} from "@seatoo/domain/orders";
+import { buildMarketplaceManifestCsv, buildPayoutLedger, evaluateRequestSlaAlerts } from "@seatoo/domain/settlement";
+import type { LText, PassengerManifestEntry } from "@seatoo/domain/types";
 import { code, mutateDb, nowIso, readDb } from "./db";
 
 export interface CreateOrderInput {
@@ -124,7 +132,11 @@ export async function markOrderPaid(
       chargeId: chargeId ?? `sbx_${c}`,
       paidAt: now,
     };
-    order.vouchers = buildVouchersForOrder(order.code, order.items);
+    order.vouchers = buildVouchersForOrder(order.code, order.items).map((v) => ({
+      ...v,
+      magicToken: code("op_", 14),
+      operatorStatus: "pending_ack" as OperatorRunStatus,
+    }));
     return order;
   });
 }
@@ -151,4 +163,206 @@ export async function rescheduleOrderVoucher(
   });
   if (!updated) return { ok: false, error: "not_found" };
   return { ok: true, order: updated };
+}
+
+export interface OpsVoucherRow {
+  orderCode: string;
+  voucherCode: string;
+  kind: OrderVoucher["kind"];
+  color: OrderVoucher["color"];
+  status: OrderVoucher["status"];
+  operatorStatus: OperatorRunStatus;
+  title: LText;
+  optionName: LText;
+  date: string;
+  pax: number;
+  guestName: string;
+  meetingPoint: LText;
+  meetingTime: string;
+  lineTotalThb: number;
+  magicToken?: string;
+  redeemedAt?: string;
+  redeemedBy?: string;
+}
+
+/** Lists confirmed Marketplace Vouchers for Partner App / Backoffice (optional YYYY-MM-DD filter). */
+export async function listOpsVouchers(date?: string): Promise<OpsVoucherRow[]> {
+  const db = await readDb();
+  const rows: OpsVoucherRow[] = [];
+  for (const order of db.orders) {
+    if (order.status !== "confirmed") continue;
+    for (const v of order.vouchers) {
+      if (date && v.date !== date) continue;
+      rows.push({
+        orderCode: order.code,
+        voucherCode: v.voucherCode,
+        kind: v.kind,
+        color: v.color,
+        status: v.status,
+        operatorStatus: v.operatorStatus ?? (v.status === "redeemed" ? "completed" : "pending_ack"),
+        title: v.title,
+        optionName: v.optionName,
+        date: v.date,
+        pax: v.pax,
+        guestName: order.contact.name,
+        meetingPoint: v.meetingPoint,
+        meetingTime: v.briefing.meetingTime,
+        lineTotalThb: v.lineTotalThb,
+        magicToken: v.magicToken,
+        redeemedAt: v.redeemedAt,
+        redeemedBy: v.redeemedBy,
+      });
+    }
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.voucherCode.localeCompare(b.voucherCode));
+}
+
+/**
+ * Redeems a Color-Coded QR Voucher (`REDEEMED ✓`) — unlocks Operator Escrow T+1 Payout immediately.
+ * Idempotent: scanning the same QR twice returns `alreadyRedeemed: true`.
+ */
+export async function redeemVoucher(
+  voucherCode: string,
+  actorName: string,
+): Promise<
+  | { ok: true; alreadyRedeemed: boolean; voucher: OrderVoucher; orderCode: string; guestName: string }
+  | { ok: false; error: "not_found" | "cancelled" }
+> {
+  const vc = voucherCode.trim().toUpperCase();
+  return mutateDb((db) => {
+    for (const order of db.orders) {
+      if (order.status !== "confirmed") continue;
+      const v = order.vouchers.find((x) => x.voucherCode === vc);
+      if (!v) continue;
+      if (v.status === "cancelled") return { ok: false, error: "cancelled" } as const;
+      if (v.status === "redeemed") {
+        return { ok: true, alreadyRedeemed: true, voucher: v, orderCode: order.code, guestName: order.contact.name } as const;
+      }
+      const now = nowIso();
+      v.status = "redeemed";
+      v.operatorStatus = "completed";
+      v.redeemedAt = now;
+      v.redeemedBy = actorName.trim() || "SEATOO Partner";
+      order.updatedAt = now;
+      return { ok: true, alreadyRedeemed: false, voucher: v, orderCode: order.code, guestName: order.contact.name } as const;
+    }
+    return { ok: false, error: "not_found" } as const;
+  });
+}
+
+export interface OperatorMagicView {
+  voucherCode: string;
+  orderCode: string;
+  kind: OrderVoucher["kind"];
+  color: OrderVoucher["color"];
+  status: OrderVoucher["status"];
+  operatorStatus: OperatorRunStatus;
+  title: LText;
+  optionName: LText;
+  date: string;
+  pax: number;
+  /** PDPA-minimized: lead guest first name only (zero phone, IDs, or financials). */
+  guestFirstName: string;
+  meetingPoint: LText;
+  meetingTime: string;
+  operatorAcceptedAt?: string;
+  pickedUpAt?: string;
+  redeemedAt?: string;
+}
+
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || "Guest";
+}
+
+export async function getOperatorMagicRun(magicToken: string): Promise<OperatorMagicView | null> {
+  const tok = magicToken.trim();
+  if (!tok) return null;
+  const db = await readDb();
+  for (const order of db.orders) {
+    if (order.status !== "confirmed") continue;
+    const v = order.vouchers.find((x) => x.magicToken === tok);
+    if (!v) continue;
+    return {
+      voucherCode: v.voucherCode,
+      orderCode: order.code,
+      kind: v.kind,
+      color: v.color,
+      status: v.status,
+      operatorStatus: v.operatorStatus ?? (v.status === "redeemed" ? "completed" : "pending_ack"),
+      title: v.title,
+      optionName: v.optionName,
+      date: v.date,
+      pax: v.pax,
+      guestFirstName: firstName(order.contact.name),
+      meetingPoint: v.meetingPoint,
+      meetingTime: v.briefing.meetingTime,
+      operatorAcceptedAt: v.operatorAcceptedAt,
+      pickedUpAt: v.pickedUpAt,
+      redeemedAt: v.redeemedAt,
+    };
+  }
+  return null;
+}
+
+/** 1-tap LINE Magic Link action for local boat captains / operators (no login friction). */
+export async function updateOperatorMagicRun(
+  magicToken: string,
+  action: "accept" | "picked_up" | "redeem",
+): Promise<{ ok: true; run: OperatorMagicView } | { ok: false; error: "not_found" }> {
+  const tok = magicToken.trim();
+  const updated = await mutateDb<OperatorMagicView | null>((db) => {
+    for (const order of db.orders) {
+      if (order.status !== "confirmed") continue;
+      const v = order.vouchers.find((x) => x.magicToken === tok);
+      if (!v) continue;
+      const now = nowIso();
+      if (action === "accept") {
+        v.operatorStatus = v.operatorStatus === "completed" ? "completed" : "accepted";
+        v.operatorAcceptedAt = v.operatorAcceptedAt ?? now;
+      } else if (action === "picked_up") {
+        v.operatorStatus = v.operatorStatus === "completed" ? "completed" : "picked_up";
+        v.operatorAcceptedAt = v.operatorAcceptedAt ?? now;
+        v.pickedUpAt = v.pickedUpAt ?? now;
+      } else if (action === "redeem") {
+        v.operatorStatus = "completed";
+        v.operatorAcceptedAt = v.operatorAcceptedAt ?? now;
+        v.pickedUpAt = v.pickedUpAt ?? now;
+        v.status = "redeemed";
+        v.redeemedAt = v.redeemedAt ?? now;
+        v.redeemedBy = v.redeemedBy ?? "Captain Magic Link";
+      }
+      order.updatedAt = now;
+      return {
+        voucherCode: v.voucherCode,
+        orderCode: order.code,
+        kind: v.kind,
+        color: v.color,
+        status: v.status,
+        operatorStatus: v.operatorStatus ?? "pending_ack",
+        title: v.title,
+        optionName: v.optionName,
+        date: v.date,
+        pax: v.pax,
+        guestFirstName: firstName(order.contact.name),
+        meetingPoint: v.meetingPoint,
+        meetingTime: v.briefing.meetingTime,
+        operatorAcceptedAt: v.operatorAcceptedAt,
+        pickedUpAt: v.pickedUpAt,
+        redeemedAt: v.redeemedAt,
+      };
+    }
+    return null;
+  });
+  if (!updated) return { ok: false, error: "not_found" };
+  return { ok: true, run: updated };
+}
+
+/** Backoffice Ops Marketplace overview: Orders, Financial Payouts Ledger, SLA Alerts & Manifest CSV. */
+export async function getOpsMarketplaceDashboard() {
+  const db = await readDb();
+  const orders = db.orders;
+  const ledger = buildPayoutLedger(orders);
+  const slaAlerts = evaluateRequestSlaAlerts(orders);
+  const manifestCsv = buildMarketplaceManifestCsv(orders);
+  return { orders, ledger, slaAlerts, manifestCsv };
 }

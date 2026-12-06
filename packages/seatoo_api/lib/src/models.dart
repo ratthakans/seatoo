@@ -1396,3 +1396,88 @@ class MarketplaceOrder {
         'vouchers': vouchers.map((v) => v.toJson()).toList(),
       };
 }
+
+// ============================================================== Partner Ops Vouchers (v10.1 Phase 3)
+
+class OpsVoucherRow {
+  final String orderCode;
+  final String voucherCode;
+  final String kind; // transfer | activity | stay
+  final String color; // navy | teal | sand
+  final String status; // issued | redeemed | cancelled
+  final String operatorStatus; // pending_ack | accepted | picked_up | completed
+  final LText title;
+  final LText optionName;
+  final String date;
+  final int pax;
+  final String guestName;
+  final LText meetingPoint;
+  final String meetingTime;
+  final int lineTotalThb;
+  final String? redeemedAt;
+  final String? redeemedBy;
+
+  const OpsVoucherRow({
+    required this.orderCode,
+    required this.voucherCode,
+    required this.kind,
+    required this.color,
+    required this.status,
+    required this.operatorStatus,
+    required this.title,
+    required this.optionName,
+    required this.date,
+    required this.pax,
+    required this.guestName,
+    required this.meetingPoint,
+    required this.meetingTime,
+    required this.lineTotalThb,
+    this.redeemedAt,
+    this.redeemedBy,
+  });
+
+  bool get isRedeemed => status == 'redeemed';
+
+  factory OpsVoucherRow.fromJson(Json j) => OpsVoucherRow(
+        orderCode: _s(j, 'orderCode'),
+        voucherCode: _s(j, 'voucherCode'),
+        kind: _s(j, 'kind', 'activity'),
+        color: _s(j, 'color', 'teal'),
+        status: _s(j, 'status', 'issued'),
+        operatorStatus: _s(j, 'operatorStatus', 'pending_ack'),
+        title: LText.fromJson(_o(j, 'title')),
+        optionName: LText.fromJson(_o(j, 'optionName')),
+        date: _s(j, 'date'),
+        pax: _i(j, 'pax', 1),
+        guestName: _s(j, 'guestName'),
+        meetingPoint: LText.fromJson(_o(j, 'meetingPoint')),
+        meetingTime: _s(j, 'meetingTime'),
+        lineTotalThb: _i(j, 'lineTotalThb'),
+        redeemedAt: j['redeemedAt'] as String?,
+        redeemedBy: j['redeemedBy'] as String?,
+      );
+}
+
+class VoucherRedeemResult {
+  final bool redeemed;
+  final bool alreadyRedeemed;
+  final String orderCode;
+  final String guestName;
+  final OrderVoucher voucher;
+
+  const VoucherRedeemResult({
+    required this.redeemed,
+    required this.alreadyRedeemed,
+    required this.orderCode,
+    required this.guestName,
+    required this.voucher,
+  });
+
+  factory VoucherRedeemResult.fromJson(Json j) => VoucherRedeemResult(
+        redeemed: j['redeemed'] == true,
+        alreadyRedeemed: j['alreadyRedeemed'] == true,
+        orderCode: _s(j, 'orderCode'),
+        guestName: _s(j, 'guestName'),
+        voucher: OrderVoucher.fromJson(_o(j, 'voucher') ?? const {}),
+      );
+}

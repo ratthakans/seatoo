@@ -89,6 +89,7 @@ export interface CartEvaluation {
 
 export type VoucherColor = "navy" | "teal" | "sand";
 export type VoucherStatus = "issued" | "redeemed" | "cancelled";
+export type OperatorRunStatus = "pending_ack" | "accepted" | "picked_up" | "completed";
 
 export interface VoucherBriefing {
   meetingTime: string;
@@ -116,6 +117,12 @@ export interface OrderVoucher {
   meetingPoint: LText;
   weatherPromise: LText;
   briefing: VoucherBriefing;
+  /** Secret opaque token for 1-tap LINE Magic Link `/operator/run/[token]` (no login required). */
+  magicToken?: string;
+  /** Local boat captain / operator progress milestone. */
+  operatorStatus?: OperatorRunStatus;
+  operatorAcceptedAt?: string;
+  pickedUpAt?: string;
   redeemedAt?: string;
   redeemedBy?: string;
 }

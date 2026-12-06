@@ -8,6 +8,7 @@ import 'driver_screen.dart';
 import 'host_today_screen.dart';
 import 'resort_screen.dart';
 import 'returns_screen.dart';
+import 'vouchers_screen.dart';
 
 /// Tabs depend on the role: Host (pier) and admin get Today + Cases; resort gets Arrivals.
 class HomeScreen extends StatefulWidget {
@@ -31,16 +32,21 @@ class _HomeScreenState extends State<HomeScreen> {
   List<_Tab> _tabs(User u, AppState app) => switch (u.role) {
     UserRole.pier => [
       _Tab(app.t('วันนี้', 'Today'), Icons.directions_boat, const HostTodayScreen()),
+      _Tab(app.t('ตั๋ว QR', 'Vouchers'), Icons.qr_code_scanner, const VouchersScreen()),
       _Tab(app.t('ขากลับ', 'Returns'), Icons.swap_horiz, const ReturnsScreen()),
       _Tab(app.t('เคส Guarantee', 'Cases'), Icons.support_agent, const CasesScreen()),
     ],
     UserRole.admin => [
       _Tab(app.t('วันนี้', 'Today'), Icons.directions_boat, const HostTodayScreen()),
+      _Tab(app.t('ตั๋ว QR', 'Vouchers'), Icons.qr_code_scanner, const VouchersScreen()),
       _Tab(app.t('ขากลับ', 'Returns'), Icons.swap_horiz, const ReturnsScreen()),
       _Tab(app.t('เคส Guarantee', 'Cases'), Icons.support_agent, const CasesScreen()),
       _Tab(app.t('รีสอร์ต', 'Resort'), Icons.hotel, const ResortScreen(adminPicker: true)),
     ],
-    UserRole.resort => [_Tab(app.t('แขกที่กำลังมา', 'Arrivals'), Icons.hotel, const ResortScreen())],
+    UserRole.resort => [
+      _Tab(app.t('แขกที่กำลังมา', 'Arrivals'), Icons.hotel, const ResortScreen()),
+      _Tab(app.t('ตั๋ว QR', 'Vouchers'), Icons.qr_code_scanner, const VouchersScreen()),
+    ],
     _ => [_Tab(app.t('งานวันนี้', 'Runs'), Icons.local_taxi, const DriverScreen())],
   };
 

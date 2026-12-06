@@ -189,6 +189,20 @@ class SeatooApi {
   /// Upcoming guests from this resort's link. Resort users see their own; admin passes [resort].
   Future<ResortArrivals> resortArrivals({String? resort}) async =>
       ResortArrivals.fromJson(await _send('GET', '/resort/arrivals', query: {'resort': resort}));
+
+  // ---------------------------------------------------------------- Marketplace Vouchers (v10.1 Phase 3)
+
+  /// Lists Marketplace Color-Coded Vouchers for Partner App / Operator scanning.
+  Future<List<OpsVoucherRow>> opsVouchers({String? date}) async =>
+      ((await _send('GET', '/ops/vouchers', query: {'date': date}))['vouchers'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => OpsVoucherRow.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+  /// Redeems a Color-Coded QR voucher (`REDEEMED ✓`), unlocking T+1 Operator Escrow payout.
+  Future<VoucherRedeemResult> redeemVoucher(String voucherCode) async => VoucherRedeemResult.fromJson(
+        await _send('POST', '/ops/vouchers/${Uri.encodeComponent(voucherCode.trim().toUpperCase())}/redeem'),
+      );
 }
 
 /// Return boats leaving Koh Lipe (B-2). Same list as `RETURN_BOATS` on the server.

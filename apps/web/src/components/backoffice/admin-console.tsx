@@ -10,13 +10,15 @@ import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow 
 import { bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { LateRefundsPanel } from "@/components/backoffice/views/admin-panels";
 import { AutoDispatchPanel, AutoOpsOverviewPanel } from "@/components/backoffice/views/auto-ops-panels";
+import { MarketplaceCatalogPanel, MarketplacePayoutsPanel } from "@/components/backoffice/views/marketplace-ops-panel";
 import { OpsBookingsPanel } from "@/components/backoffice/views/ops-bookings-panel";
 import { PartnerApplicationsPanel } from "@/components/backoffice/views/partner-applications";
 import { StaffAccountsPanel } from "@/components/backoffice/views/staff-accounts";
 import { useOpsBookings } from "@/components/backoffice/views/ops-bookings";
 import { recentFrom } from "@/components/backoffice/views/bookings-filter";
 
-type ConsoleTab = "guarantee" | "autoops" | "dispatch" | "refunds" | "bookings" | "applications" | "accounts" | "delays";
+type ConsoleTab =
+  "guarantee" | "autoops" | "dispatch" | "marketplace" | "catalog" | "refunds" | "bookings" | "applications" | "accounts" | "delays";
 
 /**
  * Ops console (PLAN v7.1 §2): guarantee cases, refunds, Concierge bookings, partner applications,
@@ -148,6 +150,8 @@ export function AdminConsole({ user }: { user: User | null }) {
           onChange={setTab}
           tabs={[
             { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
+            { value: "marketplace", label: t("Marketplace & โอนเงิน", "Marketplace & Payouts") },
+            { value: "catalog", label: t("สินค้า & Margin", "Catalog & Quotas") },
             { value: "autoops", label: t("Auto-Ops & Gate 2", "Auto-Ops & Gate 2") },
             { value: "dispatch", label: t("รถตู้ Gate 4", "Gate 4 Vans") },
             { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
@@ -185,6 +189,10 @@ export function AdminConsole({ user }: { user: User | null }) {
       )}
 
       {tab === "autoops" && <AutoOpsOverviewPanel />}
+
+      {tab === "marketplace" && <MarketplacePayoutsPanel />}
+
+      {tab === "catalog" && <MarketplaceCatalogPanel />}
 
       {tab === "dispatch" && <AutoDispatchPanel rows={ops.rows} onReload={ops.reload} />}
 
