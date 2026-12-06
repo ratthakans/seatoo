@@ -18,7 +18,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   }
 
   const body = await readJson<{ method?: string }>(req);
-  const method = body?.method === "promptpay" ? "promptpay" : body?.method === "card" ? "card" : null;
+  // "express" (Apple Pay / Google Pay) routes through Stripe Checkout Card/Wallet payment sheet
+  const method = body?.method === "promptpay" ? "promptpay" : body?.method === "card" || body?.method === "express" ? "card" : null;
   if (!method) return NextResponse.json({ error: "invalid_method" }, { status: 400 });
 
   if (!paymentsConfigured()) {

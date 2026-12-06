@@ -25,5 +25,6 @@ export async function GET(req: NextRequest) {
     orders: data.orders,
     ledger: data.ledger,
     slaAlerts: data.slaAlerts,
+    wave2Insights: data.wave2Insights,
   });
 }

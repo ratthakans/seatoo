@@ -1,5 +1,6 @@
 import type { ConciergeBooking } from "./concierge";
 import type { GuaranteeCase } from "./guarantee";
+import type { VerifiedReview } from "./loyalty";
 import type { MarketplaceOrder } from "./orders";
 
 export type Lang = "th" | "en";
@@ -99,6 +100,7 @@ export interface Database {
   sessions: AuthSession[];
   bookings: ConciergeBooking[];
   orders: MarketplaceOrder[];
+  reviews: VerifiedReview[];
   guaranteeCases: GuaranteeCase[];
   delayLog: FlightDelayRecord[];
   partnerLeads: PartnerLead[];

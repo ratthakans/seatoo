@@ -602,7 +602,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Icon(Icons.shopping_bag_outlined),
                 ),
                 label: Text(
-                  '${t('Trip Cart', 'ตะกร้าทริป')} · ${baht(app.cartTotal)}${app.cartBundleDiscount > 0 ? ' (-${(app.cartBundleRate * 100).round()}%)' : ''}',
+                  '${t('Trip Cart', 'ตะกร้าทริป')} · ${app.money(app.cartTotal)}${app.cartBundleDiscount > 0 ? ' (-${(app.cartBundleRate * 100).round()}%)' : ''}',
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -1518,6 +1518,27 @@ class _PhotoHero extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
+                    InkWell(
+                      key: const Key('currency-pill'),
+                      onTap: () {
+                        hapticTap();
+                        app.cycleCurrency();
+                      },
+                      borderRadius: BorderRadius.circular(SeaRadius.pill),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(SeaRadius.pill),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Text(
+                          app.currency,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     InkWell(
                       onTap: onToggleLang,
                       borderRadius: BorderRadius.circular(SeaRadius.pill),

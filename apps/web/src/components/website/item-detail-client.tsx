@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Calendar, Check, Minus, Plus, ShieldCheck, ShoppingBag, Sparkles, Users, Waves } from "lucide-react";
 import { addDays } from "@seatoo/domain/clock";
-import { loc, thb } from "@seatoo/domain/format";
+import { loc } from "@seatoo/domain/format";
 import { perPersonPrice, type CatalogItem } from "@seatoo/domain/marketplace";
 import type { SeaDay, SeaReport } from "@seatoo/domain/sea";
 import type { Lang } from "@seatoo/domain/types";
 import { useCart } from "@/components/shared/cart-provider";
-import { useToast } from "@/components/shared/providers";
+import { useCurrency, useToast } from "@/components/shared/providers";
 
 function formatShortDay(iso: string, lang: Lang): { dow: string; day: string } {
   const d = new Date(`${iso}T00:00:00+07:00`);
@@ -57,6 +57,7 @@ export function ItemDetailBookingCard({
 }) {
   const router = useRouter();
   const { addItem } = useCart();
+  const { money } = useCurrency();
   const toast = useToast();
   const t = (th: string, en: string) => (lang === "th" ? th : en);
 
@@ -96,7 +97,7 @@ export function ItemDetailBookingCard({
       return;
     }
     setJustAdded(true);
-    toast("success", t("เพิ่มลงตะกร้าทริปแล้ว!", "Added to Trip Cart!"), `${loc(item.title, lang)} · ${date} · ${thb(calc.totalThb)}`);
+    toast("success", t("เพิ่มลงตะกร้าทริปแล้ว!", "Added to Trip Cart!"), `${loc(item.title, lang)} · ${date} · ${money(calc.totalThb)}`);
     setTimeout(() => setJustAdded(false), 2600);
   }
 
@@ -105,11 +106,11 @@ export function ItemDetailBookingCard({
       <div className="flex items-baseline justify-between gap-2 border-b border-stone-hairline pb-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{t("ราคารวม", "Total")}</p>
-          <p className="mt-0.5 text-3xl font-extrabold text-brand-900 tabular">{thb(calc.totalThb)}</p>
+          <p className="mt-0.5 text-3xl font-extrabold text-brand-900 tabular">{money(calc.totalThb)}</p>
         </div>
         <div className="text-right text-xs text-neutral-500">
           <p className="font-bold text-brand-700 tabular">
-            {thb(calc.perPersonThb)} {selectedOpt?.unit === "night" ? t("/ คืน", "/ night") : t("/ ท่าน", "/ person")}
+            {money(calc.perPersonThb)} {selectedOpt?.unit === "night" ? t("/ คืน", "/ night") : t("/ ท่าน", "/ person")}
           </p>
           {calc.boatsNeeded > 1 && (
             <p className="text-[11px] text-neutral-500">{t(`${calc.boatsNeeded} ลำ/คัน`, `${calc.boatsNeeded} boats/vans`)}</p>
@@ -233,7 +234,7 @@ export function ItemDetailBookingCard({
                   <p className="text-xs text-neutral-500">{loc(opt.description, lang)}</p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-sm font-extrabold text-brand-900 tabular">{thb(opt.priceThb)}</p>
+                  <p className="text-sm font-extrabold text-brand-900 tabular">{money(opt.priceThb)}</p>
                   <p className="text-[11px] text-neutral-500">
                     {opt.unit === "boat"
                       ? t("/ ลำ", "/ boat")
@@ -249,8 +250,8 @@ export function ItemDetailBookingCard({
                 <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
                   <Sparkles className="h-3 w-3" />
                   {t(
-                    `คุ้มกว่า Join-in! เฉลี่ยเพียง ${thb(optCalc.perPersonThb)}/ท่าน สำหรับ ${pax} ท่าน`,
-                    `Cheaper than join-in! Only ${thb(optCalc.perPersonThb)}/person for ${pax} guests`,
+                    `คุ้มกว่า Join-in! เฉลี่ยเพียง ${money(optCalc.perPersonThb)}/ท่าน สำหรับ ${pax} ท่าน`,
+                    `Cheaper than join-in! Only ${money(optCalc.perPersonThb)}/person for ${pax} guests`,
                   )}
                 </p>
               )}

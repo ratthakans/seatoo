@@ -561,11 +561,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      baht(calc.totalThb),
+                      app.money(calc.totalThb),
                       style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
                     ),
                     Text(
-                      '${baht(calc.perPersonThb)} ${opt?.unit == 'night' ? t('/ night', '/ คืน') : t('/ pax', '/ ท่าน')} · $_pax ${opt?.unit == 'night' ? t('nights', 'คืน') : t('pax', 'ท่าน')}',
+                      '${app.money(calc.perPersonThb)} ${opt?.unit == 'night' ? t('/ night', '/ คืน') : t('/ pax', '/ ท่าน')} · $_pax ${opt?.unit == 'night' ? t('nights', 'คืน') : t('pax', 'ท่าน')}',
                       style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                     ),
                   ],

@@ -273,7 +273,7 @@ class _CartScreenState extends State<CartScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(t('Subtotal', 'ยอดรวม')),
-                            Text(baht(app.cartSubtotal), style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(app.money(app.cartSubtotal), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ],
                         ),
                         if (app.cartBundleDiscount > 0) ...[
@@ -289,7 +289,7 @@ class _CartScreenState extends State<CartScreen> {
                                 style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w700),
                               ),
                               Text(
-                                '-${baht(app.cartBundleDiscount)}',
+                                '-${app.money(app.cartBundleDiscount)}',
                                 style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w800),
                               ),
                             ],
@@ -303,11 +303,29 @@ class _CartScreenState extends State<CartScreen> {
                               t('Total', 'ยอดชำระสุทธิ'),
                               style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
                             ),
-                            Text(
-                              baht(app.cartTotal),
-                              style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  app.money(app.cartTotal),
+                                  style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
+                                ),
+                                if (app.currency != 'THB')
+                                  Text(
+                                    'Settled in THB (${baht(app.cartTotal)})',
+                                    style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                                  ),
+                              ],
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          t(
+                            '+${(app.cartTotal ~/ 100) * 10} SEATOO Points earned on this trip',
+                            'รับคะแนนสะสม +${(app.cartTotal ~/ 100) * 10} SEATOO Points จากทริปนี้',
+                          ),
+                          style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),
                         ),
                         const SizedBox(height: 16),
                         TextField(
@@ -331,8 +349,9 @@ class _CartScreenState extends State<CartScreen> {
                         const SizedBox(height: 14),
                         SegmentedButton<String>(
                           segments: [
-                            const ButtonSegment(value: 'promptpay', label: Text('PromptPay QR')),
-                            ButtonSegment(value: 'card', label: Text(t('Card', 'บัตรเครดิต'))),
+                            const ButtonSegment(value: 'promptpay', label: Text('PromptPay')),
+                            const ButtonSegment(value: 'express', label: Text('Apple / G Pay')),
+                            ButtonSegment(value: 'card', label: Text(t('Card', 'บัตร'))),
                           ],
                           selected: {_method},
                           onSelectionChanged: (s) => setState(() => _method = s.first),
@@ -346,8 +365,8 @@ class _CartScreenState extends State<CartScreen> {
                             _busy
                                 ? t('Confirming...', 'กำลังออก QR Wallet...')
                                 : t(
-                                    'Pay ${baht(app.cartTotal)} & Issue QR Wallet',
-                                    'ชำระเงิน ${baht(app.cartTotal)} & ออก QR ทันที',
+                                    'Pay ${app.money(app.cartTotal)} & Issue QR Wallet',
+                                    'ชำระเงิน ${app.money(app.cartTotal)} & ออก QR ทันที',
                                   ),
                           ),
                         ),

@@ -20,6 +20,7 @@ class AppState extends ChangeNotifier {
   static const _codesKey = 'seatoo_booking_codes';
   static const _orderCodesKey = 'seatoo_order_codes';
   static const _langKey = 'seatoo_lang';
+  static const _currencyKey = 'seatoo_currency';
   static const _cachePrefix = 'seatoo_ticket_cache_';
   static const _orderCachePrefix = 'seatoo_order_cache_';
 
@@ -69,12 +70,43 @@ class AppState extends ChangeNotifier {
   /// English first (most guests are international); Thai if the phone is set to Thai.
   bool thai = PlatformDispatcher.instance.locale.languageCode == 'th';
 
+  /// Multi-currency display (`THB`, `USD`, `EUR`, `SGD`, `AUD`) — Stripe settles in THB.
+  static const supportedCurrencies = ['THB', 'USD', 'EUR', 'SGD', 'AUD'];
+  static const _rates = {'THB': 1.0, 'USD': 34.5, 'EUR': 37.5, 'SGD': 25.8, 'AUD': 22.8};
+  static const _symbols = {'THB': '฿', 'USD': r'$', 'EUR': '€', 'SGD': r'S$', 'AUD': r'A$'};
+  String currency = 'THB';
+
   String t(String en, String th) => thai ? th : en;
+
+  String money(int amountThb) {
+    final safe = amountThb < 0 ? 0 : amountThb;
+    if (currency == 'THB') {
+      final s = safe.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+      return '฿$s';
+    }
+    final rate = _rates[currency] ?? 1.0;
+    final sym = _symbols[currency] ?? '฿';
+    final converted = (safe / rate).round();
+    final s = converted.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+    return '≈ $sym$s';
+  }
+
+  Future<void> cycleCurrency() async {
+    final idx = supportedCurrencies.indexOf(currency);
+    final next = supportedCurrencies[(idx + 1) % supportedCurrencies.length];
+    currency = next;
+    notifyListeners();
+    try {
+      await _storage.write(key: _currencyKey, value: next);
+    } catch (_) {}
+  }
 
   Future<void> restore() async {
     try {
       final lang = await _storage.read(key: _langKey);
       if (lang != null) thai = lang == 'th';
+      final savedCur = await _storage.read(key: _currencyKey);
+      if (savedCur != null && supportedCurrencies.contains(savedCur)) currency = savedCur;
       final codes = await _storage.read(key: _codesKey);
       if (codes != null) {
         savedCodes = List<String>.from(jsonDecode(codes) as List);

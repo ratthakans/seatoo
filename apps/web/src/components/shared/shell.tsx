@@ -16,11 +16,12 @@ import {
   User as UserIcon,
   X,
 } from "lucide-react";
+import { CURRENCIES, type CurrencyCode } from "@seatoo/domain/currency";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
 import { JOURNAL_CATEGORIES } from "@seatoo/domain/journal";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { FloatingCartPill, useCart } from "@/components/shared/cart-provider";
-import { useAuthModal, useSessionUser, useT, useToast } from "@/components/shared/providers";
+import { useAuthModal, useCurrency, useSessionUser, useT, useToast } from "@/components/shared/providers";
 import { Avatar, Button, cn } from "@/components/shared/ui";
 
 export function SiteShell({ children, minimal }: { children: React.ReactNode; minimal?: boolean }) {
@@ -38,6 +39,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, setLang, t } = useT();
+  const { currency, setCurrency } = useCurrency();
   const { user, setUser } = useSessionUser();
   const { openAuth } = useAuthModal();
   const { evaluation, hydrated } = useCart();
@@ -119,6 +121,20 @@ export function Header() {
               </span>
             )}
           </Link>
+
+          {/* Multi-Currency Switcher (THB / USD / EUR / SGD / AUD) */}
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+            aria-label={t("สกุลเงินที่แสดง", "Display currency")}
+            className="hidden sm:inline-flex h-9 cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 text-xs font-bold text-slate-600 outline-none transition hover:bg-linen hover:text-brand-900"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.code}
+              </option>
+            ))}
+          </select>
 
           {/* Language switcher */}
           <button

@@ -17,10 +17,11 @@ import {
   Sparkles,
   Waves,
 } from "lucide-react";
-import { loc, thb } from "@seatoo/domain/format";
+import { loc } from "@seatoo/domain/format";
 import { listCatalog, type CatalogItem, type CatalogKind } from "@seatoo/domain/marketplace";
 import { ROUTES, type RouteId } from "@seatoo/domain/routes";
 import type { Lang } from "@seatoo/domain/types";
+import { useCurrency } from "@/components/shared/providers";
 import { Img, Rating } from "@/components/shared/ui";
 import { TransferSearchWidget } from "./transfer-search-widget";
 
@@ -64,6 +65,7 @@ function unitLabel(unit: CatalogItem["unit"], lang: Lang): string {
  */
 export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang; initialKind?: CatalogKind | "all" }) {
   const t = (th: string, en: string) => (lang === "th" ? th : en);
+  const { money } = useCurrency();
   const [selectedId, setSelectedId] = useState<RouteId>("lipe");
   const [kind, setKind] = useState<CatalogKind | "all">(initialKind);
   const [beach, setBeach] = useState<"all" | "sunrise" | "pattaya">("all");
@@ -282,7 +284,8 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
                         <div className="text-right">
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">{t("เริ่มต้น", "From")}</p>
                           <p className="text-lg font-extrabold text-brand-900 tabular">
-                            {thb(item.priceFrom)} <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
+                            {money(item.priceFrom)}{" "}
+                            <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
                           </p>
                         </div>
                       </div>
@@ -357,7 +360,7 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
                             : t("ส่วนตัว", "Private")}
                         </span>
                         <p className="text-base font-extrabold text-coral-600 tabular">
-                          {t("เริ่มต้น", "From")} {thb(item.priceFrom)}{" "}
+                          {t("เริ่มต้น", "From")} {money(item.priceFrom)}{" "}
                           <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
                         </p>
                       </div>
@@ -431,7 +434,7 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
                             </h4>
                             <p className="line-clamp-1 text-xs text-neutral-500">{loc(item.summary, lang)}</p>
                             <p className="pt-0.5 text-xs font-medium text-neutral-600 tabular">
-                              {t(`ที่พักเริ่ม ${thb(item.priceFrom)} / คืน`, `Stay from ${thb(item.priceFrom)} / night`)}
+                              {t(`ที่พักเริ่ม ${money(item.priceFrom)} / คืน`, `Stay from ${money(item.priceFrom)} / night`)}
                             </p>
                           </div>
                         </Link>

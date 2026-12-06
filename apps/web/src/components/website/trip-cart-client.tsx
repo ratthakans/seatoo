@@ -15,16 +15,18 @@ import {
   QrCode,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { addDays } from "@seatoo/domain/clock";
 import { loc, thb } from "@seatoo/domain/format";
+import { calculatePointsEarned, calculatePointsRedemption } from "@seatoo/domain/loyalty";
 import { findCatalogItem } from "@seatoo/domain/marketplace";
 import type { CatalogKind } from "@seatoo/domain/marketplace";
 import type { Lang } from "@seatoo/domain/types";
 import { useCart } from "@/components/shared/cart-provider";
-import { useSessionUser, useToast } from "@/components/shared/providers";
+import { useCurrency, useSessionUser, useToast } from "@/components/shared/providers";
 import { Img } from "@/components/shared/ui";
 
 const RECENT_ORDERS_KEY = "seatoo_recent_orders_v1";
@@ -56,6 +58,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   const t = (th: string, en: string) => (lang === "th" ? th : en);
   const { evaluation, addItem, removeItem, updateItemDate, updateItemPax, clearCart, hydrated } = useCart();
   const { user } = useSessionUser();
+  const { currency, money } = useCurrency();
   const toast = useToast();
 
   const [name, setName] = useState(user?.name ?? "");
@@ -63,9 +66,17 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   const [email, setEmail] = useState(user?.email ?? "");
   const [idNumber, setIdNumber] = useState("");
   const [nationality, setNationality] = useState<"TH" | "INTL">(lang === "th" ? "TH" : "INTL");
-  const [method, setMethod] = useState<"promptpay" | "card">("promptpay");
+  const [method, setMethod] = useState<"promptpay" | "card" | "express">("promptpay");
+  const [usePoints, setUsePoints] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const availablePoints = user?.points ?? 0;
+  const pointsPreview = usePoints
+    ? calculatePointsRedemption(availablePoints, availablePoints, evaluation.totalThb)
+    : { pointsUsed: 0, discountThb: 0 };
+  const payableThb = Math.max(0, evaluation.totalThb - pointsPreview.discountThb);
+  const pointsToEarn = calculatePointsEarned(payableThb);
 
   const upsellTransfer = findCatalogItem("hdy-lipe-roundtrip");
   const upsellSnorkel = findCatalogItem("lipe-4-island-inner-snorkel");
@@ -98,6 +109,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
             whiteLabelResort: l.whiteLabelResort,
           })),
           contact: { name: name.trim(), phone: phone.trim(), email: email.trim() || undefined },
+          redeemPoints: pointsPreview.pointsUsed,
           passengers: idNumber.trim()
             ? [{ fullName: name.trim(), idNumber: idNumber.trim(), nationality }]
             : [{ fullName: name.trim(), idNumber: "", nationality }],
@@ -408,11 +420,11 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
               {t("กรอกชื่อครั้งเดียว · ชำระเงินครั้งเดียว", "1 Checkout for Your Whole Trip")}
             </h2>
 
-            {/* Price Breakdown */}
+            {/* Price Breakdown + SEATOO Points Redemption */}
             <div className="space-y-2 rounded-2xl bg-linen p-4 text-sm">
               <div className="flex justify-between text-neutral-600">
                 <span>{t(`ยอดรวม (${evaluation.lines.length} รายการ)`, `Subtotal (${evaluation.lines.length} items)`)}</span>
-                <span className="font-bold text-neutral-900 tabular">{thb(evaluation.subtotalThb)}</span>
+                <span className="font-bold text-neutral-900 tabular">{money(evaluation.subtotalThb)}</span>
               </div>
               {evaluation.bundleDiscountThb > 0 && (
                 <div className="flex justify-between text-emerald-700">
@@ -423,13 +435,43 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                       `Trip Bundle Discount (-${Math.round(evaluation.bundleDiscountRate * 100)}%)`,
                     )}
                   </span>
-                  <span className="font-extrabold tabular">-{thb(evaluation.bundleDiscountThb)}</span>
+                  <span className="font-extrabold tabular">-{money(evaluation.bundleDiscountThb)}</span>
                 </div>
+              )}
+              {availablePoints >= 100 && (
+                <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs">
+                  <span className="flex items-center gap-2 font-bold text-brand-900">
+                    <input
+                      type="checkbox"
+                      checked={usePoints}
+                      onChange={(e) => setUsePoints(e.target.checked)}
+                      className="h-4 w-4 accent-brand-900"
+                    />
+                    {t(
+                      `ใช้คะแนน SEATOO Points (${availablePoints.toLocaleString()} แต้ม)`,
+                      `Redeem SEATOO Points (${availablePoints.toLocaleString()} pts)`,
+                    )}
+                  </span>
+                  <span className="font-extrabold text-emerald-700 tabular">
+                    {usePoints ? `-${money(pointsPreview.discountThb)}` : t("ลดสูงสุด 10%", "Up to 10%")}
+                  </span>
+                </label>
               )}
               <div className="flex items-baseline justify-between border-t border-stone-hairline pt-2.5">
                 <span className="font-bold text-brand-900">{t("ยอดชำระสุทธิ", "Total due")}</span>
-                <span className="text-2xl font-extrabold text-brand-900 tabular">{thb(evaluation.totalThb)}</span>
+                <div className="text-right">
+                  <span className="text-2xl font-extrabold text-brand-900 tabular">{money(payableThb)}</span>
+                  {currency !== "THB" && (
+                    <p className="text-[11px] font-semibold text-neutral-500 tabular">
+                      {t(`เรียกเก็บจริงเป็นเงินบาท ${thb(payableThb)}`, `Charged in THB: ${thb(payableThb)}`)}
+                    </p>
+                  )}
+                </div>
               </div>
+              <p className="flex items-center justify-between pt-1 text-[11px] font-bold text-brand-700">
+                <span>{t("คะแนนที่จะได้รับจากทริปนี้", "SEATOO Points earned")}</span>
+                <span>+{pointsToEarn.toLocaleString()} pts</span>
+              </p>
             </div>
 
             {/* Guest Contact */}
@@ -499,33 +541,45 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
               </div>
             </div>
 
-            {/* Payment Method */}
+            {/* Payment Method (PromptPay / Apple Pay & Google Pay / Card) */}
             <div className="space-y-2">
               <p className="text-xs font-bold text-neutral-700">{t("วิธีชำระเงิน", "Payment method")}</p>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setMethod("promptpay")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-xs font-bold transition ${
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2.5 text-[11px] font-bold transition ${
                     method === "promptpay"
                       ? "border-brand-900 bg-brand-50 text-brand-900 ring-1 ring-brand-900"
                       : "border-stone-hairline bg-white text-neutral-600 hover:border-brand-300"
                   }`}
                 >
                   <QrCode className="h-4 w-4" />
-                  PromptPay QR
+                  PromptPay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMethod("express")}
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2.5 text-[11px] font-bold transition ${
+                    method === "express"
+                      ? "border-brand-900 bg-brand-50 text-brand-900 ring-1 ring-brand-900"
+                      : "border-stone-hairline bg-white text-neutral-600 hover:border-brand-300"
+                  }`}
+                >
+                  <Smartphone className="h-4 w-4" />
+                  Apple / G Pay
                 </button>
                 <button
                   type="button"
                   onClick={() => setMethod("card")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-xs font-bold transition ${
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2.5 text-[11px] font-bold transition ${
                     method === "card"
                       ? "border-brand-900 bg-brand-50 text-brand-900 ring-1 ring-brand-900"
                       : "border-stone-hairline bg-white text-neutral-600 hover:border-brand-300"
                   }`}
                 >
                   <CreditCard className="h-4 w-4" />
-                  {t("บัตรเครดิต / เดบิต", "Card (Stripe)")}
+                  {t("บัตรเครดิต", "Card")}
                 </button>
               </div>
             </div>
@@ -539,7 +593,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
             >
               {busy
                 ? t("กำลังยืนยันและออก QR Wallet...", "Confirming & issuing QR Wallet...")
-                : t(`ชำระเงิน ${thb(evaluation.totalThb)} และออก QR ทันที`, `Pay ${thb(evaluation.totalThb)} & Issue QR Wallet`)}
+                : t(`ชำระเงิน ${money(payableThb)} และออก QR ทันที`, `Pay ${money(payableThb)} & Issue QR Wallet`)}
               {!busy && <ArrowRight className="h-4 w-4" />}
             </button>
 

@@ -4,9 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ShoppingBag, Sparkles } from "lucide-react";
-import { thb } from "@seatoo/domain/format";
 import { evaluateCart, type CartEvaluation, type CartLineInput } from "@seatoo/domain/orders";
-import { useT } from "./providers";
+import { useCurrency, useT } from "./providers";
 
 const STORAGE_KEY = "seatoo_trip_cart_v1";
 
@@ -103,6 +102,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 export function FloatingCartPill() {
   const pathname = usePathname();
   const { t } = useT();
+  const { money } = useCurrency();
   const { evaluation, hydrated } = useCart();
 
   if (!hydrated || evaluation.lines.length === 0) return null;
@@ -134,7 +134,7 @@ export function FloatingCartPill() {
               </span>
             )}
           </div>
-          <p className="text-sm font-extrabold text-white tabular">{thb(evaluation.totalThb)}</p>
+          <p className="text-sm font-extrabold text-white tabular">{money(evaluation.totalThb)}</p>
         </div>
         <span className="inline-flex h-9 items-center gap-1 rounded-full bg-white/15 px-3.5 text-xs font-bold text-white">
           {t("ชำระเงิน", "Checkout")}

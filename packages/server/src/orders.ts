@@ -4,6 +4,8 @@
  * payment, issuing Color-Coded Offline QR Vouchers + Tomorrow's Briefing upon confirmation.
  */
 import { samePhone } from "@seatoo/domain/phone";
+import { calculatePointsEarned, calculatePointsRedemption } from "@seatoo/domain/loyalty";
+import { ROUTES } from "@seatoo/domain/routes";
 import {
   buildVouchersForOrder,
   evaluateCart,
@@ -25,6 +27,9 @@ export interface CreateOrderInput {
   };
   passengers?: PassengerManifestEntry[];
   whiteLabelResort?: string;
+  /** Optional SEATOO Points to redeem (validated server-side against user balance & 10% cap). */
+  redeemPoints?: number;
+  userId?: string;
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; order: MarketplaceOrder } | { ok: false; error: string }> {
@@ -53,6 +58,14 @@ export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; 
   const order = await mutateDb<MarketplaceOrder>((db) => {
     let orderCode = code("SO-", 6);
     while (db.orders.some((o) => o.code === orderCode)) orderCode = code("SO-", 6);
+
+    const user = input.userId ? db.users.find((u) => u.id === input.userId) : db.users.find((u) => samePhone(u.phone, phone));
+    const redemption =
+      user && (input.redeemPoints ?? 0) > 0
+        ? calculatePointsRedemption(input.redeemPoints!, user.points || 0, evaluated.totalThb)
+        : { pointsUsed: 0, discountThb: 0 };
+    const finalTotal = Math.max(0, evaluated.totalThb - redemption.discountThb);
+
     const created: MarketplaceOrder = {
       code: orderCode,
       status: "pending_payment",
@@ -70,7 +83,8 @@ export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; 
         subtotalThb: evaluated.subtotalThb,
         bundleDiscountRate: evaluated.bundleDiscountRate,
         bundleDiscountThb: evaluated.bundleDiscountThb,
-        totalThb: evaluated.totalThb,
+        ...(redemption.pointsUsed > 0 ? { pointsRedeemed: redemption.pointsUsed, pointsDiscountThb: redemption.discountThb } : {}),
+        totalThb: finalTotal,
       },
       parkPassDedup: evaluated.parkPassDedup,
       conflicts: evaluated.conflicts,
@@ -137,6 +151,16 @@ export async function markOrderPaid(
       magicToken: code("op_", 14),
       operatorStatus: "pending_ack" as OperatorRunStatus,
     }));
+
+    // Credit SEATOO Points earned (+ deduct redeemed points) on matching guest account
+    const earned = calculatePointsEarned(order.pricing.totalThb);
+    order.pointsEarned = earned;
+    const guestUser = db.users.find((u) => samePhone(u.phone, order.contact.phone));
+    if (guestUser) {
+      const redeemed = order.pricing.pointsRedeemed ?? 0;
+      guestUser.points = Math.max(0, (guestUser.points || 0) - redeemed) + earned;
+    }
+
     return order;
   });
 }
@@ -357,12 +381,45 @@ export async function updateOperatorMagicRun(
   return { ok: true, run: updated };
 }
 
-/** Backoffice Ops Marketplace overview: Orders, Financial Payouts Ledger, SLA Alerts & Manifest CSV. */
+export interface Wave2IslandInsight {
+  routeId: string;
+  islandTh: string;
+  islandEn: string;
+  provinceEn: string;
+  wave: number;
+  status: string;
+  signups: number;
+  launchTarget: number;
+  readinessPct: number;
+}
+
+/** Backoffice Ops Marketplace overview: Orders, Financial Payouts Ledger, SLA Alerts, Wave 2 Waitlist Insights & Manifest CSV. */
 export async function getOpsMarketplaceDashboard() {
   const db = await readDb();
   const orders = db.orders;
   const ledger = buildPayoutLedger(orders);
   const slaAlerts = evaluateRequestSlaAlerts(orders);
   const manifestCsv = buildMarketplaceManifestCsv(orders);
-  return { orders, ledger, slaAlerts, manifestCsv };
+
+  const counts = new Map<string, number>();
+  for (const w of db.waitlist) counts.set(w.route, (counts.get(w.route) ?? 0) + 1);
+  const launchTarget = 50;
+  const wave2Insights: Wave2IslandInsight[] = ROUTES.filter((r) => r.status !== "live")
+    .map((r) => {
+      const signups = counts.get(r.id) ?? 0;
+      return {
+        routeId: r.id,
+        islandTh: r.island.th,
+        islandEn: r.island.en,
+        provinceEn: r.province.en,
+        wave: r.wave,
+        status: r.status,
+        signups,
+        launchTarget,
+        readinessPct: Math.min(100, Math.round((signups / launchTarget) * 100)),
+      };
+    })
+    .sort((a, b) => b.signups - a.signups || a.wave - b.wave);
+
+  return { orders, ledger, slaAlerts, manifestCsv, wave2Insights };
 }

@@ -3,8 +3,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import { formatMoney, isCurrencyCode, type CurrencyCode } from "@seatoo/domain/currency";
 import { LText, Lang, User } from "@seatoo/domain/types";
 import { CartProvider } from "./cart-provider";
+
+/* ---------------- Multi-Currency (v10.1 Phase 4) ---------------- */
+interface CurrencyCtx {
+  currency: CurrencyCode;
+  setCurrency: (c: CurrencyCode) => void;
+  money: (amountThb: number) => string;
+}
+const CurrencyContext = createContext<CurrencyCtx>({
+  currency: "THB",
+  setCurrency: () => {},
+  money: (n) => formatMoney(n, "THB"),
+});
+export function useCurrency() {
+  return useContext(CurrencyContext);
+}
 
 /* ---------------- Language ---------------- */
 interface LangCtx {
@@ -65,6 +81,7 @@ export function Providers({
 }) {
   const router = useRouter();
   const [lang, setLangState] = useState<Lang>(initialLang);
+  const [currency, setCurrencyState] = useState<CurrencyCode>("THB");
   const [user, setUser] = useState<User | null>(initialUser);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [authOpen, setAuthOpen] = useState(false);
@@ -73,6 +90,33 @@ export function Providers({
   useEffect(() => {
     setUser(initialUser);
   }, [initialUser]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("seatoo_currency_v1");
+      if (isCurrencyCode(saved)) setCurrencyState(saved);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const setCurrency = useCallback((next: CurrencyCode) => {
+    setCurrencyState(next);
+    try {
+      window.localStorage.setItem("seatoo_currency_v1", next);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const currencyValue = useMemo<CurrencyCtx>(
+    () => ({
+      currency,
+      setCurrency,
+      money: (amountThb: number) => formatMoney(amountThb, currency),
+    }),
+    [currency, setCurrency],
+  );
 
   const setLang = useCallback(
     (next: Lang) => {
@@ -101,52 +145,54 @@ export function Providers({
 
   return (
     <LangContext.Provider value={langValue}>
-      <SessionUserContext.Provider value={{ user, setUser }}>
-        <ToastContext.Provider value={pushToast}>
-          <AuthContext.Provider
-            value={{
-              open: authOpen,
-              next: authNext,
-              openAuth: (n) => {
-                const here = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
-                setAuthNext(n);
-                setAuthOpen(false);
-                router.push(`/login?next=${encodeURIComponent(n || here)}`);
-              },
-              closeAuth: () => setAuthOpen(false),
-            }}
-          >
-            <CartProvider>{children}</CartProvider>
-            <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[100] flex flex-col items-center gap-2 px-3 sm:items-end sm:pr-5">
-              {toasts.map((t) => (
-                <div
-                  key={t.id}
-                  className="pointer-events-auto flex w-full max-w-sm animate-toast items-start gap-3 rounded-xl border border-stone-hairline bg-white p-3.5 shadow-pop"
-                >
-                  {t.kind === "success" ? (
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                  ) : t.kind === "error" ? (
-                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-                  ) : (
-                    <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-slate-900">{t.title}</p>
-                    {t.body && <p className="mt-0.5 text-sm text-slate-600">{t.body}</p>}
-                  </div>
-                  <button
-                    onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
-                    className="text-slate-400 hover:text-slate-600"
-                    aria-label="close"
+      <CurrencyContext.Provider value={currencyValue}>
+        <SessionUserContext.Provider value={{ user, setUser }}>
+          <ToastContext.Provider value={pushToast}>
+            <AuthContext.Provider
+              value={{
+                open: authOpen,
+                next: authNext,
+                openAuth: (n) => {
+                  const here = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
+                  setAuthNext(n);
+                  setAuthOpen(false);
+                  router.push(`/login?next=${encodeURIComponent(n || here)}`);
+                },
+                closeAuth: () => setAuthOpen(false),
+              }}
+            >
+              <CartProvider>{children}</CartProvider>
+              <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[100] flex flex-col items-center gap-2 px-3 sm:items-end sm:pr-5">
+                {toasts.map((t) => (
+                  <div
+                    key={t.id}
+                    className="pointer-events-auto flex w-full max-w-sm animate-toast items-start gap-3 rounded-xl border border-stone-hairline bg-white p-3.5 shadow-pop"
                   >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </AuthContext.Provider>
-        </ToastContext.Provider>
-      </SessionUserContext.Provider>
+                    {t.kind === "success" ? (
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    ) : t.kind === "error" ? (
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                    ) : (
+                      <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900">{t.title}</p>
+                      {t.body && <p className="mt-0.5 text-sm text-slate-600">{t.body}</p>}
+                    </div>
+                    <button
+                      onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
+                      className="text-slate-400 hover:text-slate-600"
+                      aria-label="close"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </AuthContext.Provider>
+          </ToastContext.Provider>
+        </SessionUserContext.Provider>
+      </CurrencyContext.Provider>
     </LangContext.Provider>
   );
 }

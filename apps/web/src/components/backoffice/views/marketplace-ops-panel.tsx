@@ -8,9 +8,22 @@ import { PILLAR_MARGIN_RATE, type PayoutLedgerSummary, type RequestSlaAlert } fr
 import { useT, useToast } from "@/components/shared/providers";
 import { Button, Card } from "@/components/shared/ui";
 
+interface Wave2IslandInsight {
+  routeId: string;
+  islandTh: string;
+  islandEn: string;
+  provinceEn: string;
+  wave: number;
+  status: string;
+  signups: number;
+  launchTarget: number;
+  readinessPct: number;
+}
+
 interface PayoutsApiResponse {
   ledger: PayoutLedgerSummary;
   slaAlerts: RequestSlaAlert[];
+  wave2Insights: Wave2IslandInsight[];
 }
 
 /**
@@ -31,7 +44,7 @@ export function MarketplacePayoutsPanel() {
       const res = await fetch("/api/v1/ops/payouts", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
-        setData({ ledger: json.ledger, slaAlerts: json.slaAlerts });
+        setData({ ledger: json.ledger, slaAlerts: json.slaAlerts, wave2Insights: json.wave2Insights ?? [] });
       }
     } finally {
       setLoading(false);
@@ -76,6 +89,7 @@ export function MarketplacePayoutsPanel() {
   const totals = data?.ledger.totals;
   const rows = data?.ledger.rows ?? [];
   const alerts = data?.slaAlerts ?? [];
+  const wave2 = data?.wave2Insights ?? [];
 
   return (
     <div className="space-y-6">
@@ -292,6 +306,45 @@ export function MarketplacePayoutsPanel() {
           </table>
         </div>
       </Card>
+
+      {/* Wave 2 Multi-Island Launch Intelligence (from Live Waitlist Demand) */}
+      {wave2.length > 0 && (
+        <Card className="p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-brand-900">
+                {t("Wave 2 Multi-Island Launch Insights (จากยอดลงชื่อ Waitlist จริง)", "Wave 2 Multi-Island Expansion Demand (Live Waitlist)")}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {t(
+                  "จัดลำดับความพร้อมในการเปิดเกาะถัดไป (เกาะเต่า / เกาะกูด / พะงัน / พีพี) จากความต้องการจริงของลูกค้า",
+                  "Ranks Wave 2 island readiness (Koh Tao / Koh Kood / Phangan / Phi Phi) by real guest waitlist demand.",
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {wave2.map((w) => (
+              <div key={w.routeId} className="rounded-2xl border border-stone-hairline bg-linen/60 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-extrabold text-brand-900">{lang === "th" ? w.islandTh : w.islandEn}</p>
+                  <span className="rounded-full bg-brand-900/10 px-2 py-0.5 text-[10px] font-extrabold text-brand-900">Wave {w.wave}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-500">{w.provinceEn}</p>
+                <div className="mt-2.5 flex items-baseline justify-between text-xs">
+                  <span className="font-extrabold text-brand-800 tabular">
+                    {w.signups} / {w.launchTarget} {t("รายชื่อ", "signups")}
+                  </span>
+                  <span className="font-bold text-slate-500 tabular">{w.readinessPct}%</span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-stone-200">
+                  <div className="h-full rounded-full bg-coral-500 transition-all" style={{ width: `${Math.max(4, w.readinessPct)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
@@ -327,7 +380,7 @@ export function MarketplaceCatalogPanel() {
                 <th className="px-4 py-3">{t("การยืนยัน", "Mode")}</th>
                 <th className="px-4 py-3 text-right">{t("ราคาเริ่ม", "From")}</th>
                 <th className="px-4 py-3 text-right">{t("เป้า Margin", "Target Margin")}</th>
-                <th className="px-4 py-3">{t("หน้าขาย", "Storefront")}</th>
+                <th className="px-4 py-3">{t("หน้าขาย & iCal Sync", "Storefront & iCal Sync")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-hairline">
@@ -359,14 +412,26 @@ export function MarketplaceCatalogPanel() {
                     {Math.round(PILLAR_MARGIN_RATE[item.kind] * 100)}%
                   </td>
                   <td className="px-4 py-3">
-                    <a
-                      href={`/item/${item.slug}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
-                    >
-                      PDP <ExternalLink className="h-3 w-3" />
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`/item/${item.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
+                      >
+                        PDP <ExternalLink className="h-3 w-3" />
+                      </a>
+                      {item.kind === "stay" && item.resortSlug && (
+                        <a
+                          href={`/api/v1/ical/${item.resortSlug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-stone-hairline bg-linen px-2 py-0.5 text-[10px] font-bold text-brand-900 hover:bg-brand-50"
+                        >
+                          iCal (.ics)
+                        </a>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

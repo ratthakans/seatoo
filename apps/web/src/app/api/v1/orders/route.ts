@@ -19,11 +19,13 @@ export async function GET(req: NextRequest) {
  * Prices, bundle discounts, park-pass deduplication and conflicts are computed strictly server-side.
  */
 export async function POST(req: NextRequest) {
+  const user = await requestUser(req);
   const body = await readJson<{
     items?: CartLineInput[];
     contact?: { name?: string; phone?: string; email?: string };
     passengers?: PassengerManifestEntry[];
     whiteLabelResort?: string;
+    redeemPoints?: number;
   }>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
 
@@ -36,6 +38,8 @@ export async function POST(req: NextRequest) {
     },
     passengers: body.passengers,
     whiteLabelResort: body.whiteLabelResort,
+    redeemPoints: typeof body.redeemPoints === "number" ? body.redeemPoints : 0,
+    userId: user?.id,
   });
 
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });

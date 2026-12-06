@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, Clock, Info, MapPin, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Check, Clock, Info, MapPin, ShieldCheck, Star, X } from "lucide-react";
 import { loc } from "@seatoo/domain/format";
 import { findCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
 import { addDays } from "@seatoo/domain/clock";
 import { routeById } from "@seatoo/domain/routes";
 import { today } from "@seatoo/server/db";
+import { listReviewsForItem } from "@seatoo/server/reviews";
 import { seaReport } from "@seatoo/server/sea";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
@@ -34,7 +35,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
   const { lang, t } = await getT();
   const defaultDate = addDays(today(), 1);
   const route = routeById(item.routeId);
-  const sea = await seaReport(fetch, Date.now(), route);
+  const [sea, guestReviews] = await Promise.all([seaReport(fetch, Date.now(), route), listReviewsForItem(item.slug)]);
   const related = listCatalog({ route: item.routeId, kind: item.kind })
     .filter((x) => x.slug !== item.slug)
     .slice(0, 3);
@@ -199,6 +200,38 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
                 </div>
               </div>
             </section>
+
+            {/* Verified Post-Trip Guest Reviews (SEATOO v10.1 Phase 4) */}
+            {guestReviews.length > 0 && (
+              <section className="space-y-4 border-t border-stone-hairline pt-8">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-neutral-900">
+                    {t(`รีวิวจากผู้เดินทางจริง (${guestReviews.length})`, `Verified Traveller Reviews (${guestReviews.length})`)}
+                  </h2>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                    {t("ยืนยันจากตั๋ว QR จริง", "100% Verified Bookings")}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {guestReviews.slice(0, 6).map((rev) => (
+                    <div key={rev.id} className="rounded-2xl border border-stone-hairline bg-white p-4 shadow-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-extrabold text-brand-900">{rev.authorFirstName}</p>
+                        <div className="flex items-center gap-0.5">
+                          {Array.from({ length: rev.rating }).map((_, idx) => (
+                            <Star key={idx} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">{rev.comment}</p>
+                      <p className="mt-2 text-[11px] font-semibold text-neutral-400">
+                        {rev.createdAt.slice(0, 10)} · Verified SEATOO Guest
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
 
           {/* Sticky Booking Sidebar */}

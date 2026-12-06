@@ -147,8 +147,12 @@ export interface MarketplaceOrder {
     subtotalThb: number;
     bundleDiscountRate: number;
     bundleDiscountThb: number;
+    pointsRedeemed?: number;
+    pointsDiscountThb?: number;
     totalThb: number;
   };
+  /** SEATOO Points credited to the guest upon payment confirmation (v10.1 Phase 4). */
+  pointsEarned?: number;
   parkPassDedup: ParkPassDedup;
   conflicts: CartConflict[];
   confirmationMode: ConfirmationMode;
