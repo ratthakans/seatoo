@@ -366,6 +366,7 @@ extension GuestApi on SeatooApi {
     String? email,
     List<NewPassenger> passengers = const [],
     String? whiteLabelResort,
+    int redeemPoints = 0,
   }) async {
     final j = await _send('POST', '/orders', body: {
       'items': items.map((e) => e.toOrderLineJson()).toList(),
@@ -376,6 +377,7 @@ extension GuestApi on SeatooApi {
       },
       if (passengers.isNotEmpty) 'passengers': passengers.map((p) => p.toJson()).toList(),
       if (whiteLabelResort != null) 'whiteLabelResort': whiteLabelResort,
+      if (redeemPoints > 0) 'redeemPoints': redeemPoints,
     });
     return MarketplaceOrder.fromJson(j['order'] as Json? ?? const {});
   }
@@ -401,6 +403,22 @@ extension GuestApi on SeatooApi {
       'date': newDate,
     });
     return MarketplaceOrder.fromJson(j['order'] as Json? ?? const {});
+  }
+
+  /// Submit a verified post-trip review tied to a confirmed order voucher (+100 SEATOO Points).
+  Future<int> submitReview({
+    required String orderCode,
+    required String voucherCode,
+    required int rating,
+    required String comment,
+  }) async {
+    final j = await _send('POST', '/reviews', body: {
+      'orderCode': orderCode.trim().toUpperCase(),
+      'voucherCode': voucherCode.trim().toUpperCase(),
+      'rating': rating,
+      'comment': comment.trim(),
+    });
+    return (j['bonusPointsAwarded'] as num?)?.toInt() ?? 100;
   }
 
   /// Web page for the Color-Coded Offline QR Trip Wallet.

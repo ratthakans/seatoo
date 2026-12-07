@@ -21,8 +21,16 @@ class User {
   final String name;
   final UserRole role;
   final String? resortSlug;
+  final int points;
 
-  const User({required this.id, required this.phone, required this.name, required this.role, this.resortSlug});
+  const User({
+    required this.id,
+    required this.phone,
+    required this.name,
+    required this.role,
+    this.resortSlug,
+    this.points = 0,
+  });
 
   factory User.fromJson(Json j) => User(
         id: _s(j, 'id'),
@@ -30,6 +38,7 @@ class User {
         name: _s(j, 'name'),
         role: parseRole(j['role'] as String?),
         resortSlug: j['resortSlug'] as String?,
+        points: _i(j, 'points'),
       );
 
   /// Roles that use the SEATOO Partner app.

@@ -74,8 +74,8 @@ export function Header() {
           <SeatooLogo variant="dark" />
         </Link>
 
-        {/* Primary nav */}
-        <nav className="hidden md:flex items-center gap-1">
+        {/* Primary nav — switches cleanly to drawer below xl (1280px) so tablet never clips */}
+        <nav className="hidden xl:flex items-center gap-0.5">
           {navLinks.map((n) => {
             const active = pathname === n.href || (n.href !== "/" && pathname.startsWith(n.href));
             return (
@@ -83,7 +83,7 @@ export function Header() {
                 key={n.href}
                 href={n.href}
                 className={cn(
-                  "whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                  "whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
                   active ? "bg-brand-50 text-brand-800 font-semibold" : "text-slate-600 hover:bg-linen hover:text-brand-900",
                 )}
               >
@@ -93,13 +93,13 @@ export function Header() {
           })}
         </nav>
 
-        {/* Right actions */}
-        <div className="flex items-center gap-2">
+        {/* Right actions — zero wrapping, zero right-edge clipping */}
+        <div className="flex shrink-0 items-center gap-1.5">
           {/* Quick booking CTA */}
           {pathname !== "/book" && !pathname.startsWith("/r/") && (
             <Link
               href="/book"
-              className="hidden lg:inline-flex h-9 items-center rounded-full bg-coral-500 px-4 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-coral-600 active:scale-[0.98]"
+              className="hidden xl:inline-flex h-9 shrink-0 whitespace-nowrap items-center rounded-full bg-coral-500 px-3.5 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-coral-600 active:scale-[0.98]"
             >
               {t("จองรับ–ส่ง", "Book transfer")}
             </Link>
@@ -109,7 +109,7 @@ export function Header() {
           <Link
             href="/cart"
             className={cn(
-              "relative inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold transition",
+              "relative inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold transition",
               pathname === "/cart" ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-linen hover:text-brand-900",
             )}
             aria-label={t("ตะกร้าทริป", "Trip Cart")}
@@ -127,7 +127,7 @@ export function Header() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
             aria-label={t("สกุลเงินที่แสดง", "Display currency")}
-            className="inline-flex h-9 cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 text-xs font-bold text-slate-600 outline-none transition hover:bg-linen hover:text-brand-900"
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-1.5 text-xs font-bold text-slate-600 outline-none transition hover:bg-linen hover:text-brand-900"
           >
             {CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>
@@ -140,10 +140,10 @@ export function Header() {
           <button
             type="button"
             onClick={() => setLang(lang === "th" ? "en" : "th")}
-            className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition hover:bg-linen hover:text-brand-900"
+            className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 transition hover:bg-linen hover:text-brand-900"
             aria-label="Switch language"
           >
-            <Globe className="h-4 w-4" />
+            <Globe className="h-3.5 w-3.5" />
             <span className="uppercase">{lang}</span>
           </button>
 
@@ -216,7 +216,7 @@ export function Header() {
               )}
             </div>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => openAuth()}>
+            <Button size="sm" variant="outline" onClick={() => openAuth()} className="shrink-0 whitespace-nowrap">
               {t("เข้าสู่ระบบ", "Sign in")}
             </Button>
           )}
@@ -224,7 +224,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-linen md:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-linen xl:hidden"
             aria-label="menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -232,9 +232,9 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile & Tablet menu */}
       {mobileOpen && (
-        <div className="animate-slide-up border-t border-stone-hairline bg-white px-4 py-3 shadow-card md:hidden">
+        <div className="animate-slide-up border-t border-stone-hairline bg-white px-4 py-3 shadow-card xl:hidden">
           <div className="flex flex-col gap-1">
             {navLinks.map((n) => {
               const active = pathname === n.href || (n.href !== "/" && pathname.startsWith(n.href));

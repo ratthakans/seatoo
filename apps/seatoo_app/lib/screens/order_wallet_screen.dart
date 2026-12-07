@@ -24,6 +24,7 @@ class _OrderWalletScreenState extends State<OrderWalletScreen> {
   bool _offline = false;
   bool _loading = false;
   String? _busyResched;
+  final Set<String> _reviewedCodes = {};
 
   @override
   void initState() {
@@ -103,6 +104,75 @@ class _OrderWalletScreenState extends State<OrderWalletScreen> {
       }
     } finally {
       if (mounted) setState(() => _busyResched = null);
+    }
+  }
+
+  Future<void> _openReviewDialog(OrderVoucher v) async {
+    final app = AppScope.of(context);
+    final t = app.t;
+    var rating = 5;
+    final ctrl = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: Text(t('Rate this trip (+100 pts)', 'ให้คะแนนทริปนี้ (+100 แต้ม)')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var s = 1; s <= 5; s++)
+                    IconButton(
+                      onPressed: () => setDlg(() => rating = s),
+                      icon: Icon(s <= rating ? Icons.star : Icons.star_border, color: const Color(0xFFF59E0B)),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: ctrl,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: t('Share your experience (3+ chars)...', 'เล่าความประทับใจสั้นๆ...'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('Cancel', 'ยกเลิก'))),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: SeaColors.navy),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(t('Submit (+100 pts)', 'ส่งรีวิว (+100 แต้ม)')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final comment = ctrl.text.trim();
+    ctrl.dispose();
+    if (submitted != true || comment.length < 3 || !mounted) return;
+    try {
+      final pts = await app.api.submitReview(
+        orderCode: widget.code,
+        voucherCode: v.voucherCode,
+        rating: rating,
+        comment: comment,
+      );
+      if (mounted) {
+        setState(() => _reviewedCodes.add(v.voucherCode));
+        showSnack(context, t('Thank you! +$pts SEATOO Points awarded.', 'ขอบคุณสำหรับรีวิว! รับโบนัส +$pts แต้มแล้ว'));
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        if (e.code == 'already_reviewed') {
+          setState(() => _reviewedCodes.add(v.voucherCode));
+          showSnack(context, t('You already reviewed this pass.', 'คุณได้รีวิวรายการนี้แล้ว'));
+        } else {
+          showSnack(context, errorText(e, app), error: true);
+        }
+      }
     }
   }
 
@@ -346,6 +416,20 @@ class _OrderWalletScreenState extends State<OrderWalletScreen> {
                                     ),
                                   ),
                                 ],
+                                const SizedBox(height: 8),
+                                if (_reviewedCodes.contains(v.voucherCode))
+                                  Text(
+                                    t('Verified review submitted · +100 pts ✓', 'ส่งรีวิวแล้ว · รับ +100 แต้ม ✓'),
+                                    style: SeaType.style(SeaType.caption, weight: FontWeight.w800, color: SeaColors.ok),
+                                  )
+                                else
+                                  TextButton.icon(
+                                    onPressed: () => _openReviewDialog(v),
+                                    icon: const Icon(Icons.star_outline, size: 16, color: Color(0xFFD97706)),
+                                    label: Text(
+                                      t('Write verified review (+100 pts)', 'เขียนรีวิวยืนยันตัวตน (+100 แต้ม)'),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),

@@ -49,7 +49,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-6xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-12">
         {/* Breadcrumb */}
         <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-neutral-500">
           <Link href="/explore" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
@@ -107,7 +107,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
 
         {/* Main 2-column content + Sticky Booking Card */}
         <div className="grid gap-10 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-7">
+          <div className="min-w-0 space-y-8 lg:col-span-7">
             <section className="space-y-3">
               <h2 className="text-xl font-bold text-neutral-900">{t("ไฮไลท์ของแพ็กเกจนี้", "Highlights")}</h2>
               <p className="text-sm leading-relaxed text-neutral-700">{loc(item.summary, lang)}</p>
@@ -235,7 +235,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
           </div>
 
           {/* Sticky Booking Sidebar */}
-          <aside className="lg:col-span-5">
+          <aside className="min-w-0 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <ItemDetailBookingCard item={item} lang={lang} defaultDate={defaultDate} sea={sea} />
             </div>

@@ -512,10 +512,10 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   />
                 </label>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid items-end gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-500">
-                    {t("เลขพาสปอร์ต / บัตร ปชช. (ประกันเรือ)", "Passport / ID (Marine insurance)")}
+                  <span className="mb-1 block truncate text-xs font-semibold text-neutral-500">
+                    {t("พาสปอร์ต / บัตร ปชช. (ประกัน)", "Passport / ID (Insurance)")}
                   </span>
                   <input
                     type="text"
@@ -526,7 +526,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-500">
+                  <span className="mb-1 block truncate text-xs font-semibold text-neutral-500">
                     {t("สัญชาติ (สิทธิ์ค่าอุทยาน)", "Nationality (Park pass)")}
                   </span>
                   <select

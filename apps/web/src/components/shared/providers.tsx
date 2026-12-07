@@ -162,7 +162,7 @@ export function Providers({
               }}
             >
               <CartProvider>{children}</CartProvider>
-              <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[100] flex flex-col items-center gap-2 px-3 sm:items-end sm:pr-5">
+              <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[100] flex flex-col items-center gap-2 px-3 sm:bottom-6 sm:items-start sm:pl-5">
                 {toasts.map((t) => (
                   <div
                     key={t.id}

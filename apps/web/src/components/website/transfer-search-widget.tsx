@@ -125,10 +125,12 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
       </div>
 
       {/* Route & Date Bar */}
-      <div className="grid gap-3 md:grid-cols-12">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 md:col-span-6">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-neutral-500">{t("ต้นทาง", "From")}</span>
+      <div className="grid items-end gap-3 md:grid-cols-12">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 md:col-span-6">
+          <label className="block min-w-0">
+            <span className="mb-1 block truncate text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+              {t("ต้นทาง", "From")}
+            </span>
             <select
               value={origin}
               onChange={(e) => {
@@ -136,7 +138,7 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
                 setOrigin(next);
                 if (next === dest) setDest(next === "lipe" ? "hdy" : "lipe");
               }}
-              className="h-11 w-full rounded-xl border border-stone-hairline bg-linen px-3 text-sm font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
+              className="h-11 w-full truncate rounded-xl border border-stone-hairline bg-linen px-3 text-sm font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
             >
               {NODES.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -149,12 +151,14 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
             type="button"
             onClick={swap}
             aria-label={t("สลับต้นทาง-ปลายทาง", "Swap origin and destination")}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-hairline bg-white text-brand-800 transition hover:bg-brand-50"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-stone-hairline bg-white text-brand-800 transition hover:bg-brand-50"
           >
             <ArrowLeftRight className="h-4 w-4" />
           </button>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-neutral-500">{t("ปลายทาง", "To")}</span>
+          <label className="block min-w-0">
+            <span className="mb-1 block truncate text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+              {t("ปลายทาง", "To")}
+            </span>
             <select
               value={dest}
               onChange={(e) => {
@@ -162,7 +166,7 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
                 setDest(next);
                 if (next === origin) setOrigin(next === "lipe" ? "hdy" : "lipe");
               }}
-              className="h-11 w-full rounded-xl border border-stone-hairline bg-linen px-3 text-sm font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
+              className="h-11 w-full truncate rounded-xl border border-stone-hairline bg-linen px-3 text-sm font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
             >
               {NODES.map((n) => (
                 <option key={n.id} value={n.id}>

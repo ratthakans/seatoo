@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { attachOrderCharge, getOrder, markOrderPaid } from "@seatoo/server/orders";
+import { attachOrderCharge, getOrder, markOrderPaid, redactOrderForGuest } from "@seatoo/server/orders";
 import { createCheckout, paymentsConfigured } from "@seatoo/server/payments";
 import { appUrl, readJson } from "@/lib/api";
 import { sandboxPayments } from "../../../payments/confirm";
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   const order = await getOrder(code);
   if (!order) return NextResponse.json({ error: "not_found" }, { status: 404 });
   if (order.status !== "pending_payment") {
-    return NextResponse.json({ error: "not_payable", status: order.status, order }, { status: 409 });
+    return NextResponse.json({ error: "not_payable", status: order.status, order: redactOrderForGuest(order) }, { status: 409 });
   }
 
   const body = await readJson<{ method?: string }>(req);
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   if (!paymentsConfigured()) {
     if (!sandboxPayments()) return NextResponse.json({ error: "payments_unavailable" }, { status: 503 });
     const confirmed = await markOrderPaid(order.code, method);
-    return NextResponse.json({ status: "successful", provider: "sandbox", order: confirmed });
+    return NextResponse.json({ status: "successful", provider: "sandbox", order: confirmed ? redactOrderForGuest(confirmed) : null });
   }
 
   const base = appUrl(req);

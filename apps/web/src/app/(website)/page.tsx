@@ -95,7 +95,7 @@ export default async function HomePage() {
         <div className="mx-auto flex min-h-[78vh] w-full max-w-6xl flex-col justify-end px-4 pb-10 pt-20 sm:px-6 sm:pb-14 sm:pt-28">
           <div className="max-w-3xl space-y-5 text-white">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3.5 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-md">
-              HDY → {t("ปากบารา", "Pak Bara")} → {t("เกาะหลีเป๊ะ", "Koh Lipe")}
+              {t("ตั๋วรถ–เรือ · ที่พักริมทะเล · ดำน้ำ & กิจกรรม · เกาะหลีเป๊ะ", "Transfers · Island Stays · Diving & Sea Trips · Koh Lipe")}
             </p>
 
             <h1 className="text-5xl font-bold tracking-[-0.03em] sm:text-7xl sm:leading-[1.02]">
@@ -111,7 +111,10 @@ export default async function HomePage() {
             </h1>
             <p className="text-xl font-semibold tracking-tight text-white/95 sm:text-2xl">
               {keepWords(
-                t("จากสนามบินหาดใหญ่ ถึงหน้าหาดบนเกาะหลีเป๊ะ ในการจองเดียว", "From Hat Yai airport to the sand on Koh Lipe, in one booking."),
+                t(
+                  "รวมตั๋วรถ–เรือ ที่พักริมทะเล และทริปดำน้ำไว้ในตะกร้าเดียว จ่ายครั้งเดียวจบ",
+                  "Airport transfers, coastal stays & vetted sea trips — one cart, one checkout, guaranteed.",
+                ),
               )}
             </p>
 
@@ -137,17 +140,17 @@ export default async function HomePage() {
 
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
-              href="/planner"
+              href="/explore"
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
             >
-              {label("action.book_now", lang)}
+              {t("สำรวจทริปดำน้ำ · ที่พัก · ตั๋วเรือ", "Explore Sea Trips · Stays · Boats")}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/planner"
               className="inline-flex items-center gap-1 text-sm font-medium text-white/90 underline decoration-white/40 underline-offset-4 transition hover:text-white hover:decoration-white"
             >
-              {t("เช็กก่อนว่าไฟลท์ของคุณทันเรือรอบไหน", "First, see which boat your flight makes")}
+              {label("action.book_now", lang)} · {t("เช็กไฟลท์หาดใหญ่", "Check HDY flight")}
             </Link>
           </div>
         </div>

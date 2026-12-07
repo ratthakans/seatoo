@@ -113,8 +113,8 @@ export async function buildResortIcalFeed(resortSlug: string): Promise<string> {
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${dtStart}`,
         `DTEND;VALUE=DATE:${dtEnd}`,
-        `SUMMARY:${icalEscape(`SEATOO Booking ${v.voucherCode} (${firstName(order.contact.name)})`)}`,
-        `DESCRIPTION:${icalEscape(`Order ${order.code} · ${v.optionName.en} · Status: ${v.status}`)}`,
+        `SUMMARY:${icalEscape(`SEATOO Reserved (${v.voucherCode})`)}`,
+        `DESCRIPTION:${icalEscape(`SEATOO Marketplace Stay · Order ${order.code} · Status: ${v.status}`)}`,
         "STATUS:CONFIRMED",
         "END:VEVENT",
       );

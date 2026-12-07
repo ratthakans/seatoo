@@ -104,6 +104,21 @@ export async function getOrder(orderCode: string): Promise<MarketplaceOrder | nu
   return db.orders.find((o) => o.code === c) ?? null;
 }
 
+/**
+ * Strips operator-only `magicToken` from public guest order responses so guests cannot self-redeem
+ * vouchers or unlock Operator Escrow T+1 payouts prematurely.
+ */
+export function redactOrderForGuest(order: MarketplaceOrder): MarketplaceOrder {
+  return {
+    ...order,
+    vouchers: order.vouchers.map((v) => {
+      const { magicToken: _omitted, ...safe } = v;
+      void _omitted;
+      return safe;
+    }),
+  };
+}
+
 export async function listOrdersForPhone(phone: string): Promise<MarketplaceOrder[]> {
   const db = await readDb();
   return db.orders.filter((o) => samePhone(o.contact.phone, phone));

@@ -72,11 +72,27 @@ test("v10.1 full flow: Transfer + Snorkel → Trip Cart (Conflict Guard & Bundle
     .click();
   await expect(page.getByText(/\+100 SEATOO Points/).first()).toBeVisible({ timeout: 10_000 });
 
-  // 6. Verify Captain LINE Magic Link 1-tap Accept → Boarded → Redeem (unlocks Escrow T+1)
+  // 6. Verify P0 security: guest order endpoint NEVER leaks operator magicToken; Admin payouts endpoint provides it
   const orderRes = await request.get(`/api/v1/orders/${orderCode}`);
   expect(orderRes.ok()).toBe(true);
   const orderJson = await orderRes.json();
-  const magicToken: string = orderJson.order.vouchers[1].magicToken;
+  expect(orderJson.order.vouchers[1].magicToken).toBeUndefined();
+
+  // Sign in as Admin to retrieve the captain magic link from Backoffice Payouts Ledger
+  await request.post("/api/v1/auth/otp", { data: { phone: "0800000000" } });
+  const verifyRes = await request.post("/api/v1/auth/verify", {
+    data: { phone: "0800000000", otp: "123456", client: "app" },
+  });
+  const { token: adminToken } = await verifyRes.json();
+  const payoutsRes = await request.get("/api/v1/ops/payouts", {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  expect(payoutsRes.ok()).toBe(true);
+  const payoutsJson = await payoutsRes.json();
+  const snorkelRow = payoutsJson.ledger.rows.find(
+    (r: { orderCode: string; kind: string; magicToken?: string }) => r.orderCode === orderCode && r.kind === "activity",
+  );
+  const magicToken: string = snorkelRow.magicToken;
   expect(magicToken).toMatch(/^op_/);
 
   await page.goto(`/operator/run/${magicToken}`);

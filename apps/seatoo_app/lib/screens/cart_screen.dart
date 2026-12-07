@@ -23,8 +23,18 @@ class _CartScreenState extends State<CartScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   String _method = 'promptpay';
+  bool _usePoints = false;
   bool _busy = false;
   bool _prefilled = false;
+
+  ({int pointsUsed, int discountThb}) _pointsRedemption(AppState app) {
+    if (!_usePoints) return (pointsUsed: 0, discountThb: 0);
+    final avail = app.user?.points ?? 0;
+    final maxDiscount = (app.cartTotal * 0.1).floor();
+    final usable = avail < maxDiscount * 10 ? avail : maxDiscount * 10;
+    final disc = usable ~/ 10;
+    return (pointsUsed: disc * 10, discountThb: disc);
+  }
 
   @override
   void didChangeDependencies() {
@@ -91,11 +101,13 @@ class _CartScreenState extends State<CartScreen> {
 
     setState(() => _busy = true);
     try {
+      final red = _pointsRedemption(app);
       final created = await app.api.createOrder(
         items: app.cart,
         contactName: _name.text.trim(),
         contactPhone: _phone.text.trim(),
         email: _email.text.trim().isEmpty ? null : _email.text.trim(),
+        redeemPoints: red.pointsUsed,
       );
       await app.rememberOrderCode(created.code);
 
@@ -139,6 +151,9 @@ class _CartScreenState extends State<CartScreen> {
     final items = app.cart;
     final parkCount = items.where((e) => e.usesParkPass).length;
     final conflicts = _findConflicts(items);
+    final availPts = app.user?.points ?? 0;
+    final red = _pointsRedemption(app);
+    final payableThb = (app.cartTotal - red.discountThb).clamp(0, 99999999);
 
     return Scaffold(
       appBar: AppBar(title: Text(t('Unified Trip Cart', 'ตะกร้าทริปของฉัน'))),
@@ -295,6 +310,23 @@ class _CartScreenState extends State<CartScreen> {
                             ],
                           ),
                         ],
+                        if (availPts >= 100) ...[
+                          const SizedBox(height: 6),
+                          CheckboxListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            value: _usePoints,
+                            onChanged: (v) => setState(() => _usePoints = v ?? false),
+                            title: Text(
+                              t('Redeem SEATOO Points ($availPts pts)', 'ใช้คะแนน SEATOO Points ($availPts แต้ม)'),
+                              style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.navy),
+                            ),
+                            secondary: Text(
+                              _usePoints ? '-${app.money(red.discountThb)}' : t('Up to 10%', 'ลดสูงสุด 10%'),
+                              style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w800, fontSize: 12),
+                            ),
+                          ),
+                        ],
                         const Divider(height: 20),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -307,12 +339,12 @@ class _CartScreenState extends State<CartScreen> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  app.money(app.cartTotal),
+                                  app.money(payableThb),
                                   style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
                                 ),
                                 if (app.currency != 'THB')
                                   Text(
-                                    'Settled in THB (${baht(app.cartTotal)})',
+                                    'Settled in THB (${baht(payableThb)})',
                                     style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                                   ),
                               ],
@@ -322,8 +354,8 @@ class _CartScreenState extends State<CartScreen> {
                         const SizedBox(height: 6),
                         Text(
                           t(
-                            '+${(app.cartTotal ~/ 100) * 10} SEATOO Points earned on this trip',
-                            'รับคะแนนสะสม +${(app.cartTotal ~/ 100) * 10} SEATOO Points จากทริปนี้',
+                            '+${(payableThb ~/ 100) * 10} SEATOO Points earned on this trip',
+                            'รับคะแนนสะสม +${(payableThb ~/ 100) * 10} SEATOO Points จากทริปนี้',
                           ),
                           style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),
                         ),
@@ -365,8 +397,8 @@ class _CartScreenState extends State<CartScreen> {
                             _busy
                                 ? t('Confirming...', 'กำลังออก QR Wallet...')
                                 : t(
-                                    'Pay ${app.money(app.cartTotal)} & Issue QR Wallet',
-                                    'ชำระเงิน ${app.money(app.cartTotal)} & ออก QR ทันที',
+                                    'Pay ${app.money(payableThb)} & Issue QR Wallet',
+                                    'ชำระเงิน ${app.money(payableThb)} & ออก QR ทันที',
                                   ),
                           ),
                         ),
