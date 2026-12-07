@@ -157,7 +157,7 @@ test("W-5: the booking bar needs a resort before it leaves the page", async ({ p
   expect(await bar.getByLabel("รีสอร์ตที่คุณพัก").evaluate((el: HTMLSelectElement) => el.validity.valueMissing)).toBe(true);
 });
 
-test("W-5: home shows partner resorts as photo cards with rating, transfer price and no room price", async ({ page }) => {
+test("W-5: home shows partner resorts as photo cards with rating, stay price and transfer price", async ({ page }) => {
   await page.goto("/");
   const cards = page.locator("main a[data-resort-card]");
   expect(await cards.count()).toBeGreaterThanOrEqual(6);
@@ -166,7 +166,7 @@ test("W-5: home shows partner resorts as photo cards with rating, transfer price
   await expect(akira.locator("img")).toHaveAttribute("src", /^\/images\/.+\.jpg$/);
   await expect(akira).toContainText(/\d\.\d+\s*\([\d,]+\)/);
   await expect(akira).toContainText("จองรับส่ง ฿3,400 / คน");
-  await expect(page.locator("main")).not.toContainText("/ คืน");
+  await expect(akira).toContainText("/ คืน");
 });
 
 test("W-5: inner pages open on a photo hero", async ({ page }) => {
@@ -267,6 +267,24 @@ test("B-2: the booking form sends the return boat and the ticket shows it", asyn
   const code = (await link.textContent())!.trim();
   await page.goto(`/booking/${code}`);
   await expect(page.getByTestId("return-boat")).toContainText("11:30", { timeout: 15_000 });
+});
+
+test("W-13: room details explain the actual arrival contact in Thai and English", async ({ page, baseURL }) => {
+  const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const query = `?flight=FD3102&date=${date}&pax=1`;
+  const origin = baseURL ?? "http://127.0.0.1:3200";
+
+  for (const sample of [
+    { lang: "th", path: "/book", hint: /ทีม SEATOO Ops ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ/ },
+    { lang: "en", path: "/book", hint: /The SEATOO Ops team uses this information to coordinate your arrival/ },
+    { lang: "th", path: "/r/akira-lipe", hint: /ฟร้อนท์รีสอร์ตที่เชื่อมต่อ LINE ไว้/ },
+    { lang: "en", path: "/r/akira-lipe", hint: /the resort front desk if connected to LINE, or with SEATOO Ops/ },
+  ]) {
+    await page.context().addCookies([{ name: "lang", value: sample.lang, url: origin }]);
+    await page.goto(`${sample.path}${query}`);
+    await page.getByRole("button", { name: /ต่อไป: ข้อมูลผู้เดินทาง|Next: traveller details/ }).click();
+    await expect(page.locator("main form")).toContainText(sample.hint);
+  }
 });
 
 test("B-2: choose later, then set the return boat on the ticket with the contact phone", async ({ page }) => {

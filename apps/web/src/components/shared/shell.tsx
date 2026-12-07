@@ -127,7 +127,7 @@ export function Header() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
             aria-label={t("สกุลเงินที่แสดง", "Display currency")}
-            className="hidden sm:inline-flex h-9 cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 text-xs font-bold text-slate-600 outline-none transition hover:bg-linen hover:text-brand-900"
+            className="inline-flex h-9 cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 text-xs font-bold text-slate-600 outline-none transition hover:bg-linen hover:text-brand-900"
           >
             {CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>

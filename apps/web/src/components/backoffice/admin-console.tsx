@@ -150,7 +150,7 @@ export function AdminConsole({ user }: { user: User | null }) {
           onChange={setTab}
           tabs={[
             { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
-            { value: "marketplace", label: t("Marketplace & โอนเงิน", "Marketplace & Payouts") },
+            { value: "marketplace", label: t("Marketplace & การเงิน", "Marketplace Ledger") },
             { value: "catalog", label: t("สินค้า & Margin", "Catalog & Quotas") },
             { value: "autoops", label: t("Auto-Ops & Gate 2", "Auto-Ops & Gate 2") },
             { value: "dispatch", label: t("รถตู้ Gate 4", "Gate 4 Vans") },

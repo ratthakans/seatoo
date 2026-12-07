@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * SEATOO v10.1 End-to-End Smoke Suite:
+ * - Transfer Search Widget + Multi-Currency Switcher
+ * - PDP Sea-Aware Date Picker + Auto Per-Person Math + Add to Trip Cart
+ * - Unified Trip Cart (/cart): Smart Park-Fee Dedup + Time-Conflict Guard + Bundle Discount + 1-Checkout
+ * - Color-Coded Offline QR Wallet (/order/[code]) + Tomorrow's Briefing + Verified Review (+100 pts)
+ * - Captain LINE Magic Link (/operator/run/[token]) + Resort iCal Room Sync (.ics)
+ */
+test("v10.1 full flow: Transfer + Snorkel → Trip Cart (Conflict Guard & Bundle) → QR Wallet → Review → Captain Magic Link", async ({
+  page,
+  request,
+}) => {
+  // 1. Add Transfer via /transfers Point-to-Point Transfer Search Widget
+  await page.goto("/transfers");
+  await expect(page.getByText(/ค้นหาตั๋วรถ–เรือ|Point-to-Point Transfer Search/)).toBeVisible();
+  await page
+    .getByRole("button", { name: /เพิ่มลงตะกร้า|Add to Cart/ })
+    .first()
+    .click();
+
+  // 2. Visit Snorkel PDP, switch display currency to USD, verify Auto Per-Person Math, and add to Trip Cart
+  await page.goto("/item/lipe-4-island-inner-snorkel");
+  const currencySelect = page.getByLabel(/สกุลเงินที่แสดง|Display currency/);
+  await currencySelect.selectOption("USD");
+  await expect(page.locator("main")).toContainText("≈ $");
+  await currencySelect.selectOption("THB");
+
+  // Increase pax to 4 → Private Longtail becomes cheaper per person than join-in
+  const plusBtn = page.getByRole("button", { name: "Increase" });
+  await plusBtn.click();
+  await plusBtn.click();
+  await expect(page.getByText(/คุ้มกว่า Join-in|Cheaper than join-in/)).toBeVisible();
+
+  await page.getByRole("button", { name: /เพิ่มลงตะกร้าทริป|Add to Trip Cart/ }).click();
+
+  // 3. Open Unified Trip Cart via Floating Pill or direct route
+  await page.goto("/cart");
+  await expect(page.getByText(/หักซ้ำค่าอุทยาน 5 วัน|Smart Park-Fee Dedup/)).toBeVisible();
+  await expect(page.getByText(/แจ้งเตือนเวลาเดินทางชนกัน|Schedule Overlap Detected/)).toBeVisible();
+
+  // 1-click Time-Conflict Guard fix moves snorkel trip to next day
+  await page
+    .getByRole("button", { name: /เลื่อนเป็น|Move to/ })
+    .first()
+    .click();
+  await expect(page.getByText(/แจ้งเตือนเวลาเดินทางชนกัน|Schedule Overlap Detected/)).toHaveCount(0);
+
+  // Verify 5% Multi-Pillar Bundle Discount is active
+  await expect(page.getByText(/-5%/)).toBeVisible();
+
+  // 4. Single Checkout (Sandbox PromptPay) → issues Color-Coded Offline QR Wallet
+  await page.getByPlaceholder(/ณัฐพล|Alex Chen/).fill("Nattapol E2E");
+  await page.getByPlaceholder("0812345678").fill("0812345678");
+  await page.getByRole("button", { name: /ชำระเงิน .* และออก QR ทันที|Pay .* & Issue QR Wallet/ }).click();
+
+  await page.waitForURL(/\/order\/SO-[A-Z0-9]+/, { timeout: 15_000 });
+  const orderCode = page.url().split("/order/")[1]!;
+  await expect(page.getByText(/Tomorrow's Briefing/)).toBeVisible();
+  await expect(page.getByText(/NAVY PASS/)).toBeVisible();
+  await expect(page.getByText(/TEAL PASS/)).toBeVisible();
+
+  // 5. Submit Verified Post-Trip Review (+100 SEATOO Points)
+  await page
+    .getByPlaceholder(/รีวิวทริปนี้|Share a post-trip review/)
+    .first()
+    .fill("Super smooth transfer and crystal clear coral!");
+  await page
+    .getByRole("button", { name: /ส่งรีวิว|Submit \(\+100 pts\)/ })
+    .first()
+    .click();
+  await expect(page.getByText(/\+100 SEATOO Points/).first()).toBeVisible({ timeout: 10_000 });
+
+  // 6. Verify Captain LINE Magic Link 1-tap Accept → Boarded → Redeem (unlocks Escrow T+1)
+  const orderRes = await request.get(`/api/v1/orders/${orderCode}`);
+  expect(orderRes.ok()).toBe(true);
+  const orderJson = await orderRes.json();
+  const magicToken: string = orderJson.order.vouchers[1].magicToken;
+  expect(magicToken).toMatch(/^op_/);
+
+  await page.goto(`/operator/run/${magicToken}`);
+  await expect(page.getByText("SEATOO CAPTAIN MAGIC LINK")).toBeVisible();
+  await page.getByRole("button", { name: /1\. รับงานทริปนี้แล้ว/ }).click();
+  await expect(page.getByText(/ยืนยันรับงานเรียบร้อยแล้ว/)).toBeVisible();
+  await page.getByRole("button", { name: /3\. ยืนยันบริการสำเร็จ/ }).click();
+  await expect(page.getByText(/REDEEMED ✓/)).toBeVisible();
+
+  // 7. Verify RFC 5545 iCal Room Sync feed for partner resorts
+  const icalRes = await request.get("/api/v1/ical/idyllic-concept");
+  expect(icalRes.status()).toBe(200);
+  const icalText = await icalRes.text();
+  expect(icalText).toContain("BEGIN:VCALENDAR");
+  expect(icalText).toContain("END:VCALENDAR");
+});
+
+test("v10.1 Contextual White-Label on /r/[resort] hides competitor hotels while offering sea activities", async ({ page }) => {
+  await page.goto("/r/idyllic-concept");
+  await expect(page.getByText(/กิจกรรมแนะนำระหว่างพักที่|SEA EXPERIENCES FROM/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /ทริปดำน้ำ 4 เกาะโซนใน|4-Island Inner Reef Snorkel/ })).toBeVisible();
+  // Zero competitor resort links inside the white-label add-on section
+  await expect(page.locator('a[href="/item/stay-akira-lipe"]')).toHaveCount(0);
+});

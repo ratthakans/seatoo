@@ -40,6 +40,8 @@ tags:
     description: Van drivers (HDY airport ↔ Pak Bara pier).
   - name: Public
     description: Public website forms.
+  - name: Marketplace
+    description: SEATOO v10.1 unified Sea & Island Marketplace (catalog, Trip Cart orders, Color-Coded QR vouchers, payouts ledger, verified reviews, iCal sync).
   - name: Payments
     description: Stripe callbacks. Not for API clients — browser redirect and Stripe webhook only.
 
@@ -1878,6 +1880,451 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+
+  /api/v1/catalog:
+    get:
+      tags: [Marketplace]
+      operationId: listCatalog
+      summary: List Sea & Island Marketplace items (transfers, stays, sea activities)
+      description: Public catalog endpoint supporting island route, pillar, beach, keyword search and Contextual White-Label filtering.
+      parameters:
+        - name: route
+          in: query
+          schema: { type: string }
+        - name: kind
+          in: query
+          schema: { type: string, enum: [transfer, stay, activity] }
+        - name: beach
+          in: query
+          schema: { type: string, enum: [all, sunrise, pattaya] }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: whiteLabelResort
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching catalog items.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { type: object, additionalProperties: true }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/catalog/{slug}:
+    get:
+      tags: [Marketplace]
+      operationId: getCatalogItem
+      summary: Get full Product Detail Page (PDP) payload for one catalog item
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Catalog item details.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item: { type: object, additionalProperties: true }
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orders:
+    get:
+      tags: [Marketplace]
+      operationId: listMyOrders
+      summary: List signed-in guest Marketplace Trip Orders
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Guest orders.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders:
+                    type: array
+                    items: { type: object, additionalProperties: true }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Marketplace]
+      operationId: createMarketplaceOrder
+      summary: Create a multi-item Unified Trip Cart order (transfers + stays + sea trips)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, contact]
+              properties:
+                items:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                contact:
+                  type: object
+                  required: [name, phone]
+                  properties:
+                    name: { type: string }
+                    phone: { type: string }
+                    email: { type: string }
+                passengers:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                redeemPoints: { type: integer, minimum: 0 }
+                whiteLabelResort: { type: string }
+      responses:
+        "201":
+          description: Created Marketplace Order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order: { type: object, additionalProperties: true }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/orders/{code}:
+    get:
+      tags: [Marketplace]
+      operationId: getMarketplaceOrder
+      summary: Get Marketplace Order, Color-Coded QR Vouchers & Tomorrow's Briefing
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Order wallet payload.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order: { type: object, additionalProperties: true }
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Marketplace]
+      operationId: rescheduleOrderVoucher
+      summary: 1-tap Weather Promise date reschedule on an issued voucher
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voucherCode, date]
+              properties:
+                voucherCode: { type: string }
+                date: { type: string, format: date }
+      responses:
+        "200":
+          description: Updated order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order: { type: object, additionalProperties: true }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orders/{code}/pay:
+    post:
+      tags: [Marketplace]
+      operationId: payMarketplaceOrder
+      summary: Pay a Unified Trip Cart order (PromptPay, Card or Apple/Google Pay Express)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [promptpay, card, express] }
+      responses:
+        "200":
+          description: Payment initiated or confirmed (Sandbox).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string }
+                  checkoutUrl: { type: [string, "null"] }
+                  order: { type: object, additionalProperties: true }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/ops/vouchers:
+    get:
+      tags: [Ops]
+      operationId: listOpsVouchers
+      summary: List Marketplace Color-Coded QR Vouchers for Partner App scanning
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Voucher roster.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [vouchers]
+                properties:
+                  vouchers:
+                    type: array
+                    items: { type: object, additionalProperties: true }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/ops/vouchers/{code}/redeem:
+    post:
+      tags: [Ops]
+      operationId: redeemOpsVoucher
+      summary: Redeem a Color-Coded QR Voucher and unlock Operator Escrow T+1 payout
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Voucher redeemed (idempotent).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redeemed, alreadyRedeemed, orderCode, guestName, voucher]
+                properties:
+                  redeemed: { type: boolean }
+                  alreadyRedeemed: { type: boolean }
+                  orderCode: { type: string }
+                  guestName: { type: string }
+                  voucher: { type: object, additionalProperties: true }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/ops/payouts:
+    get:
+      tags: [Ops]
+      operationId: getOpsPayoutsLedger
+      summary: Backoffice Marketplace Settlement Ledger, 30m SLA Alerts, Wave 2 Insights & Manifest CSV
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv] }
+      responses:
+        "200":
+          description: Payouts ledger JSON or UTF-8 BOM Manifest CSV.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, ledger, slaAlerts, wave2Insights]
+                properties:
+                  orders: { type: array, items: { type: object, additionalProperties: true } }
+                  ledger: { type: object, additionalProperties: true }
+                  slaAlerts: { type: array, items: { type: object, additionalProperties: true } }
+                  wave2Insights: { type: array, items: { type: object, additionalProperties: true } }
+            text/csv:
+              schema: { type: string }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/operator/magic/{token}:
+    get:
+      tags: [Marketplace]
+      operationId: getOperatorMagicRun
+      summary: Zero-login PDPA-minimized Captain Magic Link job card
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Captain job details.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [run]
+                properties:
+                  run: { type: object, additionalProperties: true }
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Marketplace]
+      operationId: updateOperatorMagicRun
+      summary: 1-tap Captain LINE Magic Link milestone (accept, picked_up, redeem)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [accept, picked_up, redeem] }
+      responses:
+        "200":
+          description: Updated job run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [run]
+                properties:
+                  run: { type: object, additionalProperties: true }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/reviews:
+    get:
+      tags: [Marketplace]
+      operationId: listVerifiedReviews
+      summary: List verified post-trip guest reviews by itemSlug or orderCode
+      parameters:
+        - name: itemSlug
+          in: query
+          schema: { type: string }
+        - name: orderCode
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Verified reviews.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reviews]
+                properties:
+                  reviews:
+                    type: array
+                    items: { type: object, additionalProperties: true }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      tags: [Marketplace]
+      operationId: submitVerifiedReview
+      summary: Submit a verified post-trip review (+100 SEATOO Points)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderCode, voucherCode, rating, comment]
+              properties:
+                orderCode: { type: string }
+                voucherCode: { type: string }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, minLength: 3, maxLength: 600 }
+      responses:
+        "201":
+          description: Review saved and bonus points awarded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [review, bonusPointsAwarded]
+                properties:
+                  review: { type: object, additionalProperties: true }
+                  bonusPointsAwarded: { type: integer }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/ical/{resort}:
+    get:
+      tags: [Resort]
+      operationId: getResortIcalFeed
+      summary: RFC 5545 iCal room sync feed for partner resort channel managers
+      parameters:
+        - name: resort
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Valid iCalendar (.ics) feed of confirmed SEATOO Stay vouchers.
+          content:
+            text/calendar:
+              schema: { type: string }
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
 components:
   securitySchemes:

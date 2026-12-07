@@ -63,7 +63,15 @@ function unitLabel(unit: CatalogItem["unit"], lang: Lang): string {
  * Step 1: Island selector → Step 2: Category tabs (All / Transfers / Stays / Activities) + Search →
  * Visual Taxonomy: 3 distinct card shapes (Precision Transfer, Editorial Stay, Energetic Activity).
  */
-export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang; initialKind?: CatalogKind | "all" }) {
+export function MarketplaceExplorer({
+  lang,
+  initialKind = "all",
+  hideTransferWidget = false,
+}: {
+  lang: Lang;
+  initialKind?: CatalogKind | "all";
+  hideTransferWidget?: boolean;
+}) {
   const t = (th: string, en: string) => (lang === "th" ? th : en);
   const { money } = useCurrency();
   const [selectedId, setSelectedId] = useState<RouteId>("lipe");
@@ -218,7 +226,7 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
           </div>
 
           {/* Point-to-Point Transfer Search Widget when viewing Transfers tab */}
-          {kind === "transfer" && <TransferSearchWidget lang={lang} />}
+          {kind === "transfer" && !hideTransferWidget && <TransferSearchWidget lang={lang} />}
 
           {/* Pillar 1: Transfers & Tickets (Precision Cards) */}
           {(kind === "all" || kind === "transfer") && transfers.length > 0 && (
@@ -436,17 +444,14 @@ export function MarketplaceExplorer({ lang, initialKind = "all" }: { lang: Lang;
                             <p className="pt-0.5 text-xs font-medium text-neutral-600 tabular">
                               {t(`ที่พักเริ่ม ${money(item.priceFrom)} / คืน`, `Stay from ${money(item.priceFrom)} / night`)}
                             </p>
+                            <p className="text-xs font-semibold text-coral-600 tabular">
+                              {t("จองรับส่ง ฿3,400 / คน", "Transfer ฿3,400 / person")}
+                            </p>
                           </div>
                         </Link>
                         <div className="mt-2 flex items-center justify-between gap-2 border-t border-stone-hairline pt-2 text-xs font-semibold">
-                          <Link href={`/item/${item.slug}`} className="text-brand-800 hover:underline">
-                            {t("ดูรายละเอียดที่พัก", "Stay details")}
-                          </Link>
-                          <Link
-                            href={`/r/${encodeURIComponent(resortSlug)}`}
-                            className="inline-flex items-center gap-0.5 text-coral-600 hover:underline"
-                          >
-                            {t("จองรับส่ง ฿3,400", "Transfer ฿3,400")}
+                          <Link href={`/item/${item.slug}`} className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+                            {t("ดูรายละเอียดที่พัก & จอง", "Stay details & book")}
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>

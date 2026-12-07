@@ -45,7 +45,7 @@ export default async function TransfersPage() {
         <TransferSearchWidget lang={lang} defaultDate={defaultDate} />
       </div>
 
-      <MarketplaceExplorer lang={lang} initialKind="transfer" />
+      <MarketplaceExplorer lang={lang} initialKind="transfer" hideTransferWidget />
     </SiteShell>
   );
 }
