@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { CartLineInput } from "@seatoo/domain/orders";
 import type { PassengerManifestEntry } from "@seatoo/domain/types";
-import { createOrder, listOrdersForPhone } from "@seatoo/server/orders";
+import { createOrder, listOrdersForPhone, redactOrderForGuest } from "@seatoo/server/orders";
 import { readJson, requestUser } from "@/lib/api";
 
 /**
@@ -10,7 +10,7 @@ import { readJson, requestUser } from "@/lib/api";
 export async function GET(req: NextRequest) {
   const user = await requestUser(req);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const orders = await listOrdersForPhone(user.phone);
+  const orders = (await listOrdersForPhone(user.phone)).map(redactOrderForGuest);
   return NextResponse.json({ orders });
 }
 

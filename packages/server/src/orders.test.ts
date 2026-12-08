@@ -5,10 +5,12 @@ import {
   getOpsMarketplaceDashboard,
   getOrder,
   markOrderPaid,
+  redactOrderForGuest,
   redeemVoucher,
   rescheduleOrderVoucher,
   updateOperatorMagicRun,
 } from "./orders";
+import { mutateDb } from "./db";
 
 describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
   it("creates a multi-item order, redeems vouchers via QR & Magic Link, and settles payouts ledger", async () => {
@@ -68,5 +70,60 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     const orderRows = dash.ledger.rows.filter((x) => x.orderCode === res.order.code);
     expect(orderRows.filter((x) => x.escrowStatus === "ready_for_payout")).toHaveLength(2);
     expect(orderRows.filter((x) => x.escrowStatus === "escrow_locked")).toHaveLength(1);
+
+    // Public guest redaction strips operator magicToken from every voucher
+    const redacted = redactOrderForGuest(paid!);
+    expect(redacted.vouchers.every((v) => v.magicToken === undefined)).toBe(true);
+  });
+
+  it("requires authenticated userId to redeem SEATOO Points and prevents double-spend across pending orders", async () => {
+    const userId = "u_pts_guard";
+    const phone = "0891112233";
+    await mutateDb((db) => {
+      db.users.push({
+        id: userId,
+        phone,
+        name: "Points Tester",
+        role: "traveler",
+        points: 1000,
+        createdAt: new Date().toISOString(),
+      });
+    });
+
+    // Unauthenticated attempt with victim phone cannot redeem points
+    const unauth = await createOrder({
+      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
+      contact: { name: "Attacker", phone },
+      redeemPoints: 1000,
+    });
+    expect(unauth.ok).toBe(true);
+    if (unauth.ok) {
+      expect(unauth.order.pricing.pointsRedeemed).toBeUndefined();
+    }
+
+    // First authenticated pending order reserves 1000 points (฿100 discount)
+    const first = await createOrder({
+      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
+      contact: { name: "Points Tester", phone },
+      redeemPoints: 1000,
+      userId,
+    });
+    expect(first.ok).toBe(true);
+    if (first.ok) {
+      expect(first.order.pricing.pointsRedeemed).toBe(1000);
+      expect(first.order.pricing.pointsDiscountThb).toBe(100);
+    }
+
+    // Second concurrent pending order cannot reuse the same 1000 reserved points
+    const second = await createOrder({
+      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-21", pax: 1 }],
+      contact: { name: "Points Tester", phone },
+      redeemPoints: 1000,
+      userId,
+    });
+    expect(second.ok).toBe(true);
+    if (second.ok) {
+      expect(second.order.pricing.pointsRedeemed).toBeUndefined();
+    }
   });
 });

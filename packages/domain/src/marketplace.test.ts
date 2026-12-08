@@ -50,4 +50,9 @@ describe("SEATOO v10.1 Marketplace Catalog", () => {
     const thaiQuery = listCatalog({ route: "lipe", q: "พระอาทิตย์ตก" });
     expect(thaiQuery.some((i) => i.slug === "lipe-sunset-longtail-charter")).toBe(true);
   });
+
+  it("assigns a distinct cover photograph to every marketplace catalog item", () => {
+    const images = MARKETPLACE_CATALOG.map((item) => item.image);
+    expect(new Set(images).size).toBe(MARKETPLACE_CATALOG.length);
+  });
 });

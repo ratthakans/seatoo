@@ -59,10 +59,21 @@ export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; 
     let orderCode = code("SO-", 6);
     while (db.orders.some((o) => o.code === orderCode)) orderCode = code("SO-", 6);
 
-    const user = input.userId ? db.users.find((u) => u.id === input.userId) : db.users.find((u) => samePhone(u.phone, phone));
+    // Only authenticated sessions (`input.userId`) may redeem SEATOO Points,
+    // and points already reserved by recent (< 30 min) pending orders cannot be double-spent.
+    const user = input.userId ? db.users.find((u) => u.id === input.userId) : undefined;
+    const thirtyMinAgo = Date.now() - 30 * 60 * 1000;
+    const reservedPoints = user
+      ? db.orders
+          .filter(
+            (o) => o.status === "pending_payment" && samePhone(o.contact.phone, user.phone) && Date.parse(o.createdAt) >= thirtyMinAgo,
+          )
+          .reduce((sum, o) => sum + (o.pricing.pointsRedeemed ?? 0), 0)
+      : 0;
+    const availablePoints = user ? Math.max(0, (user.points || 0) - reservedPoints) : 0;
     const redemption =
-      user && (input.redeemPoints ?? 0) > 0
-        ? calculatePointsRedemption(input.redeemPoints!, user.points || 0, evaluated.totalThb)
+      user && (input.redeemPoints ?? 0) > 0 && availablePoints > 0
+        ? calculatePointsRedemption(input.redeemPoints!, availablePoints, evaluated.totalThb)
         : { pointsUsed: 0, discountThb: 0 };
     const finalTotal = Math.max(0, evaluated.totalThb - redemption.discountThb);
 
