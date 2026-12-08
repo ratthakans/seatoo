@@ -50,11 +50,22 @@ void main() {
     expect(find.textContaining('Alex'), findsOneWidget);
     expect(find.text('1. ถึง Gate 4'), findsOneWidget);
 
+    // M-6: Step 2 stays disabled until Step 1 ("1. ถึง Gate 4") is completed
+    await tester.tap(find.text('2. รับขึ้นรถแล้ว'));
+    await tester.pumpAndSettle();
+    expect(server.calls('POST', '/driver/events'), isEmpty);
+
     await tester.tap(find.text('1. ถึง Gate 4'));
     await tester.pumpAndSettle();
 
     expect(server.calls('POST', '/driver/events').length, 1);
     expect(status, 'at_gate_4');
+
+    // Step 2 is now unlocked after Step 1 completes
+    await tester.tap(find.text('2. รับขึ้นรถแล้ว'));
+    await tester.pumpAndSettle();
+    expect(server.calls('POST', '/driver/events').length, 2);
+    expect(status, 'picked_up');
 
     await closeApp(tester, state);
   });

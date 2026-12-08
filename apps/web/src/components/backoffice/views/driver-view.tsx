@@ -229,25 +229,41 @@ function RunCard({ run, t, lang, onUpdated }: { run: DriverRun; t: T; lang: "th"
               </div>
               {toPier && (
                 <div className="grid grid-cols-3 gap-1.5 pt-1">
-                  {(
-                    [
-                      ["at_gate_4", t("ถึง Gate 4", "At Gate 4")],
-                      ["picked_up", t("รับขึ้นรถแล้ว", "Picked up")],
-                      ["arrived_pier", t("ถึงท่าเรือแล้ว", "At Pier")],
-                    ] as const
-                  ).map(([ev, text]) => (
-                    <Button
-                      key={ev}
-                      size="sm"
-                      variant="outline"
-                      className="min-h-11"
-                      loading={busy === `${b.code}:${ev}`}
-                      disabled={busy !== null}
-                      onClick={() => void sendEvent(b.code, ev)}
-                    >
-                      {text}
-                    </Button>
-                  ))}
+                  {(() => {
+                    const st = b.dispatch?.status;
+                    const step1Done = st === "at_gate_4" || st === "picked_up" || st === "arrived_pier" || b.checkedIn;
+                    const step2Done = st === "picked_up" || st === "arrived_pier" || b.checkedIn;
+                    const step3Done = st === "arrived_pier";
+                    const steps = [
+                      { ev: "at_gate_4" as const, text: t("1. ถึง Gate 4", "1. At Gate 4"), done: step1Done, enabled: !step1Done },
+                      {
+                        ev: "picked_up" as const,
+                        text: t("2. รับขึ้นรถแล้ว", "2. Picked up"),
+                        done: step2Done,
+                        enabled: step1Done && !step2Done,
+                      },
+                      {
+                        ev: "arrived_pier" as const,
+                        text: t("3. ถึงท่าเรือ", "3. At Pier"),
+                        done: step3Done,
+                        enabled: step2Done && !step3Done,
+                      },
+                    ];
+                    return steps.map(({ ev, text, done, enabled }) => (
+                      <Button
+                        key={ev}
+                        size="sm"
+                        variant={done ? "ghost" : enabled ? "primary" : "outline"}
+                        className="min-h-11"
+                        loading={busy === `${b.code}:${ev}`}
+                        disabled={busy !== null || !enabled}
+                        onClick={() => void sendEvent(b.code, ev)}
+                      >
+                        {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                        {text}
+                      </Button>
+                    ));
+                  })()}
                 </div>
               )}
             </li>

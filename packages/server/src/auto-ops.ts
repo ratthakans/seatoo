@@ -28,6 +28,15 @@ import { CONCIERGE_COSTS, estimateStripeFee } from "./quote";
 export type DriverEventKind = "at_gate_4" | "picked_up" | "arrived_pier";
 export const DRIVER_EVENTS: DriverEventKind[] = ["at_gate_4", "picked_up", "arrived_pier"];
 
+/** P-28: Strict monotonic progression so stale tabs or delayed driver taps never regress Gate 4 dispatch state. */
+const DISPATCH_RANK: Record<DispatchAssignment["status"], number> = {
+  unassigned: 0,
+  assigned: 1,
+  at_gate_4: 2,
+  picked_up: 3,
+  arrived_pier: 4,
+};
+
 const MAGIC_TTL_MS = 48 * 60 * 60 * 1000;
 
 function magicSecret() {
@@ -246,16 +255,23 @@ export async function recordDriverEvent(
       assignedAt: now,
       assignedBy: actor,
     };
-    b.dispatch.status = event;
+    const curRank = DISPATCH_RANK[b.dispatch.status] ?? 0;
+    const nextRank = DISPATCH_RANK[event];
+    if (nextRank > curRank) {
+      b.dispatch.status = event;
+    }
     b.telemetry ??= {};
     if (event === "at_gate_4") {
       b.telemetry.gate4ArrivedAt ??= now;
     } else if (event === "picked_up") {
+      b.telemetry.gate4ArrivedAt ??= now;
       b.telemetry.gate4PickedUpAt ??= now;
       // Mark airport hand-off checked in so guest timelines and legacy views reflect departure from HDY.
       b.checkIn ??= {};
       b.checkIn.airport ??= { at: now, by: actor };
     } else if (event === "arrived_pier") {
+      b.telemetry.gate4ArrivedAt ??= now;
+      b.telemetry.gate4PickedUpAt ??= now;
       b.telemetry.pierArrivedAt ??= now;
       b.checkIn ??= {};
       b.checkIn.airport ??= { at: now, by: actor };

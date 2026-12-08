@@ -1202,6 +1202,14 @@ export interface components {
             /** @description The Host checked the party in at the airport (to_pier runs). */
             checkedIn: boolean;
             guaranteeStatus: string | null;
+            dispatch?: {
+                driverName?: string;
+                vanPlate?: string;
+                vanTime?: string;
+                pickupPoint?: string;
+                /** @enum {string} */
+                status?: "unassigned" | "assigned" | "at_gate_4" | "picked_up" | "arrived_pier";
+            } | null;
         };
         /**
          * @description `pier` = SEATOO Host.
@@ -1601,7 +1609,13 @@ export interface components {
             updatedAt: string;
         };
         /** @enum {string} */
-        RouteId: "lipe" | "phangan" | "tao" | "kood" | "mak" | "phiphi" | "yaonoi";
+        RouteId: "lipe" | "chang" | "phangan" | "tao" | "kood" | "mak" | "phiphi" | "yaonoi";
+        IslandZone: {
+            id: string;
+            name: components["schemas"]["LText"];
+            vibe: components["schemas"]["LText"];
+            transferNote?: components["schemas"]["LText"];
+        };
         IslandRoute: {
             id: components["schemas"]["RouteId"];
             island: components["schemas"]["LText"];
@@ -1622,6 +1636,7 @@ export interface components {
             }[];
             pier: components["schemas"]["LText"];
             summary: components["schemas"]["LText"];
+            zones: components["schemas"]["IslandZone"][];
             seaCoords: {
                 latitude: number;
                 longitude: number;
@@ -1629,6 +1644,8 @@ export interface components {
         };
         WaitlistInput: {
             route: components["schemas"]["RouteId"];
+            /** @description Optional preferred beach / zone id on that island. */
+            zone?: string;
             name?: string;
             phone?: string;
             email?: string;
@@ -1646,6 +1663,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             route: components["schemas"]["RouteId"];
+            /** @description Optional preferred beach / zone id on that island. */
+            zone?: string;
             name?: string;
             phone?: string;
             email?: string;
@@ -3393,6 +3412,8 @@ export interface operations {
             query?: {
                 route?: string;
                 kind?: "transfer" | "stay" | "activity";
+                /** @description Island zone / beach id (e.g. pattaya, sunrise, sunset, walking-street, kai-bae, white-sand). */
+                zone?: string;
                 beach?: "all" | "sunrise" | "pattaya";
                 q?: string;
                 whiteLabelResort?: string;
@@ -3410,6 +3431,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        zones?: components["schemas"]["IslandZone"][];
                         items: {
                             [key: string]: unknown;
                         }[];

@@ -260,9 +260,9 @@ extension GuestApi on SeatooApi {
       .map((e) => IslandRoute.fromJson(Map<String, dynamic>.from(e)))
       .toList();
 
-  /// Sea & Island Marketplace catalog (v10.1): transfers, coastal stays & sea activities.
-  Future<List<CatalogItem>> catalog({String? route, String? kind, String? beach, String? q}) async =>
-      ((await _send('GET', '/catalog', query: {'route': route, 'kind': kind, 'beach': beach, 'q': q}))['items']
+  /// Sea & Island Marketplace catalog (v10.1 / v10.2): transfers, coastal stays & sea activities.
+  Future<List<CatalogItem>> catalog({String? route, String? kind, String? zone, String? beach, String? q}) async =>
+      ((await _send('GET', '/catalog', query: {'route': route, 'kind': kind, 'zone': zone, 'beach': beach, 'q': q}))['items']
                   as List? ??
               const [])
           .whereType<Map>()
@@ -276,10 +276,18 @@ extension GuestApi on SeatooApi {
 
   /// "Tell me when this island opens" (I-2). Needs [phone] or [email]. Errors: unknown_route,
   /// consent_required, contact_required, route_is_live (409), rate_limited (429).
-  Future<void> joinWaitlist(
-          {required String route, String? name, String? phone, String? email, String lang = 'en', String? source}) =>
+  Future<void> joinWaitlist({
+    required String route,
+    String? zone,
+    String? name,
+    String? phone,
+    String? email,
+    String lang = 'en',
+    String? source,
+  }) =>
       _send('POST', '/waitlist', body: {
         'route': route,
+        if (zone != null) 'zone': zone,
         if (name != null) 'name': name,
         if (phone != null) 'phone': phone,
         if (email != null) 'email': email,

@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachCharge, getBooking, markBookingPaid } from "@seatoo/server/bookings";
-import { createCheckout, paymentsConfigured } from "@seatoo/server/payments";
+import { paymentsConfigured, reuseOrCreateCheckout } from "@seatoo/server/payments";
 import { appUrl, readJson } from "@/lib/api";
 import { sandboxPayments } from "../../../payments/confirm";
 
 /**
  * POST { method: "card" | "promptpay" } → { status, checkoutUrl, failureMessage }
- * Amount always comes from the booking, never from the client. Live: open `checkoutUrl` (Stripe's
- * hosted page); Stripe returns the guest to /api/v1/payments/return, and the webhook confirms too.
+ * Amount always comes from the booking, never from the client. Live: reuses an existing open
+ * Stripe Checkout Session for the same method (P-26) or creates one; Stripe returns the guest
+ * to /api/v1/payments/return, and the webhook confirms too.
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
   const { code } = await ctx.params;
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   }
 
   const base = appUrl(req);
-  const r = await createCheckout({
+  const r = await reuseOrCreateCheckout({
     amountThb: booking.quote.total,
     method,
     description: `SEATOO ${booking.code}`,
@@ -36,7 +37,13 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     email: booking.contact.email,
     // Same language as the site (cookie `lang`, Thai by default), not the browser's
     locale: req.cookies.get("lang")?.value === "en" ? "en" : "th",
+    existingSessionId: booking.payment?.chargeId,
+    existingMethod: booking.payment?.method,
   });
-  if (r.sessionId) await attachCharge(booking.code, method, r.sessionId);
+  if (r.status === "successful") {
+    await markBookingPaid(booking.code, method, r.paymentIntentId ?? r.sessionId ?? undefined, r.email ?? undefined);
+    return NextResponse.json({ status: "successful", checkoutUrl: null, failureMessage: null });
+  }
+  if (r.sessionId && !r.reused) await attachCharge(booking.code, method, r.sessionId);
   return NextResponse.json({ status: r.status, checkoutUrl: r.checkoutUrl, failureMessage: r.failureMessage ?? null });
 }

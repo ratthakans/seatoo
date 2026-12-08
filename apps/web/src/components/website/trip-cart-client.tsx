@@ -96,9 +96,10 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
     setError(null);
 
     try {
+      const idemKey = `cart:${phone.replace(/\D/g, "")}:${evaluation.lines.map((l) => `${l.itemSlug}:${l.optionId}:${l.date}:${l.pax}`).join("|")}:${pointsPreview.pointsUsed}`;
       const createRes = await fetch("/api/v1/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idemKey },
         body: JSON.stringify({
           items: evaluation.lines.map((l) => ({
             id: l.id,

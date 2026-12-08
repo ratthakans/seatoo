@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CatalogKind } from "@seatoo/domain/marketplace";
+import { isRouteId, type RouteId } from "@seatoo/domain/routes";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { MarketplaceExplorer } from "@/components/website/marketplace-explorer";
@@ -20,10 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const VALID_KINDS = new Set<CatalogKind>(["transfer", "stay", "activity"]);
 
-export default async function ExploreMarketplacePage(props: { searchParams: Promise<{ kind?: string | string[] }> }) {
+export default async function ExploreMarketplacePage(props: {
+  searchParams: Promise<{ kind?: string | string[]; route?: string | string[]; zone?: string | string[] }>;
+}) {
   const sp = await props.searchParams;
-  const raw = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind;
-  const initialKind: CatalogKind | "all" = raw && VALID_KINDS.has(raw as CatalogKind) ? (raw as CatalogKind) : "all";
+  const rawKind = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind;
+  const initialKind: CatalogKind | "all" = rawKind && VALID_KINDS.has(rawKind as CatalogKind) ? (rawKind as CatalogKind) : "all";
+  const rawRoute = Array.isArray(sp.route) ? sp.route[0] : sp.route;
+  const initialRoute: RouteId = rawRoute && isRouteId(rawRoute) ? rawRoute : "lipe";
+  const rawZone = Array.isArray(sp.zone) ? sp.zone[0] : sp.zone;
+  const initialZone = rawZone?.trim() || "all";
   const { lang, t } = await getT();
 
   return (
@@ -37,12 +44,12 @@ export default async function ExploreMarketplacePage(props: { searchParams: Prom
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
               {t(
-                "คัดเฉพาะผู้ให้บริการมาตรฐาน 1–2 เจ้าที่ดีที่สุดต่อกิจกรรม พร้อมการรับประกันสภาพอากาศและต่อเรือ",
-                "Curated local captains, dive centers & beachfront stays — backed by our Weather & Arrival Promise.",
+                "เลือกเกาะและโซน/หาดที่อยากไป — คัดเฉพาะผู้ให้บริการมาตรฐาน 1–2 เจ้าที่ดีที่สุดต่อกิจกรรม พร้อมการรับประกันสภาพอากาศและต่อเรือ",
+                "Pick your island and beach zone — curated local captains, dive centers & beachfront stays backed by our Weather & Arrival Promise.",
               )}
             </p>
           </div>
-          <MarketplaceExplorer lang={lang} initialKind={initialKind} />
+          <MarketplaceExplorer lang={lang} initialRoute={initialRoute} initialZone={initialZone} initialKind={initialKind} />
         </div>
       </section>
     </SiteShell>

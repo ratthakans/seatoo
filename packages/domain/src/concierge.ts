@@ -283,6 +283,8 @@ export interface ConciergeBooking {
   code: string;
   productId: string;
   userId?: string;
+  /** Client-supplied idempotency key (P-27) so retries never create duplicate bookings or consume double quota. */
+  idempotencyKey?: string;
   createdAt: string;
   status: ConciergeStatus;
   source: BookingSource;

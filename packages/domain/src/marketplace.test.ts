@@ -55,4 +55,16 @@ describe("SEATOO v10.1 Marketplace Catalog", () => {
     const images = MARKETPLACE_CATALOG.map((item) => item.image);
     expect(new Set(images).size).toBe(MARKETPLACE_CATALOG.length);
   });
+
+  it("filters stays and activities accurately by island zone (e.g. pattaya, sunrise, sunset, walking-street)", () => {
+    const pattayaStays = listCatalog({ route: "lipe", kind: "stay", zone: "pattaya" });
+    expect(pattayaStays.length).toBe(3);
+    expect(pattayaStays.every((s) => s.zoneId === "pattaya")).toBe(true);
+
+    const sunsetActs = listCatalog({ route: "lipe", kind: "activity", zone: "sunset" });
+    expect(sunsetActs.some((a) => a.slug === "lipe-sunset-longtail-charter")).toBe(true);
+
+    const walkingStreetActs = listCatalog({ route: "lipe", kind: "activity", zone: "walking-street" });
+    expect(walkingStreetActs.some((a) => a.slug === "lipe-scuba-discover-fun-dive")).toBe(true);
+  });
 });

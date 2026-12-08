@@ -25,6 +25,11 @@ export interface CheckoutResult {
   /** Stripe's hosted payment page — send the guest's browser here. */
   checkoutUrl: string | null;
   failureMessage?: string | null;
+  /** True when an existing open or completed session was reused (P-26). */
+  reused?: boolean;
+  /** Populated when an existing session was already paid on Stripe. */
+  paymentIntentId?: string | null;
+  email?: string | null;
 }
 
 const SESSION_ID = /^cs_(test_|live_)?[A-Za-z0-9_]+$/;
@@ -72,6 +77,8 @@ export async function createCheckout(opts: {
   email?: string;
   /** Language of Stripe's page — the site's language, so the guest doesn't switch mid-booking. */
   locale?: "th" | "en";
+  /** Optional Stripe Idempotency-Key for safe retries. */
+  idempotencyKey?: string;
 }): Promise<CheckoutResult> {
   const body: Record<string, string> = {
     mode: "payment",
@@ -90,7 +97,11 @@ export async function createCheckout(opts: {
     locale: opts.locale ?? "auto",
   };
   if (opts.email) body.customer_email = opts.email;
-  const { ok, data } = await stripe("/checkout/sessions", { method: "POST", body });
+  const { ok, data } = await stripe("/checkout/sessions", {
+    method: "POST",
+    body,
+    idempotencyKey: opts.idempotencyKey,
+  });
   if (!ok || !data?.id || !data?.url)
     return {
       provider: "stripe",
@@ -100,6 +111,41 @@ export async function createCheckout(opts: {
       failureMessage: data?.error?.message ?? "checkout_failed",
     };
   return { provider: "stripe", sessionId: String(data.id), status: "pending", checkoutUrl: String(data.url) };
+}
+
+/**
+ * P-26: Prevent opening duplicate Stripe Checkout Sessions for the same booking/order.
+ * Reuses an existing open session (same payment method) or returns `status: "successful"` if already paid.
+ */
+export async function reuseOrCreateCheckout(
+  opts: Parameters<typeof createCheckout>[0] & { existingSessionId?: string; existingMethod?: PaymentMethod },
+): Promise<CheckoutResult> {
+  if (opts.existingSessionId && SESSION_ID.test(opts.existingSessionId)) {
+    const existing = await retrieveCheckout(opts.existingSessionId);
+    if (existing) {
+      if (existing.status === "successful") {
+        return {
+          provider: "stripe",
+          sessionId: existing.id,
+          status: "successful",
+          checkoutUrl: null,
+          reused: true,
+          paymentIntentId: existing.paymentIntentId,
+          email: existing.email,
+        };
+      }
+      if (existing.status === "pending" && existing.method === opts.method && existing.checkoutUrl) {
+        return {
+          provider: "stripe",
+          sessionId: existing.id,
+          status: "pending",
+          checkoutUrl: existing.checkoutUrl,
+          reused: true,
+        };
+      }
+    }
+  }
+  return createCheckout(opts);
 }
 
 /**
@@ -115,6 +161,8 @@ export async function retrieveCheckout(sessionId: string): Promise<{
   method: PaymentMethod;
   /** PaymentIntent id (`pi_…`) — what refunds use. */
   paymentIntentId: string | null;
+  /** Hosted checkout URL if the session is still open. */
+  checkoutUrl: string | null;
   /** Email the guest typed on Stripe's page, if any. */
   email: string | null;
 } | null> {
@@ -138,6 +186,7 @@ export async function retrieveCheckout(sessionId: string): Promise<{
     metadata: (data.metadata ?? {}) as Record<string, string>,
     method: (data.payment_method_types ?? [])[0] === "promptpay" ? "promptpay" : "card",
     paymentIntentId: pi && INTENT_ID.test(pi) ? pi : null,
+    checkoutUrl: typeof data.url === "string" ? data.url : null,
     email: typeof data.customer_details?.email === "string" ? data.customer_details.email : null,
   };
 }

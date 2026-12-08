@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachOrderCharge, getOrder, markOrderPaid, redactOrderForGuest } from "@seatoo/server/orders";
-import { createCheckout, paymentsConfigured } from "@seatoo/server/payments";
+import { paymentsConfigured, reuseOrCreateCheckout } from "@seatoo/server/payments";
 import { appUrl, readJson } from "@/lib/api";
 import { sandboxPayments } from "../../../payments/confirm";
 
 /**
- * POST /api/v1/orders/[code]/pay { method: "card" | "promptpay" }
+ * POST /api/v1/orders/[code]/pay { method: "card" | "promptpay" | "express" }
  * Pays the entire Unified Trip Cart in 1 transaction (Sandbox instant confirm or Stripe Checkout).
- * Upon confirmation, issues individual Color-Coded Offline QR Vouchers for every item.
+ * Reuses an existing open Stripe Checkout Session for the same method (P-26) to prevent duplicate sessions.
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
   const { code } = await ctx.params;
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   }
 
   const base = appUrl(req);
-  const r = await createCheckout({
+  const r = await reuseOrCreateCheckout({
     amountThb: order.pricing.totalThb,
     method,
     description: `SEATOO Trip Order ${order.code} (${order.items.length} items)`,
@@ -38,7 +38,18 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     cancelUrl: `${base}/order/${order.code}`,
     email: order.contact.email,
     locale: req.cookies.get("lang")?.value === "en" ? "en" : "th",
+    existingSessionId: order.payment?.chargeId,
+    existingMethod: order.payment?.method,
   });
-  if (r.sessionId) await attachOrderCharge(order.code, method, r.sessionId);
+  if (r.status === "successful") {
+    const confirmed = await markOrderPaid(order.code, method, r.paymentIntentId ?? r.sessionId ?? undefined, r.email ?? undefined);
+    return NextResponse.json({
+      status: "successful",
+      checkoutUrl: null,
+      failureMessage: null,
+      order: confirmed ? redactOrderForGuest(confirmed) : null,
+    });
+  }
+  if (r.sessionId && !r.reused) await attachOrderCharge(order.code, method, r.sessionId);
   return NextResponse.json({ status: r.status, checkoutUrl: r.checkoutUrl, failureMessage: r.failureMessage ?? null });
 }

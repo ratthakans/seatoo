@@ -11,9 +11,17 @@
  */
 import type { LText } from "./types";
 
-export type RouteId = "lipe" | "phangan" | "tao" | "kood" | "mak" | "phiphi" | "yaonoi";
+export type RouteId = "lipe" | "chang" | "phangan" | "tao" | "kood" | "mak" | "phiphi" | "yaonoi";
 export type Region = "andaman" | "gulf" | "east";
 export type RouteStatus = "live" | "soon";
+
+/** Distinct beach / area zone on an island (e.g. Pattaya Beach on Koh Lipe, Kai Bae / White Sand on Koh Chang). */
+export interface IslandZone {
+  id: string;
+  name: LText;
+  vibe: LText;
+  transferNote?: LText;
+}
 
 export interface IslandRoute {
   id: RouteId;
@@ -28,6 +36,8 @@ export interface IslandRoute {
   /** Usual mainland pier / way across. */
   pier: LText;
   summary: LText;
+  /** Real beach / area zones on this island so guests can filter stays, activities & drop-offs accurately. */
+  zones: IslandZone[];
   /** Open water near the island, for the sea forecast (V-8). */
   seaCoords: { latitude: number; longitude: number };
 }
@@ -48,7 +58,73 @@ export const ROUTES: IslandRoute[] = [
       th: "ทะเลใส ปะการังสวย ปลายสุดอันดามัน ลงเครื่องที่หาดใหญ่ ต่อรถไปปากบารา แล้วสปีดโบ๊ทถึงเกาะ",
       en: "Clear water and reefs at the far south of the Andaman. Fly into Hat Yai, drive to Pak Bara, speedboat to the island.",
     },
+    zones: [
+      {
+        id: "pattaya",
+        name: { th: "หาดพัทยา", en: "Pattaya Beach" },
+        vibe: { th: "คึกคัก · ใกล้ถนนคนเดิน · จุดโป๊ะสปีดโบ๊ทหลัก", en: "Lively · Walking Street · Main speedboat pontoon" },
+        transferNote: { th: "เรือหางยาวส่งหน้าหาดพัทยา 3 นาทีจากโป๊ะ", en: "3-min longtail hop from the main pontoon" },
+      },
+      {
+        id: "sunrise",
+        name: { th: "หาดซันไรส์", en: "Sunrise Beach" },
+        vibe: { th: "น้ำใสสีเทอร์ควอยซ์ · ชมพระอาทิตย์ขึ้น · ดำน้ำตื้นหน้าหาด", en: "Turquoise water · Sunrise views · House-reef snorkeling" },
+        transferNote: { th: "เรือรีสอร์ตหรือหางยาวส่งถึงหน้าหาดโดยตรง", en: "Direct resort boat or longtail beachfront landing" },
+      },
+      {
+        id: "sunset",
+        name: { th: "หาดซันเซ็ต", en: "Sunset Beach" },
+        vibe: { th: "เงียบสงบ · อ่าวธรรมชาติ · จุดชมพระอาทิตย์ตก", en: "Quiet cove · Natural palms · Best sunset views" },
+        transferNote: { th: "จุดชมพระอาทิตย์ตกและขึ้นเรือหางยาวเหมาลำ", en: "Prime sunset cove & longtail charter stop" },
+      },
+      {
+        id: "walking-street",
+        name: { th: "ถนนคนเดิน", en: "Walking Street" },
+        vibe: { th: "ใจกลางเกาะ · ศูนย์ดำน้ำ PADI · ร้านอาหารและคาเฟ่", en: "Island center · PADI dive shops · Dining & cafes" },
+        transferNote: { th: "เดินเชื่อมระหว่างหาดพัทยาและหาดซันไรส์ได้ใน 5–10 นาที", en: "5–10 min walk linking Pattaya & Sunrise beaches" },
+      },
+    ],
     seaCoords: { latitude: 6.48, longitude: 99.3 },
+  },
+  {
+    id: "chang",
+    island: { th: "เกาะช้าง", en: "Koh Chang" },
+    province: { th: "ตราด", en: "Trat" },
+    region: "east",
+    wave: 2,
+    status: "soon",
+    airports: [{ code: "TDX", name: { th: "ตราด", en: "Trat" } }],
+    pier: { th: "ท่าเรืออ่าวธรรมชาติ / เซ็นเตอร์พอยท์ (ตราด)", en: "Ao Thammachat / Centerpoint ferry pier (Trat)" },
+    summary: {
+      th: "เกาะใหญ่ฝั่งตะวันออก ครบทั้งหาดทรายขาว คลองพร้าว ไก่แบ้ ดำน้ำหมู่เกาะรังและป่าเขาน้ำตก",
+      en: "Eastern Thailand's flagship island — from White Sand and Klong Prao to Kai Bae, waterfalls and Koh Rang reefs.",
+    },
+    zones: [
+      {
+        id: "white-sand",
+        name: { th: "หาดทรายขาว", en: "White Sand Beach" },
+        vibe: { th: "หาดยอดนิยมใกล้ท่าเรือ · คาเฟ่ ร้านอาหาร บีชคลับครบ", en: "Flagship beach near ferry · Dining & beach clubs" },
+      },
+      {
+        id: "klong-prao",
+        name: { th: "หาดคลองพร้าว", en: "Klong Prao Beach" },
+        vibe: { th: "หาดยาวกว้างเงียบสงบ · รีสอร์ตติดหาดและปากคลอง", en: "Wide tranquil sands · Beachfront & lagoon resorts" },
+      },
+      {
+        id: "kai-bae",
+        name: { th: "หาดไก่แบ้", en: "Kai Bae Beach" },
+        vibe: {
+          th: "บรรยากาศชิล · พายคายัคเกาะมันใน · ใกล้ท่าเรือไปเกาะหมาก/กูด",
+          en: "Laid-back vibe · Koh Man Nai kayak · Near island-hop pier",
+        },
+      },
+      {
+        id: "lonely-beach",
+        name: { th: "หาดท่าน้ำ (โลนลี่บีช)", en: "Lonely Beach" },
+        vibe: { th: "สายชิล · อ่าวธรรมชาติ · บาร์ริมหาดและวิวพระอาทิตย์ตก", en: "Bohemian cove · Sunset bars & young traveler energy" },
+      },
+    ],
+    seaCoords: { latitude: 12.05, longitude: 102.31 },
   },
   {
     id: "phangan",
@@ -66,6 +142,28 @@ export const ROUTES: IslandRoute[] = [
       th: "อ่าวไทย หาดเงียบฝั่งเหนือ สายพักผ่อน โยคะ และทำงานริมทะเล",
       en: "Gulf of Thailand: quiet northern bays, wellness and long stays.",
     },
+    zones: [
+      {
+        id: "thong-sala",
+        name: { th: "ท้องศาลา", en: "Thong Sala" },
+        vibe: { th: "ท่าเรือหลัก · ตลาดกลางคืน · จุดต่อรถทั่วเกาะ", en: "Main ferry hub · Night market · Central transport" },
+      },
+      {
+        id: "srithanu",
+        name: { th: "ศรีธนู", en: "Srithanu" },
+        vibe: { th: "สายเวลเนส โยคะ คาเฟ่สุขภาพ และอ่าวสงบฝั่งตะวันตก", en: "Wellness, yoga, healthy cafes & calm west coast bays" },
+      },
+      {
+        id: "thong-nai-pan",
+        name: { th: "ท้องนายปาน", en: "Thong Nai Pan" },
+        vibe: { th: "อ่าวคู่สุดหรูฝั่งตะวันออกเฉียงเหนือ น้ำใสเงียบสงบ", en: "Upscale twin bays in the northeast with calm clear water" },
+      },
+      {
+        id: "haad-rin",
+        name: { th: "หาดริ้น", en: "Haad Rin" },
+        vibe: { th: "หาดทรายขาวโค้งสวย · แหล่งปาร์ตี้และบีชบาร์ชื่อดัง", en: "Crescent white sand · Famous beachfront nightlife" },
+      },
+    ],
     seaCoords: { latitude: 9.68, longitude: 100.0 },
   },
   {
@@ -84,6 +182,23 @@ export const ROUTES: IslandRoute[] = [
       th: "ศูนย์กลางเรียนดำน้ำของไทย อ่าวเล็กๆ น้ำใส",
       en: "Thailand's dive-school island, with small clear bays.",
     },
+    zones: [
+      {
+        id: "sairee",
+        name: { th: "หาดทรายรี", en: "Sairee Beach" },
+        vibe: { th: "หาดยาวที่สุด · ศูนย์ดำน้ำ ร้านอาหาร และพระอาทิตย์ตก", en: "Longest beach · Dive schools, dining & sunsets" },
+      },
+      {
+        id: "mae-haad",
+        name: { th: "อ่าวแม่หาด", en: "Mae Haad" },
+        vibe: { th: "ท่าเรือหลักของเกาะ · เดินทางสะดวก ใกล้ร้านดำน้ำ", en: "Main ferry pier · Convenient base & dive shops" },
+      },
+      {
+        id: "chalok",
+        name: { th: "อ่าวโฉลกบ้านเก่า", en: "Chalok Baan Kao" },
+        vibe: { th: "อ่าวสงบทางใต้ · ใกล้อ่าวฉลามและจุดชมวิวจอห์นสุวรรณ", en: "Relaxed southern bay · Near Shark Bay & viewpoints" },
+      },
+    ],
     seaCoords: { latitude: 10.08, longitude: 99.88 },
   },
   {
@@ -99,6 +214,23 @@ export const ROUTES: IslandRoute[] = [
       th: "เกาะเงียบ น้ำตก หาดยาว รีสอร์ตบูติก",
       en: "Quiet island of waterfalls, long beaches and boutique resorts.",
     },
+    zones: [
+      {
+        id: "klong-chao",
+        name: { th: "หาดคลองเจ้า", en: "Klong Chao" },
+        vibe: { th: "หาดทรายขาวน้ำใส · พายคายัคเข้าคลองไปน้ำตกคลองเจ้า", en: "Crystal white sand · Kayak up the river to waterfalls" },
+      },
+      {
+        id: "ao-tapao",
+        name: { th: "หาดอ่าวตะเภา", en: "Ao Tapao" },
+        vibe: { th: "หาดโค้งยาวเงียบสงบ · ใกล้สะพานไม้และรีสอร์ตบูติก", en: "Long peaceful crescent · Iconic piers & boutique stays" },
+      },
+      {
+        id: "bang-bao",
+        name: { th: "อ่าวบางเบ้า", en: "Bang Bao Bay" },
+        vibe: { th: "อ่าวโค้งน้ำนิ่งสีมรกต · สะพานไม้ยื่นลงทะเล", en: "Sheltered emerald bay · Wooden jetties & snorkeling" },
+      },
+    ],
     seaCoords: { latitude: 11.62, longitude: 102.5 },
   },
   {
@@ -114,6 +246,18 @@ export const ROUTES: IslandRoute[] = [
       th: "เกาะเล็ก ไม่วุ่นวาย เหมาะกับครอบครัว ปั่นจักรยานรอบเกาะได้",
       en: "Small, calm and family-friendly — cycle around the island.",
     },
+    zones: [
+      {
+        id: "ao-suan-yai",
+        name: { th: "อ่าวสวนใหญ่", en: "Ao Suan Yai" },
+        vibe: { th: "หาดยาวหันหน้าเกาะขาม · น้ำตื้นใสเหมาะกับครอบครัว", en: "Long beach facing Koh Kham · Shallow clear water" },
+      },
+      {
+        id: "ao-kao",
+        name: { th: "อ่าวขาว", en: "Ao Kao" },
+        vibe: { th: "หาดเงียบฝั่งใต้ · สะพานสู่ฝันและร้านอาหารริมทะเล", en: "Quiet southern beach · Sunset pier & seaside dining" },
+      },
+    ],
     seaCoords: { latitude: 11.8, longitude: 102.45 },
   },
   {
@@ -132,6 +276,23 @@ export const ROUTES: IslandRoute[] = [
       th: "อ่าวหน้าผาหินปูน ทะเลสีเขียวมรกต ดำน้ำตื้นรอบเกาะ",
       en: "Limestone cliffs, emerald bays and snorkelling all around.",
     },
+    zones: [
+      {
+        id: "tonsai",
+        name: { th: "อ่าวต้นไทร", en: "Tonsai Bay" },
+        vibe: { th: "ท่าเรือหลักและย่านร้านค้า · ต่อเรือหางยาวไปอ่าวมาหยา", en: "Main pier & village · Longtail hub to Maya Bay" },
+      },
+      {
+        id: "long-beach",
+        name: { th: "หาดยาว (ลองบีช)", en: "Long Beach" },
+        vibe: { th: "ทรายขาวละเอียด วิวพีพีเลเต็มตา · ดำน้ำตื้นจุด Shark Point", en: "Powdery white sand · Direct Phi Phi Leh views & reef" },
+      },
+      {
+        id: "laem-tong",
+        name: { th: "หาดแหลมตง", en: "Laem Tong" },
+        vibe: { th: "โซนลักชัวรีเงียบสงบทางเหนือ · เข้าถึงด้วยเรือเท่านั้น", en: "Secluded northern luxury stretch · Boat access only" },
+      },
+    ],
     seaCoords: { latitude: 7.7, longitude: 98.78 },
   },
   {
@@ -150,6 +311,23 @@ export const ROUTES: IslandRoute[] = [
       th: "วิถีชุมชน ทุ่งนา วิวอ่าวพังงา รีสอร์ตเงียบสงบ",
       en: "Village life, rice fields and Phang Nga Bay views, with quiet resorts.",
     },
+    zones: [
+      {
+        id: "pasai",
+        name: { th: "หาดป่าทราย", en: "Pasai Beach" },
+        vibe: { th: "หาดทรายฝั่งตะวันออก · วิวหินปูนอ่าวพังงาและคาเฟ่ชิล", en: "East-coast beach · Phang Nga karst views & cafes" },
+      },
+      {
+        id: "klong-jark",
+        name: { th: "หาดคลองจาก", en: "Klong Jark" },
+        vibe: { th: "โซนบูติกรีสอร์ตและวิลล่าสงบ · ใกล้จุดออกเรือเกาะห้อง", en: "Boutique villas & quiet sands · Near Koh Hong trips" },
+      },
+      {
+        id: "tha-khao",
+        name: { th: "อ่าวท่าเขา", en: "Tha Khao Bay" },
+        vibe: { th: "มุมสงบสุดเอ็กซ์คลูซีฟทางเหนือ · วิวทะเลอ่าวพังงา 180°", en: "Secluded northern hideaway · 180° Phang Nga Bay views" },
+      },
+    ],
     seaCoords: { latitude: 8.1, longitude: 98.65 },
   },
 ];
@@ -160,6 +338,10 @@ export function isRouteId(v: unknown): v is RouteId {
 
 export function routeById(id: string): IslandRoute | undefined {
   return ROUTES.find((r) => r.id === id);
+}
+
+export function zoneById(routeId: string, zoneId: string): IslandZone | undefined {
+  return routeById(routeId)?.zones.find((z) => z.id === zoneId);
 }
 
 /** `?route=` from a request: missing → the default (Koh Lipe); unknown → null. */

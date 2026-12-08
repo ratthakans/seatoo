@@ -52,7 +52,7 @@ class _DriverScreenState extends State<DriverScreen> {
     try {
       await app.api.recordDriverEvent(code, event);
       if (!mounted) return;
-      showSnack(context, '$code · ${seaLabel('dispatch.$event', thai: true)} ✓');
+      showSnack(context, '$code · ${seaLabel('dispatch.$event', thai: app.thai)} ✓');
       await _load();
     } on ApiException catch (e) {
       if (mounted) showSnack(context, errorText(e), error: true);
@@ -161,7 +161,7 @@ class _RunCard extends StatelessWidget {
                 Expanded(
                   child: Text(heading, style: SeaType.style(SeaType.body, weight: FontWeight.w700)),
                 ),
-                Pill('${run.pax} คน', color: SeaColors.sea),
+                Pill('${run.pax} ${app.t('คน', 'pax')}', color: SeaColors.sea),
               ],
             ),
             const Divider(height: 20),
@@ -170,7 +170,7 @@ class _RunCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${b.leadName} · ${b.pax} ท่าน',
+                      '${b.leadName} · ${b.pax} ${app.t('ท่าน', 'pax')}',
                       style: SeaType.style(SeaType.body, weight: FontWeight.w600),
                     ),
                   ),
@@ -181,38 +181,46 @@ class _RunCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    'ไฟล์ท ${b.flightCode} ลง ${b.scheduledArrival ?? ''} · ${b.dispatch != null ? seaLabel('dispatch.${b.dispatch!.status}', thai: true) : 'Gate 4'}',
+                    '${app.t('ไฟล์ท', 'Flight')} ${b.flightCode} ${app.t('ลง', 'arr.')} ${b.scheduledArrival ?? ''} · ${b.dispatch != null ? seaLabel('dispatch.${b.dispatch!.status}', thai: app.thai) : 'Gate 4'}',
                     style: SeaType.style(SeaType.small, color: SeaColors.muted),
                   ),
                 ),
               if (toPier) ...[
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _StepBtn(
-                      label: '1. ถึง Gate 4',
-                      done:
-                          b.dispatch?.status == 'at_gate_4' ||
-                          b.dispatch?.status == 'picked_up' ||
-                          b.dispatch?.status == 'arrived_pier',
-                      busy: busy == '${b.code}|at_gate_4',
-                      onPressed: () => onTap(b.code, 'at_gate_4'),
-                    ),
-                    _StepBtn(
-                      label: '2. รับขึ้นรถแล้ว',
-                      done: b.checkedIn || b.dispatch?.status == 'picked_up' || b.dispatch?.status == 'arrived_pier',
-                      busy: busy == '${b.code}|picked_up',
-                      onPressed: () => onTap(b.code, 'picked_up'),
-                    ),
-                    _StepBtn(
-                      label: '3. ถึงท่าเรือ',
-                      done: b.dispatch?.status == 'arrived_pier',
-                      busy: busy == '${b.code}|arrived_pier',
-                      onPressed: () => onTap(b.code, 'arrived_pier'),
-                    ),
-                  ],
+                Builder(
+                  builder: (_) {
+                    final st = b.dispatch?.status;
+                    final step1Done = st == 'at_gate_4' || st == 'picked_up' || st == 'arrived_pier' || b.checkedIn;
+                    final step2Done = b.checkedIn || st == 'picked_up' || st == 'arrived_pier';
+                    final step3Done = st == 'arrived_pier';
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _StepBtn(
+                          label: app.t('1. ถึง Gate 4', '1. At Gate 4'),
+                          done: step1Done,
+                          enabled: !step1Done,
+                          busy: busy == '${b.code}|at_gate_4',
+                          onPressed: () => onTap(b.code, 'at_gate_4'),
+                        ),
+                        _StepBtn(
+                          label: app.t('2. รับขึ้นรถแล้ว', '2. Picked up'),
+                          done: step2Done,
+                          enabled: step1Done && !step2Done,
+                          busy: busy == '${b.code}|picked_up',
+                          onPressed: () => onTap(b.code, 'picked_up'),
+                        ),
+                        _StepBtn(
+                          label: app.t('3. ถึงท่าเรือ', '3. At Pier'),
+                          done: step3Done,
+                          enabled: step2Done && !step3Done,
+                          busy: busy == '${b.code}|arrived_pier',
+                          onPressed: () => onTap(b.code, 'arrived_pier'),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
               const SizedBox(height: 12),
@@ -225,9 +233,16 @@ class _RunCard extends StatelessWidget {
 }
 
 class _StepBtn extends StatelessWidget {
-  const _StepBtn({required this.label, required this.done, required this.busy, required this.onPressed});
+  const _StepBtn({
+    required this.label,
+    required this.done,
+    required this.enabled,
+    required this.busy,
+    required this.onPressed,
+  });
   final String label;
   final bool done;
+  final bool enabled;
   final bool busy;
   final VoidCallback onPressed;
 
@@ -239,7 +254,7 @@ class _StepBtn extends StatelessWidget {
           label: Text(label),
         )
       : FilledButton(
-          onPressed: busy ? null : onPressed,
+          onPressed: (busy || !enabled) ? null : onPressed,
           child: busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(label),

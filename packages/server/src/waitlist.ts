@@ -22,6 +22,8 @@ export function waitlistRateLimited(ip: string, now = Date.now()): Promise<boole
 
 export interface WaitlistInput {
   route?: string;
+  /** Optional preferred island zone/beach id (e.g. "kai-bae", "white-sand"). */
+  zone?: string;
   name?: string;
   phone?: string;
   email?: string;
@@ -51,11 +53,14 @@ export async function joinWaitlist(input: WaitlistInput): Promise<WaitlistEntry 
   const emailRaw = clip(input.email, 160).toLowerCase();
   const email = EMAIL_RE.test(emailRaw) ? emailRaw : undefined;
   if (!phone && !email) throw new BookingError("contact_required");
+  const rawZone = clip(input.zone, 40);
+  const matchedZone = rawZone ? route.zones.find((z) => z.id === rawZone) : undefined;
 
   const entry: WaitlistEntry = {
     id: code("WL-"),
     createdAt: nowIso(),
     route: route.id,
+    zone: matchedZone?.id,
     name: clip(input.name, 80) || undefined,
     phone,
     email,
@@ -65,14 +70,20 @@ export async function joinWaitlist(input: WaitlistInput): Promise<WaitlistEntry 
   };
   const saved = await mutateDb((db) => {
     const same = db.waitlist.find((w) => w.route === entry.route && ((phone && w.phone === phone) || (email && w.email === email)));
-    if (same) return { entry: same, isNew: false };
+    if (same) {
+      if (matchedZone && !same.zone) same.zone = matchedZone.id;
+      return { entry: same, isNew: false };
+    }
     db.waitlist.unshift(entry);
     return { entry, isNew: true };
   });
-  if (saved.isNew)
-    pushLine(process.env.OPS_LINE_TO, `[SEATOO Waitlist] ${route.island.th} · ${entry.name ?? "-"} · ${entry.phone ?? entry.email}`).catch(
-      () => {},
-    );
+  if (saved.isNew) {
+    const zoneTag = matchedZone ? ` (${matchedZone.name.th})` : "";
+    pushLine(
+      process.env.OPS_LINE_TO,
+      `[SEATOO Waitlist] ${route.island.th}${zoneTag} · ${entry.name ?? "-"} · ${entry.phone ?? entry.email}`,
+    ).catch(() => {});
+  }
   return saved.entry;
 }
 

@@ -160,6 +160,8 @@ export interface CreateBookingInput {
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
   pdpaAccepted: boolean;
+  /** Client-supplied idempotency key (P-27) to prevent duplicate bookings & quota double-holds on network retry. */
+  idempotencyKey?: string;
 }
 
 export async function createConciergeBooking(input: CreateBookingInput): Promise<ConciergeBooking> {
@@ -189,10 +191,12 @@ export async function createConciergeBooking(input: CreateBookingInput): Promise
     source = { type: "resort", resortSlug: input.resortSlug };
   }
 
+  const idemKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey.trim().slice(0, 128) || undefined : undefined;
   const booking: ConciergeBooking = {
     code: code("ST-"),
     productId: CONCIERGE.id,
     userId: input.userId,
+    ...(idemKey ? { idempotencyKey: idemKey } : {}),
     createdAt: nowIso(),
     status: "pending_payment",
     source,
@@ -215,9 +219,13 @@ export async function createConciergeBooking(input: CreateBookingInput): Promise
     quote: quoteConcierge(pax, source, passengers),
     holdExpiresAt: holdUntil(),
   };
-  // quota check and insert under one lock, so two instances can't both sell the last seats
+  // quota check, idempotency lookup and insert under one lock, so retries or two instances can't double-sell seats
   return mutateDb((db) => {
     expireIn(db);
+    if (idemKey) {
+      const existing = db.bookings.find((b) => b.idempotencyKey === idemKey && b.status !== "cancelled");
+      if (existing) return existing;
+    }
     if (seatsLeftOnFlight(bookedPaxIn(db, date, eligibility.flightCode)) < pax) throw new BookingError("flight_quota_full", 409);
     db.bookings.unshift(booking);
     return booking;

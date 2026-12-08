@@ -132,6 +132,8 @@ export type MarketplaceOrderStatus = "pending_payment" | "confirmed" | "cancelle
 export interface MarketplaceOrder {
   code: string;
   status: MarketplaceOrderStatus;
+  /** Client-supplied idempotency key (P-27) so retries after network drop return the existing order. */
+  idempotencyKey?: string;
   createdAt: string;
   updatedAt: string;
   paidAt?: string;

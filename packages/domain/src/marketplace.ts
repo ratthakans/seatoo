@@ -52,7 +52,13 @@ export interface CatalogItem {
   duration: LText;
   /** Optional route summary for transfer cards (e.g. "HDY → Pak Bara → Koh Lipe"). */
   routeLabel?: LText;
-  /** Optional beach key for stay filters ("sunrise" | "pattaya"). */
+  /** Primary island zone/beach id (matches IslandRoute.zones[].id, e.g. "pattaya", "sunrise", "sunset", "walking-street"). */
+  zoneId?: string;
+  /** All island zones this item serves (e.g. transfers drop off to every beach; snorkeling picks up from Pattaya & Sunrise). */
+  zoneIds?: string[];
+  /** Human-readable zone label shown on cards & PDP (TH/EN). */
+  zoneLabel?: LText;
+  /** Legacy alias for stay beach filters ("sunrise" | "pattaya"). */
   beachKey?: "sunrise" | "pattaya";
   beachLabel?: LText;
   /** True when covered by SEATOO Seamless Arrival Guarantee. */
@@ -89,6 +95,9 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     slug: "hdy-lipe-roundtrip",
     routeId: "lipe",
     kind: "transfer",
+    zoneId: "pattaya",
+    zoneIds: ["pattaya", "sunrise", "sunset", "walking-street"],
+    zoneLabel: { th: "ส่งถึงทุกหาดบนเกาะหลีเป๊ะ", en: "Drop-off to all Koh Lipe beaches" },
     category: "door_to_beach",
     confirmation: "instant",
     title: {
@@ -183,6 +192,9 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     slug: "hdy-pak-bara-van",
     routeId: "lipe",
     kind: "transfer",
+    zoneId: "pattaya",
+    zoneIds: ["pattaya", "sunrise", "sunset", "walking-street"],
+    zoneLabel: { th: "เชื่อมต่อเรือทุกหาดบนเกาะหลีเป๊ะ", en: "Connects to all Koh Lipe zones" },
     category: "van",
     confirmation: "instant",
     title: {
@@ -259,6 +271,9 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     slug: "pak-bara-lipe-speedboat",
     routeId: "lipe",
     kind: "transfer",
+    zoneId: "pattaya",
+    zoneIds: ["pattaya", "sunrise", "sunset", "walking-street"],
+    zoneLabel: { th: "โป๊ะหาดพัทยา · ต่อหางยาวทุกโซน", en: "Pattaya pontoon · Longtail to all zones" },
     category: "boat",
     confirmation: "instant",
     title: {
@@ -335,6 +350,9 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     slug: "lipe-island-hopping-ferry",
     routeId: "lipe",
     kind: "transfer",
+    zoneId: "pattaya",
+    zoneIds: ["pattaya", "walking-street"],
+    zoneLabel: { th: "หาดพัทยา (จุดขึ้นเรือเฟอร์รี่)", en: "Pattaya Beach (Ferry pier)" },
     category: "ferry",
     confirmation: "instant",
     title: {
@@ -434,6 +452,9 @@ const STAY_ITEMS: CatalogItem[] = RESORTS.map((r) => {
     rating: r.rating,
     reviews: r.reviews,
     duration: { th: "เช็กอิน 14:00 · เช็กเอาต์ 11:00", en: "Check-in 14:00 · Check-out 11:00" },
+    zoneId: isSunrise ? "sunrise" : "pattaya",
+    zoneIds: [isSunrise ? "sunrise" : "pattaya"],
+    zoneLabel: r.beach,
     beachKey: isSunrise ? "sunrise" : "pattaya",
     beachLabel: r.beach,
     badges: [
@@ -505,6 +526,9 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     slug: "lipe-4-island-inner-snorkel",
     routeId: "lipe",
     kind: "activity",
+    zoneId: "pattaya",
+    zoneIds: ["pattaya", "sunrise"],
+    zoneLabel: { th: "รับหน้าหาดพัทยา & ซันไรส์", en: "Pattaya & Sunrise Beach pickup" },
     category: "snorkel",
     confirmation: "instant",
     title: {
@@ -595,6 +619,9 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     slug: "lipe-outer-islands-snorkel",
     routeId: "lipe",
     kind: "activity",
+    zoneId: "pattaya",
+    zoneIds: ["pattaya", "sunrise"],
+    zoneLabel: { th: "ออกเรือหาดพัทยา & ซันไรส์", en: "Pattaya & Sunrise departure" },
     category: "snorkel",
     confirmation: "instant",
     title: {
@@ -673,6 +700,9 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     slug: "lipe-sunset-longtail-charter",
     routeId: "lipe",
     kind: "activity",
+    zoneId: "sunset",
+    zoneIds: ["sunset", "sunrise", "pattaya"],
+    zoneLabel: { th: "หาดซันเซ็ต · จุดชมพระอาทิตย์ตก", en: "Sunset Beach · Golden-hour route" },
     category: "charter",
     confirmation: "instant",
     title: {
@@ -754,6 +784,9 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     slug: "lipe-scuba-discover-fun-dive",
     routeId: "lipe",
     kind: "activity",
+    zoneId: "walking-street",
+    zoneIds: ["walking-street", "pattaya"],
+    zoneLabel: { th: "ถนนคนเดิน & หาดพัทยา", en: "Walking Street & Pattaya Beach" },
     category: "diving",
     confirmation: "request",
     title: {
@@ -837,6 +870,9 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     slug: "lipe-adang-freedive-kayak",
     routeId: "lipe",
     kind: "activity",
+    zoneId: "sunrise",
+    zoneIds: ["sunrise", "sunset"],
+    zoneLabel: { th: "หาดซันไรส์ฝั่งเหนือ · ตรงข้ามเกาะอาดัง", en: "North Sunrise Beach · Facing Koh Adang" },
     category: "water_sports",
     confirmation: "instant",
     title: {
@@ -917,6 +953,9 @@ export const MARKETPLACE_CATALOG: CatalogItem[] = [...TRANSFER_ITEMS, ...STAY_IT
 export interface CatalogFilter {
   route?: RouteId | string;
   kind?: CatalogKind | "all";
+  /** Island zone/beach id filter (e.g. "pattaya", "sunrise", "sunset", "walking-street"). */
+  zone?: string;
+  /** Legacy stay beach filter alias ("sunrise" | "pattaya"). */
   beach?: "all" | "sunrise" | "pattaya";
   q?: string;
   /**
@@ -930,14 +969,20 @@ export interface CatalogFilter {
 export function listCatalog(filter: CatalogFilter = {}): CatalogItem[] {
   const route = filter.route ?? "lipe";
   const q = filter.q?.trim().toLowerCase() ?? "";
+  const zoneFilter = filter.zone && filter.zone !== "all" ? filter.zone : undefined;
   return MARKETPLACE_CATALOG.filter((item) => {
     if (item.routeId !== route) return false;
     if (filter.whiteLabelResort && item.kind === "stay") return false;
     if (filter.kind && filter.kind !== "all" && item.kind !== filter.kind) return false;
-    if (filter.beach && filter.beach !== "all" && item.kind === "stay" && item.beachKey !== filter.beach) return false;
+    if (zoneFilter) {
+      const matchesZone = item.zoneId === zoneFilter || Boolean(item.zoneIds?.includes(zoneFilter)) || item.beachKey === zoneFilter;
+      if (!matchesZone) return false;
+    } else if (filter.beach && filter.beach !== "all" && item.kind === "stay" && item.beachKey !== filter.beach) {
+      return false;
+    }
     if (q) {
       const hay =
-        `${item.title.en} ${item.title.th} ${item.subtitle.en} ${item.subtitle.th} ${item.summary.en} ${item.summary.th} ${item.category}`.toLowerCase();
+        `${item.title.en} ${item.title.th} ${item.subtitle.en} ${item.subtitle.th} ${item.summary.en} ${item.summary.th} ${item.zoneLabel?.th ?? ""} ${item.zoneLabel?.en ?? ""} ${item.category}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

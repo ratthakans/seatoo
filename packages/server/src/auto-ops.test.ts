@@ -61,6 +61,41 @@ describe("Master Edition v8.0 Auto-Ops", () => {
     expect(afterPier.booking.telemetry?.gate4PickedUpAt).toBeDefined();
     expect(afterPier.booking.telemetry?.pierArrivedAt).toBeDefined();
     expect(afterPier.booking.checkIn?.airport).toBeDefined();
+
+    // P-28: Stale tab / delayed earlier milestone must NEVER regress dispatch status backward
+    const staleAttempt = await autoOps.recordDriverEvent(b.code, "at_gate_4", "เอกชัย");
+    expect(staleAttempt.booking.dispatch?.status).toBe("arrived_pier");
+    expect(staleAttempt.pierWelcomeSent).toBe(false);
+  });
+
+  it("P-27: idempotencyKey prevents duplicate bookings and double quota holds on retry", async () => {
+    const key = "idem-booking-retry-1";
+    const first = await bookings.createConciergeBooking({
+      flightCode: "FD3102",
+      date: db.today(),
+      returnDate: "2027-01-10",
+      contact: { name: "Retry Guest", phone: "0822223333" },
+      passengers: [
+        { fullName: "Retry Guest", idNumber: "P1111111", nationality: "TH" },
+        { fullName: "Retry Guest 2", idNumber: "P2222222", nationality: "TH" },
+      ],
+      pdpaAccepted: true,
+      idempotencyKey: key,
+    });
+    const retry = await bookings.createConciergeBooking({
+      flightCode: "FD3102",
+      date: db.today(),
+      returnDate: "2027-01-10",
+      contact: { name: "Retry Guest", phone: "0822223333" },
+      passengers: [
+        { fullName: "Retry Guest", idNumber: "P1111111", nationality: "TH" },
+        { fullName: "Retry Guest 2", idNumber: "P2222222", nationality: "TH" },
+      ],
+      pdpaAccepted: true,
+      idempotencyKey: key,
+    });
+    expect(retry.code).toBe(first.code);
+    expect(await bookings.bookedPaxOnFlight(db.today(), "FD3102")).toBe(2);
   });
 
   it("triggers resort LINE Arrival Sync with villa & pontoon protocol", async () => {

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCheckout, retrieveCheckout, sandboxPayments, verifyWebhookSignature } from "./payments";
+import { createCheckout, retrieveCheckout, reuseOrCreateCheckout, sandboxPayments, verifyWebhookSignature } from "./payments";
 
 afterEach(() => {
   delete process.env.STRIPE_SECRET_KEY;
@@ -97,9 +97,47 @@ describe("Stripe Checkout (S-10)", () => {
       metadata: { bookingCode: "ST-1" },
       method: "card",
       paymentIntentId: "pi_123",
+      checkoutUrl: null,
       email: null,
     });
     expect(await retrieveCheckout("../charges/x")).toBeNull();
+  });
+
+  it("P-26: reuses an existing open Stripe Checkout Session instead of opening a duplicate", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "cs_test_open_1",
+          status: "open",
+          payment_status: "unpaid",
+          amount_total: 340000,
+          currency: "thb",
+          metadata: { bookingCode: "ST-1" },
+          payment_method_types: ["card"],
+          url: "https://checkout.stripe.com/c/pay/cs_test_open_1",
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await reuseOrCreateCheckout({
+      amountThb: 3400,
+      method: "card",
+      description: "SEATOO ST-1",
+      bookingCode: "ST-1",
+      successUrl: "https://seatoo.co/ok",
+      cancelUrl: "https://seatoo.co/cancel",
+      existingSessionId: "cs_test_open_1",
+      existingMethod: "card",
+    });
+    expect(r).toMatchObject({
+      sessionId: "cs_test_open_1",
+      status: "pending",
+      checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_open_1",
+      reused: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/checkout/sessions/cs_test_open_1");
   });
 
   it("sandbox only without a Stripe key", () => {

@@ -30,6 +30,8 @@ export interface CreateOrderInput {
   /** Optional SEATOO Points to redeem (validated server-side against user balance & 10% cap). */
   redeemPoints?: number;
   userId?: string;
+  /** Optional client idempotency key (P-27) so retries never create duplicate orders. */
+  idempotencyKey?: string;
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; order: MarketplaceOrder } | { ok: false; error: string }> {
@@ -55,7 +57,12 @@ export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; 
 
   const whiteLabelResort = input.whiteLabelResort?.trim() || evaluated.lines.find((l) => l.whiteLabelResort)?.whiteLabelResort;
 
+  const idemKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey.trim().slice(0, 128) || undefined : undefined;
   const order = await mutateDb<MarketplaceOrder>((db) => {
+    if (idemKey) {
+      const existing = db.orders.find((o) => o.idempotencyKey === idemKey && o.status !== "cancelled");
+      if (existing) return existing;
+    }
     let orderCode = code("SO-", 6);
     while (db.orders.some((o) => o.code === orderCode)) orderCode = code("SO-", 6);
 
@@ -80,6 +87,7 @@ export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; 
     const created: MarketplaceOrder = {
       code: orderCode,
       status: "pending_payment",
+      ...(idemKey ? { idempotencyKey: idemKey } : {}),
       createdAt: now,
       updatedAt: now,
       contact: {
@@ -120,8 +128,10 @@ export async function getOrder(orderCode: string): Promise<MarketplaceOrder | nu
  * vouchers or unlock Operator Escrow T+1 payouts prematurely.
  */
 export function redactOrderForGuest(order: MarketplaceOrder): MarketplaceOrder {
+  const { idempotencyKey: _idem, ...rest } = order;
+  void _idem;
   return {
-    ...order,
+    ...rest,
     vouchers: order.vouchers.map((v) => {
       const { magicToken: _omitted, ...safe } = v;
       void _omitted;

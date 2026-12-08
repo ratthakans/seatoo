@@ -114,6 +114,8 @@ export interface WaitlistEntry {
   createdAt: string;
   /** Island route id (see ./routes). */
   route: string;
+  /** Optional preferred beach / zone id on that island (e.g. "kai-bae", "white-sand"). */
+  zone?: string;
   name?: string;
   phone?: string;
   email?: string;

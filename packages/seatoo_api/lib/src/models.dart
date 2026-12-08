@@ -842,6 +842,21 @@ class SeaReport {
       );
 }
 
+/// Distinct beach / area zone on an island (e.g. Pattaya Beach on Koh Lipe, Kai Bae / White Sand on Koh Chang).
+class IslandZone {
+  final String id;
+  final LText name;
+  final LText vibe;
+  final LText? transferNote;
+  const IslandZone(this.id, this.name, this.vibe, {this.transferNote});
+  factory IslandZone.fromJson(Json j) => IslandZone(
+        _s(j, 'id'),
+        LText.fromJson(_o(j, 'name')),
+        LText.fromJson(_o(j, 'vibe')),
+        transferNote: _o(j, 'transferNote') == null ? null : LText.fromJson(_o(j, 'transferNote')),
+      );
+}
+
 /// Island route (I-1, plan v9). Only `isLive` routes can be booked; others are info + waitlist.
 class IslandRoute {
   final String id;
@@ -853,8 +868,19 @@ class IslandRoute {
   final List<String> airports;
   final LText pier;
   final LText summary;
+  final List<IslandZone> zones;
   const IslandRoute(
-      this.id, this.island, this.province, this.region, this.wave, this.status, this.airports, this.pier, this.summary);
+    this.id,
+    this.island,
+    this.province,
+    this.region,
+    this.wave,
+    this.status,
+    this.airports,
+    this.pier,
+    this.summary, {
+    this.zones = const [],
+  });
   bool get isLive => status == 'live';
   factory IslandRoute.fromJson(Json j) => IslandRoute(
         _s(j, 'id'),
@@ -866,6 +892,7 @@ class IslandRoute {
         _l(j, 'airports').map((a) => _s(a, 'code')).toList(),
         LText.fromJson(_o(j, 'pier')),
         LText.fromJson(_o(j, 'summary')),
+        zones: _l(j, 'zones').map(IslandZone.fromJson).toList(),
       );
 }
 
@@ -1039,6 +1066,9 @@ class CatalogItem {
   final int reviews;
   final LText duration;
   final LText? routeLabel;
+  final String? zoneId;
+  final List<String> zoneIds;
+  final LText? zoneLabel;
   final String? beachKey;
   final LText? beachLabel;
   final bool arrivalGuarantee;
@@ -1072,6 +1102,9 @@ class CatalogItem {
     required this.reviews,
     required this.duration,
     this.routeLabel,
+    this.zoneId,
+    this.zoneIds = const [],
+    this.zoneLabel,
     this.beachKey,
     this.beachLabel,
     this.arrivalGuarantee = false,
@@ -1106,6 +1139,9 @@ class CatalogItem {
         reviews: _i(j, 'reviews'),
         duration: LText.fromJson(_o(j, 'duration')),
         routeLabel: _o(j, 'routeLabel') == null ? null : LText.fromJson(_o(j, 'routeLabel')),
+        zoneId: j['zoneId'] as String?,
+        zoneIds: (j['zoneIds'] as List? ?? const []).whereType<String>().toList(),
+        zoneLabel: _o(j, 'zoneLabel') == null ? null : LText.fromJson(_o(j, 'zoneLabel')),
         beachKey: j['beachKey'] as String?,
         beachLabel: _o(j, 'beachLabel') == null ? null : LText.fromJson(_o(j, 'beachLabel')),
         arrivalGuarantee: j['arrivalGuarantee'] == true,

@@ -26,9 +26,11 @@ export async function POST(req: NextRequest) {
     passengers?: PassengerManifestEntry[];
     whiteLabelResort?: string;
     redeemPoints?: number;
+    idempotencyKey?: string;
   }>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
 
+  const idempotencyKey = req.headers.get("idempotency-key")?.trim() || body.idempotencyKey;
   const res = await createOrder({
     items: Array.isArray(body.items) ? body.items : [],
     contact: {
@@ -40,8 +42,9 @@ export async function POST(req: NextRequest) {
     whiteLabelResort: body.whiteLabelResort,
     redeemPoints: typeof body.redeemPoints === "number" ? body.redeemPoints : 0,
     userId: user?.id,
+    idempotencyKey,
   });
 
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
-  return NextResponse.json({ order: res.order }, { status: 201 });
+  return NextResponse.json({ order: redactOrderForGuest(res.order) }, { status: 201 });
 }

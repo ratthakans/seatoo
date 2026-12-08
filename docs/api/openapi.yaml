@@ -1894,6 +1894,10 @@ paths:
         - name: kind
           in: query
           schema: { type: string, enum: [transfer, stay, activity] }
+        - name: zone
+          in: query
+          description: Island zone / beach id (e.g. pattaya, sunrise, sunset, walking-street, kai-bae, white-sand).
+          schema: { type: string }
         - name: beach
           in: query
           schema: { type: string, enum: [all, sunrise, pattaya] }
@@ -1912,6 +1916,10 @@ paths:
                 type: object
                 required: [items]
                 properties:
+                  zones:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/IslandZone"
                   items:
                     type: array
                     items: { type: object, additionalProperties: true }
@@ -2497,6 +2505,16 @@ components:
           description: The Host checked the party in at the airport (to_pier runs).
         guaranteeStatus:
           type: [string, "null"]
+        dispatch:
+          type: [object, "null"]
+          properties:
+            driverName: { type: string }
+            vanPlate: { type: string }
+            vanTime: { type: string }
+            pickupPoint: { type: string }
+            status:
+              type: string
+              enum: [unassigned, assigned, at_gate_4, picked_up, arrived_pier]
 
     UserRole:
       type: string
@@ -3198,11 +3216,24 @@ components:
 
     RouteId:
       type: string
-      enum: [lipe, phangan, tao, kood, mak, phiphi, yaonoi]
+      enum: [lipe, chang, phangan, tao, kood, mak, phiphi, yaonoi]
+
+    IslandZone:
+      type: object
+      required: [id, name, vibe]
+      properties:
+        id:
+          type: string
+        name:
+          $ref: "#/components/schemas/LText"
+        vibe:
+          $ref: "#/components/schemas/LText"
+        transferNote:
+          $ref: "#/components/schemas/LText"
 
     IslandRoute:
       type: object
-      required: [id, island, province, region, wave, status, airports, pier, summary, seaCoords]
+      required: [id, island, province, region, wave, status, airports, pier, summary, zones, seaCoords]
       properties:
         id:
           $ref: "#/components/schemas/RouteId"
@@ -3235,6 +3266,10 @@ components:
           $ref: "#/components/schemas/LText"
         summary:
           $ref: "#/components/schemas/LText"
+        zones:
+          type: array
+          items:
+            $ref: "#/components/schemas/IslandZone"
         seaCoords:
           type: object
           required: [latitude, longitude]
@@ -3250,6 +3285,9 @@ components:
       properties:
         route:
           $ref: "#/components/schemas/RouteId"
+        zone:
+          type: string
+          description: Optional preferred beach / zone id on that island.
         name:
           type: string
         phone:
@@ -3280,6 +3318,9 @@ components:
           format: date-time
         route:
           $ref: "#/components/schemas/RouteId"
+        zone:
+          type: string
+          description: Optional preferred beach / zone id on that island.
         name:
           type: string
         phone:

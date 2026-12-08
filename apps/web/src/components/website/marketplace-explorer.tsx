@@ -27,6 +27,7 @@ import { TransferSearchWidget } from "./transfer-search-widget";
 
 const ISLAND_PHOTOS: Record<RouteId, string> = {
   lipe: "/images/dest-koh-lipe.jpg",
+  chang: "/images/dest-koh-kood.jpg",
   phangan: "/images/dest-koh-lanta.jpg",
   tao: "/images/dest-koh-tao.jpg",
   kood: "/images/dest-koh-kood.jpg",
@@ -37,6 +38,7 @@ const ISLAND_PHOTOS: Record<RouteId, string> = {
 
 const ISLAND_SEASON: Record<RouteId, { th: string; en: string }> = {
   lipe: { th: "สวย พ.ย.–เม.ย.", en: "Best Nov–Apr" },
+  chang: { th: "สวย พ.ย.–พ.ค.", en: "Best Nov–May" },
   phangan: { th: "สวย มี.ค.–ก.ย.", en: "Best Mar–Sep" },
   tao: { th: "สวย มี.ค.–ก.ย.", en: "Best Mar–Sep" },
   kood: { th: "สวย พ.ย.–พ.ค.", en: "Best Nov–May" },
@@ -65,18 +67,22 @@ function unitLabel(unit: CatalogItem["unit"], lang: Lang): string {
  */
 export function MarketplaceExplorer({
   lang,
+  initialRoute = "lipe",
+  initialZone = "all",
   initialKind = "all",
   hideTransferWidget = false,
 }: {
   lang: Lang;
+  initialRoute?: RouteId;
+  initialZone?: string;
   initialKind?: CatalogKind | "all";
   hideTransferWidget?: boolean;
 }) {
   const t = (th: string, en: string) => (lang === "th" ? th : en);
   const { money } = useCurrency();
-  const [selectedId, setSelectedId] = useState<RouteId>("lipe");
+  const [selectedId, setSelectedId] = useState<RouteId>(initialRoute);
   const [kind, setKind] = useState<CatalogKind | "all">(initialKind);
-  const [beach, setBeach] = useState<"all" | "sunrise" | "pattaya">("all");
+  const [zone, setZone] = useState<string>(initialZone);
   const [query, setQuery] = useState("");
   const [contact, setContact] = useState("");
   const [busy, setBusy] = useState(false);
@@ -84,10 +90,12 @@ export function MarketplaceExplorer({
   const [error, setError] = useState<string | null>(null);
 
   const selected = ROUTES.find((r) => r.id === selectedId) ?? ROUTES[0];
-  const allForIsland = listCatalog({ route: selected.id });
-  const transfers = listCatalog({ route: selected.id, kind: "transfer", q: query });
-  const stays = listCatalog({ route: selected.id, kind: "stay", beach, q: query });
-  const activities = listCatalog({ route: selected.id, kind: "activity", q: query });
+  const activeZoneObj = selected.zones.find((z) => z.id === zone) ?? null;
+  const activeZoneId = activeZoneObj ? activeZoneObj.id : "all";
+  const allForIsland = listCatalog({ route: selected.id, zone: activeZoneId });
+  const transfers = listCatalog({ route: selected.id, kind: "transfer", zone: activeZoneId, q: query });
+  const stays = listCatalog({ route: selected.id, kind: "stay", zone: activeZoneId, q: query });
+  const activities = listCatalog({ route: selected.id, kind: "activity", zone: activeZoneId, q: query });
 
   async function submitWaitlist(e: FormEvent) {
     e.preventDefault();
@@ -105,6 +113,7 @@ export function MarketplaceExplorer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           route: selected.id,
+          zone: activeZoneObj?.id,
           email: isEmail ? raw : undefined,
           phone: isEmail ? undefined : raw,
           lang,
@@ -127,19 +136,19 @@ export function MarketplaceExplorer({
     {
       id: "transfer",
       label: t("ตั๋วรถ–เรือ & สนามบิน", "Transfers & Tickets"),
-      count: listCatalog({ route: selected.id, kind: "transfer" }).length,
+      count: listCatalog({ route: selected.id, kind: "transfer", zone: activeZoneId }).length,
       icon: Ship,
     },
     {
       id: "activity",
       label: t("ดำน้ำ & กิจกรรมทางน้ำ", "Diving & Sea Trips"),
-      count: listCatalog({ route: selected.id, kind: "activity" }).length,
+      count: listCatalog({ route: selected.id, kind: "activity", zone: activeZoneId }).length,
       icon: Waves,
     },
     {
       id: "stay",
       label: t("ที่พักสายทะเล", "Island Stays"),
-      count: listCatalog({ route: selected.id, kind: "stay" }).length,
+      count: listCatalog({ route: selected.id, kind: "stay", zone: activeZoneId }).length,
       icon: Hotel,
     },
   ];
@@ -147,81 +156,155 @@ export function MarketplaceExplorer({
   return (
     <div className="space-y-8">
       {/* Step 1: Island Selector */}
-      <div>
-        <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
-          {t("1 · เลือกเกาะที่อยากไป", "1 · CHOOSE YOUR ISLAND")}
-        </p>
-        <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          {ROUTES.map((route) => {
-            const active = route.id === selected.id;
-            const live = route.status === "live";
-            return (
-              <button
-                key={route.id}
-                type="button"
-                onClick={() => {
-                  setSelectedId(route.id);
-                  setBeach("all");
-                  setQuery("");
-                  setError(null);
-                }}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                  active
-                    ? "border-brand-800 bg-brand-800 text-white shadow-sm"
-                    : "border-stone-hairline bg-white text-neutral-800 hover:border-brand-300 hover:bg-brand-50/40"
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className={`h-2 w-2 rounded-full ${live ? "bg-emerald-400" : active ? "bg-white/60" : "bg-neutral-300"}`}
-                />
-                <span>{loc(route.island, lang)}</span>
-                <span className={`text-[11px] font-medium ${active ? "text-white/80" : "text-neutral-500"}`}>
-                  {live ? t("เปิดจอง", "Live") : t("เร็วๆ นี้", "Soon")}
-                </span>
+      <div className="space-y-4">
+        <div>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
+            {t("1 · เลือกเกาะที่อยากไป", "1 · CHOOSE YOUR ISLAND")}
+          </p>
+          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            {ROUTES.map((route) => {
+              const active = route.id === selected.id;
+              const live = route.status === "live";
+              return (
+                <button
+                  key={route.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(route.id);
+                    setZone("all");
+                    setQuery("");
+                    setError(null);
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                    active
+                      ? "border-brand-800 bg-brand-800 text-white shadow-sm"
+                      : "border-stone-hairline bg-white text-neutral-800 hover:border-brand-300 hover:bg-brand-50/40"
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className={`h-2 w-2 rounded-full ${live ? "bg-emerald-400" : active ? "bg-white/60" : "bg-neutral-300"}`}
+                  />
+                  <span>{loc(route.island, lang)}</span>
+                  <span className={`text-[11px] font-medium ${active ? "text-white/80" : "text-neutral-500"}`}>
+                    {live ? t("เปิดจอง", "Live") : t("เร็วๆ นี้", "Soon")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Step 2: Zone / Beach Selector for the selected island */}
+        <div className="rounded-2xl border border-stone-hairline bg-white/90 p-3.5 shadow-card">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-brand-700">
+              <MapPin className="h-3.5 w-3.5" />
+              {t(`2 · เลือกโซน / หาดบน${loc(selected.island, lang)}`, `2 · CHOOSE ZONE / BEACH ON ${loc(selected.island, lang)}`)}
+            </p>
+            {activeZoneObj && (
+              <button type="button" onClick={() => setZone("all")} className="text-xs font-semibold text-brand-700 hover:underline">
+                {t("ดูทุกโซนบนเกาะ", "Show all zones")}
               </button>
-            );
-          })}
+            )}
+          </div>
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <button
+              type="button"
+              onClick={() => setZone("all")}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                activeZoneId === "all"
+                  ? "border-brand-800 bg-brand-50 text-brand-900"
+                  : "border-stone-hairline bg-white text-neutral-600 hover:border-brand-300 hover:text-neutral-900"
+              }`}
+            >
+              <span>{t(`ทุกโซนบน${loc(selected.island, lang)}`, `All ${loc(selected.island, lang)} zones`)}</span>
+              {selected.status === "live" && (
+                <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">
+                  {listCatalog({ route: selected.id }).length}
+                </span>
+              )}
+            </button>
+            {selected.zones.map((z) => {
+              const isZoneActive = activeZoneId === z.id;
+              const zoneCount = selected.status === "live" ? listCatalog({ route: selected.id, zone: z.id }).length : null;
+              return (
+                <button
+                  key={z.id}
+                  type="button"
+                  onClick={() => setZone(isZoneActive ? "all" : z.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                    isZoneActive
+                      ? "border-brand-800 bg-brand-800 text-white shadow-sm"
+                      : "border-stone-hairline bg-linen text-neutral-700 hover:border-brand-300 hover:bg-white hover:text-brand-900"
+                  }`}
+                >
+                  <span>{loc(z.name, lang)}</span>
+                  {zoneCount !== null && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                        isZoneActive ? "bg-white/20 text-white" : "bg-white text-neutral-500"
+                      }`}
+                    >
+                      {zoneCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {activeZoneObj && (
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-stone-hairline pt-2.5 text-xs text-neutral-600">
+              <span className="font-bold text-brand-900">{loc(activeZoneObj.name, lang)}:</span>
+              <span>{loc(activeZoneObj.vibe, lang)}</span>
+              {activeZoneObj.transferNote && <span className="text-brand-700">· {loc(activeZoneObj.transferNote, lang)}</span>}
+            </p>
+          )}
         </div>
       </div>
 
       {selected.status === "live" ? (
         <div className="space-y-10">
-          {/* Step 2: Category Bar + Search */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-stone-hairline bg-white p-3.5 shadow-card lg:flex-row lg:items-center lg:justify-between">
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = kind === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setKind(tab.id)}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
-                      active ? "bg-brand-800 text-white shadow-sm" : "bg-linen text-neutral-700 hover:bg-brand-50 hover:text-brand-900"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{tab.label}</span>
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[11px] ${active ? "bg-white/20 text-white" : "bg-white text-neutral-500"}`}
+          {/* Step 3: Category Bar + Search */}
+          <div className="space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
+              {t("3 · เลือกหมวดบริการ", "3 · CHOOSE SERVICE CATEGORY")}
+            </p>
+            <div className="flex flex-col gap-3 rounded-2xl border border-stone-hairline bg-white p-3.5 shadow-card lg:flex-row lg:items-center lg:justify-between">
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const active = kind === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setKind(tab.id)}
+                      className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                        active ? "bg-brand-800 text-white shadow-sm" : "bg-linen text-neutral-700 hover:bg-brand-50 hover:text-brand-900"
+                      }`}
                     >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="relative lg:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("ค้นหา ดำน้ำ, เรือ, รถตู้, รีสอร์ต...", "Search diving, speedboat, van, villa...")}
-                className="h-10 w-full rounded-xl border border-stone-hairline bg-linen pl-9 pr-3 text-sm text-neutral-900 outline-none transition focus:border-brand-700 focus:bg-white"
-              />
+                      <Icon className="h-4 w-4" />
+                      <span>{tab.label}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] ${active ? "bg-white/20 text-white" : "bg-white text-neutral-500"}`}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="relative lg:w-72">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("ค้นหา ดำน้ำ, เรือ, รถตู้, รีสอร์ต...", "Search diving, speedboat, van, villa...")}
+                  className="h-10 w-full rounded-xl border border-stone-hairline bg-linen pl-9 pr-3 text-sm text-neutral-900 outline-none transition focus:border-brand-700 focus:bg-white"
+                />
+              </div>
             </div>
           </div>
 
@@ -354,7 +437,15 @@ export function MarketplaceExplorer({
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div className="space-y-1.5">
-                        <Rating value={item.rating} reviews={item.reviews} className="text-xs" />
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <Rating value={item.rating} reviews={item.reviews} className="text-xs" />
+                          {item.zoneLabel && (
+                            <span className="inline-flex max-w-[180px] items-center gap-1 truncate rounded-full bg-linen px-2 py-0.5 text-[10px] font-semibold text-brand-800">
+                              <MapPin className="h-2.5 w-2.5 shrink-0" />
+                              <span className="truncate">{loc(item.zoneLabel, lang)}</span>
+                            </span>
+                          )}
+                        </div>
                         <h4 className="line-clamp-2 text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">
                           {loc(item.title, lang)}
                         </h4>
@@ -379,8 +470,8 @@ export function MarketplaceExplorer({
             </div>
           )}
 
-          {/* Pillar 3: Island Stays (Editorial 4:3 Cards + Beach Filter + E2E-compatible /r/[slug] links) */}
-          {(kind === "all" || kind === "stay") && (
+          {/* Pillar 3: Island Stays (Editorial 4:3 Cards + Zone Sync + E2E-compatible /r/[slug] links) */}
+          {(kind === "all" || kind === "stay") && stays.length > 0 && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -402,9 +493,9 @@ export function MarketplaceExplorer({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setBeach(key)}
+                      onClick={() => setZone(key)}
                       className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                        beach === key
+                        activeZoneId === key
                           ? "border-brand-700 bg-brand-50 text-brand-800"
                           : "border-stone-hairline bg-white text-neutral-600 hover:text-neutral-900"
                       }`}
@@ -471,7 +562,7 @@ export function MarketplaceExplorer({
                 onClick={() => {
                   setQuery("");
                   setKind("all");
-                  setBeach("all");
+                  setZone("all");
                 }}
                 className="mt-3 text-sm font-semibold text-brand-700 hover:underline"
               >
@@ -513,6 +604,32 @@ export function MarketplaceExplorer({
                   <p className="text-xs text-neutral-500">{t("ท่าเรือหลัก", "Mainland pier")}</p>
                   <p className="font-semibold text-neutral-900">{loc(selected.pier, lang)}</p>
                 </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-700">
+                {t(`โซน / หาดหลักบน${loc(selected.island, lang)}`, `Key zones & beaches on ${loc(selected.island, lang)}`)}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {selected.zones.map((z) => {
+                  const chosen = activeZoneId === z.id;
+                  return (
+                    <button
+                      key={z.id}
+                      type="button"
+                      onClick={() => setZone(chosen ? "all" : z.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        chosen ? "border-brand-700 bg-brand-50/70" : "border-stone-hairline bg-white hover:border-brand-300"
+                      }`}
+                    >
+                      <p className="flex items-center gap-1.5 text-xs font-bold text-neutral-900">
+                        <MapPin className="h-3.5 w-3.5 text-brand-700" />
+                        {loc(z.name, lang)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">{loc(z.vibe, lang)}</p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             {doneRoute === selected.id ? (

@@ -50,14 +50,30 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
   return (
     <SiteShell>
       <div className="mx-auto max-w-6xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-12">
-        {/* Breadcrumb */}
+        {/* Breadcrumb: Explore → Island → Zone → Category → Item */}
         <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-neutral-500">
           <Link href="/explore" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
             <ArrowLeft className="h-3.5 w-3.5" />
             {t("กลับไปหน้าสำรวจ", "Back to Explore")}
           </Link>
+          {route && (
+            <>
+              <span>/</span>
+              <Link href={`/explore?route=${route.id}`} className="hover:text-brand-800 hover:underline">
+                {loc(route.island, lang)}
+              </Link>
+            </>
+          )}
+          {item.zoneId && route?.zones.find((z) => z.id === item.zoneId) && (
+            <>
+              <span>/</span>
+              <Link href={`/explore?route=${route.id}&zone=${item.zoneId}`} className="hover:text-brand-800 hover:underline">
+                {loc(route.zones.find((z) => z.id === item.zoneId)!.name, lang)}
+              </Link>
+            </>
+          )}
           <span>/</span>
-          <Link href={`/explore?kind=${item.kind}`} className="hover:text-brand-800 hover:underline">
+          <Link href={`/explore?route=${item.routeId}&kind=${item.kind}`} className="hover:text-brand-800 hover:underline">
             {kindLabel}
           </Link>
           <span>/</span>

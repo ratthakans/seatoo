@@ -11,8 +11,9 @@ import { publicBooking } from "./serialize";
 export async function POST(req: NextRequest) {
   const body = await readJson<Omit<CreateBookingInput, "userId">>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  const idempotencyKey = req.headers.get("idempotency-key")?.trim() || body.idempotencyKey;
   try {
-    const booking = await createConciergeBooking({ ...body, userId: (await requestUser(req))?.id });
+    const booking = await createConciergeBooking({ ...body, idempotencyKey, userId: (await requestUser(req))?.id });
     return NextResponse.json({ booking: publicBooking(booking) }, { status: 201 });
   } catch (e) {
     return apiError(e);

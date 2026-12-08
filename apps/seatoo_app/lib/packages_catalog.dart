@@ -73,6 +73,22 @@ class ExperiencePackage {
   final List<String> highlightsTh;
 }
 
+class IslandZoneInfo {
+  const IslandZoneInfo({
+    required this.id,
+    required this.nameEn,
+    required this.nameTh,
+    required this.vibeEn,
+    required this.vibeTh,
+  });
+
+  final String id;
+  final String nameEn;
+  final String nameTh;
+  final String vibeEn;
+  final String vibeTh;
+}
+
 class IslandDestination {
   const IslandDestination({
     required this.routeId,
@@ -91,6 +107,7 @@ class IslandDestination {
     required this.heroAsset,
     required this.cardAsset,
     required this.live,
+    this.zones = const [],
   });
 
   final String routeId;
@@ -109,6 +126,7 @@ class IslandDestination {
   final String heroAsset;
   final String cardAsset;
   final bool live;
+  final List<IslandZoneInfo> zones;
 }
 
 const seatooIslandsRoadmap = <IslandDestination>[
@@ -129,6 +147,84 @@ const seatooIslandsRoadmap = <IslandDestination>[
     heroAsset: 'assets/images/hero-lipe.jpg',
     cardAsset: 'assets/images/dest-koh-lipe.jpg',
     live: true,
+    zones: [
+      IslandZoneInfo(
+        id: 'pattaya',
+        nameEn: 'Pattaya Beach',
+        nameTh: 'หาดพัทยา',
+        vibeEn: 'Lively · Walking Street · Main pontoon',
+        vibeTh: 'คึกคัก · ใกล้ถนนคนเดิน · จุดโป๊ะสปีดโบ๊ทหลัก',
+      ),
+      IslandZoneInfo(
+        id: 'sunrise',
+        nameEn: 'Sunrise Beach',
+        nameTh: 'หาดซันไรส์',
+        vibeEn: 'Turquoise water · House-reef snorkeling',
+        vibeTh: 'น้ำใสสีเทอร์ควอยซ์ · ดำน้ำตื้นหน้าหาด',
+      ),
+      IslandZoneInfo(
+        id: 'sunset',
+        nameEn: 'Sunset Beach',
+        nameTh: 'หาดซันเซ็ต',
+        vibeEn: 'Quiet cove · Best sunset views',
+        vibeTh: 'เงียบสงบ · อ่าวธรรมชาติ · จุดชมพระอาทิตย์ตก',
+      ),
+      IslandZoneInfo(
+        id: 'walking-street',
+        nameEn: 'Walking Street',
+        nameTh: 'ถนนคนเดิน',
+        vibeEn: 'Island center · PADI dive shops & dining',
+        vibeTh: 'ใจกลางเกาะ · ศูนย์ดำน้ำ PADI · ร้านอาหาร',
+      ),
+    ],
+  ),
+  IslandDestination(
+    routeId: 'chang',
+    nameEn: 'Koh Chang',
+    nameTh: 'เกาะช้าง',
+    provinceEn: 'Trat · East Coast',
+    provinceTh: 'ตราด · ฝั่งตะวันออก',
+    airportEn: 'Trat (TDX)',
+    airportTh: 'ตราด (TDX)',
+    pierEn: 'Ao Thammachat Ferry',
+    pierTh: 'ท่าเรืออ่าวธรรมชาติ',
+    bestSeasonEn: 'Best Nov–May',
+    bestSeasonTh: 'สวย พ.ย.–พ.ค.',
+    summaryEn: 'Flagship east-coast island from White Sand and Klong Prao to Kai Bae, waterfalls and Koh Rang reefs.',
+    summaryTh: 'เกาะใหญ่ฝั่งตะวันออก ครบทั้งหาดทรายขาว คลองพร้าว ไก่แบ้ ดำน้ำหมู่เกาะรังและน้ำตก',
+    heroAsset: 'assets/images/dest-koh-kood.jpg',
+    cardAsset: 'assets/images/dest-koh-kood.jpg',
+    live: false,
+    zones: [
+      IslandZoneInfo(
+        id: 'white-sand',
+        nameEn: 'White Sand Beach',
+        nameTh: 'หาดทรายขาว',
+        vibeEn: 'Flagship beach near ferry · Dining & beach clubs',
+        vibeTh: 'หาดยอดนิยมใกล้ท่าเรือ · คาเฟ่ บีชคลับครบ',
+      ),
+      IslandZoneInfo(
+        id: 'klong-prao',
+        nameEn: 'Klong Prao Beach',
+        nameTh: 'หาดคลองพร้าว',
+        vibeEn: 'Wide tranquil sands · Beachfront resorts',
+        vibeTh: 'หาดยาวกว้างเงียบสงบ · รีสอร์ตติดหาด',
+      ),
+      IslandZoneInfo(
+        id: 'kai-bae',
+        nameEn: 'Kai Bae Beach',
+        nameTh: 'หาดไก่แบ้',
+        vibeEn: 'Laid-back vibe · Koh Man Nai kayak & pier',
+        vibeTh: 'บรรยากาศชิล · พายคายัคเกาะมันใน · ใกล้ท่าเรือ',
+      ),
+      IslandZoneInfo(
+        id: 'lonely-beach',
+        nameEn: 'Lonely Beach',
+        nameTh: 'หาดท่าน้ำ (โลนลี่บีช)',
+        vibeEn: 'Bohemian cove · Sunset bars',
+        vibeTh: 'สายชิล · อ่าวธรรมชาติ · บาร์ริมหาด',
+      ),
+    ],
   ),
   IslandDestination(
     routeId: 'tao',

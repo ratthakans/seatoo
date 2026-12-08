@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import {
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+
+process.env.SEATOO_DB_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "seatoo-orders-"));
+const { mutateDb, resetDbCacheForTests } = await import("./db");
+const {
   createOrder,
   getOperatorMagicRun,
   getOpsMarketplaceDashboard,
@@ -9,10 +15,13 @@ import {
   redeemVoucher,
   rescheduleOrderVoucher,
   updateOperatorMagicRun,
-} from "./orders";
-import { mutateDb } from "./db";
+} = await import("./orders");
 
 describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
+  beforeEach(() => {
+    fs.rmSync(path.join(process.env.SEATOO_DB_DIR!, "seatoo-db.json"), { force: true });
+    resetDbCacheForTests();
+  });
   it("creates a multi-item order, redeems vouchers via QR & Magic Link, and settles payouts ledger", async () => {
     const res = await createOrder({
       items: [
@@ -125,5 +134,18 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     if (second.ok) {
       expect(second.order.pricing.pointsRedeemed).toBeUndefined();
     }
+
+    // P-27: Retrying createOrder with same idempotencyKey returns the existing order
+    const idemA = await createOrder({
+      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
+      contact: { name: "Idem Guest", phone: "0899990000" },
+      idempotencyKey: "order-idem-123",
+    });
+    const idemB = await createOrder({
+      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
+      contact: { name: "Idem Guest", phone: "0899990000" },
+      idempotencyKey: "order-idem-123",
+    });
+    expect(idemA.ok && idemB.ok && idemA.order.code === idemB.order.code).toBe(true);
   });
 });

@@ -751,6 +751,50 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           _islandCardPicker(app),
+          // STEP 2: Island Zone / Beach selector (e.g. Pattaya / Sunrise / Sunset on Koh Lipe; White Sand / Kai Bae on Koh Chang)
+          if (island.zones.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                t(
+                  '2 · Zones & beaches on ${island.nameEn}',
+                  '2 · เลือกโซน / หาดบน${island.nameTh}',
+                ),
+                style: SeaType.style(SeaType.caption, weight: FontWeight.w800, color: SeaColors.navy),
+              ),
+            ),
+            SizedBox(
+              height: 40,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                children: [
+                  ChoiceChip(
+                    key: const Key('zone-all'),
+                    label: Text(t('All zones', 'ทุกโซน')),
+                    selected: _beachFilter == 'all',
+                    onSelected: (_) {
+                      hapticTap();
+                      setState(() => _beachFilter = 'all');
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  for (final z in island.zones) ...[
+                    ChoiceChip(
+                      key: Key('zone-${z.id}'),
+                      label: Text(app.thai ? z.nameTh : z.nameEn),
+                      selected: _beachFilter == z.id,
+                      onSelected: (_) {
+                        hapticTap();
+                        setState(() => _beachFilter = _beachFilter == z.id ? 'all' : z.id);
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+          ],
           if (island.live) ...[
             // Category Tabs (Klook-grade 3 pillars: Transfers · Diving & Boats · Stays)
             SizedBox(
