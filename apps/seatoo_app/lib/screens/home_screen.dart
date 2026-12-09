@@ -664,15 +664,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildExploreTab(BuildContext context, AppState app, List<GuestBooking> upcoming) {
     final t = app.t;
     final island = _selectedIsland;
+    bool matchesZone(CatalogItem c) =>
+        _beachFilter == 'all' ||
+        c.zoneId == _beachFilter ||
+        c.zoneIds.contains(_beachFilter) ||
+        c.beachKey == _beachFilter;
     final liveTransfers = _catalog.where((c) => c.routeId == island.routeId && c.kind == 'transfer').toList();
     final extraTransfers = liveTransfers.where((c) => c.slug != 'hdy-lipe-roundtrip').toList();
-    final liveActivities = _catalog.where((c) => c.routeId == island.routeId && c.kind == 'activity').toList();
-    final liveStays = _catalog
-        .where(
-          (c) =>
-              c.routeId == island.routeId && c.kind == 'stay' && (_beachFilter == 'all' || c.beachKey == _beachFilter),
-        )
-        .toList();
+    final liveActivities =
+        _catalog.where((c) => c.routeId == island.routeId && c.kind == 'activity' && matchesZone(c)).toList();
+    final liveStays =
+        _catalog.where((c) => c.routeId == island.routeId && c.kind == 'stay' && matchesZone(c)).toList();
     final islandResorts = seatooResortBundles
         .where((r) => r.routeId == island.routeId && (_beachFilter == 'all' || r.beachKey == _beachFilter))
         .toList();
@@ -892,29 +894,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 subtitle: t(
                   'Pick your beach & resort — longtail drops you right on the sand',
                   'เลือกหาดและรีสอร์ตที่ใช่ เรือหางยาวเทียบส่งถึงหน้าหาด',
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final (key, label) in [
-                      ('all', t('All beaches', 'ทุกหาด')),
-                      ('sunrise', t('Sunrise Beach', 'หาดซันไรส์')),
-                      ('pattaya', t('Pattaya Beach', 'หาดพัทยา')),
-                    ])
-                      ChoiceChip(
-                        key: Key('beach-$key'),
-                        label: Text(label),
-                        selected: _beachFilter == key,
-                        onSelected: (_) {
-                          hapticTap();
-                          setState(() => _beachFilter = key);
-                        },
-                      ),
-                  ],
                 ),
               ),
               if (liveStays.isNotEmpty)

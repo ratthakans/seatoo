@@ -35,17 +35,19 @@ export default async function ExploreMarketplacePage(props: {
 
   return (
     <SiteShell>
-      <section className="border-b border-stone-hairline bg-linen py-12 sm:py-16">
+      <section className="border-b border-stone-hairline bg-linen py-6 sm:py-8">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mb-8 max-w-2xl">
-            <Kicker>{t("SEATOO MARKETPLACE", "SEATOO MARKETPLACE")}</Kicker>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">
-              {t("ตั๋วรถ–เรือ ที่พักติดหาด และกิจกรรมทางน้ำ ครบในที่เดียว", "Transfers, coastal stays & sea experiences — all in one place")}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
+          <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <Kicker>{t("SEATOO MARKETPLACE", "SEATOO MARKETPLACE")}</Kicker>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+                {t("ตั๋วรถ–เรือ ที่พักติดหาด และกิจกรรมทางน้ำ", "Transfers, coastal stays & sea experiences")}
+              </h1>
+            </div>
+            <p className="max-w-md text-xs leading-relaxed text-neutral-500 sm:text-right sm:text-sm">
               {t(
-                "เลือกเกาะและโซน/หาดที่อยากไป — คัดเฉพาะผู้ให้บริการมาตรฐาน 1–2 เจ้าที่ดีที่สุดต่อกิจกรรม พร้อมการรับประกันสภาพอากาศและต่อเรือ",
-                "Pick your island and beach zone — curated local captains, dive centers & beachfront stays backed by our Weather & Arrival Promise.",
+                "คัดเฉพาะผู้ให้บริการมาตรฐาน พร้อมรับประกันสภาพอากาศและต่อเรือ",
+                "Vetted local captains & beachfront stays — backed by our Weather & Arrival Promise.",
               )}
             </p>
           </div>
