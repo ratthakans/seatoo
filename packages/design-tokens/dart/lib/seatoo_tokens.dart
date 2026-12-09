@@ -238,6 +238,7 @@ const Map<String, ({String en, String th})> _strings = {
   'route.info': (en: 'Travel info', th: 'ข้อมูลการเดินทาง'),
   'error.item_not_bookable': (en: 'Some items in your cart can\'t be booked yet. Remove them, or ask us on WhatsApp.', th: 'บางรายการในตะกร้ายังจองไม่ได้ ลบรายการนั้นออก หรือสอบถามทาง WhatsApp'),
   'action.ask_whatsapp': (en: 'Ask on WhatsApp', th: 'สอบถามทาง WhatsApp'),
+  'error.use_booking_flow': (en: 'Book the airport–island transfer on the booking page (it needs your flight).', th: 'จองรถ+เรือจากสนามบินได้ที่หน้าจอง (ต้องใส่เที่ยวบิน)'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

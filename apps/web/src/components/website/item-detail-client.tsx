@@ -9,8 +9,10 @@ import { loc } from "@seatoo/domain/format";
 import { perPersonPrice, type CatalogItem } from "@seatoo/domain/marketplace";
 import type { SeaDay, SeaReport } from "@seatoo/domain/sea";
 import type { Lang } from "@seatoo/domain/types";
+import { errorText } from "@seatoo/design-tokens";
 import { useCart } from "@/components/shared/cart-provider";
 import { useCurrency, useToast } from "@/components/shared/providers";
+import { directBookingHref } from "@/components/booking/resort-links";
 import { canBook } from "./catalog-display";
 
 function formatShortDay(iso: string, lang: Lang): { dow: string; day: string } {
@@ -39,23 +41,105 @@ function seaBadgeStyle(day?: SeaDay) {
   return { dot: "bg-rose-500", labelTh: `${day.waveHeightMaxM}ม. แรง`, labelEn: `${day.waveHeightMaxM}m Rough`, text: "text-rose-700" };
 }
 
+type BookingCardProps = { item: CatalogItem; lang: Lang; defaultDate: string; sea?: SeaReport };
+
+/**
+ * Booking sidebar on `/item/[slug]`. R-1: a transfer is never added to the cart — it is booked on `/book`
+ * (flight check, seats, driver dispatch and guarantee live there), so transfers get `ItemTransferBookCard`.
+ */
+export function ItemDetailBookingCard(props: BookingCardProps) {
+  if (props.item.kind === "transfer") return <ItemTransferBookCard item={props.item} lang={props.lang} defaultDate={props.defaultDate} />;
+  return <ItemCartBookingCard {...props} />;
+}
+
+/** R-1: the transfer's only call-to-action — `/book` with the date and travellers carried over. */
+export function ItemTransferBookCard({ item, lang, defaultDate }: { item: CatalogItem; lang: Lang; defaultDate: string }) {
+  const { money } = useCurrency();
+  const t = (th: string, en: string) => (lang === "th" ? th : en);
+  const [date, setDate] = useState(defaultDate);
+  const [pax, setPax] = useState(2);
+  const href = directBookingHref({ date, pax });
+
+  return (
+    <div className="rounded-3xl border border-stone-hairline bg-white p-6 shadow-card" data-testid="item-transfer-book-card">
+      <div className="border-b border-stone-hairline pb-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{t("เริ่มต้น", "From")}</p>
+        <p className="mt-0.5 text-3xl font-extrabold text-brand-900 tabular">
+          {money(item.priceFrom)} <span className="text-sm font-bold text-brand-700">{t("/ ท่าน", "/ person")}</span>
+        </p>
+        <p className="mt-1 text-xs text-neutral-500">
+          {t("ราคาสุดท้ายแสดงในหน้าจองก่อนชำระเงิน", "The final price is shown on the booking page before you pay.")}
+        </p>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+            <Calendar className="h-3 w-3 text-brand-700" />
+            {t("วันเดินทาง", "Travel date")}
+          </span>
+          <input
+            type="date"
+            value={date}
+            min={defaultDate}
+            onChange={(e) => setDate(e.target.value)}
+            className="h-10 w-full rounded-xl border border-stone-hairline bg-linen px-2.5 text-xs font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
+          />
+        </label>
+        <div>
+          <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+            <Users className="h-3 w-3 text-brand-700" />
+            {t("จำนวนท่าน", "Travellers")}
+          </span>
+          <div className="flex h-10 items-center justify-between rounded-xl border border-stone-hairline bg-linen px-2">
+            <button
+              type="button"
+              onClick={() => setPax((p) => Math.max(1, p - 1))}
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-900 shadow-xs transition hover:bg-brand-50"
+              aria-label={t("ลดจำนวนท่าน", "Fewer travellers")}
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <span className="text-sm font-bold text-neutral-900 tabular">{pax}</span>
+            <button
+              type="button"
+              onClick={() => setPax((p) => Math.min(8, p + 1))}
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-900 shadow-xs transition hover:bg-brand-50"
+              aria-label={t("เพิ่มจำนวนท่าน", "More travellers")}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <Link
+        href={href}
+        data-testid="item-book-transfer"
+        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-700 active:scale-[0.99]"
+      >
+        {t("จองพร้อมใส่เที่ยวบินของคุณ", "Book with your flight")}
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+      <p className="mt-2 text-center text-xs text-neutral-500">{errorText("use_booking_flow", lang)}</p>
+
+      <div className="mt-4 space-y-1.5 border-t border-stone-hairline pt-4 text-xs text-neutral-600">
+        <p className="flex items-start gap-2">
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+          <span>{loc(item.cancellationPolicy, lang)}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Interactive Klook-grade Product Detail Page (PDP) Booking Card (SEATOO v10.1 Phase 2):
  * - Sea-Aware Date Picker (live Open-Meteo wave heights + 7-day strip)
  * - Traveller / Night stepper + LIVE Auto Per-Person Math
  * - Unified Trip Cart integration ("Add to Trip Cart" + "Checkout Now" + Instant Direct Transfer)
  */
-export function ItemDetailBookingCard({
-  item,
-  lang,
-  defaultDate,
-  sea,
-}: {
-  item: CatalogItem;
-  lang: Lang;
-  defaultDate: string;
-  sea?: SeaReport;
-}) {
+function ItemCartBookingCard({ item, lang, defaultDate, sea }: BookingCardProps) {
   const router = useRouter();
   const { addItem } = useCart();
   const { money } = useCurrency();
@@ -83,11 +167,10 @@ export function ItemDetailBookingCard({
 
   // Find lowest per-person option for Auto Per-Person Math comparison badge!
   const joinOption = item.options.find((o) => o.unit === "person");
-  const isFlagshipTransfer = item.slug === "hdy-lipe-roundtrip";
 
   function handleAddToCart(goCheckout = false) {
-    // GL-2: the page renders ItemEnquireCard for non-bookable items; this is a second guard.
-    if (!selectedOpt || !canBook(item)) return;
+    // GL-2: the page renders ItemEnquireCard for non-bookable items; this is a second guard. R-1: never a transfer.
+    if (!selectedOpt || !canBook(item) || item.kind === "transfer") return;
     addItem({
       itemSlug: item.slug,
       optionId: selectedOpt.id,
@@ -281,16 +364,6 @@ export function ItemDetailBookingCard({
           {t("จองและไปหน้าชำระเงินเลย", "Instant Checkout Now")}
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
-
-        {isFlagshipTransfer && (
-          <Link
-            href={`/book?date=${encodeURIComponent(date)}&pax=${pax}`}
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-hairline bg-linen px-4 text-xs font-bold text-brand-900 transition hover:bg-brand-50"
-          >
-            {t("หรือเลือกไฟลท์ HDY แบบละเอียดในหน้า /book", "Or match your exact HDY flight on /book")}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        )}
       </div>
 
       {/* Trust & Park-Pass Reassurance */}

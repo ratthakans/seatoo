@@ -40,7 +40,11 @@ const DISPATCH_RANK: Record<DispatchAssignment["status"], number> = {
 const MAGIC_TTL_MS = 48 * 60 * 60 * 1000;
 
 function magicSecret() {
-  return process.env.SEATOO_DRIVER_TOKEN_SECRET || process.env.CRON_SECRET || "seatoo-local-driver-secret";
+  const secret = process.env.SEATOO_DRIVER_TOKEN_SECRET || process.env.CRON_SECRET;
+  if (secret) return secret;
+  // R-13: never sign driver links with a public default on production.
+  if (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production") throw new Error("driver_token_secret_missing");
+  return "seatoo-local-driver-secret";
 }
 
 function b64url(input: string | Buffer) {

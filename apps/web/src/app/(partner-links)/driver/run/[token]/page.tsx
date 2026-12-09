@@ -1,5 +1,5 @@
 import { SiteShell } from "@/components/shared/shell";
-import { DriverMagicRun } from "@/components/booking/driver-magic-run";
+import { DriverMagicRun } from "@/components/partner-links/driver-magic-run";
 
 export const dynamic = "force-dynamic";
 

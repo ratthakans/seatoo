@@ -7,22 +7,21 @@ import '../ui.dart';
 import 'book_screen.dart';
 import 'cart_screen.dart';
 
-/// Maps web catalog image paths (`/images/foo.jpg`) to our bundled Flutter asset path safely.
-String catalogAssetPath(String imagePath) {
+/// Maps web catalog image paths (`/images/foo.jpg`) to our bundled Flutter asset path.
+/// Null when we don't bundle that photo — the UI then draws a neutral placeholder
+/// ([CatalogPhoto]), never another island's photo (R-10).
+String? catalogAssetPath(String imagePath) {
   const bundled = {
     '/images/hero-lipe.jpg',
     '/images/dest-koh-lipe.jpg',
     '/images/dest-koh-tao.jpg',
-    '/images/dest-koh-kood.jpg',
     '/images/dest-phi-phi.jpg',
-    '/images/dest-koh-lanta.jpg',
     '/images/transfer-van-hdy.jpg',
     '/images/transfer-speedboat-andaman.jpg',
     '/images/stay-idyllic.jpg',
     '/images/stay-irene.jpg',
     '/images/stay-ten-moons.jpg',
     '/images/stay-akira.jpg',
-    '/images/stay-mali.jpg',
     '/images/stay-castaway.jpg',
     '/images/stay-serendipity.jpg',
     '/images/stay-bulow-casa.jpg',
@@ -30,11 +29,32 @@ String catalogAssetPath(String imagePath) {
     '/images/exp-snorkel.jpg',
     '/images/exp-freedive.jpg',
     '/images/exp-kayak-adang.jpg',
-    '/images/gear-snorkel.jpg',
   };
   if (bundled.contains(imagePath)) return 'assets$imagePath';
-  if (imagePath.startsWith('assets/')) return imagePath;
-  return 'assets/images/dest-koh-lipe.jpg';
+  return null;
+}
+
+/// Catalog photo, or a neutral SeaColors placeholder when we don't bundle the photo.
+class CatalogPhoto extends StatelessWidget {
+  const CatalogPhoto({super.key, required this.image});
+  final String image;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = catalogAssetPath(image);
+    if (asset != null) return Image.asset(asset, fit: BoxFit.cover);
+    return const DecoratedBox(
+      key: Key('catalog-photo-neutral'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [SeaColors.sea, SeaColors.navy],
+        ),
+      ),
+      child: Center(child: Icon(Icons.image_outlined, color: Colors.white24, size: 40)),
+    );
+  }
 }
 
 /// Klook-grade Product Detail Page (PDP) in SEATOO App with Boutique Coastal Editorial UI:
@@ -98,7 +118,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final app = AppScope.of(context);
     final item = widget.item;
     final opt = _selectedOpt;
-    if (opt == null || !item.bookable) return;
+    // R-1: transfers are never added to the cart — they are booked on BookScreen.
+    if (opt == null || !item.bookable || item.kind == 'transfer') return;
     final calc = opt.priceFor(_pax);
 
     app.addToCart(
@@ -169,9 +190,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       }
     }
 
-    final bookable = item.bookable;
-    final isDirectTransfer =
-        bookable && (item.slug == 'hdy-lipe-roundtrip' || (item.kind == 'stay' && opt?.id == 'transfer-to-resort'));
+    // R-1: the core transfer (HDY → Koh Lipe) is booked only on the flight-based BookScreen.
+    // Other transfers can't be booked in the app yet → enquire only.
+    final isCoreTransfer = item.kind == 'transfer' && item.slug == 'hdy-lipe-roundtrip';
+    final bookable = item.bookable && (item.kind != 'transfer' || isCoreTransfer);
+    final isDirectTransfer = bookable && item.kind == 'stay' && opt?.id == 'transfer-to-resort';
     final rating = catalogRatingText(item);
 
     return Scaffold(
@@ -186,7 +209,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(catalogAssetPath(item.image), fit: BoxFit.cover),
+                  CatalogPhoto(image: item.image),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -229,7 +252,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               borderRadius: BorderRadius.circular(SeaRadius.pill),
                             ),
                             child: Text(
-                              t('Arrival Guarantee', 'รับประกันตกเรือ'),
+                              t('Arrival guarantee (eligible flights)', 'การันตีต่อเรือ (ตามเงื่อนไข)'),
                               style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
                             ),
                           ),
@@ -602,7 +625,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     child: Text(t('Flight', 'เลือกไฟลท์')),
                   ),
                 ),
-              if (bookable)
+              if (bookable && isCoreTransfer)
+                FilledButton.icon(
+                  key: const Key('pdp-book-btn'),
+                  style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                  onPressed: () => _openDirectTransfer(context),
+                  icon: const Icon(Icons.flight_land, size: 17),
+                  label: Text(seaLabel('action.book_now', thai: app.thai)),
+                )
+              else if (bookable)
                 FilledButton.icon(
                   key: const Key('pdp-book-btn'),
                   style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),

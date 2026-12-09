@@ -506,8 +506,8 @@ class _PayCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     t(
-                      'Free date change ≥48 h prior · Missed-boat rebooking & overnight covered',
-                      'เลื่อนวันฟรีล่วงหน้า ≥48 ชม. · คุ้มครองตกรอบเรือและที่พักค้างคืน',
+                      'Free date change ≥48 h prior · Arrival guarantee for eligible flights (terms on seatoo.co)',
+                      'เลื่อนวันฟรีล่วงหน้า ≥48 ชม. · การันตีต่อเรือสำหรับไฟลท์ที่เข้าเงื่อนไข (ดูเงื่อนไขที่ seatoo.co)',
                     ),
                     style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.navy),
                   ),
@@ -737,7 +737,7 @@ class _Timeline extends StatelessWidget {
         CheckInPoint.beach,
         Icons.beach_access,
         beachDone,
-        t('Landed on Koh Lipe (100% Cashless)', 'ถึงเกาะหลีเป๊ะ (100% Cashless)'),
+        t('Landed on Koh Lipe', 'ถึงเกาะหลีเป๊ะ'),
         t('Longtail included · Resort alerted 15 min out', 'หางยาวรวมแล้ว · แจ้งรีสอร์ตล่วงหน้า 15 นาที'),
       ),
     ];
@@ -921,10 +921,10 @@ class _WayfindingCard extends StatelessWidget {
             spot(
               icon: Icons.anchor,
               title: t('Pak Bara Pier · SEATOO Counter B', 'ท่าเรือปากบารา · SEATOO Counter B'),
-              badge: t('Stop 2 · Fast-Track', 'จุดที่ 2 · Fast-Track'),
+              badge: t('Stop 2', 'จุดที่ 2'),
               directions: t(
-                'Your van stops directly in front of Pak Bara Terminal. Meet our Pier Host (Mind) at Counter B on the right — show your QR code to skip the ticket line.',
-                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบ SEATOO Host (มายด์) ที่ Counter B ด้านขวา แสดง QR เพื่อเช็กอิน Fast-Track ได้เลยไม่ต้องต่อคิว',
+                'Your van stops in front of Pak Bara Terminal. Meet the SEATOO Pier Host at Counter B on the right and show your QR code to check in.',
+                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบ SEATOO Pier Host ที่ Counter B ด้านขวา แล้วแสดง QR เพื่อเช็กอิน',
               ),
               mapQuery: 'Pak Bara Pier Satun',
               mapLabel: t('Open Pak Bara Pier in Maps', 'เปิดแผนที่ท่าเรือปากบารา'),

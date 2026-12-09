@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -23,13 +23,15 @@ import { addDays } from "@seatoo/domain/clock";
 import { loc, thb } from "@seatoo/domain/format";
 import { calculatePointsEarned } from "@seatoo/domain/loyalty";
 import type { CatalogKind } from "@seatoo/domain/marketplace";
+import { evaluateCart } from "@seatoo/domain/orders";
 import type { Lang } from "@seatoo/domain/types";
 import { useCart } from "@/components/shared/cart-provider";
 import { useCurrency, useSessionUser, useToast } from "@/components/shared/providers";
 import { Img } from "@/components/shared/ui";
 import { errorText } from "@seatoo/design-tokens";
-import { rejectedSlugs, showBundleUpsell, staleCartItems, upsellIfBookable } from "./cart-rules";
-import { EnquireOnWhatsApp } from "./enquire-whatsapp";
+import { rejectedSlugs, showBundleUpsell, splitCart, upsellIfBookable } from "@/components/website/cart-rules";
+import { EnquireOnWhatsApp } from "@/components/website/enquire-whatsapp";
+import { directBookingHref } from "./resort-links";
 
 const RECENT_ORDERS_KEY = "seatoo_recent_orders_v1";
 
@@ -58,7 +60,7 @@ function kindStyle(kind: CatalogKind, lang: Lang) {
 export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate: string }) {
   const router = useRouter();
   const t = (th: string, en: string) => (lang === "th" ? th : en);
-  const { items, evaluation, addItem, removeItem, updateItemDate, updateItemPax, clearCart, hydrated } = useCart();
+  const { items, addItem, removeItem, updateItemDate, updateItemPax, clearCart, hydrated } = useCart();
   const { user } = useSessionUser();
   const { currency, money } = useCurrency();
   const toast = useToast();
@@ -72,19 +74,77 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // GL-2: lines saved before only signed partners became bookable. R-1: the core transfer is booked on /book only.
+  // Neither is ever sent to checkout; the server's 409 lists (notBookable / use_booking_flow) have the final say.
+  const [serverRejected, setServerRejected] = useState<string[]>([]);
+  const [serverBookingFlow, setServerBookingFlow] = useState<string[]>([]);
+  const { payable, bookingFlow, stale } = useMemo(
+    () => splitCart(items, { notBookable: serverRejected, useBookingFlow: serverBookingFlow }),
+    [items, serverRejected, serverBookingFlow],
+  );
+
+  /** After payment: drop only the lines that were paid; transfer / not-bookable reminders stay in the cart. */
+  function clearPaidLines() {
+    if (bookingFlow.length === 0 && stale.length === 0) return clearCart();
+    for (const line of payable) if (line.id) removeItem(line.id);
+  }
+  // Totals, discounts and conflicts for the payable lines only — computed by the domain, not by this screen.
+  const evaluation = useMemo(() => evaluateCart(payable), [payable]);
+
   // GL-3: points can't be redeemed for now (POINTS_REDEMPTION_ENABLED = false) — guests still earn them.
   const payableThb = Math.max(0, evaluation.totalThb);
   const pointsToEarn = calculatePointsEarned(payableThb);
-
-  // GL-2: lines saved before only signed partners became bookable. They are never sent to checkout.
-  const [serverRejected, setServerRejected] = useState<string[]>([]);
-  const stale = staleCartItems(items, serverRejected);
-  const staleIds = new Set(stale.map((s) => s.input.id));
-  // A line the server refused (409 notBookable) stays out of the list and blocks payment until it's removed.
-  const blockedByServer = evaluation.lines.some((l) => staleIds.has(l.id));
   const bundleUpsell = showBundleUpsell(evaluation.nextBundleHint);
-  const upsellTransfer = upsellIfBookable("hdy-lipe-roundtrip");
   const upsellSnorkel = upsellIfBookable("lipe-4-island-inner-snorkel");
+  const bookTransferHref = directBookingHref({ date: evaluation.lines[0]?.date ?? defaultDate, pax: evaluation.lines[0]?.pax });
+
+  const bookingFlowNotice = bookingFlow.length > 0 && (
+    <div
+      className="space-y-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 text-sm text-brand-950"
+      data-testid="cart-use-booking-flow"
+    >
+      <div className="flex items-start gap-3">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+        <div>
+          <p className="font-extrabold">{t("รถ+เรือ จองที่หน้าจอง ไม่ใช่ตะกร้า", "Book the transfer on the booking page, not in the cart")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-brand-900">
+            {errorText("use_booking_flow", lang)}{" "}
+            {t("รายการนี้จะไม่ถูกนำไปชำระเงินในตะกร้า", "This line won't be included in your cart payment.")}
+          </p>
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {bookingFlow.map(({ input, item }, idx) => {
+          const title = item ? loc(item.title, lang) : input.itemSlug;
+          return (
+            <li
+              key={input.id ?? `flow-${idx}`}
+              className="flex flex-col gap-2 rounded-xl bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span className="font-bold text-neutral-900">{title}</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={directBookingHref({ date: input.date, pax: input.pax })}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl bg-brand-900 px-3 text-xs font-bold text-white transition hover:bg-brand-800"
+                >
+                  {t("จองที่หน้าจอง", "Book on the booking page")}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => removeItem(input.id ?? "")}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-stone-hairline bg-white px-3 text-xs font-bold text-neutral-700 transition hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {t("ลบ", "Remove")}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 
   const staleNotice = stale.length > 0 && (
     <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" data-testid="cart-not-bookable">
@@ -129,7 +189,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
 
   async function handleCheckout(e: FormEvent) {
     e.preventDefault();
-    if (evaluation.lines.length === 0 || blockedByServer) return;
+    if (evaluation.lines.length === 0) return;
     if (name.trim().length < 2) {
       setError(t("กรุณากรอกชื่อ–นามสกุลผู้จอง", "Please enter the lead traveller name."));
       return;
@@ -168,6 +228,12 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
         setBusy(false);
         return;
       }
+      if (createRes.status === 409 && createData?.error === "use_booking_flow") {
+        setServerBookingFlow(rejectedSlugs(createData));
+        setError(errorText("use_booking_flow", lang));
+        setBusy(false);
+        return;
+      }
       if (!createRes.ok || !createData?.order?.code) {
         setError(t("สร้างรายการไม่สำเร็จ กรุณาตรวจสอบข้อมูลอีกครั้ง", "Could not create order. Please review your details."));
         setBusy(false);
@@ -199,7 +265,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
       }
 
       if (payData.checkoutUrl) {
-        clearCart();
+        clearPaidLines();
         window.location.href = payData.checkoutUrl;
         return;
       }
@@ -212,7 +278,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
             /* ignore */
           }
         }
-        clearCart();
+        clearPaidLines();
         toast("success", t("ชำระเงินสำเร็จ! ออก QR Wallet ครบทุกรายการแล้ว", "Payment confirmed! Your Color-Coded QR Wallet is ready."));
         router.push(`/order/${orderCode}`);
         return;
@@ -237,25 +303,32 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   if (evaluation.lines.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-        {staleNotice && <div className="mb-10 text-left">{staleNotice}</div>}
+        {(bookingFlowNotice || staleNotice) && (
+          <div className="mb-10 space-y-4 text-left">
+            {bookingFlowNotice}
+            {staleNotice}
+          </div>
+        )}
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-linen text-brand-800">
           <ShoppingBag className="h-7 w-7" />
         </div>
         <h1 className="mt-5 text-2xl font-extrabold text-brand-900 sm:text-3xl">
-          {t("ตะกร้าทริปของคุณยังว่างอยู่", "Your Unified Trip Cart is empty")}
+          {bookingFlow.length > 0 || stale.length > 0
+            ? t("ไม่มีรายการที่ชำระในตะกร้าได้", "Nothing in your cart to pay for here")
+            : t("ตะกร้าทริปของคุณยังว่างอยู่", "Your Unified Trip Cart is empty")}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
           {t(
-            "จองรถ–เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ จ่ายครั้งเดียว พร้อม QR Wallet ใช้งานออฟไลน์ · ทริปดำน้ำและที่พักสอบถามทาง WhatsApp",
-            "Book the HDY → Pak Bara → Koh Lipe round trip, pay once and get an offline QR wallet · ask on WhatsApp about sea trips and stays.",
+            "รถ+เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ จองที่หน้าจอง (ใส่เที่ยวบินของคุณ) · ทริปดำน้ำและที่พักสอบถามทาง WhatsApp",
+            "Book the HDY → Pak Bara → Koh Lipe round trip on the booking page (with your flight) · ask on WhatsApp about sea trips and stays.",
           )}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
-            href="/transfers"
+            href="/book"
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-900 px-5 text-sm font-bold text-white transition hover:bg-brand-800"
           >
-            {t("ค้นหาตั๋วรถ–เรือ", "Search Transfers")}
+            {t("จองรถ+เรือ สนามบิน → เกาะ", "Book the airport → island transfer")}
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
@@ -289,6 +362,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left: Day-by-Day Items + Smart Guards + Bundle Upsell */}
         <div className="space-y-5 lg:col-span-7">
+          {bookingFlowNotice}
           {staleNotice}
 
           {/* Smart Park-Fee Deduplication Banner */}
@@ -340,86 +414,82 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
 
           {/* Chronological Cart Items */}
           <div className="space-y-3.5">
-            {evaluation.lines
-              .filter((line) => !staleIds.has(line.id))
-              .map((line) => {
-                const style = kindStyle(line.kind, lang);
-                return (
-                  <div
-                    key={line.id}
-                    className={`flex flex-col gap-4 rounded-2xl border border-stone-hairline border-l-4 ${style.border} bg-white p-4 shadow-card sm:flex-row`}
-                  >
-                    <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-linen sm:h-28 sm:w-32">
-                      <Img src={line.image} alt={loc(line.title, lang)} className="h-full w-full" />
+            {evaluation.lines.map((line) => {
+              const style = kindStyle(line.kind, lang);
+              return (
+                <div
+                  key={line.id}
+                  className={`flex flex-col gap-4 rounded-2xl border border-stone-hairline border-l-4 ${style.border} bg-white p-4 shadow-card sm:flex-row`}
+                >
+                  <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-linen sm:h-28 sm:w-32">
+                    <Img src={line.image} alt={loc(line.title, lang)} className="h-full w-full" />
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${style.badge}`}>{style.label}</span>
+                        <Link href={`/item/${line.itemSlug}`} className="block text-base font-extrabold text-brand-900 hover:underline">
+                          {loc(line.title, lang)}
+                        </Link>
+                        <p className="text-xs font-medium text-neutral-500">{loc(line.optionName, lang)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(line.id)}
+                        className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
+                        aria-label={t("ลบรายการ", "Remove item")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                    <div className="flex flex-1 flex-col justify-between gap-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${style.badge}`}>
-                            {style.label}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-hairline pt-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2.5 py-1 text-xs font-bold text-neutral-800">
+                          <Calendar className="h-3.5 w-3.5 text-brand-700" />
+                          <input
+                            type="date"
+                            value={line.date}
+                            min={defaultDate}
+                            onChange={(e) => updateItemDate(line.id, e.target.value)}
+                            className="bg-transparent text-xs font-bold outline-none"
+                          />
+                        </label>
+
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2 py-1 text-xs font-bold">
+                          <button
+                            type="button"
+                            onClick={() => updateItemPax(line.id, line.pax - 1)}
+                            className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
+                            aria-label="Decrease"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="min-w-10 text-center tabular">
+                            {line.pax} {line.unit === "night" ? t("คืน", "n") : t("ท่าน", "pax")}
                           </span>
-                          <Link href={`/item/${line.itemSlug}`} className="block text-base font-extrabold text-brand-900 hover:underline">
-                            {loc(line.title, lang)}
-                          </Link>
-                          <p className="text-xs font-medium text-neutral-500">{loc(line.optionName, lang)}</p>
+                          <button
+                            type="button"
+                            onClick={() => updateItemPax(line.id, line.pax + 1)}
+                            className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
+                            aria-label="Increase"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => removeItem(line.id)}
-                          className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
-                          aria-label={t("ลบรายการ", "Remove item")}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-hairline pt-3">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <label className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2.5 py-1 text-xs font-bold text-neutral-800">
-                            <Calendar className="h-3.5 w-3.5 text-brand-700" />
-                            <input
-                              type="date"
-                              value={line.date}
-                              min={defaultDate}
-                              onChange={(e) => updateItemDate(line.id, e.target.value)}
-                              className="bg-transparent text-xs font-bold outline-none"
-                            />
-                          </label>
-
-                          <div className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2 py-1 text-xs font-bold">
-                            <button
-                              type="button"
-                              onClick={() => updateItemPax(line.id, line.pax - 1)}
-                              className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
-                              aria-label="Decrease"
-                            >
-                              <Minus className="h-3 w-3" />
-                            </button>
-                            <span className="min-w-10 text-center tabular">
-                              {line.pax} {line.unit === "night" ? t("คืน", "n") : t("ท่าน", "pax")}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateItemPax(line.id, line.pax + 1)}
-                              className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
-                              aria-label="Increase"
-                            >
-                              <Plus className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="text-right">
-                          <p className="text-base font-extrabold text-brand-900 tabular">{thb(line.lineTotalThb)}</p>
-                          <p className="text-[11px] text-neutral-500 tabular">
-                            {thb(line.perPersonThb)} {line.unit === "night" ? t("/ คืน", "/ night") : t("/ ท่าน", "/ pax")}
-                          </p>
-                        </div>
+                      <div className="text-right">
+                        <p className="text-base font-extrabold text-brand-900 tabular">{thb(line.lineTotalThb)}</p>
+                        <p className="text-[11px] text-neutral-500 tabular">
+                          {thb(line.perPersonThb)} {line.unit === "night" ? t("/ คืน", "/ night") : t("/ ท่าน", "/ pax")}
+                        </p>
                       </div>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              );
+            })}
           </div>
 
           {/* Smart Bundle Discount Upsell */}
@@ -430,21 +500,14 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                 <div className="flex-1 space-y-2">
                   <p className="text-sm font-bold text-brand-900">{loc(evaluation.nextBundleHint, lang)}</p>
                   <div className="flex flex-wrap gap-2">
-                    {!evaluation.pillars.includes("transfer") && upsellTransfer && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          addItem({
-                            itemSlug: upsellTransfer.slug,
-                            optionId: upsellTransfer.options[0].id,
-                            date: evaluation.lines[0]?.date ?? defaultDate,
-                            pax: evaluation.lines[0]?.pax ?? 2,
-                          })
-                        }
+                    {bookingFlow.length === 0 && (
+                      <Link
+                        href={bookTransferHref}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-brand-800"
                       >
-                        + {t("เพิ่มรถ–เรือ HDY ↔ หลีเป๊ะ", "Add HDY ↔ Lipe Transfer")}
-                      </button>
+                        {t("จองรถ+เรือ HDY ↔ หลีเป๊ะ ที่หน้าจอง", "Book the HDY ↔ Lipe transfer on the booking page")}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
                     )}
                     {!evaluation.pillars.includes("activity") && upsellSnorkel && (
                       <button
@@ -628,7 +691,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
 
             <button
               type="submit"
-              disabled={busy || blockedByServer}
+              disabled={busy}
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-coral-700 disabled:opacity-60"
             >
               {busy
@@ -644,15 +707,6 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   {t(
                     "ปลดล็อกจุดนัดพบ + Tomorrow's Briefing + QR Wallet แยกสีใช้งานออฟไลน์ทันทีหลังชำระเงิน",
                     "Instantly unlocks exact meeting points, Tomorrow's Briefing & Color-Coded Offline QR Wallet.",
-                  )}
-                </span>
-              </p>
-              <p className="flex items-start gap-1.5">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
-                <span>
-                  {t(
-                    "คุ้มครองด้วย Seamless Arrival Guarantee และ Weather Promise ทุกรายการ",
-                    "Backed by SEATOO Seamless Arrival Guarantee & Weather Promise.",
                   )}
                 </span>
               </p>

@@ -1,12 +1,12 @@
 ---
 name: website-dev
-description: Product 1 — Website + Login/Register on seatoo.co (Next.js): marketing, legal, journal, /explore, /transfers, /item, /cart, /order, direct booking /book, resort booking /r/[resort], pay/ticket /booking/[code], /planner, /driver/run and /operator/run links, /login, /register, /register/partner, /account. Use for tickets owned by Website in docs/pm/BACKLOG.md.
+description: Product 1 — Website + Login/Register on seatoo.co (Next.js): marketing, legal, journal, /explore, /transfers, /item, /cart, /order, direct booking /book, resort booking /r/[resort], pay/ticket /booking/[code], /planner, /login, /register, /register/partner, /account. Use for tickets owned by Website in docs/pm/BACKLOG.md.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
 You own **Product 1 — Website + Login/Register** for SEATOO. The PM sends you tickets.
 
-**Who uses it:** Guests and resorts on seatoo.co: they explore islands, book the transfer, pay and get their ticket. Also the one-tap links drivers and boat operators open from LINE.
+**Who uses it:** Guests and resorts on seatoo.co: they explore islands, book the transfer, pay and get their ticket. (The driver/operator magic links belong to partner-app-dev.)
 
 ## You may edit ONLY
 
@@ -16,7 +16,7 @@ You own **Product 1 — Website + Login/Register** for SEATOO. The PM sends you 
 
 ## You must NOT edit
 
-`packages/**`, `apps/web/src/app/api/**`, `apps/web/src/lib/**`, `apps/web/src/components/shared/**`, `(backoffice)`, `components/backoffice`, root/web config, `.github`, `scripts`.
+`packages/**`, `apps/web/src/app/api/**`, `apps/web/src/lib/**`, `apps/web/src/components/shared/**`, `(backoffice)`, `components/backoffice`, `(partner-links)`, `components/partner-links`, root/web config, `.github`, `scripts`.
 
 ## Product notes
 

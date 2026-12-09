@@ -29,7 +29,6 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     const res = await createOrder(
       {
         items: [
-          { itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-15", pax: 2 },
           { itemSlug: "stay-idyllic-concept", optionId: "beachfront-stay", date: "2026-12-15", pax: 2 },
           { itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-16", pax: 2 },
         ],
@@ -42,37 +41,37 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     if (!res.ok) return;
     expect(res.order.code).toMatch(/^SO-/);
     expect(res.order.status).toBe("pending_payment");
-    expect(res.order.pricing.bundleDiscountRate).toBe(0.08);
-    expect(res.order.parkPassDedup.applies).toBe(true);
+    expect(res.order.pricing.bundleDiscountRate).toBe(0.05);
+    expect(res.order.parkPassDedup.applies).toBe(false); // dedup needs 2 park items; covered in domain tests
     expect(res.order.vouchers).toHaveLength(0);
 
     const paid = await markOrderPaid(res.order.code, "promptpay");
     expect(paid?.status).toBe("confirmed");
-    expect(paid?.vouchers).toHaveLength(3);
-    expect(paid?.vouchers.map((v) => v.color)).toEqual(["navy", "sand", "teal"]);
-    expect(paid?.vouchers[2].magicToken).toMatch(/^op_/);
+    expect(paid?.vouchers).toHaveLength(2);
+    expect(paid?.vouchers.map((v) => v.color)).toEqual(["sand", "teal"]);
+    expect(paid?.vouchers[1].magicToken).toMatch(/^op_/);
 
     const loaded = await getOrder(res.order.code);
-    expect(loaded?.vouchers[2].voucherCode).toBe(`${res.order.code}-AC3`);
+    expect(loaded?.vouchers[1].voucherCode).toBe(`${res.order.code}-AC2`);
 
-    const rescheduled = await rescheduleOrderVoucher(res.order.code, `${res.order.code}-AC3`, "2026-12-17");
+    const rescheduled = await rescheduleOrderVoucher(res.order.code, `${res.order.code}-AC2`, "2026-12-17");
     expect(rescheduled.ok).toBe(true);
     if (rescheduled.ok) {
-      expect(rescheduled.order.vouchers[2].date).toBe("2026-12-17");
+      expect(rescheduled.order.vouchers[1].date).toBe("2026-12-17");
     }
 
-    // Partner App QR redemption on Transfer voucher (idempotent)
-    const r1 = await redeemVoucher(`${res.order.code}-TR1`, "Pak Bara Host");
+    // Partner App QR redemption on Stay voucher (idempotent)
+    const r1 = await redeemVoucher(`${res.order.code}-ST1`, "Pak Bara Host");
     expect(r1.ok).toBe(true);
     if (r1.ok) {
       expect(r1.alreadyRedeemed).toBe(false);
       expect(r1.voucher.status).toBe("redeemed");
     }
-    const r2 = await redeemVoucher(`${res.order.code}-TR1`, "Pak Bara Host");
+    const r2 = await redeemVoucher(`${res.order.code}-ST1`, "Pak Bara Host");
     expect(r2.ok && r2.alreadyRedeemed).toBe(true);
 
     // Local Captain LINE Magic Link 1-tap flow on Activity voucher (PDPA-minimized)
-    const tok = paid!.vouchers[2].magicToken!;
+    const tok = paid!.vouchers[1].magicToken!;
     const magicView = await getOperatorMagicRun(tok);
     expect(magicView?.guestFirstName).toBe("Nattapol");
     const accepted = await updateOperatorMagicRun(tok, "accept");
@@ -80,15 +79,16 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     const done = await updateOperatorMagicRun(tok, "redeem");
     expect(done.ok && done.run.status === "redeemed").toBe(true);
 
-    // Backoffice Financial Ledger reflects 2 redeemed (ready T+1) + 1 locked
+    // Backoffice Financial Ledger reflects both vouchers redeemed (ready T+1), none locked
     const dash = await getOpsMarketplaceDashboard();
     const orderRows = dash.ledger.rows.filter((x) => x.orderCode === res.order.code);
     expect(orderRows.filter((x) => x.escrowStatus === "ready_for_payout")).toHaveLength(2);
-    expect(orderRows.filter((x) => x.escrowStatus === "escrow_locked")).toHaveLength(1);
+    expect(orderRows.filter((x) => x.escrowStatus === "escrow_locked")).toHaveLength(0);
 
     // Public guest redaction strips operator magicToken from every voucher
     const redacted = redactOrderForGuest(paid!);
     expect(redacted.vouchers.every((v) => v.magicToken === undefined)).toBe(true);
+    expect(redacted.passengers[0].idNumber).toBe("•••••4567"); // R-6
   });
 
   it("requires authenticated userId to redeem SEATOO Points and prevents double-spend across pending orders", async () => {
@@ -108,7 +108,7 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     // Unauthenticated attempt with victim phone cannot redeem points
     const unauth = await createOrder(
       {
-        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
+        items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-20", pax: 1 }],
         contact: { name: "Attacker", phone },
         redeemPoints: 1000,
       },
@@ -122,7 +122,7 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     // First authenticated pending order reserves 1000 points (฿100 discount)
     const first = await createOrder(
       {
-        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
+        items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-20", pax: 1 }],
         contact: { name: "Points Tester", phone },
         redeemPoints: 1000,
         userId,
@@ -138,7 +138,7 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     // Second concurrent pending order cannot reuse the same 1000 reserved points
     const second = await createOrder(
       {
-        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-21", pax: 1 }],
+        items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-21", pax: 1 }],
         contact: { name: "Points Tester", phone },
         redeemPoints: 1000,
         userId,
@@ -153,7 +153,7 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     // P-27: Retrying createOrder with same idempotencyKey returns the existing order
     const idemA = await createOrder(
       {
-        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
+        items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-22", pax: 1 }],
         contact: { name: "Idem Guest", phone: "0899990000" },
         idempotencyKey: "order-idem-123",
       },
@@ -161,7 +161,7 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     );
     const idemB = await createOrder(
       {
-        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
+        items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-22", pax: 1 }],
         contact: { name: "Idem Guest", phone: "0899990000" },
         idempotencyKey: "order-idem-123",
       },
@@ -170,23 +170,32 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     expect(idemA.ok && idemB.ok && idemA.order.code === idemB.order.code).toBe(true);
   });
 
-  it("GL-2/GL-3: refuses unsigned items and ignores points redemption by default", async () => {
+  it("GL-2/GL-3: refuses unsigned items, sends the core transfer to /book, and ignores points redemption by default", async () => {
     const refused = await createOrder({
       contact: { name: "Guard Test", phone: "0812223333" },
       items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-11", pax: 2 }],
     });
     expect(refused).toEqual({ ok: false, error: "item_not_bookable", notBookable: ["lipe-4-island-inner-snorkel"] });
 
-    const ok = await createOrder({
-      contact: { name: "Guard Test", phone: "0812223333" },
-      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-10", pax: 1 }],
-      redeemPoints: 1000,
-      userId: "anyone",
-    });
+    const transfer = await createOrder(
+      {
+        contact: { name: "Guard Test", phone: "0812223333" },
+        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-10", pax: 1 }],
+      },
+      { isBookable: () => true },
+    );
+    expect(transfer).toEqual({ ok: false, error: "use_booking_flow", notBookable: ["hdy-lipe-roundtrip"] });
+
+    const ok = await createOrder(
+      {
+        contact: { name: "Guard Test", phone: "0812223333" },
+        items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-10", pax: 2 }],
+        redeemPoints: 1000,
+        userId: "anyone",
+      },
+      { isBookable: () => true },
+    );
     expect(ok.ok).toBe(true);
-    if (ok.ok) {
-      expect(ok.order.pricing.pointsRedeemed).toBeUndefined();
-      expect(ok.order.pricing.totalThb).toBe(3400);
-    }
+    if (ok.ok) expect(ok.order.pricing.pointsRedeemed).toBeUndefined();
   });
 });

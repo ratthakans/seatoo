@@ -35,6 +35,8 @@ jobs:
               - 'apps/web/src/app/(website)/**'
               - 'apps/web/src/app/(account)/**'
               - 'apps/web/src/components/website/**'
+              - 'apps/web/src/app/(partner-links)/**'
+              - 'apps/web/src/components/partner-links/**'
               - 'apps/web/src/components/booking/**'
               - 'apps/web/src/components/account/**'
               - 'apps/web/e2e/website/**'

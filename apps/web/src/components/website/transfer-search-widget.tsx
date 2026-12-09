@@ -2,13 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, ArrowRight, Calendar, CheckCircle2, Clock, Minus, Plus, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Calendar, CheckCircle2, Clock, Minus, Plus, ShieldCheck, Users } from "lucide-react";
 import { addDays } from "@seatoo/domain/clock";
 import { loc, thb } from "@seatoo/domain/format";
 import { listCatalog, perPersonPrice, type CatalogItem } from "@seatoo/domain/marketplace";
 import type { Lang } from "@seatoo/domain/types";
-import { useCart } from "@/components/shared/cart-provider";
-import { useToast } from "@/components/shared/providers";
+import { directBookingHref } from "@/components/booking/resort-links";
 import { canBook } from "./catalog-display";
 import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 
@@ -52,11 +51,11 @@ function matchTransfers(origin: NodeId, dest: NodeId, all: CatalogItem[]): Catal
 
 /**
  * SEATOO v10.1 Phase 2 — Point-to-Point Transfer Search Widget (12Go-style clarity + Arrival Guarantee).
+ * R-1: transfers never go into the Trip Cart. The bookable one links to `/book` (date + travellers carried over),
+ * everything else is "Ask on WhatsApp".
  */
 export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaultDate?: string }) {
   const t = (th: string, en: string) => (lang === "th" ? th : en);
-  const { addItem } = useCart();
-  const toast = useToast();
 
   const fallbackDate = useMemo(() => {
     if (defaultDate) return defaultDate;
@@ -66,7 +65,6 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
 
   const [origin, setOrigin] = useState<NodeId>("hdy");
   const [dest, setDest] = useState<NodeId>("lipe");
-  const [tripType, setTripType] = useState<"roundtrip" | "oneway">("roundtrip");
   const [date, setDate] = useState(fallbackDate);
   const [pax, setPax] = useState(2);
 
@@ -80,20 +78,7 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
     setDest(origin);
   }
 
-  function handleQuickAdd(item: CatalogItem) {
-    const preferred =
-      tripType === "roundtrip"
-        ? (item.options.find((o) => o.id.includes("round") || o.name.en.toLowerCase().includes("round")) ?? item.options[0])
-        : (item.options.find((o) => o.id.includes("one") || !o.name.en.toLowerCase().includes("round")) ?? item.options[0]);
-    if (!preferred || !canBook(item)) return;
-    addItem({
-      itemSlug: item.slug,
-      optionId: preferred.id,
-      date,
-      pax,
-    });
-    toast("success", t("เพิ่มตั๋วเดินทางลงตะกร้าทริปแล้ว", "Added transfer to Trip Cart"), `${loc(item.title, lang)} · ${pax} ${t("ท่าน", "pax")}`);
-  }
+  const bookHref = directBookingHref({ date, pax });
 
   return (
     <div className="rounded-3xl border border-stone-hairline bg-white p-5 shadow-card sm:p-6">
@@ -105,26 +90,6 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
           <h3 className="mt-0.5 text-lg font-extrabold text-brand-900 sm:text-xl">
             {t("เลือกต้นทาง–ปลายทาง พร้อมรับประกันตกรอบเรือ", "Pick origin & destination — backed by Arrival Guarantee")}
           </h3>
-        </div>
-        <div className="inline-flex rounded-full border border-stone-hairline bg-linen p-1 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setTripType("roundtrip")}
-            className={`rounded-full px-3.5 py-1.5 transition ${
-              tripType === "roundtrip" ? "bg-brand-900 text-white shadow-xs" : "text-neutral-600 hover:text-brand-900"
-            }`}
-          >
-            {t("ไป–กลับ", "Round-trip")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTripType("oneway")}
-            className={`rounded-full px-3.5 py-1.5 transition ${
-              tripType === "oneway" ? "bg-brand-900 text-white shadow-xs" : "text-neutral-600 hover:text-brand-900"
-            }`}
-          >
-            {t("เที่ยวเดียว", "One-way")}
-          </button>
         </div>
       </div>
 
@@ -227,10 +192,7 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
       {/* Matching Live Transfer Options */}
       <div className="mt-5 space-y-3">
         {matches.map((item) => {
-          const opt =
-            tripType === "roundtrip"
-              ? (item.options.find((o) => o.id.includes("round") || o.name.en.toLowerCase().includes("round")) ?? item.options[0])
-              : (item.options.find((o) => o.id.includes("one") || !o.name.en.toLowerCase().includes("round")) ?? item.options[0]);
+          const opt = item.options[0];
           const calc = opt ? perPersonPrice(opt, pax) : { totalThb: item.priceFrom * pax, perPersonThb: item.priceFrom, boatsNeeded: 1 };
           return (
             <div
@@ -278,14 +240,14 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   {canBook(item) ? (
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAdd(item)}
+                    <Link
+                      href={bookHref}
+                      data-testid="transfer-book-link"
                       className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-coral-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-coral-700 active:scale-[0.98]"
                     >
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                      {t("เพิ่มลงตะกร้า", "Add to Cart")}
-                    </button>
+                      {t("จองพร้อมใส่เที่ยวบิน", "Book with your flight")}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   ) : (
                     <EnquireOnWhatsApp title={loc(item.title, lang)} lang={lang} size="sm" showNote={false} className="w-40" />
                   )}
@@ -300,16 +262,16 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
         <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
           {t(
-            "จองที่พักหรือทริปทะเลในตะกร้าเดียวกัน รับส่วนลด Bundle สำหรับที่พักและทริป (ไม่รวมค่ารถ–เรือ)",
-            "Add a stay or sea trip to the same Trip Cart for a bundle discount on those items (not on the transfer).",
+            "รถ+เรือจองที่หน้าจอง (ใส่เที่ยวบิน) · ที่พักและทริปทะเลจองในตะกร้า รับส่วนลด Bundle เฉพาะที่พักและทริป",
+            "Book the transfer on the booking page (with your flight) · stays and sea trips go in the Trip Cart, with a bundle discount on those items.",
           )}
         </p>
       ) : (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
           {t(
-            "จองออนไลน์ได้ตอนนี้: รถ–เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ · เส้นทางอื่นสอบถามทาง WhatsApp",
-            "Bookable online now: HDY → Pak Bara → Koh Lipe round trip · other routes: ask on WhatsApp",
+            "จองออนไลน์ได้ตอนนี้: รถ+เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ ที่หน้าจอง · เส้นทางอื่นสอบถามทาง WhatsApp",
+            "Bookable online now: HDY → Pak Bara → Koh Lipe round trip on the booking page · other routes: ask on WhatsApp",
           )}
         </p>
       )}

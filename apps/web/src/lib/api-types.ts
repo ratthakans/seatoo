@@ -1075,7 +1075,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Redeem a Color-Coded QR Voucher and unlock Operator Escrow T+1 payout */
+        /**
+         * Redeem a Color-Coded QR Voucher and unlock Operator Escrow T+1 payout
+         * @description Roles: `pier`, `admin` only (R-11) — resorts and drivers can't release operator payouts.
+         */
         post: operations["redeemOpsVoucher"];
         delete?: never;
         options?: never;
@@ -3538,7 +3541,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
-            /** @description `item_not_bookable` — the cart has an item that can't be paid for yet (no signed partner). Show those lines as enquire-only. */
+            /** @description `item_not_bookable` — the cart has an item that can't be paid for yet (no signed partner). Show those lines as enquire-only. `use_booking_flow` — the cart has the core transfer, which is sold only via `POST /api/v1/bookings` (`/book`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3546,7 +3549,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        error: "item_not_bookable";
+                        error: "item_not_bookable" | "use_booking_flow";
                         /** @description Slugs of the cart items that can't be paid for yet. */
                         notBookable: string[];
                     };

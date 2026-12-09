@@ -604,6 +604,10 @@ export const strings = {
   "action.ask_whatsapp": {
     "en": "Ask on WhatsApp",
     "th": "สอบถามทาง WhatsApp"
+  },
+  "error.use_booking_flow": {
+    "en": "Book the airport–island transfer on the booking page (it needs your flight).",
+    "th": "จองรถ+เรือจากสนามบินได้ที่หน้าจอง (ต้องใส่เที่ยวบิน)"
   }
 } as const;
 export type StringKey = keyof typeof strings;

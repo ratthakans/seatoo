@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findUserByPhone, upsertTraveler } from "@seatoo/server/db";
-import { verifyOtpCode } from "@seatoo/server/notifications";
+import { sandboxStaffLoginBlocked, verifyOtpCode } from "@seatoo/server/notifications";
 import { SESSION_COOKIE, createSession, sessionCookieOptions } from "@seatoo/server/auth";
 import { readJson } from "@/lib/api";
 
@@ -14,7 +14,10 @@ export async function POST(req: NextRequest) {
   if (digits.length < 9) return NextResponse.json({ error: "invalid_phone" }, { status: 400 });
   if (!(await verifyOtpCode(digits, String(body?.otp ?? "")))) return NextResponse.json({ error: "invalid_otp" }, { status: 400 });
 
-  const user = (await findUserByPhone(digits)) ?? (await upsertTraveler(digits, body?.name));
+  const existing = await findUserByPhone(digits);
+  // R-2: the test code (123456) must never open a staff account on production.
+  if (existing && sandboxStaffLoginBlocked(existing.role)) return NextResponse.json({ error: "invalid_otp" }, { status: 400 });
+  const user = existing ?? (await upsertTraveler(digits, body?.name));
   const client = body?.client === "app" ? "app" : "web";
   const session = await createSession(user.id, client);
   const res = NextResponse.json({ token: session.token, expiresAt: session.expiresAt, user });

@@ -192,4 +192,7 @@
 - UI: รายการไม่ bookable ห้ามมีปุ่มใส่ตะกร้า/จ่าย → แสดง "สอบถามทาง WhatsApp" (`SUPPORT_WHATSAPP`) ยังโชว์ข้อมูลและราคาอ้างอิงได้
 - `rating` / `reviews` ไม่มีใน domain แล้ว (ทั้ง catalog และ `RESORTS`) · server เติมให้จากรีวิวจริงเมื่อ ≥ 5 (`withVerifiedRatings`, ใช้ใน `/api/v1/catalog` และ `/catalog/{slug}`) · ไม่มีค่า = ไม่แสดงดาวเลย
 - Dart: `CatalogItem.rating` → `double?`, `reviews` → `int?`, เพิ่ม `bookable` (default false)
+- รถ+เรือ (`kind: transfer`) จ่ายผ่าน `/orders` ไม่ได้ → 409 `use_booking_flow` · ขายผ่าน `POST /api/v1/bookings` (`/book`) เท่านั้น (R-1)
+- `GET /orders/[code]` ซ่อนเลข ID เหมือน bookings (R-6) · `POST /ops/vouchers/{code}/redeem` เฉพาะ `pier`/`admin` (R-11)
+- Production: รหัสทดสอบ 123456 เข้าได้เฉพาะแขก ไม่ใช่ staff (R-2) · ต้องตั้ง `SEATOO_DRIVER_TOKEN_SECRET` หรือ `CRON_SECRET` (R-13)
 - ส่วนลดแพ็ก 5/8% คิดเฉพาะรายการที่ไม่ใช่ transfer · `POINTS_REDEMPTION_ENABLED = false` → server ไม่สนใจ `redeemPoints` (ยังได้แต้มตามปกติ)

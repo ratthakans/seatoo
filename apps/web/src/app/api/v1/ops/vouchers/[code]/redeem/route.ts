@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/api";
  * unlocking Operator Escrow T+1 payout immediately.
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
-  const auth = await requireRole(req, ["pier", "resort", "driver", "admin"]);
+  const auth = await requireRole(req, ["pier", "admin"]); // R-11: resorts/drivers no longer release operator payouts;
   if (auth instanceof NextResponse) return auth;
   const { code } = await ctx.params;
   const res = await redeemVoucher(code, `${auth.name} (${auth.role})`);

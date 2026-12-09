@@ -4,6 +4,7 @@
  * payment, issuing Color-Coded Offline QR Vouchers + Tomorrow's Briefing upon confirmation.
  */
 import { samePhone } from "@seatoo/domain/phone";
+import { maskId } from "./redact";
 import { calculatePointsEarned, calculatePointsRedemption, POINTS_REDEMPTION_ENABLED } from "@seatoo/domain/loyalty";
 import { ROUTES } from "@seatoo/domain/routes";
 import {
@@ -54,6 +55,10 @@ export async function createOrder(
   const evaluated = evaluateCart(input.items, { isBookable: opts.isBookable });
   if (evaluated.notBookable.length > 0) return { ok: false, error: "item_not_bookable", notBookable: evaluated.notBookable };
   if (evaluated.lines.length === 0) return { ok: false, error: "invalid_items" };
+  // The core transfer (airport → pier → island) is sold only through the concierge booking
+  // (/api/v1/bookings): flight check, 4-seat quota, dispatch, manifest and guarantee live there.
+  const transfers = evaluated.lines.filter((l) => l.kind === "transfer").map((l) => l.itemSlug);
+  if (transfers.length > 0) return { ok: false, error: "use_booking_flow", notBookable: [...new Set(transfers)] };
 
   const now = nowIso();
   const passengers: PassengerManifestEntry[] = Array.isArray(input.passengers)
@@ -143,6 +148,8 @@ export function redactOrderForGuest(order: MarketplaceOrder): MarketplaceOrder {
   void _idem;
   return {
     ...rest,
+    // R-6: anyone with the order code can open this, so ID numbers are masked like bookings.
+    passengers: order.passengers.map((p) => ({ ...p, idNumber: maskId(p.idNumber) })),
     vouchers: order.vouchers.map((v) => {
       const { magicToken: _omitted, ...safe } = v;
       void _omitted;

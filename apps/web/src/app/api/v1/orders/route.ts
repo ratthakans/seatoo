@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (!res.ok) {
-    if (res.error === "item_not_bookable")
+    if (res.error === "item_not_bookable" || res.error === "use_booking_flow")
       return NextResponse.json({ error: res.error, notBookable: res.notBookable ?? [] }, { status: 409 });
     return NextResponse.json({ error: res.error }, { status: 400 });
   }

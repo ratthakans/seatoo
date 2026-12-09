@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ShoppingBag, Sparkles } from "lucide-react";
+import { MARKETPLACE_CATALOG } from "@seatoo/domain/marketplace";
 import { evaluateCart, type CartEvaluation, type CartLineInput } from "@seatoo/domain/orders";
 import { useCurrency, useT } from "./providers";
 
@@ -21,6 +22,8 @@ interface CartContextValue {
 }
 
 const EMPTY_EVAL = evaluateCart([]);
+/** The core transfer is booked on /book, never paid in the cart (R-1) — keep it out of the cart totals. */
+const TRANSFER_SLUGS = new Set(MARKETPLACE_CATALOG.filter((i) => i.kind === "transfer").map((i) => i.slug));
 
 const CartContext = createContext<CartContextValue>({
   items: [],
@@ -85,7 +88,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems([]);
   }, []);
 
-  const evaluation = useMemo(() => evaluateCart(items), [items]);
+  const evaluation = useMemo(() => evaluateCart(items.filter((i) => !TRANSFER_SLUGS.has(i.itemSlug))), [items]);
 
   const value = useMemo<CartContextValue>(
     () => ({ items, evaluation, hydrated, addItem, removeItem, updateItemDate, updateItemPax, clearCart }),

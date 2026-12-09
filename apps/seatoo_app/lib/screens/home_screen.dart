@@ -35,6 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String _beachFilter = 'all';
   List<CatalogItem> _catalog = const [];
   bool _catalogLoaded = false;
+
+  /// R-10: the catalog failed to load → show an error + retry + WhatsApp, never bundled stand-ins.
+  bool _catalogError = false;
+  bool _catalogLoading = false;
   bool _loading = false;
   bool _finding = false;
   String? _error;
@@ -65,15 +69,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadCatalog() async {
     final routeId = _selectedIslandId;
+    if (mounted) setState(() => _catalogLoading = true);
     try {
       final app = AppScope.of(context);
       final items = await app.api.catalog(route: routeId);
       app.noteCatalog(items);
       if (mounted && routeId == _selectedIslandId) {
-        setState(() => _catalog = items);
+        setState(() {
+          _catalog = items;
+          _catalogError = false;
+        });
       }
     } catch (_) {
-      /* keep bundled fallback when offline or in minimal test stubs */
+      if (mounted && routeId == _selectedIslandId) setState(() => _catalogError = true);
+    } finally {
+      if (mounted) setState(() => _catalogLoading = false);
     }
   }
 
@@ -270,311 +280,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showResortBundleSheet(ResortBundle r) {
-    hapticTap();
-    final app = AppScope.of(context);
-    final t = app.t;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: SeaColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.78,
-        maxChildSize: 0.92,
-        minChildSize: 0.5,
-        builder: (_, controller) => ListView(
-          controller: controller,
-          padding: EdgeInsets.zero,
-          children: [
-            Stack(
-              children: [
-                AspectRatio(
-                  aspectRatio: 16 / 10,
-                  child: Image.asset(r.asset, fit: BoxFit.cover),
-                ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: CircleAvatar(
-                    backgroundColor: Colors.black54,
-                    child: IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 14,
-                  bottom: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: SeaColors.navy.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(SeaRadius.pill),
-                    ),
-                    child: Text(
-                      app.thai ? r.beachTh : r.beachEn,
-                      style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    r.name,
-                    style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    app.thai ? r.summaryTh : r.summaryEn,
-                    style: SeaType.style(SeaType.body, color: SeaColors.muted),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: SeaColors.seaLight,
-                      borderRadius: BorderRadius.circular(SeaRadius.md),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.sailing, color: SeaColors.sea, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                t('Seamless beach drop-off', 'ส่งตรงถึงหน้าหาดรีสอร์ต'),
-                                style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                app.thai ? r.dropPointTh : r.dropPointEn,
-                                style: SeaType.style(SeaType.small, color: SeaColors.ink),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final a in (app.thai ? r.amenitiesTh : r.amenitiesEn)) Pill(a, color: SeaColors.navy),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: SeaColors.background,
-                      borderRadius: BorderRadius.circular(SeaRadius.md),
-                      border: Border.all(color: SeaColors.hairline),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(t('SEATOO Round-Trip Transfer', 'แพ็กเกจรถ–เรือไป–กลับ SEATOO')),
-                            Text(
-                              '${baht(3400)} ${t('/ pax', '/ ท่าน')}',
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: SeaColors.navy),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(t('Resort stay guide rate', 'ราคาห้องพักเริ่มต้น (โดยประมาณ)')),
-                            Text(
-                              '${baht(r.pricePerNight)} ${t('/ night', '/ คืน')}',
-                              style: const TextStyle(fontWeight: FontWeight.w700, color: SeaColors.muted),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _openBook(initialStay: r.name);
-                      },
-                      icon: const Icon(Icons.directions_boat),
-                      label: Text(
-                        t('Book transfer to ${r.name} · ฿3,400', 'จองรถ–เรือส่งถึง ${r.name} · ฿3,400'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _launchWhatsApp(
-                          t(
-                            'Hi SEATOO, I would like a Room + Transfer package quote for ${r.name} on Koh Lipe.',
-                            'สวัสดี SEATOO สนใจแพ็กเกจห้องพัก + รถ–เรือ สำหรับ ${r.name} เกาะหลีเป๊ะ ครับ',
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
-                      label: Text(
-                        t('Request Room + Transfer Bundle (WhatsApp)', 'ขอราคาแพ็กเกจห้องพัก + รถ–เรือ (WhatsApp)'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showExperienceSheet(ExperiencePackage exp) {
-    hapticTap();
-    final app = AppScope.of(context);
-    final t = app.t;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: SeaColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Stack(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Image.asset(exp.asset, fit: BoxFit.cover),
-                  ),
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: CircleAvatar(
-                      backgroundColor: Colors.black54,
-                      child: IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 14,
-                    bottom: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: SeaColors.navy.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      ),
-                      child: Text(
-                        app.thai ? exp.durationTh : exp.durationEn,
-                        style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      app.thai ? exp.titleTh : exp.titleEn,
-                      style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      app.thai ? exp.subtitleTh : exp.subtitleEn,
-                      style: SeaType.style(SeaType.body, color: SeaColors.muted),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${t('From', 'เริ่มต้น')} ${baht(exp.priceFrom)} ${app.thai ? exp.unitTh : exp.unitEn}',
-                      style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.coral),
-                    ),
-                    const SizedBox(height: 12),
-                    for (final h in (app.thai ? exp.highlightsTh : exp.highlightsEn))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.check_circle, size: 18, color: SeaColors.ok),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(h)),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: SeaColors.navy),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _launchWhatsApp(
-                            t(
-                              'Hi SEATOO, I’d like to ask about "${exp.titleEn}".',
-                              'สวัสดี SEATOO ขอสอบถามเรื่อง "${exp.titleTh}"',
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: Text(seaLabel('action.ask_whatsapp', thai: app.thai)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _openBook();
-                        },
-                        child: Text(t('Book HDY → Koh Lipe transfer first', 'จองแพ็กเกจรถ–เรือ HDY → หลีเป๊ะก่อน')),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -676,10 +381,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .where((c) => c.routeId == island.routeId && c.kind == 'activity' && matchesZone(c))
         .toList();
     final liveStays = _catalog.where((c) => c.routeId == island.routeId && c.kind == 'stay' && matchesZone(c)).toList();
-    final islandResorts = seatooResortBundles
-        .where((r) => r.routeId == island.routeId && (_beachFilter == 'all' || r.beachKey == _beachFilter))
-        .toList();
-    final islandExperiences = seatooExperiences.where((e) => e.routeId == island.routeId).toList();
+    final catalogFailed = _catalogError && _catalog.where((c) => c.routeId == island.routeId).isEmpty;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -836,50 +538,33 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ];
               final activitiesBlock = <Widget>[
-                if ((_categoryFilter == 'all' || _categoryFilter == 'activity') &&
-                    (liveActivities.isNotEmpty || islandExperiences.isNotEmpty)) ...[
+                if ((_categoryFilter == 'all' || _categoryFilter == 'activity') && liveActivities.isNotEmpty) ...[
                   _SectionHeader(
                     title: zoneLabel != null
                         ? t('Sea trips around $zoneLabel', 'ทริปดำน้ำ & ล่องเรือโซน$zoneLabel')
                         : t('Diving, boats & sea experiences', 'แพ็กเกจดำน้ำ ล่องเรือ & กิจกรรมทางน้ำ'),
                     subtitle: t(
-                      'Vetted local captains & dive centers — with Weather Promise',
-                      'กัปตันและร้านดำน้ำคัดสรร พร้อมรับประกันสภาพอากาศ',
+                      'Local captains & dive centres we work with',
+                      'กัปตันและร้านดำน้ำท้องถิ่นที่ร่วมงานกับเรา',
                     ),
                   ),
-                  if (liveActivities.isNotEmpty)
-                    SizedBox(
-                      height: 266,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: liveActivities.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) => _CatalogActivityCard(
-                          item: liveActivities[i],
-                          onTap: () => _openCatalogItem(liveActivities[i]),
-                        ),
-                      ),
-                    )
-                  else if (islandExperiences.isNotEmpty)
-                    SizedBox(
-                      height: 256,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: islandExperiences.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) => _ExperienceCard(
-                          exp: islandExperiences[i],
-                          onTap: () => _showExperienceSheet(islandExperiences[i]),
-                        ),
+                  SizedBox(
+                    height: 266,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: liveActivities.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => _CatalogActivityCard(
+                        item: liveActivities[i],
+                        onTap: () => _openCatalogItem(liveActivities[i]),
                       ),
                     ),
+                  ),
                 ],
               ];
               final staysBlock = <Widget>[
-                if ((_categoryFilter == 'all' || _categoryFilter == 'stay') &&
-                    (liveStays.isNotEmpty || islandResorts.isNotEmpty)) ...[
+                if ((_categoryFilter == 'all' || _categoryFilter == 'stay') && liveStays.isNotEmpty) ...[
                   _SectionHeader(
                     title: zoneLabel != null
                         ? t('Stays on $zoneLabel', 'ที่พักติดหาด · $zoneLabel')
@@ -889,37 +574,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       'เลือกหาดและรีสอร์ตที่ใช่ เรือหางยาวเทียบส่งถึงหน้าหาด',
                     ),
                   ),
-                  if (liveStays.isNotEmpty)
-                    SizedBox(
-                      height: 286,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: liveStays.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) =>
-                            _CatalogStayCard(item: liveStays[i], onTap: () => _openCatalogItem(liveStays[i])),
-                      ),
-                    )
-                  else
-                    SizedBox(
-                      height: 286,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: islandResorts.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) => _ResortBundleCard(
-                          bundle: islandResorts[i],
-                          onTap: () => _showResortBundleSheet(islandResorts[i]),
-                        ),
-                      ),
+                  SizedBox(
+                    height: 286,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: liveStays.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) =>
+                          _CatalogStayCard(item: liveStays[i], onTap: () => _openCatalogItem(liveStays[i])),
                     ),
+                  ),
                 ],
               ];
+              final catalogErrorBlock = <Widget>[
+                if (catalogFailed && _categoryFilter != 'transfer')
+                  _CatalogErrorCard(island: island, loading: _catalogLoading, onRetry: _loadCatalog),
+              ];
               return zoneObj != null
-                  ? [...staysBlock, ...activitiesBlock, ...transfersBlock]
-                  : [...transfersBlock, ...activitiesBlock, ...staysBlock];
+                  ? [...catalogErrorBlock, ...staysBlock, ...activitiesBlock, ...transfersBlock]
+                  : [...transfersBlock, ...catalogErrorBlock, ...activitiesBlock, ...staysBlock];
             }(),
             // How SEATOO Works
             _SectionHeader(title: t('How it works', 'เดินทางกับ SEATOO ง่ายใน 3 ขั้นตอน')),
@@ -1011,7 +685,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       t(
                         'Resorts, boat schedules and pricing go live once our local Pier Host and speedboat contracts are verified on site.',
-                        'รายชื่อรีสอร์ต ตารางเรือ และราคาจะเปิดแสดงเมื่อทีม Pier Host และสัญญารถ–เรือหน้างานพร้อม 100%',
+                        'รายชื่อรีสอร์ต ตารางเรือ และราคาจะเปิดแสดงเมื่อทีม Pier Host และสัญญารถ–เรือหน้างานพร้อม',
                       ),
                       style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                     ),
@@ -1999,10 +1673,10 @@ class _FlagshipPackageCard extends StatelessWidget {
     final app = AppScope.of(context);
     final t = app.t;
     final perks = [
-      (Icons.airport_shuttle_outlined, t('HDY Gate 4 VIP Van', 'รถตู้ VIP รับที่ Gate 4')),
+      (Icons.airport_shuttle_outlined, t('HDY Gate 4 van', 'รถตู้รับที่ Gate 4')),
       (Icons.directions_boat_outlined, t('Pak Bara Speedboat', 'สปีดโบ๊ท + Pier Host')),
       (Icons.sailing_outlined, t('Cashless Longtail', 'เรือหางยาวส่งถึงหาด')),
-      (Icons.verified_user_outlined, t('Missed-Boat Guarantee', 'รับประกันตกรอบเรือ')),
+      (Icons.verified_user_outlined, t('Arrival guarantee (eligible flights)', 'การันตีต่อเรือ (ตามเงื่อนไข)')),
     ];
     return Card(
       key: const Key('pkg-flagship'),
@@ -2097,167 +1771,62 @@ class _FlagshipPackageCard extends StatelessWidget {
   }
 }
 
-class _ResortBundleCard extends StatelessWidget {
-  const _ResortBundleCard({required this.bundle, required this.onTap});
-  final ResortBundle bundle;
-  final VoidCallback onTap;
+/// R-10: the catalog didn't load — say so, offer a retry and WhatsApp. No bundled resorts or prices.
+class _CatalogErrorCard extends StatelessWidget {
+  const _CatalogErrorCard({required this.island, required this.loading, required this.onRetry});
+  final IslandDestination island;
+  final bool loading;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final t = app.t;
-    return SizedBox(
-      width: 244,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    height: 132,
-                    width: double.infinity,
-                    child: Image.asset(bundle.asset, fit: BoxFit.cover),
-                  ),
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: SeaColors.navy.withValues(alpha: 0.82),
-                        borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      ),
-                      child: Text(
-                        app.thai ? bundle.beachTh : bundle.beachEn,
-                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        bundle.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        app.thai ? bundle.summaryTh : bundle.summaryEn,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: SeaType.style(SeaType.caption, color: SeaColors.muted),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${t('Transfer', 'รถ–เรือ')} ฿3,400 · ${t('Stay', 'พัก')} ${baht(bundle.pricePerNight)}+',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, size: 18, color: SeaColors.navy),
-                        ],
-                      ),
-                    ],
+    return Card(
+      key: const Key('catalog-error'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.cloud_off_outlined, size: 18, color: SeaColors.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    seaErrorText('network', thai: app.thai),
+                    style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ExperienceCard extends StatelessWidget {
-  const _ExperienceCard({required this.exp, required this.onTap});
-  final ExperiencePackage exp;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final t = app.t;
-    return SizedBox(
-      width: 216,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    height: 112,
-                    width: double.infinity,
-                    child: Image.asset(exp.asset, fit: BoxFit.cover),
+              ],
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('catalog-retry'),
+              onPressed: loading ? null : onRetry,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: Text(seaLabel('action.retry', thai: app.thai)),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const Key('catalog-ask-whatsapp'),
+              style: FilledButton.styleFrom(backgroundColor: SeaColors.navy),
+              onPressed: () {
+                hapticTap();
+                openSeatooWhatsApp(
+                  context,
+                  t(
+                    'Hi SEATOO, I’d like to ask about stays and sea trips on ${island.nameEn}.',
+                    'สวัสดี SEATOO ขอสอบถามเรื่องที่พักและทริปทะเลบน${island.nameTh}',
                   ),
-                  Positioned(
-                    bottom: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      ),
-                      child: Text(
-                        app.thai ? exp.durationTh : exp.durationEn,
-                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(11),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        app.thai ? exp.titleTh : exp.titleEn,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        app.thai ? exp.subtitleTh : exp.subtitleEn,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: SeaType.style(SeaType.caption, color: SeaColors.muted),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${t('From', 'เริ่มต้น')} ${baht(exp.priceFrom)} ${app.thai ? exp.unitTh : exp.unitEn}',
-                        style: SeaType.style(SeaType.caption, weight: FontWeight.w800, color: SeaColors.coral),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+                );
+              },
+              icon: const Icon(Icons.chat_bubble_outline, size: 18),
+              label: Text(seaLabel('action.ask_whatsapp', thai: app.thai)),
+            ),
+          ],
         ),
       ),
     );
@@ -2275,18 +1844,15 @@ class _HowItWorksCard extends StatelessWidget {
         '1',
         Icons.flight_land,
         t('Land at Hat Yai (HDY) Gate 4', 'ลงเครื่องหาดใหญ่ (HDY) ออก Gate 4'),
-        t(
-          'Driver & van plate sent on WhatsApp · ~2 h VIP van ride',
-          'ส่งชื่อคนขับและทะเบียนรถทาง WhatsApp · รถตู้ VIP ~2 ชม.',
-        ),
+        t('Driver & van plate sent on WhatsApp · ~2 h van ride', 'ส่งชื่อคนขับและทะเบียนรถทาง WhatsApp · รถตู้ ~2 ชม.'),
       ),
       (
         '2',
         Icons.anchor,
-        t('Fast-Track at Pak Bara Counter B', 'Fast-Track ท่าเรือปากบารา Counter B'),
+        t('Check in at Pak Bara Pier', 'เช็กอินที่ท่าเรือปากบารา'),
         t(
-          'Our Pier Host checks you in & boards your speedboat (~1.5 h)',
-          'Pier Host ต้อนรับ พาเช็กอินขึ้นสปีดโบ๊ทไม่ต้องต่อคิว (~1.5 ชม.)',
+          'Show your QR to our Pier Host, then board the speedboat (~1.5 h)',
+          'แสดง QR กับ Pier Host แล้วขึ้นสปีดโบ๊ท (~1.5 ชม.)',
         ),
       ),
       (
@@ -2429,9 +1995,14 @@ class _TrustGuaranteeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppScope.of(context).t;
     final items = [
-      (Icons.verified_user_outlined, t('TAT Licensed Tour Operator', 'จดทะเบียนใบอนุญาต ททท. ถูกต้อง')),
       (Icons.event_available_outlined, t('Free date change ≥48 h prior', 'เลื่อนวันเดินทางฟรี ล่วงหน้า ≥48 ชม.')),
-      (Icons.hotel_outlined, t('Missed-boat hotel & rebooking covered', 'คุ้มครองเลื่อนเรือ + ที่พักหากไฟลท์ดีเลย์')),
+      (
+        Icons.verified_user_outlined,
+        t(
+          'Arrival guarantee for eligible flights · terms on seatoo.co',
+          'การันตีต่อเรือสำหรับไฟลท์ที่เข้าเงื่อนไข · ดูเงื่อนไขที่ seatoo.co',
+        ),
+      ),
       (Icons.lock_outline, t('Stripe encrypted payment · THB', 'ชำระเงินปลอดภัยผ่าน Stripe (บาท)')),
     ];
     return Card(
@@ -2443,7 +2014,7 @@ class _TrustGuaranteeCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              t('Book with total peace of mind', 'จองได้อย่างสบายใจ 100%'),
+              t('Before you book', 'ก่อนจอง'),
               style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
             ),
             const SizedBox(height: 8),
@@ -2555,7 +2126,7 @@ class _CatalogActivityCard extends StatelessWidget {
                   SizedBox(
                     height: 122,
                     width: double.infinity,
-                    child: Image.asset(catalogAssetPath(item.image), fit: BoxFit.cover),
+                    child: CatalogPhoto(image: item.image),
                   ),
                   Positioned(
                     top: 8,
@@ -2664,7 +2235,7 @@ class _CatalogStayCard extends StatelessWidget {
                   SizedBox(
                     height: 132,
                     width: double.infinity,
-                    child: Image.asset(catalogAssetPath(item.image), fit: BoxFit.cover),
+                    child: CatalogPhoto(image: item.image),
                   ),
                   if (item.beachLabel != null)
                     Positioned(

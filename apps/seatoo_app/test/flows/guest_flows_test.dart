@@ -77,6 +77,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('eligible')), findsOneWidget);
+    // R-10: no add-on chips with unsigned experiences or prices.
+    expect(find.byType(FilterChip), findsNothing);
     for (final i in [0, 1]) {
       await tester.enterText(find.byKey(Key('name-$i')), 'Traveller $i');
       await tester.enterText(find.byKey(Key('id-$i')), 'P00$i');
@@ -95,6 +97,9 @@ void main() {
     expect(body['flightCode'], 'FD3102');
     expect(body['pdpaAccepted'], true);
     expect((body['passengers'] as List).length, 2);
+    // R-10: nothing extra is written into the stay / room field.
+    expect(body['roomNumber'], isNull);
+    expect(post.body, isNot(contains('Add-ons')));
 
     // Back on the trip screen of the code the server returned, waiting for payment.
     expect(find.widgetWithText(AppBar, 'ST-NEW001'), findsOneWidget);

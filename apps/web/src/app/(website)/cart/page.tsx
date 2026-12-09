@@ -3,7 +3,7 @@ import { addDays } from "@seatoo/domain/clock";
 import { today } from "@seatoo/server/db";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
-import { TripCartClient } from "@/components/website/trip-cart-client";
+import { TripCartClient } from "@/components/booking/trip-cart-client";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("ตะกร้าทริป & ชำระเงินครั้งเดียว", "Unified Trip Cart & Checkout"),
     description: t(
-      "ชำระเงินรถ–เรือ HDY → ปากบารา → เกาะหลีเป๊ะ ไป–กลับ ครั้งเดียว พร้อม QR Wallet ใช้งานออฟไลน์",
-      "Pay once for the HDY → Pak Bara → Koh Lipe round trip and get an offline QR wallet.",
+      "ตะกร้าสำหรับที่พักและทริปทะเล · รถ+เรือ HDY → ปากบารา → เกาะหลีเป๊ะ จองที่หน้าจอง",
+      "Trip Cart for stays and sea trips · book the HDY → Pak Bara → Koh Lipe transfer on the booking page.",
     ),
   };
 }

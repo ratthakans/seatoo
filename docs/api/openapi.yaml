@@ -2017,14 +2017,14 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "409":
-          description: "`item_not_bookable` — the cart has an item that can't be paid for yet (no signed partner). Show those lines as enquire-only."
+          description: "`item_not_bookable` — the cart has an item that can't be paid for yet (no signed partner). Show those lines as enquire-only. `use_booking_flow` — the cart has the core transfer, which is sold only via `POST /api/v1/bookings` (`/book`)."
           content:
             application/json:
               schema:
                 type: object
                 required: [error, notBookable]
                 properties:
-                  error: { type: string, enum: [item_not_bookable] }
+                  error: { type: string, enum: [item_not_bookable, use_booking_flow] }
                   notBookable:
                     type: array
                     description: Slugs of the cart items that can't be paid for yet.
@@ -2156,6 +2156,7 @@ paths:
   /api/v1/ops/vouchers/{code}/redeem:
     post:
       tags: [Ops]
+      description: "Roles: `pier`, `admin` only (R-11) — resorts and drivers can't release operator payouts."
       operationId: redeemOpsVoucher
       summary: Redeem a Color-Coded QR Voucher and unlock Operator Escrow T+1 payout
       security:

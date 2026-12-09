@@ -35,18 +35,36 @@ class AppState extends ChangeNotifier {
   /// Booking codes this phone has opened or created (works without signing in).
   List<String> savedCodes = [];
 
-  /// Marketplace Trip Wallet order codes (`SO-…`) saved locally for 100% offline access.
+  /// Marketplace Trip Wallet order codes (`SO-…`) saved locally for offline access.
   List<String> savedOrderCodes = [];
 
-  /// Unified Trip Cart (Transfers + Stays + Activities) for single checkout.
+  /// Trip Cart for partner stays & activities (`POST /api/v1/orders`).
+  /// R-1: the airport–island transfer is never sold through the cart — it is booked on BookScreen
+  /// (flight-based, pay on the web `/booking/[code]`). Old carts may still hold a transfer line;
+  /// it is shown as "book on the booking screen" and never sent to `createOrder`.
   List<CartLineDraft> cart = [];
 
-  int get cartSubtotal => cart.fold(0, (sum, e) => sum + e.lineTotalThb);
-  int get cartPillarCount => cart.map((e) => e.kind).toSet().length;
+  /// Slugs the server answered `409 use_booking_flow` for (besides every `kind == transfer` line).
+  final Set<String> _bookingFlowSlugs = {};
+
+  /// True when this line must be booked on BookScreen instead of the cart.
+  bool needsBookingFlow(CartLineDraft line) => line.kind == 'transfer' || _bookingFlowSlugs.contains(line.itemSlug);
+
+  /// The server answered `409 use_booking_flow` for these slugs.
+  void markBookingFlow(Iterable<String> slugs) {
+    _bookingFlowSlugs.addAll(slugs);
+    notifyListeners();
+  }
+
+  /// Lines that go into `createOrder` (everything except transfers).
+  List<CartLineDraft> get cartOrderLines => cart.where((e) => !needsBookingFlow(e)).toList();
+
+  int get cartSubtotal => cartOrderLines.fold(0, (sum, e) => sum + e.lineTotalThb);
+  int get cartPillarCount => cartOrderLines.map((e) => e.kind).toSet().length;
   double get cartBundleRate => cartPillarCount >= 3 ? 0.08 : (cartPillarCount == 2 ? 0.05 : 0);
 
   /// GL-3: the server's bundle discount never applies to the core transfer — only partner stays/activities.
-  int get _cartDiscountableThb => cart.where((e) => e.kind != 'transfer').fold(0, (sum, e) => sum + e.lineTotalThb);
+  int get _cartDiscountableThb => cartOrderLines.fold(0, (sum, e) => sum + e.lineTotalThb);
   int get cartBundleDiscount => cartBundleRate > 0 ? ((_cartDiscountableThb * cartBundleRate) / 10).round() * 10 : 0;
   int get cartTotal => (cartSubtotal - cartBundleDiscount).clamp(0, 99999999);
 
@@ -70,12 +88,18 @@ class AppState extends ChangeNotifier {
 
   bool isBookableSlug(String slug) => _bookableBySlug[slug] == true;
 
-  /// Cart lines guests can pay for (the API marked the item `bookable`).
-  bool canPayLine(CartLineDraft line) => isBookableSlug(line.itemSlug);
+  /// Cart lines guests can pay for in the cart (the API marked the item `bookable`, and it isn't a transfer).
+  bool canPayLine(CartLineDraft line) => !needsBookingFlow(line) && isBookableSlug(line.itemSlug);
 
-  bool get cartPayable => cart.isNotEmpty && cart.every(canPayLine);
+  /// Every line that would be sent to `createOrder` can be paid for. Transfer lines are left out, not blocking.
+  bool get cartPayable {
+    final lines = cartOrderLines;
+    return lines.isNotEmpty && lines.every(canPayLine);
+  }
 
+  /// Adds a stay/activity line. R-1: transfers are refused — open BookScreen for those.
   void addToCart(CartLineDraft draft) {
+    if (needsBookingFlow(draft)) return;
     cart = [...cart, draft];
     notifyListeners();
   }

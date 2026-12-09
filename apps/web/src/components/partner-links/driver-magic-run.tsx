@@ -5,9 +5,9 @@ import { CarFront, CheckCircle2, Loader2, MapPin, Navigation, Phone, Plane, Ship
 import { SUPPORT_PHONE } from "@seatoo/domain/contact";
 import { label } from "@seatoo/design-tokens";
 import { Button, Card, Skeleton } from "@/components/shared/ui";
-import { ApiError, conciergeApi, errorText } from "./concierge-api";
+import { ApiError, errorText, partnerLinksApi } from "./partner-links-api";
 
-type RunData = Awaited<ReturnType<typeof conciergeApi.driverMagicRun>>;
+type RunData = Awaited<ReturnType<typeof partnerLinksApi.driverMagicRun>>;
 
 const STEPS: { event: "at_gate_4" | "picked_up" | "arrived_pier"; th: string; sub: string }[] = [
   { event: "at_gate_4", th: "1. ถึง Gate 4 รอรับแขกแล้ว", sub: "แจ้งแขกบนตั๋วและบันทึกเวลาถึงสนามบิน" },
@@ -29,7 +29,7 @@ export function DriverMagicRun({ token }: { token: string }) {
 
   const load = useCallback(async () => {
     try {
-      setData(await conciergeApi.driverMagicRun(token));
+      setData(await partnerLinksApi.driverMagicRun(token));
       setError("");
     } catch (e) {
       setError(e instanceof ApiError ? e.code : "server_error");
@@ -44,7 +44,7 @@ export function DriverMagicRun({ token }: { token: string }) {
     setBusy(event);
     setToast("");
     try {
-      const res = await conciergeApi.driverMagicEvent({ magicToken: token, event });
+      const res = await partnerLinksApi.driverMagicEvent({ magicToken: token, event });
       setToast(
         event === "arrived_pier"
           ? res.pierWelcomeSent

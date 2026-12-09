@@ -1,5 +1,5 @@
 import { SiteShell } from "@/components/shared/shell";
-import { OperatorMagicRun } from "@/components/booking/operator-magic-run";
+import { OperatorMagicRun } from "@/components/partner-links/operator-magic-run";
 
 export const dynamic = "force-dynamic";
 

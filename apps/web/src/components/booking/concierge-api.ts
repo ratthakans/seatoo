@@ -114,23 +114,6 @@ export const conciergeApi = {
         body: JSON.stringify(body),
       },
     ),
-  driverMagicRun: (token: string) =>
-    call<{
-      code: string;
-      date: string;
-      boat: string;
-      leadName: string;
-      pax: number;
-      flight: { code: string; scheduledArrival: string };
-      dispatch: { driverName: string; vanPlate: string; vanTime: string; pickupPoint: string; status: string };
-      telemetry: Record<string, string | undefined>;
-      guaranteeStatus: string | null;
-    }>(`/api/v1/driver/magic/${encodeURIComponent(token)}`),
-  driverMagicEvent: (body: { magicToken: string; event: "at_gate_4" | "picked_up" | "arrived_pier" }) =>
-    call<{ ok: boolean; bookingCode: string; status: string; pierWelcomeSent: boolean }>("/api/v1/driver/events", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
 };
 
 /** Old or client-side codes → the design-token key that has the same meaning. */

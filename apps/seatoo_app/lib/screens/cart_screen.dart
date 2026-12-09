@@ -5,13 +5,17 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../enquire.dart';
 import '../ui.dart';
+import 'book_screen.dart';
 import 'order_wallet_screen.dart';
+import 'trip_screen.dart';
 
 /// Native Unified Trip Cart & 1-Checkout Screen (SEATOO v10.1 Phase 2):
 /// - Smart 5-Day Tarutao Park-Fee Deduplication Banner
 /// - Time-Conflict Guard with 1-tap "+1 Day" fix
 /// - Bundle discount shown only when the cart has stays/activities that get it (GL-3; server decides)
 /// - Items the API doesn't mark `bookable` can't be paid for (GL-2)
+/// - R-1: the airport–island transfer is never paid here. An old transfer line is shown as
+///   "book on the booking screen" (opens BookScreen) and is never sent to `createOrder`.
 /// - Single guest contact form + PromptPay / Card Checkout → Color-Coded Offline QR Wallet
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -28,8 +32,20 @@ class _CartScreenState extends State<CartScreen> {
   bool _busy = false;
   bool _prefilled = false;
 
-  /// Set when the server answered `409 item_not_bookable` without naming the lines; cleared when the cart changes.
+  /// Set when the server answered `409 item_not_bookable` / `use_booking_flow` without naming the lines;
+  /// cleared when the cart changes.
   bool _serverSaysNotBookable = false;
+
+  /// R-1: book a transfer line on BookScreen (flight-based); on success drop the line and open the ticket.
+  Future<void> _bookTransfer(AppState app, CartLineDraft line) async {
+    hapticTap();
+    final code = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const BookScreen()));
+    if (code == null || !mounted) return;
+    _remove(app, line.id);
+    await app.rememberCode(code);
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripScreen(code: code)));
+  }
 
   void _remove(AppState app, String id) {
     app.removeFromCart(id);
@@ -102,8 +118,9 @@ class _CartScreenState extends State<CartScreen> {
     setState(() => _busy = true);
     try {
       // GL-3: points redemption is off — guests still earn points, nothing is redeemed here.
+      // R-1: transfer lines are never sent — they are booked on BookScreen.
       final created = await app.api.createOrder(
-        items: app.cart,
+        items: app.cartOrderLines,
         contactName: _name.text.trim(),
         contactPhone: _phone.text.trim(),
         email: _email.text.trim().isEmpty ? null : _email.text.trim(),
@@ -137,7 +154,16 @@ class _CartScreenState extends State<CartScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      if (e.code == 'item_not_bookable') {
+      if (e.code == 'use_booking_flow') {
+        // R-1: the server refuses transfers in the cart → mark the named lines "book on the booking screen".
+        final slugs = (e.body?['notBookable'] as List? ?? const []).whereType<String>().toList();
+        if (slugs.isNotEmpty) {
+          app.markBookingFlow(slugs);
+        } else {
+          setState(() => _serverSaysNotBookable = true);
+        }
+        showSnack(context, seaErrorText('use_booking_flow', thai: app.thai), error: true);
+      } else if (e.code == 'item_not_bookable') {
         // The 409 names the exact slugs → mark only those lines; if it doesn't, block the whole cart.
         final slugs = (e.body?['notBookable'] as List? ?? const []).whereType<String>().toList();
         if (slugs.isNotEmpty) {
@@ -164,6 +190,9 @@ class _CartScreenState extends State<CartScreen> {
     final conflicts = _findConflicts(items);
     final payableThb = app.cartTotal;
     final canPay = app.cartPayable && !_serverSaysNotBookable;
+    final orderLines = app.cartOrderLines;
+    final transferLines = items.where(app.needsBookingFlow).toList();
+    final showNotBookable = _serverSaysNotBookable || orderLines.any((l) => !app.canPayLine(l));
     final userPts = app.user?.points;
 
     return Scaffold(
@@ -184,8 +213,8 @@ class _CartScreenState extends State<CartScreen> {
                     const SizedBox(height: 6),
                     Text(
                       t(
-                        'Add your HDY → Koh Lipe transfer to get started.',
-                        'เพิ่มแพ็กเกจรถ–เรือ หาดใหญ่ → หลีเป๊ะ เพื่อเริ่มวางแผนทริป',
+                        'Add stays or sea trips here. Book the airport transfer on the booking screen.',
+                        'เพิ่มที่พักหรือทริปทะเลได้ที่นี่ ส่วนรถ+เรือจากสนามบินจองที่หน้าจอง',
                       ),
                       textAlign: TextAlign.center,
                       style: SeaType.style(SeaType.small, color: SeaColors.muted),
@@ -224,7 +253,7 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
 
-                if (!canPay)
+                if (showNotBookable)
                   Container(
                     key: const Key('cart-not-bookable'),
                     margin: const EdgeInsets.only(bottom: 12),
@@ -288,7 +317,48 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
 
-                for (final line in items)
+                for (final line in transferLines)
+                  Card(
+                    key: Key('cart-line-${line.id}'),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                            leading: const CircleAvatar(
+                              backgroundColor: SeaColors.navy,
+                              child: Icon(Icons.directions_boat, color: Colors.white, size: 18),
+                            ),
+                            title: Text(line.title.of(lang), maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(
+                              key: Key('cart-booking-flow-${line.id}'),
+                              seaErrorText('use_booking_flow', thai: app.thai),
+                            ),
+                            trailing: IconButton(
+                              key: Key('cart-remove-${line.id}'),
+                              onPressed: () => _remove(app, line.id),
+                              icon: const Icon(Icons.delete_outline, color: SeaColors.danger),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: FilledButton.icon(
+                              key: Key('cart-open-book-${line.id}'),
+                              style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                              onPressed: () => _bookTransfer(app, line),
+                              icon: const Icon(Icons.flight_land, size: 18),
+                              label: Text(t('Open the booking screen', 'ไปหน้าจอง')),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                for (final line in orderLines)
                   Card(
                     key: Key('cart-line-${line.id}'),
                     margin: const EdgeInsets.only(bottom: 10),
@@ -324,127 +394,129 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
 
-                const SizedBox(height: 8),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(t('Subtotal', 'ยอดรวม')),
-                            Text(app.money(app.cartSubtotal), style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (orderLines.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(t('Subtotal', 'ยอดรวม')),
+                              Text(app.money(app.cartSubtotal), style: const TextStyle(fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                          if (app.cartBundleDiscount > 0) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  t(
+                                    'Trip Bundle (-${(app.cartBundleRate * 100).round()}%)',
+                                    'ส่วนลด Bundle (-${(app.cartBundleRate * 100).round()}%)',
+                                  ),
+                                  style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w700),
+                                ),
+                                Text(
+                                  '-${app.money(app.cartBundleDiscount)}',
+                                  style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
                           ],
-                        ),
-                        if (app.cartBundleDiscount > 0) ...[
-                          const SizedBox(height: 6),
+                          if (userPts != null && userPts > 0) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              key: const Key('cart-points-balance'),
+                              t('Your SEATOO Points: $userPts pts', 'คะแนน SEATOO Points ของคุณ: $userPts แต้ม'),
+                              style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                            ),
+                          ],
+                          const Divider(height: 20),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                t(
-                                  'Trip Bundle (-${(app.cartBundleRate * 100).round()}%)',
-                                  'ส่วนลด Bundle (-${(app.cartBundleRate * 100).round()}%)',
-                                ),
-                                style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w700),
+                                t('Total', 'ยอดชำระสุทธิ'),
+                                style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
                               ),
-                              Text(
-                                '-${app.money(app.cartBundleDiscount)}',
-                                style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w800),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    app.money(payableThb),
+                                    style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
+                                  ),
+                                  if (app.currency != 'THB')
+                                    Text(
+                                      'Settled in THB (${baht(payableThb)})',
+                                      style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                                    ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                        if (userPts != null && userPts > 0) ...[
                           const SizedBox(height: 6),
                           Text(
-                            key: const Key('cart-points-balance'),
-                            t('Your SEATOO Points: $userPts pts', 'คะแนน SEATOO Points ของคุณ: $userPts แต้ม'),
-                            style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                            t(
+                              '+${(payableThb ~/ 100) * 10} SEATOO Points earned on this trip',
+                              'รับคะแนนสะสม +${(payableThb ~/ 100) * 10} SEATOO Points จากทริปนี้',
+                            ),
+                            style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: _name,
+                            decoration: InputDecoration(labelText: t('Lead traveller name *', 'ชื่อ–นามสกุลผู้จอง *')),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            decoration: InputDecoration(labelText: t('Phone / WhatsApp *', 'เบอร์โทร / WhatsApp *')),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              labelText: t('Email (optional)', 'อีเมลรับ QR Wallet (ไม่บังคับ)'),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          SegmentedButton<String>(
+                            segments: [
+                              const ButtonSegment(value: 'promptpay', label: Text('PromptPay')),
+                              const ButtonSegment(value: 'express', label: Text('Apple / G Pay')),
+                              ButtonSegment(value: 'card', label: Text(t('Card', 'บัตร'))),
+                            ],
+                            selected: {_method},
+                            onSelectionChanged: (s) => setState(() => _method = s.first),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            key: const Key('cart-checkout-btn'),
+                            style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                            onPressed: _busy || !canPay ? null : _checkout,
+                            child: Text(
+                              _busy
+                                  ? t('Confirming...', 'กำลังออก QR Wallet...')
+                                  : t(
+                                      'Pay ${app.money(payableThb)} & Issue QR Wallet',
+                                      'ชำระเงิน ${app.money(payableThb)} & ออก QR ทันที',
+                                    ),
+                            ),
                           ),
                         ],
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              t('Total', 'ยอดชำระสุทธิ'),
-                              style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  app.money(payableThb),
-                                  style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
-                                ),
-                                if (app.currency != 'THB')
-                                  Text(
-                                    'Settled in THB (${baht(payableThb)})',
-                                    style: SeaType.style(SeaType.caption, color: SeaColors.muted),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          t(
-                            '+${(payableThb ~/ 100) * 10} SEATOO Points earned on this trip',
-                            'รับคะแนนสะสม +${(payableThb ~/ 100) * 10} SEATOO Points จากทริปนี้',
-                          ),
-                          style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),
-                        ),
-                        const SizedBox(height: 16),
-                        TextField(
-                          controller: _name,
-                          decoration: InputDecoration(labelText: t('Lead traveller name *', 'ชื่อ–นามสกุลผู้จอง *')),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _phone,
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(labelText: t('Phone / WhatsApp *', 'เบอร์โทร / WhatsApp *')),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: InputDecoration(
-                            labelText: t('Email (optional)', 'อีเมลรับ QR Wallet (ไม่บังคับ)'),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        SegmentedButton<String>(
-                          segments: [
-                            const ButtonSegment(value: 'promptpay', label: Text('PromptPay')),
-                            const ButtonSegment(value: 'express', label: Text('Apple / G Pay')),
-                            ButtonSegment(value: 'card', label: Text(t('Card', 'บัตร'))),
-                          ],
-                          selected: {_method},
-                          onSelectionChanged: (s) => setState(() => _method = s.first),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          key: const Key('cart-checkout-btn'),
-                          style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
-                          onPressed: _busy || !canPay ? null : _checkout,
-                          child: Text(
-                            _busy
-                                ? t('Confirming...', 'กำลังออก QR Wallet...')
-                                : t(
-                                    'Pay ${app.money(payableThb)} & Issue QR Wallet',
-                                    'ชำระเงิน ${app.money(payableThb)} & ออก QR ทันที',
-                                  ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
     );

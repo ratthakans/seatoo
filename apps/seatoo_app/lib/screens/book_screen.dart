@@ -3,7 +3,6 @@ import 'package:seatoo_api/seatoo_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
-import '../packages_catalog.dart';
 import '../ui.dart';
 
 /// Book: date + flight → live eligibility/seats → travellers → create booking.
@@ -41,7 +40,6 @@ class _BookScreenState extends State<BookScreen> {
   final _email = TextEditingController();
   final _roomNumber = TextEditingController();
   String? _returnBoat;
-  final Set<String> _selectedAddOns = {};
   bool _pdpa = false;
   bool _pdpaError = false;
   final _pdpaKey = GlobalKey();
@@ -175,15 +173,7 @@ class _BookScreenState extends State<BookScreen> {
       _error = null;
     });
     try {
-      final stayBase = _roomNumber.text.trim();
-      final addOnNames = [
-        for (final exp in seatooExperiences)
-          if (_selectedAddOns.contains(exp.id)) exp.titleEn,
-      ];
-      final combinedStay = [
-        if (stayBase.isNotEmpty) stayBase,
-        if (addOnNames.isNotEmpty) 'Add-ons: ${addOnNames.join(', ')}',
-      ].join(' · ');
+      final stay = _roomNumber.text.trim();
       final b = await app.api.createBooking(
         flightCode: _avail!.eligibility.flightCode,
         date: _date,
@@ -192,7 +182,7 @@ class _BookScreenState extends State<BookScreen> {
         contactPhone: _phone.text.trim(),
         whatsapp: _whatsapp.text.trim(),
         email: _email.text.trim(),
-        roomNumber: combinedStay.isEmpty ? null : combinedStay,
+        roomNumber: stay.isEmpty ? null : stay,
         returnBoat: _returnBoat,
         passengers: [for (final t in _travellers) NewPassenger(t.name.text.trim(), t.id.text.trim(), t.nationality)],
         pdpaAccepted: _pdpa,
@@ -320,8 +310,8 @@ class _BookScreenState extends State<BookScreen> {
                 Expanded(
                   child: Text(
                     t(
-                      '฿3,400 round trip includes HDY Gate 4 VIP van, Pak Bara speedboat, Koh Lipe longtail & Missed-Boat Guarantee.',
-                      '฿3,400 ไป–กลับ รวมรถตู้ VIP Gate 4 + สปีดโบ๊ทปากบารา + หางยาวหลีเป๊ะ + ประกันตกรอบเรือ',
+                      '฿3,400 round trip: HDY Gate 4 van, Pak Bara speedboat & Koh Lipe longtail. Arrival guarantee for eligible flights — terms on seatoo.co.',
+                      '฿3,400 ไป–กลับ: รถตู้ Gate 4 + สปีดโบ๊ทปากบารา + หางยาวหลีเป๊ะ · การันตีต่อเรือสำหรับไฟลท์ที่เข้าเงื่อนไข ดูเงื่อนไขที่ seatoo.co',
                     ),
                     style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.navy),
                   ),
@@ -589,7 +579,7 @@ class _BookScreenState extends State<BookScreen> {
                           'Koh Lipe stay / room (optional)',
                           'ชื่อที่พักบนเกาะหลีเป๊ะ / เลขห้อง (ไม่บังคับ)',
                         ),
-                        hintText: t('e.g. Akira Lipe, Villa 12', 'เช่น Akira Lipe, Villa 12'),
+                        hintText: t('e.g. resort name, room 12', 'เช่น ชื่อรีสอร์ต ห้อง 12'),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -618,33 +608,6 @@ class _BookScreenState extends State<BookScreen> {
                             label: Text('$boat (HDY ≥ $minHdy)'),
                             selected: _returnBoat == boat,
                             onSelected: (_) => setState(() => _returnBoat = boat),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      t(
-                        'Optional Koh Lipe experiences (pay on island — no upfront charge)',
-                        'เพิ่มทริปเสริมบนเกาะหลีเป๊ะ (ไม่บังคับ · ชำระที่เกาะ)',
-                      ),
-                      style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final exp in seatooExperiences)
-                          FilterChip(
-                            label: Text('${app.thai ? exp.titleTh : exp.titleEn} · ${baht(exp.priceFrom)}+'),
-                            selected: _selectedAddOns.contains(exp.id),
-                            onSelected: (v) => setState(() {
-                              if (v) {
-                                _selectedAddOns.add(exp.id);
-                              } else {
-                                _selectedAddOns.remove(exp.id);
-                              }
-                            }),
                           ),
                       ],
                     ),

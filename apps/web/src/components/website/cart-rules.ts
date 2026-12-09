@@ -34,8 +34,41 @@ export function showBundleUpsell(hint: unknown, catalog: CatalogItem[] = MARKETP
   return Boolean(hint) && hasBookablePartnerItems(catalog);
 }
 
-/** Upsell buttons may only add items guests can pay for. */
+/** Upsell buttons may only add items guests can pay for in the cart (never the transfer — that's `/book`, R-1). */
 export function upsellIfBookable(slug: string): CatalogItem | undefined {
   const item = findCatalogItem(slug);
-  return item && item.bookable === true ? item : undefined;
+  return item && item.bookable === true && item.kind !== "transfer" ? item : undefined;
+}
+
+/**
+ * R-1: the core transfer (airport → pier → island) is sold only through the booking page (`/book` →
+ * `/booking/[code]`), never through the cart — the server answers 409 `use_booking_flow`. `useBookingFlow` = the
+ * `notBookable` slugs of that 409, so the server keeps the final say even if the local catalog disagrees.
+ */
+export function bookingFlowCartItems(
+  items: CartLineInput[],
+  useBookingFlow: readonly string[] = [],
+): { input: CartLineInput; item: CatalogItem | undefined }[] {
+  return items
+    .map((input) => ({ input, item: findCatalogItem(input.itemSlug) }))
+    .filter(({ input, item }) => item?.kind === "transfer" || useBookingFlow.includes(input.itemSlug));
+}
+
+/**
+ * Splits a saved cart into what goes to `POST /api/v1/orders` (`payable`), what must be booked on `/book`
+ * (`bookingFlow`) and what can't be booked online (`stale`). Every line lands in exactly one group.
+ */
+export function splitCart(
+  items: CartLineInput[],
+  server: { notBookable?: readonly string[]; useBookingFlow?: readonly string[] } = {},
+): {
+  payable: CartLineInput[];
+  bookingFlow: { input: CartLineInput; item: CatalogItem | undefined }[];
+  stale: { input: CartLineInput; item: CatalogItem | undefined }[];
+} {
+  const bookingFlow = bookingFlowCartItems(items, server.useBookingFlow);
+  const flowSet = new Set(bookingFlow.map((x) => x.input));
+  const stale = staleCartItems(items, server.notBookable).filter((x) => !flowSet.has(x.input));
+  const staleSet = new Set(stale.map((x) => x.input));
+  return { payable: items.filter((x) => !flowSet.has(x) && !staleSet.has(x)), bookingFlow, stale };
 }

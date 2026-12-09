@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { label } from "@seatoo/design-tokens";
+import { errorText, label } from "@seatoo/design-tokens";
 import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
 import { findCatalogItem, listCatalog, MIN_REVIEWS_FOR_RATING, type CatalogItem } from "@seatoo/domain/marketplace";
 import { canBook, verifiedRating, whatsappEnquiryUrl } from "./catalog-display";
 import { EnquireOnWhatsApp } from "./enquire-whatsapp";
+import { ItemDetailBookingCard } from "./item-detail-client";
 import { ItemEnquireCard } from "./item-enquire-card";
 import { MarketplaceExplorer } from "./marketplace-explorer";
 import { TransferSearchWidget } from "./transfer-search-widget";
@@ -81,12 +82,30 @@ describe("Explore and transfer search cards (GL-1 / GL-2)", () => {
     expect(html).not.toContain("fill-amber-400");
   });
 
-  it("transfer search: the core transfer keeps 'Add to Cart', the others become enquire-only", () => {
+  it("transfer search (R-1): the core transfer links to /book with date + travellers, no cart, no one-way toggle", () => {
     const html = renderToStaticMarkup(<TransferSearchWidget lang="en" defaultDate="2030-01-15" />);
     // HDY → Lipe matches the core round trip + 2 one-way legs that aren't bookable yet.
-    expect(html.match(/Add to Cart/g)).toHaveLength(1);
+    expect(html).not.toMatch(/Add to (Trip )?Cart/);
+    expect(html).not.toMatch(/One-way/);
+    expect(html.match(/data-testid="transfer-book-link"/g)).toHaveLength(1);
+    expect(html).toContain('href="/book?date=2030-01-15&amp;pax=2"');
     expect(html.match(/data-testid="enquire-whatsapp"/g)!.length).toBeGreaterThanOrEqual(1);
     expect(html).not.toMatch(/8%|Bundle Savings/);
+  });
+
+  it("transfer PDP (R-1): booking card is a /book link, never add-to-cart or instant checkout", () => {
+    const html = renderToStaticMarkup(<ItemDetailBookingCard item={core} lang="th" defaultDate="2030-01-15" />);
+    expect(html).toContain('data-testid="item-transfer-book-card"');
+    expect(html).toContain('href="/book?date=2030-01-15&amp;pax=2"');
+    expect(html).toContain(errorText("use_booking_flow", "th"));
+    expect(html).not.toMatch(/เพิ่มลงตะกร้า|Add to Trip Cart|Instant Checkout|ไปหน้าชำระเงิน/);
+  });
+
+  it("transfer PDP (R-1): any transfer item gets the /book card", () => {
+    const van = findCatalogItem("hdy-pak-bara-van")!;
+    const html = renderToStaticMarkup(<ItemDetailBookingCard item={{ ...van, bookable: true }} lang="en" defaultDate="2030-01-15" />);
+    expect(html).toContain('data-testid="item-transfer-book-card"');
+    expect(html).not.toMatch(/Add to Trip Cart/);
   });
 });
 

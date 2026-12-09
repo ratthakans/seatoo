@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { MARKETPLACE_CATALOG } from "@seatoo/domain/marketplace";
-import { hasBookablePartnerItems, rejectedSlugs, showBundleUpsell, staleCartItems, upsellIfBookable } from "./cart-rules";
+import {
+  bookingFlowCartItems,
+  hasBookablePartnerItems,
+  rejectedSlugs,
+  showBundleUpsell,
+  splitCart,
+  staleCartItems,
+  upsellIfBookable,
+} from "./cart-rules";
 
 describe("staleCartItems (GL-2)", () => {
   it("flags saved lines that can't be paid for, and unknown slugs", () => {
@@ -48,8 +56,40 @@ describe("bundle upsell (GL-3)", () => {
     expect(showBundleUpsell(undefined, signed)).toBe(false);
   });
 
-  it("upsell buttons only offer bookable items", () => {
-    expect(upsellIfBookable("hdy-lipe-roundtrip")?.slug).toBe("hdy-lipe-roundtrip");
+  it("upsell buttons only offer bookable items, never the transfer (R-1: that's /book)", () => {
+    expect(upsellIfBookable("hdy-lipe-roundtrip")).toBeUndefined();
     expect(upsellIfBookable("lipe-4-island-inner-snorkel")).toBeUndefined();
+  });
+});
+
+describe("transfer lines go to /book (R-1)", () => {
+  const transfer = { id: "t", itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2030-01-15", pax: 2 };
+  const snorkel = { id: "s", itemSlug: "lipe-4-island-inner-snorkel", optionId: "join-in", date: "2030-01-16", pax: 2 };
+  const van = { id: "v", itemSlug: "hdy-pak-bara-van", optionId: "x", date: "2030-01-15", pax: 2 };
+
+  it("every transfer line (bookable or not) is a booking-flow line", () => {
+    expect(bookingFlowCartItems([transfer, snorkel, van]).map((x) => x.input.id)).toEqual(["t", "v"]);
+  });
+
+  it("an old cart with only the transfer has nothing payable", () => {
+    const split = splitCart([transfer]);
+    expect(split.payable).toEqual([]);
+    expect(split.bookingFlow.map((x) => x.input.id)).toEqual(["t"]);
+    expect(split.stale).toEqual([]);
+  });
+
+  it("each line lands in exactly one group", () => {
+    const split = splitCart([transfer, snorkel, van]);
+    expect(split.bookingFlow.map((x) => x.input.id)).toEqual(["t", "v"]);
+    expect(split.stale.map((x) => x.input.id)).toEqual(["s"]);
+    expect(split.payable).toEqual([]);
+  });
+
+  it("the server's 409 use_booking_flow list wins over the local catalog", () => {
+    const signedSnorkel = { ...snorkel, itemSlug: "some-signed-item" };
+    const flow = rejectedSlugs({ error: "use_booking_flow", notBookable: ["some-signed-item"] });
+    const split = splitCart([signedSnorkel], { useBookingFlow: flow });
+    expect(split.bookingFlow.map((x) => x.input.id)).toEqual(["s"]);
+    expect(split.payable).toEqual([]);
   });
 });

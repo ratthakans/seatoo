@@ -71,6 +71,18 @@ export function otpSandboxAllowed() {
   return process.env.NODE_ENV !== "production" || process.env.OTP_SANDBOX === "1";
 }
 
+/**
+ * True when login codes are not really sent (no SMS keys) and 123456 is accepted.
+ * On production, sandbox codes may only sign in guests (travelers) — never staff (R-2).
+ */
+export function otpIsSandbox() {
+  return !smsConfigured() && otpSandboxAllowed();
+}
+
+export function sandboxStaffLoginBlocked(role: string) {
+  return otpIsSandbox() && role !== "traveler" && process.env.VERCEL_ENV === "production";
+}
+
 function smsConfigured() {
   return Boolean(process.env.THAIBULKSMS_API_KEY && process.env.THAIBULKSMS_API_SECRET);
 }

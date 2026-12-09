@@ -3,7 +3,7 @@ import { getOrder, redactOrderForGuest } from "@seatoo/server/orders";
 import { today } from "@seatoo/server/db";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
-import { OrderWalletClient } from "@/components/website/order-wallet-client";
+import { OrderWalletClient } from "@/components/booking/order-wallet-client";
 
 export const dynamic = "force-dynamic";
 

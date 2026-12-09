@@ -17,8 +17,8 @@ void main() {
     }
   });
 
-  test('Koh Chang and Koh Phangan have no own photo, so they use the neutral visual', () {
-    for (final id in ['chang', 'phangan']) {
+  test('Koh Chang, Koh Phangan and Koh Kood have no own photo, so they use the neutral visual', () {
+    for (final id in ['chang', 'phangan', 'kood']) {
       final d = seatooIslandsRoadmap.firstWhere((d) => d.routeId == id);
       expect(d.heroAsset, isNull, reason: id);
       expect(d.cardAsset, isNull, reason: id);
