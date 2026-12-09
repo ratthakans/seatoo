@@ -69,6 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
       (Icons.anchor, t('Pier Host', 'Pier Host')),
       (Icons.airport_shuttle_outlined, t('คนขับ Gate 4', 'Gate 4 Driver')),
       (Icons.hotel_outlined, t('ฟร้อนท์รีสอร์ต', 'Resort Desk')),
+      (Icons.scuba_diving, t('ผู้ประกอบการเรือ/ดำน้ำ', 'Sea Operator')),
     ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Navy background → white status-bar icons and clock.

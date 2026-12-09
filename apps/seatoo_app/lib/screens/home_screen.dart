@@ -797,103 +797,124 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            // PILLAR 1: Transfers & Tickets
-            if (_categoryFilter == 'all' || _categoryFilter == 'transfer') ...[
-              _SectionHeader(
-                title: t('Transfers & boat tickets', 'ตั๋วรถ–เรือ & รับส่งสนามบิน'),
-                subtitle: t(
-                  'Door-to-beach round trip, airport vans, speedboats & island ferries',
-                  'รถ–เรือครบวงจร รถตู้สนามบิน สปีดโบ๊ท และเรือข้ามเกาะ',
-                ),
-              ),
-              _FlagshipPackageCard(island: island, onBook: _openBook),
-              if (extraTransfers.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 164,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: extraTransfers.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (_, i) =>
-                        _CatalogTransferCard(item: extraTransfers[i], onTap: () => _openCatalogItem(extraTransfers[i])),
-                  ),
-                ),
-              ],
-            ],
-            // PILLAR 2: Diving, Snorkeling & Water Activities
-            if (_categoryFilter == 'all' || _categoryFilter == 'activity') ...[
-              _SectionHeader(
-                title: t('Diving, boats & sea experiences', 'แพ็กเกจดำน้ำ ล่องเรือ & กิจกรรมทางน้ำ'),
-                subtitle: t(
-                  'Vetted local captains & dive centers — with Weather Promise',
-                  'กัปตันและร้านดำน้ำคัดสรร พร้อมรับประกันสภาพอากาศ',
-                ),
-              ),
-              if (liveActivities.isNotEmpty)
-                SizedBox(
-                  height: 266,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: liveActivities.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) =>
-                        _CatalogActivityCard(item: liveActivities[i], onTap: () => _openCatalogItem(liveActivities[i])),
-                  ),
-                )
-              else if (islandExperiences.isNotEmpty)
-                SizedBox(
-                  height: 256,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: islandExperiences.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) => _ExperienceCard(
-                      exp: islandExperiences[i],
-                      onTap: () => _showExperienceSheet(islandExperiences[i]),
+            // Smart Zone Ordering: when a specific zone/beach is picked, lift Stays & Sea Trips on that beach to the top!
+            ...() {
+              final zoneObj = _beachFilter == 'all'
+                  ? null
+                  : island.zones.where((z) => z.id == _beachFilter).firstOrNull;
+              final zoneLabel = zoneObj == null ? null : (app.thai ? zoneObj.nameTh : zoneObj.nameEn);
+              final transfersBlock = <Widget>[
+                if (_categoryFilter == 'all' || _categoryFilter == 'transfer') ...[
+                  _SectionHeader(
+                    title: zoneLabel != null
+                        ? t('Transfers serving $zoneLabel', 'รถ–เรือที่เชื่อมต่อถึง$zoneLabel')
+                        : t('Transfers & boat tickets', 'ตั๋วรถ–เรือ & รับส่งสนามบิน'),
+                    subtitle: t(
+                      'Door-to-beach round trip, airport vans, speedboats & island ferries',
+                      'รถ–เรือครบวงจร รถตู้สนามบิน สปีดโบ๊ท และเรือข้ามเกาะ',
                     ),
                   ),
-                ),
-            ],
-            // PILLAR 3: Curated Island Stays (with Beach Filter!)
-            if (_categoryFilter == 'all' || _categoryFilter == 'stay') ...[
-              _SectionHeader(
-                title: t('Curated coastal stays on ${island.nameEn}', 'ที่พักสายทะเลบน${island.nameTh}'),
-                subtitle: t(
-                  'Pick your beach & resort — longtail drops you right on the sand',
-                  'เลือกหาดและรีสอร์ตที่ใช่ เรือหางยาวเทียบส่งถึงหน้าหาด',
-                ),
-              ),
-              if (liveStays.isNotEmpty)
-                SizedBox(
-                  height: 286,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: liveStays.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) =>
-                        _CatalogStayCard(item: liveStays[i], onTap: () => _openCatalogItem(liveStays[i])),
-                  ),
-                )
-              else
-                SizedBox(
-                  height: 286,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: islandResorts.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) => _ResortBundleCard(
-                      bundle: islandResorts[i],
-                      onTap: () => _showResortBundleSheet(islandResorts[i]),
+                  _FlagshipPackageCard(island: island, onBook: _openBook),
+                  if (extraTransfers.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 164,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: extraTransfers.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (_, i) =>
+                            _CatalogTransferCard(item: extraTransfers[i], onTap: () => _openCatalogItem(extraTransfers[i])),
+                      ),
+                    ),
+                  ],
+                ],
+              ];
+              final activitiesBlock = <Widget>[
+                if ((_categoryFilter == 'all' || _categoryFilter == 'activity') &&
+                    (liveActivities.isNotEmpty || islandExperiences.isNotEmpty)) ...[
+                  _SectionHeader(
+                    title: zoneLabel != null
+                        ? t('Sea trips around $zoneLabel', 'ทริปดำน้ำ & ล่องเรือโซน$zoneLabel')
+                        : t('Diving, boats & sea experiences', 'แพ็กเกจดำน้ำ ล่องเรือ & กิจกรรมทางน้ำ'),
+                    subtitle: t(
+                      'Vetted local captains & dive centers — with Weather Promise',
+                      'กัปตันและร้านดำน้ำคัดสรร พร้อมรับประกันสภาพอากาศ',
                     ),
                   ),
-                ),
-            ],
+                  if (liveActivities.isNotEmpty)
+                    SizedBox(
+                      height: 266,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: liveActivities.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) =>
+                            _CatalogActivityCard(item: liveActivities[i], onTap: () => _openCatalogItem(liveActivities[i])),
+                      ),
+                    )
+                  else if (islandExperiences.isNotEmpty)
+                    SizedBox(
+                      height: 256,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: islandExperiences.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) => _ExperienceCard(
+                          exp: islandExperiences[i],
+                          onTap: () => _showExperienceSheet(islandExperiences[i]),
+                        ),
+                      ),
+                    ),
+                ],
+              ];
+              final staysBlock = <Widget>[
+                if ((_categoryFilter == 'all' || _categoryFilter == 'stay') &&
+                    (liveStays.isNotEmpty || islandResorts.isNotEmpty)) ...[
+                  _SectionHeader(
+                    title: zoneLabel != null
+                        ? t('Stays on $zoneLabel', 'ที่พักติดหาด · $zoneLabel')
+                        : t('Curated coastal stays on ${island.nameEn}', 'ที่พักสายทะเลบน${island.nameTh}'),
+                    subtitle: t(
+                      'Pick your beach & resort — longtail drops you right on the sand',
+                      'เลือกหาดและรีสอร์ตที่ใช่ เรือหางยาวเทียบส่งถึงหน้าหาด',
+                    ),
+                  ),
+                  if (liveStays.isNotEmpty)
+                    SizedBox(
+                      height: 286,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: liveStays.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) =>
+                            _CatalogStayCard(item: liveStays[i], onTap: () => _openCatalogItem(liveStays[i])),
+                      ),
+                    )
+                  else
+                    SizedBox(
+                      height: 286,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: islandResorts.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) => _ResortBundleCard(
+                          bundle: islandResorts[i],
+                          onTap: () => _showResortBundleSheet(islandResorts[i]),
+                        ),
+                      ),
+                    ),
+                ],
+              ];
+              return zoneObj != null
+                  ? [...staysBlock, ...activitiesBlock, ...transfersBlock]
+                  : [...transfersBlock, ...activitiesBlock, ...staysBlock];
+            }(),
             // How SEATOO Works
             _SectionHeader(title: t('How it works', 'เดินทางกับ SEATOO ง่ายใน 3 ขั้นตอน')),
             const _HowItWorksCard(),
