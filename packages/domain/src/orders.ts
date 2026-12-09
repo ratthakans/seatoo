@@ -401,7 +401,7 @@ function buildBriefingForLine(line: EvaluatedCartLine): VoucherBriefing {
       pickupSpot: line.meetingPoint,
       checklist: [
         {
-          th: "เปิด QR สีน้ำเงินเข้ม (Navy) ให้คนขับหรือ Pier Host สแกน (ใช้ได้แบบออฟไลน์)",
+          th: "เปิด QR สีน้ำเงินเข้ม (Navy) ให้คนขับหรือเจ้าหน้าที่ท่าเรือสแกน (ใช้ได้แบบออฟไลน์)",
           en: "Show this Navy QR to your driver or Pier Host (works offline)",
         },
         { th: "เตรียมพาสปอร์ต/บัตรประชาชนสำหรับลงทะเบียนเรือกรมเจ้าท่า", en: "Keep passport or Thai ID ready for Marine Dept manifest" },
@@ -413,7 +413,7 @@ function buildBriefingForLine(line: EvaluatedCartLine): VoucherBriefing {
       conciergePhone: SUPPORT_PHONE,
       conciergeWhatsapp: SUPPORT_WHATSAPP,
       operatorNote: {
-        th: "ทีม SEATOO Auto-Dispatch ยืนยันทะเบียนรถและชื่อคนขับให้ล่วงหน้าก่อนเดินทาง 12 ชม. พร้อมคุ้มครอง Seamless Arrival Guarantee",
+        th: "ทีม SEATOO ส่งชื่อคนขับและทะเบียนรถทาง WhatsApp ก่อนเดินทาง พร้อมการันตีถึงเกาะ (เที่ยวบินที่ร่วมโปรแกรม)",
         en: "SEATOO Auto-Dispatch confirms your driver & van plate 12h prior — backed by our Seamless Arrival Guarantee.",
       },
     };

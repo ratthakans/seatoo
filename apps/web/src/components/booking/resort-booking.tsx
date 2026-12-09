@@ -247,11 +247,11 @@ export function ResortBooking({
               {resortName
                 ? t(
                     `รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) มีเจ้าหน้าที่ SEATOO ดูแลที่ท่าเรือปากบารา พาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
-                    `Van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to ${resortName} on Koh Lipe.`,
+                    `A van at Hat Yai airport (HDY) Gate 4, a SEATOO Host at Pak Bara pier, and on to ${resortName} on Koh Lipe.`,
                   )
                 : t(
                     "รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) มีเจ้าหน้าที่ SEATOO ดูแลที่ท่าเรือปากบารา ส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
-                    "Van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to your beach on Koh Lipe.",
+                    "A van at Hat Yai airport (HDY) Gate 4, a SEATOO Host at Pak Bara pier, and on to your beach on Koh Lipe.",
                   )}
             </p>
           </div>

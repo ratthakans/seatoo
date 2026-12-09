@@ -28,7 +28,16 @@ function Pill({ color, children, className }: { color: string; children: React.R
  * V-8: season badge + the next days' wave level at Koh Lipe (`GET /api/v1/sea`).
  * Guidance only — the boat operators decide whether boats run. The forecast row hides when the source is down.
  */
-export function SeaWidget({ className, initial = null }: { className?: string; initial?: SeaReport | null }) {
+export function SeaWidget({
+  className,
+  initial = null,
+  compact = false,
+}: {
+  className?: string;
+  initial?: SeaReport | null;
+  /** W-5: one row of day levels, no wave heights, no disclaimer (the page shows it next to the widget). */
+  compact?: boolean;
+}) {
   const { t, l, lang } = useT();
   const [report, setReport] = useState<SeaReport | null>(initial);
 
@@ -68,19 +77,26 @@ export function SeaWidget({ className, initial = null }: { className?: string; i
       {days.length > 0 && (
         <ul className="grid grid-cols-3 gap-2" aria-label={t("พยากรณ์คลื่น", "Wave forecast")}>
           {days.map((d) => (
-            <li key={d.date} data-sea-day={d.date} data-level={d.level} className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+            <li
+              key={d.date}
+              data-sea-day={d.date}
+              data-level={d.level}
+              className={cn("rounded-xl bg-slate-50 px-2 text-center", compact ? "py-1" : "py-2")}
+            >
               <p className="text-[11px] text-slate-500">{shortDay(d.date, lang)}</p>
               <p className="mt-0.5 text-xs font-semibold" style={{ color: toneOf("sea", d.level) }}>
                 {label(`sea.${d.level}`, lang)}
               </p>
-              <p className="text-[11px] tabular text-slate-500">
-                {t(`คลื่นสูงสุด ${d.waveHeightMaxM} ม.`, `Waves up to ${d.waveHeightMaxM} m`)}
-              </p>
+              {!compact && (
+                <p className="text-[11px] tabular text-slate-500">
+                  {t(`คลื่นสูงสุด ${d.waveHeightMaxM} ม.`, `Waves up to ${d.waveHeightMaxM} m`)}
+                </p>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-slate-500">{l(SEA_DISCLAIMER)}</p>
+      {!compact && <p className="text-xs text-slate-500">{l(SEA_DISCLAIMER)}</p>}
     </section>
   );
 }

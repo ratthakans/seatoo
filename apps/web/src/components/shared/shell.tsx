@@ -382,7 +382,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/planner" className={linkCls}>
-                  {t("เช็กไฟลท์ของฉัน", "Check my flight")}
+                  {t("เช็กเที่ยวบิน", "Check my flight")}
                 </Link>
               </li>
               <li>

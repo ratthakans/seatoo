@@ -49,7 +49,7 @@ export function IslandGuideView({ sections, code, lang }: { sections: GuideSecti
           {t("ทำอะไรดีบนเกาะ", "What to do on Koh Lipe")}
         </h2>
         <p className="mt-0.5 text-sm text-slate-500">
-          {t("คู่มือจาก SEATOO Journal สำหรับวันว่างบนหลีเป๊ะ", "Guides from the SEATOO Journal for your days on the island.")}
+          {t("คู่มือจาก SEATOO สำหรับวันว่างบนหลีเป๊ะ", "Guides from the SEATOO Journal for your days on the island.")}
         </p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">

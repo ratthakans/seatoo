@@ -31,15 +31,15 @@ export default async function BrandKitPage() {
 
   const fontUse: Record<keyof typeof fonts, string> = {
     sans: t("ตัวอักษรละติน ทุกหน้าจอ", "Latin text, every screen"),
-    thai: t("ตัวอักษรไทย (fallback ของ sans)", "Thai text (sans fallback)"),
-    display: t("หัวข้อ editorial เท่านั้น", "Editorial headings only"),
+    thai: t("ตัวอักษรไทย (ใช้ต่อจากฟอนต์ละติน)", "Thai text (sans fallback)"),
+    display: t("หัวข้อบทความเท่านั้น", "Editorial headings only"),
   };
 
   return (
     <SiteShell>
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-12 sm:px-6 sm:py-16">
         <header className="max-w-2xl space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">SEATOO · BRAND KIT</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">{t("SEATOO · ชุดแบรนด์", "SEATOO · BRAND KIT")}</p>
           <h1 className="text-3xl font-bold tracking-tight text-[var(--st-ink)] sm:text-4xl">{t("ชุดแบรนด์ SEATOO", "SEATOO brand kit")}</h1>
           <p className="text-sm text-[var(--st-muted)] sm:text-base">
             {t(

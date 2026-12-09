@@ -15,11 +15,16 @@ import { BookIslandNote } from "@/components/booking/book-island-note";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Direct Booking · Hat Yai (HDY) → Koh Lipe",
-  description:
-    "Book the SEATOO transfer from Hat Yai airport (HDY) Gate 4 via Pak Bara pier to any stay on Koh Lipe, booked with your flight.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("จองรถ–เรือ หาดใหญ่ (HDY) → เกาะหลีเป๊ะ", "Book · Hat Yai (HDY) → Koh Lipe"),
+    description: t(
+      "จองรถตู้จาก Gate 4 สนามบินหาดใหญ่ ต่อสปีดโบ๊ทที่ท่าเรือปากบารา ถึงหน้าหาดบนเกาะหลีเป๊ะ จองพร้อมเที่ยวบินของคุณ",
+      "Book the van from Hat Yai airport (HDY) Gate 4, the speedboat from Pak Bara pier, and the longtail to your beach on Koh Lipe, matched to your flight.",
+    ),
+  };
+}
 
 export default async function DirectBookPage(props: {
   searchParams: Promise<{
@@ -51,11 +56,11 @@ export default async function DirectBookPage(props: {
   return (
     <SiteShell>
       <section className="relative flex min-h-56 flex-col justify-end overflow-hidden bg-brand-900 sm:min-h-64">
-        <Img priority src="/images/hero-lipe.jpg" alt="Koh Lipe" className="absolute inset-0 h-full w-full opacity-70" />
+        <Img priority src="/images/hero-lipe.jpg" alt={t("เกาะหลีเป๊ะ", "Koh Lipe")} className="absolute inset-0 h-full w-full opacity-70" />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-900/90 via-brand-900/50 to-transparent" />
         <div className="relative mx-auto w-full max-w-2xl px-4 pb-5 pt-16 text-white sm:px-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">
-            {t("จองตรงกับ SEATOO · ทุกที่พักบนเกาะหลีเป๊ะ", "Book with SEATOO · Any stay on Koh Lipe")}
+            {t("จองกับ SEATOO · ทุกที่พักบนเกาะหลีเป๊ะ", "Book with SEATOO · Any stay on Koh Lipe")}
           </p>
           <h1 className="mt-1 text-2xl font-bold leading-tight sm:text-3xl">
             {keepWords(t("สนามบินหาดใหญ่ → หน้าหาดเกาะหลีเป๊ะ", "Hat Yai airport → your beach on Koh Lipe"))}
@@ -63,7 +68,7 @@ export default async function DirectBookPage(props: {
           <p className="mt-1 text-sm text-brand-100">
             {keepWords(
               t(
-                `รถตู้จาก Gate 4 + สปีดโบ๊ท + หางยาวหน้าโป๊ะ ไป–กลับ ${thb(CONCIERGE.pricePerPerson)} ต่อท่าน`,
+                `รถตู้จาก Gate 4 + สปีดโบ๊ท + หางยาวหน้าโป๊ะ ไป–กลับ ${thb(CONCIERGE.pricePerPerson)} ต่อคน`,
                 `Van from Gate 4 + speedboat + pontoon longtail, round trip, ${thb(CONCIERGE.pricePerPerson)} per person`,
               ),
             )}

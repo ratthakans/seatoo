@@ -19,6 +19,15 @@ describe("home FAQ copy (R-24)", () => {
   it("names the Pak Bara Host and WhatsApp updates", () => {
     const first = HOME_FAQS[0];
     expect(first.a.en).toContain("A SEATOO Host welcomes you at Pak Bara pier, and the team updates you on WhatsApp");
-    expect(first.a.th).toContain("SEATOO Host ต้อนรับคุณที่ท่าเรือปากบารา");
+    expect(first.a.th).toContain("เจ้าหน้าที่ SEATOO ต้อนรับที่ท่าเรือปากบารา");
+  });
+
+  it("W-5: Thai answers have no English words except proper names; the park fee is paid on site", () => {
+    for (const f of HOME_FAQS) {
+      const latin = `${f.q.th} ${f.a.th}`.match(/[A-Za-z][A-Za-z-]*/g) ?? [];
+      expect(latin.filter((w) => !["SEATOO", "WhatsApp", "book"].includes(w))).toEqual([]);
+      expect(`${f.q.en} ${f.a.en}`).not.toMatch(/[\u0E01-\u0E3A\u0E40-\u0E5B]/);
+    }
+    expect(HOME_FAQS[1].a.th).toContain("จ่ายเองที่เกาะ");
   });
 });

@@ -53,10 +53,10 @@ export default async function RegisterPartnerPage() {
             )}
           />
           <div className="rounded-2xl bg-[var(--st-sea-light)] p-4 text-sm leading-relaxed text-[var(--st-navy)]">
-            <p className="font-semibold">{t("SEATOO Host และคนขับ", "SEATOO Hosts and drivers")}</p>
+            <p className="font-semibold">{t("เจ้าหน้าที่ท่าเรือและคนขับ", "Pier hosts and drivers")}</p>
             <p className="mt-1">
               {t(
-                "ไม่ต้องสมัครที่นี่ ทีมปฏิบัติการของ SEATOO จะสร้างบัญชีให้ แล้วคุณเข้าสู่ระบบในแอป SEATOO Partner ด้วยเบอร์โทรศัพท์ของคุณ",
+                "ไม่ต้องสมัครที่นี่ ทีม SEATOO สร้างบัญชีให้ แล้วเข้าสู่ระบบในแอป SEATOO Partner ด้วยเบอร์โทรของคุณ",
                 "You don't need to apply here — SEATOO operations creates your account, then you sign in to the SEATOO Partner app with your phone number.",
               )}
             </p>

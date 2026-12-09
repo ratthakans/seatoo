@@ -1,179 +1,136 @@
-import { CalendarClock, MapPin, PlaneLanding, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarClock, CreditCard, MapPin, PlaneLanding, Sailboat } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
-import { keepWords } from "@/components/website/keep-words";
-import { ChatBubble, CtaLink, Kicker, PageHero, PRODUCT, SectionHead } from "@/components/website/marketing";
+import { SectionHeader } from "@/components/shared/ui";
+import { SECTION_Y, TYPE } from "@/components/shared/type-scale";
+import { HomeFaq } from "@/components/website/home-faq";
+import { HOW_IT_WORKS_FAQ } from "@/components/website/home-faq-data";
+import { CtaLink, PageHero, PRODUCT } from "@/components/website/marketing";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "How it works",
-  description:
-    "Hat Yai airport to Koh Lipe with SEATOO: van at Gate 4, Pak Bara Pier Host, longtail to your beach, updates from the SEATOO team on WhatsApp and a confirmed return pickup.",
-};
+export async function generateMetadata() {
+  const { t } = await getT();
+  return {
+    title: t("ใช้งานยังไง", "How it works"),
+    description: t(
+      "จองออนไลน์ รถตู้รับที่ Gate 4 สนามบินหาดใหญ่ เจ้าหน้าที่ SEATOO ที่ท่าเรือปากบารา เรือหางยาวส่งถึงหาดบนเกาะหลีเป๊ะ และยืนยันเวลารับขากลับทาง WhatsApp",
+      "Book online, van at Hat Yai airport Gate 4, a SEATOO Host at Pak Bara pier, a longtail to your beach on Koh Lipe, and your return pickup confirmed on WhatsApp.",
+    ),
+  };
+}
 
+/** W-5: five steps, the price once, a short FAQ and one primary button. */
 export default async function HowItWorksPage() {
   const { lang, t } = await getT();
+  const price = `฿${PRODUCT.priceThb.toLocaleString()}`;
 
-  const moments = [
+  const steps = [
+    {
+      icon: CreditCard,
+      title: t("จองและจ่ายออนไลน์", "Book and pay online"),
+      body: t(
+        "กรอกเที่ยวบินที่ลงหาดใหญ่ เราเช็กว่าทันเรือรอบไหน จ่ายผ่าน Stripe แล้วได้ตั๋ว QR",
+        "Enter your flight into Hat Yai. We check which boat it makes. Pay with Stripe and get a QR ticket.",
+      ),
+    },
     {
       icon: PlaneLanding,
-      kicker: t("ช่วงที่ 1 · สนามบินหาดใหญ่ (Gate 4)", "MOMENT 1 · HAT YAI AIRPORT (GATE 4)"),
-      title: t("ชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp", "Driver, plate & Gate 4 meeting point on WhatsApp"),
+      title: t("สนามบินหาดใหญ่ · Gate 4", "Hat Yai airport · Gate 4"),
       body: t(
-        "ทีม SEATOO แจ้งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ให้คุณทาง WhatsApp ถ้าเที่ยวบินเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp ว่ารถรอบไหนรอรับ",
-        "The SEATOO team sends your driver's name, van plate and Gate 4 meeting point on WhatsApp. If your flight changes, the SEATOO team tells you on WhatsApp which van will meet you.",
+        "ทีม SEATOO ส่งชื่อคนขับ ทะเบียนรถ และจุดนัดที่ Gate 4 ให้ทาง WhatsApp ถ้าเที่ยวบินเปลี่ยน เราแจ้งว่ารถคันไหนรอรับ",
+        "The SEATOO team sends the driver's name, van plate and Gate 4 meeting point on WhatsApp. If your flight changes, we tell you which van will meet you.",
       ),
-      chat: {
-        from: "SEATOO",
-        time: "08:52",
-        text: t(
-          "สวัสดีครับคุณ Alex คนขับของคุณคือคุณสมชาย (ทะเบียน กข-1234) รอรับพร้อมป้าย SEATOO ที่ Gate 4 ครับ",
-          "Hi Alex, your driver is Somchai (plate กข-1234). He'll meet you at Gate 4 with a SEATOO sign.",
-        ),
-      },
     },
     {
       icon: MapPin,
-      kicker: t("ช่วงที่ 2 · ท่าเรือปากบารา (Counter B)", "MOMENT 2 · PAK BARA PIER (COUNTER B)"),
-      title: t("SEATOO Pier Host ต้อนรับพร้อมบอร์ดดิ้งพาสที่ออกรอไว้แล้ว", "Your Pier Host welcomes you at Counter B with boarding passes ready"),
+      title: t("ท่าเรือปากบารา · Counter B", "Pak Bara pier · Counter B"),
       body: t(
-        "SEATOO Host รอที่ Counter B ท่าเรือปากบารา พร้อมบอร์ดดิ้งพาสของคุณ คุณเดินลงรถแล้วรอขึ้นเรือได้เลย",
-        "Our SEATOO Pier Host waits at Counter B, Pak Bara pier, with your boarding passes. Step off the van and wait for the boat.",
+        "เจ้าหน้าที่ SEATOO รอที่ Counter B พร้อมตั๋วเรือของคุณ ลงรถแล้วรอขึ้นเรือได้เลย",
+        "A SEATOO Host waits at Counter B with your boat tickets. Step off the van and wait for the boat.",
       ),
-      chat: {
-        from: "SEATOO Pier Host",
-        time: "12:40",
-        text: t(
-          "ยินดีต้อนรับสู่ปากบาราครับ มองหา SEATOO Host ที่ Counter B บอร์ดดิ้งพาสของคุณพร้อมแล้วครับ",
-          "Welcome to Pak Bara! Look for our SEATOO Host at Counter B. Your boarding passes are ready.",
-        ),
-      },
     },
     {
-      icon: ShieldCheck,
-      kicker: t("ช่วงที่ 3 · โป๊ะหาดพัทยา เกาะหลีเป๊ะ", "MOMENT 3 · KOH LIPE PONTOON"),
-      title: t("ต่อเรือหางยาวหน้าโป๊ะไปหาดที่คุณพัก — รวมในราคาแล้ว", "Pontoon longtail to your beach — already included"),
+      icon: Sailboat,
+      title: t("ถึงหาดบนเกาะหลีเป๊ะ", "Your beach on Koh Lipe"),
       body: t(
-        "สปีดโบ๊ทเทียบโป๊ะหาดพัทยา แล้วต่อเรือหางยาวไปหาดที่คุณพัก ค่าเรือหางยาวหน้าโป๊ะรวมในราคาจองแล้ว ถ้ามีอะไรเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp",
-        "The speedboat docks at the Pattaya Beach pontoon, then a longtail takes you to your beach. The pontoon longtail is in your booking price. If anything changes, the SEATOO team tells you on WhatsApp.",
+        "สปีดโบ๊ทเทียบโป๊ะหาดพัทยา แล้วต่อเรือหางยาวไปหาดที่คุณพัก ค่าเรือหางยาวรวมในราคาแล้ว",
+        "The speedboat docks at the Pattaya Beach pontoon, then a longtail takes you to your beach. The longtail is in the price.",
       ),
-      chat: {
-        from: "SEATOO",
-        time: "12:45",
-        text: t(
-          "ใกล้ถึงโป๊ะหาดพัทยาแล้วครับ แจ้งชื่อ SEATOO กับคนเรือหางยาวหน้าโป๊ะ ค่าเรือจ่ายไว้แล้วครับ",
-          "Almost at the Pattaya Beach pontoon. Give the longtail crew your SEATOO name — the fare is already paid.",
-        ),
-      },
+    },
+    {
+      icon: CalendarClock,
+      title: t("ขากลับ", "The way back"),
+      body: t(
+        `เรายืนยันเวลารับทาง WhatsApp ล่วงหน้า ${PRODUCT.returnConfirmHours} ชั่วโมง แล้วพาคุณกลับถึงสนามบินหาดใหญ่`,
+        `We confirm your pickup time on WhatsApp ${PRODUCT.returnConfirmHours} hours ahead, then take you back to Hat Yai airport.`,
+      ),
     },
   ];
 
   return (
     <SiteShell>
       <PageHero
+        compact
         image="/images/hero-lipe.jpg"
         imageAlt={t("เกาะหลีเป๊ะ ทะเลอันดามัน", "Koh Lipe, Andaman Sea")}
         imageClassName="object-[center_65%]"
-        kicker={t("ทำงานอย่างไร", "HOW IT WORKS")}
-        title={t("สามข้อความ แล้วคุณก็ถึงเกาะ", "Three messages, and you're on the island")}
-        lead={t(
-          "จากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงหาดที่คุณพักบนเกาะหลีเป๊ะ — ทีม SEATOO แจ้งคุณทาง WhatsApp เฉพาะตอนที่สำคัญ",
-          "Hat Yai airport, Pak Bara pier, your beach on Koh Lipe — the SEATOO team messages you on WhatsApp only when it matters.",
-        )}
-      >
-        <CtaLink href="/guarantee">{t("การรับประกัน", "The guarantee")}</CtaLink>
-      </PageHero>
+        kicker={t("ใช้งานยังไง", "How it works")}
+        title={t("จากสนามบินถึงหาด ในตั๋วเดียว", "Airport to beach, one ticket")}
+        lead={t("สนามบินหาดใหญ่ → ท่าเรือปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara pier → Koh Lipe")}
+      />
 
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <SectionHead
-          kicker={t("ขาไป", "THE WAY IN")}
-          title={t("สามช่วงเวลาบน WhatsApp", "The three WhatsApp moments")}
-          lead={t(
-            "ข้อความด้านล่างเป็นตัวอย่างเพื่อให้เห็นภาพ เวลาจริงขึ้นกับเที่ยวบินและรอบเรือของคุณ",
-            "The messages below are illustrative examples; real times depend on your flight and boat.",
-          )}
-        />
-
-        <ol className="space-y-12">
-          {moments.map((m) => {
-            const Icon = m.icon;
-            return (
-              <li key={m.kicker} className="grid gap-6 md:grid-cols-12 md:items-start">
-                <div className="space-y-3 md:col-span-7">
-                  <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-brand-700">
-                    <Icon className="h-4 w-4" />
-                    <span>{m.kicker}</span>
-                  </div>
-                  <h3 className="text-2xl font-bold tracking-tight text-neutral-900">{keepWords(m.title)}</h3>
-                  <p className="text-base leading-relaxed text-neutral-600">{m.body}</p>
-                </div>
-                <div className="md:col-span-5">
-                  <ChatBubble from={m.chat.from} time={m.chat.time}>
-                    {m.chat.text}
-                  </ChatBubble>
-                </div>
-              </li>
-            );
-          })}
+      <section className={`mx-auto max-w-3xl px-4 sm:px-6 ${SECTION_Y}`}>
+        <ol className="space-y-6" data-testid="how-steps">
+          {steps.map((s, i) => (
+            <li key={s.title} className="flex gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <s.icon className="h-5 w-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-slate-900">
+                  <span className="tabular text-brand-600">{i + 1}.</span> {s.title}
+                </h2>
+                <p className={`${TYPE.small} mt-1 text-slate-600`}>{s.body}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-      </section>
 
-      <section className="border-y border-stone-hairline bg-linen">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-start">
-          <div className="space-y-3 md:col-span-7">
-            <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-brand-700">
-              <CalendarClock className="h-4 w-4" />
-              <span>{t("ขากลับ", "THE WAY BACK")}</span>
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight text-neutral-900">
-              {keepWords(
-                t(
-                  `ยืนยันเวลารับล่วงหน้า ${PRODUCT.returnConfirmHours} ชั่วโมง`,
-                  `Pickup time confirmed ${PRODUCT.returnConfirmHours} hours ahead`,
-                ),
-              )}
-            </h2>
-            <p className="text-base leading-relaxed text-neutral-600">
-              {t(
-                `${PRODUCT.returnConfirmHours} ชั่วโมงก่อนเดินทางกลับ เราส่งเวลารับและจุดนัดพบทาง WhatsApp จากนั้นพาคุณจากเกาะหลีเป๊ะ ผ่านปากบารา (มี SEATOO Pier Host ช่วยประสานจุดต่อรถ) กลับถึงสนามบินหาดใหญ่ตรงเวลา`,
-                `${PRODUCT.returnConfirmHours} hours before you leave, we send your pickup time and meeting point on WhatsApp. Then we take you from Koh Lipe via Pak Bara (coordinated by our SEATOO Pier Host) back to Hat Yai airport on schedule.`,
-              )}
-            </p>
-          </div>
-          <div className="md:col-span-5">
-            <ChatBubble from="SEATOO" time={t("วันก่อนเดินทาง", "Day before")}>
-              {t(
-                "เวลารับพรุ่งนี้: 09:00 น. ที่จุดนัดพบ [ตามที่แจ้ง] เพื่อขึ้นเรือกลับปากบาราและต่อรถไปสนามบินหาดใหญ่ ตอบ 👍 เพื่อยืนยัน",
-                "Your pickup tomorrow: 09:00 at [meeting point] for the boat back to Pak Bara and the van to Hat Yai airport. Reply 👍 to confirm.",
-              )}
-            </ChatBubble>
-          </div>
+        <div className="mt-12 rounded-2xl bg-linen p-6">
+          <p className={`${TYPE.h2} text-slate-900 tabular`}>{t(`${price} ต่อคน ไป–กลับ`, `${price} per person, round trip`)}</p>
+          <p className={`${TYPE.small} mt-2 text-slate-600`}>
+            {t(
+              `ค่าอุทยานแห่งชาติตะรุเตาไม่รวม จ่ายเองที่เกาะ (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} · คนไทย ฿${PRODUCT.parkFeeThaiThb})`,
+              `Not included: the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} · Thai ฿${PRODUCT.parkFeeThaiThb}).`,
+            )}
+          </p>
+          <CtaLink href="/book" className="mt-6">
+            {label("action.book_now", lang)}
+          </CtaLink>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="rounded-3xl bg-brand-900 p-8 text-white sm:p-10">
-          <Kicker dark>{t("ราคาเดียว", "ONE PRICE")}</Kicker>
-          <p className="mt-2 text-2xl font-bold tracking-tight">
-            {t(`฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ`, `฿${PRODUCT.priceThb.toLocaleString()} per person, round trip`)}
-          </p>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
-            {t(
-              `รวมทุกอย่าง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาที่ชำระหน้างาน (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) จองได้ที่หน้าจองของ SEATOO`,
-              `Everything included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}). Book on the SEATOO booking page.`,
-            )}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <CtaLink href="/book">{label("action.book_now", lang)}</CtaLink>
-            <CtaLink href="/guarantee" variant="ghost">
-              {t("อ่านการรับประกัน", "Read the guarantee")}
-            </CtaLink>
-            <CtaLink href="/for-resorts" variant="ghost">
-              {t("สำหรับรีสอร์ต", "For resorts")}
-            </CtaLink>
-          </div>
+      <section className="border-t border-stone-hairline bg-linen">
+        <div className={`mx-auto max-w-3xl px-4 sm:px-6 ${SECTION_Y}`}>
+          <SectionHeader title={t("คำถามที่พบบ่อย", "Questions")} />
+          <HomeFaq items={HOW_IT_WORKS_FAQ} />
+          <ul className="mt-6 space-y-2 text-sm font-semibold">
+            <li>
+              <Link href="/guarantee" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+                {label("guarantee.name", lang)}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </li>
+            <li>
+              <Link href="/planner" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+                {t("เช็กว่าเที่ยวบินทันเรือไหม", "Check if your flight makes the boat")}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </li>
+          </ul>
         </div>
       </section>
     </SiteShell>

@@ -28,7 +28,7 @@ const NODES: Array<{ id: NodeId; label: { th: string; en: string }; sub: { th: s
   {
     id: "lanta_phiphi",
     label: { th: "เกาะลันตา / พีพี / ภูเก็ต", en: "Koh Lanta / Phi Phi / Phuket" },
-    sub: { th: "เรือข้ามเกาะ High Season", en: "Island Hopping Ferry" },
+    sub: { th: "เรือข้ามเกาะ ช่วงฤดูท่องเที่ยว", en: "Island Hopping Ferry" },
   },
 ];
 
@@ -269,7 +269,7 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
         <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
           {t(
-            "รถ+เรือจองที่หน้าจอง (ใส่เที่ยวบิน) · ที่พักและทริปทะเลจองในตะกร้า รับส่วนลด Bundle เฉพาะที่พักและทริป",
+            "รถ+เรือจองที่หน้าจอง (ใส่เที่ยวบิน) · ที่พักและทริปทะเลจองในตะกร้า รับส่วนลดแพ็กรวมเฉพาะที่พักและทริป",
             "Book the transfer on the booking page (with your flight) · stays and sea trips go in the Trip Cart, with a bundle discount on those items.",
           )}
         </p>

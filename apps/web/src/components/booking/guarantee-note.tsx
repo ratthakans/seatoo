@@ -2,22 +2,23 @@
 
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { label } from "@seatoo/design-tokens";
 import { thb } from "@seatoo/domain/format";
 import { OVERNIGHT_CAP_PER_ROOM } from "@seatoo/domain/guarantee";
 import { useT } from "@/components/shared/providers";
 
-/** Seamless Arrival Guarantee summary — wording follows the Terms page. */
+/** Guarantee summary (W-5: name from tokens) — wording follows the Terms page. */
 export function GuaranteeNote() {
-  const { t } = useT();
+  const { t, lang } = useT();
   return (
     <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
       <h2 className="flex items-center gap-2 font-semibold text-slate-900">
-        <ShieldCheck className="h-4 w-4 text-emerald-600" /> {t("การันตีถึงเกาะ", "Seamless Arrival Guarantee")}
+        <ShieldCheck className="h-4 w-4 text-emerald-600" /> {label("guarantee.name", lang)}
       </h2>
       <p>
         {t(
-          "ใช้กับเที่ยวบินที่ลงหาดใหญ่ตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง หากเที่ยวบินล่าช้าจนไม่ทันเรือ เราจะเลื่อนรถ–เรือไปรอบถัดไปที่มีที่นั่ง และถ้าไม่มีรอบในวันเดียวกัน จะจัดเรือรอบเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน",
-          "Applies to flights scheduled to land at Hat Yai by the cutoff shown when you book. If the flight is delayed and you miss the boat, we move you to the next boat with seats; if there is none that day, we arrange the next morning's boat plus one night at a partner hotel near the pier",
+          "เส้นทางหาดใหญ่ → เกาะหลีเป๊ะ กับเที่ยวบินที่ลงตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง ถ้าดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปที่มีที่นั่ง ถ้าไม่มีรอบในวันนั้นแล้ว เราจัดเรือเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน",
+          "Hat Yai → Koh Lipe, for flights scheduled to land by the cutoff shown when you book. If a delay makes you miss the boat, we move you to the next boat with seats. If there is none that day, we arrange the next-morning boat plus one night at a partner hotel near the pier",
         )}{" "}
         {t(
           `(ไม่เกิน ${thb(OVERNIGHT_CAP_PER_ROOM)} ต่อห้อง) โดยไม่มีค่าใช้จ่ายเพิ่ม`,
@@ -26,11 +27,11 @@ export function GuaranteeNote() {
       </p>
       <p className="text-xs text-slate-500">
         {t(
-          "เป็นบริการทดแทนที่รวมอยู่ในราคา ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย กรณีเหตุสุดวิสัยหรือประกาศงดเดินเรือ เราเลื่อนรอบรถ–เรือให้ฟรี แต่ผู้เดินทางชำระค่าที่พักเอง",
-          "It is an in-kind service included in the price — not insurance, and there is no cash compensation. In force majeure (e.g. boats suspended by the authorities) we rebook the van and boat for free, but guests pay for their own accommodation.",
+          "เราจัดรถ เรือ และที่พักให้แทน ไม่มีการจ่ายเงินชดเชย ถ้าประกาศงดเดินเรือ (เหตุสุดวิสัย) เราเลื่อนรอบรถ–เรือให้ฟรี แต่คุณจ่ายค่าที่พักเอง",
+          "We arrange the van, boat and room for you; there is no cash payout. If sailings are suspended (force majeure), we rebook the van and boat for free, but you pay for the room.",
         )}{" "}
         <Link href="/terms" className="font-medium text-brand-800 underline">
-          {t("อ่านข้อกำหนด", "Read the terms")}
+          {t("อ่านเงื่อนไข", "Read the terms")}
         </Link>
       </p>
     </section>

@@ -140,10 +140,10 @@ export function AccountTrips() {
       {partner && (
         <Card className="flex flex-col gap-3 border-[var(--st-sea)]/30 bg-[var(--st-sea-light)] p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-[var(--st-navy)]">
-            {t("บัญชีนี้เป็นบัญชีพาร์ทเนอร์ งานของคุณอยู่ใน Backoffice", "This is a partner account — your work is in the Backoffice.")}
+            {t("บัญชีนี้เป็นบัญชีพาร์ทเนอร์ งานของคุณอยู่ในหลังบ้าน", "This is a partner account. Your work is in the Backoffice.")}
           </p>
           <Button size="sm" href="/dashboard">
-            <LayoutDashboard className="h-4 w-4" /> {t("ไปที่ Backoffice", "Open the Backoffice")}
+            <LayoutDashboard className="h-4 w-4" /> {t("ไปที่หลังบ้าน", "Open the Backoffice")}
           </Button>
         </Card>
       )}
@@ -152,7 +152,7 @@ export function AccountTrips() {
         <Input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder={t("หาการจองด้วยรหัส เช่น ST-XXXX หรือ SO-XXXX", "Find a trip by code, e.g. ST-XXXX or SO-XXXX")}
+          placeholder={t("หาการจองด้วยรหัส เช่น ST-XXXX", "Find a trip by code, e.g. ST-XXXX")}
           aria-label={t("รหัสการจอง", "Booking code")}
           className="uppercase"
           maxLength={24}

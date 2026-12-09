@@ -6,10 +6,16 @@ import { FlightChecker } from "@/components/booking/flight-checker";
 import { GuaranteeNote } from "@/components/booking/guarantee-note";
 import { SeaWidget } from "@/components/booking/sea-widget";
 
-export const metadata = {
-  title: "Flight checker",
-  description: "Check whether your flight into Hat Yai (HDY) connects to the Koh Lipe boat under the Seamless Arrival Guarantee.",
-};
+export async function generateMetadata() {
+  const { t } = await getT();
+  return {
+    title: t("เช็กเที่ยวบิน", "Flight checker"),
+    description: t(
+      "เช็กว่าเที่ยวบินที่ลงหาดใหญ่ (HDY) ทันเรือไปเกาะหลีเป๊ะไหม และยังมีที่ว่างหรือไม่",
+      "Check whether your flight into Hat Yai (HDY) makes the Koh Lipe boat, and whether seats are left.",
+    ),
+  };
+}
 
 export default async function PlannerPage() {
   const { t } = await getT();
@@ -24,8 +30,8 @@ export default async function PlannerPage() {
         kicker={t("เช็กเที่ยวบิน", "Flight checker")}
         title={t("เที่ยวบินของคุณต่อเรือไปหลีเป๊ะทันไหม?", "Does your flight make the Koh Lipe boat?")}
         lead={t(
-          "กรอกเลขเที่ยวบินที่ลงหาดใหญ่ (HDY) และวันที่ เพื่อดูว่าเข้าเงื่อนไขการันตีถึงเกาะ และยังมีที่ว่างหรือไม่",
-          "Enter your flight into Hat Yai (HDY) and the date to see if it's covered by the Seamless Arrival Guarantee and whether seats are left.",
+          "กรอกเที่ยวบินที่ลงหาดใหญ่ (HDY) และวันที่ ดูว่าเข้าเงื่อนไขการันตีไหม และยังมีที่ว่างหรือไม่",
+          "Enter your flight into Hat Yai (HDY) and the date. See if the guarantee covers it and whether seats are left.",
         )}
       />
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">

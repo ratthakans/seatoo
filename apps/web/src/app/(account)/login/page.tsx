@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { label } from "@seatoo/design-tokens";
 import { getT, getUser } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { AuthLayout, TextLink } from "@/components/account/auth-layout";
@@ -29,9 +30,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         aside={{
           title: t("ดูตั๋วและสถานะการเดินทางได้ในที่เดียว", "Your tickets and journey status in one place"),
           points: [
-            t("ตั๋ว QR สำหรับรถ เรือ และ Host", "QR ticket for the van, boat and Host"),
-            t("สถานะการันตีถึงเกาะ", "Seamless Arrival Guarantee status"),
-            t("รีสอร์ต, Host และคนขับใช้หน้านี้เข้าสู่ระบบเช่นกัน", "Resorts, Hosts and drivers sign in here too"),
+            t("ตั๋ว QR ใช้ขึ้นรถและเรือ", "A QR ticket for the van and boat"),
+            t(`สถานะ${label("guarantee.name", "th")}`, `${label("guarantee.name", "en")} status`),
+            t("ที่พัก เจ้าหน้าที่ท่าเรือ และคนขับก็เข้าสู่ระบบที่นี่", "Resorts, pier hosts and drivers sign in here too"),
           ],
         }}
       >

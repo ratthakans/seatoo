@@ -102,7 +102,7 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
     return (
       <div className="space-y-3 rounded-3xl border border-stone-hairline bg-white p-6 sm:p-8" role="status">
         <CheckCircle2 className="h-8 w-8 text-brand-600" />
-        <h3 className="text-xl font-bold text-neutral-900">{t("ขอบคุณครับ/ค่ะ — ได้รับข้อมูลแล้ว", "Thank you — we've got your details")}</h3>
+        <h3 className="text-xl font-bold text-neutral-900">{t("ขอบคุณ ได้รับข้อมูลแล้ว", "Thank you — we've got your details")}</h3>
         <p className="text-sm leading-relaxed text-neutral-600">
           {t(`ทีม SEATOO จะติดต่อกลับทาง ${form.email} เร็ว ๆ นี้`, `The SEATOO team will get back to you at ${form.email} soon.`)}
         </p>
@@ -118,7 +118,7 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
       {/* Honeypot: visually hidden, skipped by keyboard and screen readers. Bots that fill it are ignored server-side. */}
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
         <label>
-          Website
+          {t("เว็บไซต์", "Website")}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
         </label>
       </div>
@@ -160,9 +160,7 @@ export function ResortInterestForm({ doneNote }: { doneNote?: string } = {}) {
         <Select value={form.intent} onChange={set("intent")}>
           <option value="info">{t("ขอข้อมูลเพิ่มเติม", "Send me more information")}</option>
           <option value="call">{t("อยากคุยทางโทรศัพท์", "I'd like a call")}</option>
-          <option value="loi">
-            {t("พร้อมลงนามหนังสือแสดงเจตจำนง (LOI) สำหรับช่วงทดลอง", "Ready to sign a Letter of Intent for the pilot")}
-          </option>
+          <option value="loi">{t("พร้อมลงนามหนังสือแสดงเจตจำนงสำหรับช่วงทดลอง", "Ready to sign a Letter of Intent for the pilot")}</option>
         </Select>
       </Field>
       <Field label={t("ข้อความ", "Message")}>

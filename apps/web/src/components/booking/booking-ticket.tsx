@@ -520,7 +520,7 @@ function AutoDispatchCard({
       ) : (
         <p className="text-sm text-slate-600">
           {t(
-            `ระบบจะส่งชื่อคนขับ ทะเบียนรถ และปักหมุดจุดนัด ${AUTO_OPS_CONFIG.pickupGate} ให้คุณทาง WhatsApp และหน้านี้ก่อนเครื่องลงจอด ที่ท่าเรือปากบาราพบ SEATOO Host ที่ ${AUTO_OPS_CONFIG.pierCounter}`,
+            `ระบบจะส่งชื่อคนขับ ทะเบียนรถ และปักหมุดจุดนัด ${AUTO_OPS_CONFIG.pickupGate} ให้คุณทาง WhatsApp และหน้านี้ก่อนเครื่องลงจอด ที่ท่าเรือปากบาราพบเจ้าหน้าที่ SEATOO ที่ ${AUTO_OPS_CONFIG.pierCounter}`,
             `We'll send your driver's name, van plate and ${AUTO_OPS_CONFIG.pickupGate} pickup pin via WhatsApp and here before you land. At Pak Bara pier, meet our SEATOO Host at ${AUTO_OPS_CONFIG.pierCounter}.`,
           )}
         </p>

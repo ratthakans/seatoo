@@ -73,7 +73,7 @@ test("/login ignores an off-site next", async ({ page }) => {
 
 test("/register/partner submits a resort application", async ({ page }) => {
   await page.goto("/register/partner");
-  await expect(page.getByText(/SEATOO Host/).first()).toBeVisible();
+  await expect(page.getByText("เจ้าหน้าที่ท่าเรือและคนขับ").first()).toBeVisible();
   await page.locator('input[autocomplete="organization"]').fill("Smoke Beach Resort");
   await page.locator('input[autocomplete="name"]').fill("Smoke Owner");
   await page.locator('input[autocomplete="email"]').fill("owner@example.com");
@@ -83,7 +83,7 @@ test("/register/partner submits a resort application", async ({ page }) => {
 
 test("W-4/R-10: planner → Book now → /book prefilled and checked (no resort picker)", async ({ page }) => {
   await page.goto("/planner");
-  await expect(page).toHaveTitle("Flight checker · SEATOO");
+  await expect(page).toHaveTitle("เช็กเที่ยวบิน · SEATOO");
   expect(await page.locator('input[type="date"]').inputValue()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   const date = tomorrow();
   await page.locator('input[type="date"]').fill(date);

@@ -6,14 +6,20 @@ import { siteUrl } from "@/components/website/seo";
 import { parseSeaCategory } from "@/components/website/sea-categories";
 import { SeaCategoryNav } from "@/components/website/sea-sections";
 
-export const metadata: Metadata = {
-  title: "Journal",
-  description:
-    "The sea, sorted: guides to Koh Lipe's islands and beaches, snorkelling and diving, kayak, SUP and longtails, food, getting there from Hat Yai and planning your trip.",
-  // `?cat=` views are filters of the same page.
-  alternates: { canonical: `${siteUrl()}/journal` },
-  openGraph: { type: "website", title: "SEATOO Journal", url: `${siteUrl()}/journal` },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  const title = t("คู่มือเกาะ", "Island guides");
+  return {
+    title,
+    description: t(
+      "คู่มือเกาะหลีเป๊ะ: หาดและเกาะรอบ ๆ ดำน้ำ พายคายัค ของกิน การเดินทางจากหาดใหญ่ และวางแผนทริป",
+      "Koh Lipe guides: beaches and nearby islands, snorkelling and diving, kayaking, food, getting there from Hat Yai and planning your trip.",
+    ),
+    // `?cat=` views are filters of the same page.
+    alternates: { canonical: `${siteUrl()}/journal` },
+    openGraph: { type: "website", title, url: `${siteUrl()}/journal` },
+  };
+}
 
 export default async function JournalPage(props: { searchParams: Promise<{ cat?: string | string[] }> }) {
   const { cat: raw } = await props.searchParams;

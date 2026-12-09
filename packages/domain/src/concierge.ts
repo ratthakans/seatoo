@@ -49,7 +49,7 @@ export const CONCIERGE = {
       en: "Van from HDY Gate 4 ↔ Pak Bara pier (SEATOO sends driver name & plate on WhatsApp)",
     },
     {
-      th: "สปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ พร้อม SEATOO Host ที่ท่าเรือ (Counter B)",
+      th: "สปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ พร้อมเจ้าหน้าที่ SEATOO ที่ท่าเรือ (Counter B)",
       en: "Speedboat Pak Bara ↔ Koh Lipe with SEATOO Pier Host (Counter B)",
     },
     {
@@ -61,7 +61,7 @@ export const CONCIERGE = {
       en: "The SEATOO team watches your flight + coordinates your beach arrival",
     },
     {
-      th: "Seamless Arrival Guarantee (เลื่อนเรือฟรี / ที่พักทดแทนเมื่อไฟล์ทดีเลย์)",
+      th: "การันตีถึงเกาะ (เลื่อนเรือฟรี / ที่พักทดแทนเมื่อเที่ยวบินดีเลย์)",
       en: "Seamless Arrival Guarantee (zero-fee boat rollover / overnight cover on delay)",
     },
   ] as LText[],

@@ -1,4 +1,3 @@
-import { label } from "@seatoo/design-tokens";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +12,7 @@ import { Button, Img } from "@/components/shared/ui";
 import { JsonLd } from "@/components/website/json-ld";
 import { SeaCategoryNav } from "@/components/website/sea-sections";
 import { lipePhoto } from "@/components/website/island-status";
+import { authorName, readTime } from "@/components/website/journal-copy";
 import { siteUrl } from "@/components/website/seo";
 import { articleLd } from "@/components/website/structured-data";
 
@@ -56,7 +56,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 transition hover:text-neutral-900"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          {t("กลับไปหน้า Seatoo Journal", "Back to Seatoo Journal")}
+          {t("คู่มือทั้งหมด", "All guides")}
         </Link>
 
         <header className="mt-6 space-y-4">
@@ -64,7 +64,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
             <span>{cat ? loc(cat.label, lang) : article.category}</span>
             <span className="text-neutral-300">·</span>
             <span className="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-neutral-500">
-              <Clock className="h-3.5 w-3.5" /> {article.readMin} {t("นาทีในการอ่าน", "min read")}
+              <Clock className="h-3.5 w-3.5" /> {readTime(article.readMin, lang)}
             </span>
           </div>
           <h1 className="text-3xl font-bold leading-tight tracking-[-0.025em] text-neutral-900 sm:text-4xl">
@@ -72,7 +72,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
           </h1>
           <p className="text-base leading-relaxed text-neutral-600 sm:text-lg">{loc(article.excerpt, lang)}</p>
           <div className="pt-1 text-xs text-neutral-400">
-            {article.author} · {fmtDate(article.publishedAt, lang, { year: true })}
+            {authorName(lang)} · {fmtDate(article.publishedAt, lang, { year: true })}
           </div>
         </header>
 
@@ -96,16 +96,13 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>{label("guarantee.name", lang)}</span>
+                  <span>{t("รถ–เรือไปหลีเป๊ะ", "Koh Lipe transfer")}</span>
                 </div>
                 <h3 className="text-lg font-bold text-neutral-900">
                   {keepWords(t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe"))}
                 </h3>
                 <p className="text-sm text-neutral-600">
-                  {t(
-                    "รถตู้จาก Gate 4 + สปีดโบ๊ท + เรือหางยาวหน้าโป๊ะ ไป–กลับ พร้อม Pier Host ที่ท่าเรือปากบารา",
-                    "Van from Gate 4 + speedboat + pontoon longtail, round trip, with our Pak Bara Pier Host",
-                  )}
+                  {t("รถตู้จาก Gate 4 + สปีดโบ๊ท + เรือหางยาวส่งหน้าหาด ไป–กลับ", "Van from Gate 4 + speedboat + beach longtail, round trip")}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
@@ -125,7 +122,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
       {/* Related Stories */}
       <section className="border-t border-stone-hairline bg-linen py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="mb-8 text-2xl font-bold tracking-tight text-neutral-900">{t("บทความที่น่าสนใจต่อ", "Continue reading")}</h2>
+          <h2 className="mb-8 text-2xl font-bold tracking-tight text-neutral-900">{t("อ่านต่อ", "Keep reading")}</h2>
           <div className="grid gap-6 sm:grid-cols-3">
             {related.map((r) => (
               <Link key={r.slug} href={`/journal/${r.slug}`} className="group block">
@@ -139,9 +136,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                 <h3 className="mt-3 text-base font-semibold leading-snug text-neutral-900 group-hover:text-brand-700">
                   {keepWords(loc(r.title, lang))}
                 </h3>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {r.readMin} {t("นาที", "min read")}
-                </p>
+                <p className="mt-1 text-xs text-neutral-500">{readTime(r.readMin, lang)}</p>
               </Link>
             ))}
           </div>

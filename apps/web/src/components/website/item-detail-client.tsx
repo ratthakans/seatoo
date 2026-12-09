@@ -208,9 +208,7 @@ function ItemCartBookingCard({ item, lang, defaultDate, sea }: BookingCardProps)
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-xs font-bold text-neutral-700">
             <Waves className="h-3.5 w-3.5 text-brand-700" />
-            {item.kind === "stay"
-              ? t("วันเช็กอิน (Sea-Aware)", "Check-in date (Sea-Aware)")
-              : t("เลือกวันเดินทาง (พยากรณ์คลื่นสด)", "Sea-Aware Date Picker")}
+            {item.kind === "stay" ? t("วันเช็กอิน", "Check-in date (Sea-Aware)") : t("เลือกวันเดินทาง (พยากรณ์คลื่นสด)", "Sea-Aware Date Picker")}
           </span>
           {selectedSea && (
             <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${seaBadgeStyle(selectedSea).text}`}>
@@ -335,7 +333,7 @@ function ItemCartBookingCard({ item, lang, defaultDate, sea }: BookingCardProps)
                 <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
                   <Sparkles className="h-3 w-3" />
                   {t(
-                    `คุ้มกว่า Join-in! เฉลี่ยเพียง ${money(optCalc.perPersonThb)}/ท่าน สำหรับ ${pax} ท่าน`,
+                    `ถูกกว่าแบบจอย เฉลี่ย ${money(optCalc.perPersonThb)} ต่อคน สำหรับ ${pax} คน`,
                     `Cheaper than join-in! Only ${money(optCalc.perPersonThb)}/person for ${pax} guests`,
                   )}
                 </p>

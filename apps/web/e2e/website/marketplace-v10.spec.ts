@@ -81,6 +81,8 @@ test("v10.1 Resort iCal Room Sync feed is valid RFC 5545", async ({ request }) =
 
 test("GL-2: the Koh Lipe page's snorkel card is enquire-only (WhatsApp, no add-to-cart, no stars)", async ({ page }) => {
   await page.goto("/islands/lipe");
+  // W-5: only 3 trips show at first — open "ดูทริปทั้งหมด".
+  await page.getByTestId("island-trips-more").locator("summary").click();
   const card = page.locator('[data-catalog-card="lipe-4-island-inner-snorkel"]');
   await expect(card).toBeVisible();
   const wa = card.getByTestId("enquire-whatsapp");
@@ -163,6 +165,7 @@ test("R-24: unsigned stays are hidden — the Koh Lipe page lists no stay and th
 
 test("R-24: an unsigned sea trip shows no price, no confirmation time and no guide ratio", async ({ page }) => {
   await page.goto("/islands/lipe");
+  await page.getByTestId("island-trips-more").locator("summary").click();
   const card = page.locator('[data-catalog-card="lipe-scuba-discover-fun-dive"]');
   await expect(card).toBeVisible();
   await expect(card).not.toContainText("฿");

@@ -78,8 +78,8 @@ export function RouteLegs({ t }: { t: T }) {
       place: t("ท่าเรือปากบารา · Counter B", "Pak Bara pier · Counter B"),
       time: t(`สปีดโบ๊ทรอบ ${guaranteedBoats().join(" · ")}`, `Speedboat ${guaranteedBoats().join(" · ")}`),
       body: t(
-        "SEATOO Host รอต้อนรับที่ Counter B พร้อมบอร์ดดิ้งพาสที่เตรียมไว้ล่วงหน้า คุณแค่นั่งพักรอขึ้นเรือ",
-        "Our SEATOO Pier Host meets you at Counter B with your boarding passes ready. You just relax and board.",
+        "เจ้าหน้าที่ SEATOO รอที่ Counter B พร้อมตั๋วเรือของคุณ ลงรถแล้วรอขึ้นเรือได้เลย",
+        "A SEATOO Host waits at Counter B with your boat tickets. Step off the van and wait for the boat.",
       ),
     },
     {
@@ -88,8 +88,8 @@ export function RouteLegs({ t }: { t: T }) {
       place: t("เกาะหลีเป๊ะ → หน้าหาดรีสอร์ต", "Koh Lipe → your resort's beach"),
       time: t("หางยาวหน้าโป๊ะรวมในราคาแล้ว", "Pontoon longtail included"),
       body: t(
-        "ค่าท่าเรือและเรือหางยาวหน้าโป๊ะรวมในราคาจองแล้ว ไม่ต้องจ่ายเพิ่มหน้างาน (ยกเว้นค่าอุทยาน) ถ้ามีอะไรเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp",
-        "The pier fee and pontoon longtail are in the booking price — nothing more to pay on the day except the park fee. If anything changes, the SEATOO team tells you on WhatsApp.",
+        "ค่าท่าเรือและเรือหางยาวรวมในราคาแล้ว ค่าอุทยานจ่ายเองที่เกาะ ถ้ามีอะไรเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp",
+        "The pier fee and longtail are in the price. The park fee is paid on site. If anything changes, the SEATOO team tells you on WhatsApp.",
       ),
     },
   ];

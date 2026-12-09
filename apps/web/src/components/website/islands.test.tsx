@@ -23,7 +23,7 @@ import {
 vi.mock("@/components/shared/providers", () => ({ useT: () => ({ lang: "th", t: (th: string) => th }) }));
 
 const { waitlistBody } = await import("./island-waitlist");
-const { IslandTrips } = await import("./island-trips");
+const { IslandTrips, TRIPS_SHOWN, splitTrips } = await import("./island-trips");
 
 const lipe = routeById("lipe")!;
 const tao = routeById("tao")!;
@@ -119,6 +119,25 @@ describe("Koh Lipe trips (guest catalog view)", () => {
     }
   });
 
+  it("W-5: shows the bookable item + at most 3 trips; the rest sit behind 'See all trips'", () => {
+    const items = listCatalog({ route: "lipe" });
+    const { bookable, first, more } = splitTrips(items);
+    expect(first.length).toBeLessThanOrEqual(TRIPS_SHOWN);
+    expect(bookable.length + first.length + more.length).toBe(items.length);
+    const html = renderToStaticMarkup(<IslandTrips route="lipe" lang="th" />);
+    const open = html.indexOf('data-testid="island-trips-more"');
+    if (more.length > 0) {
+      expect(open).toBeGreaterThan(0);
+      expect(html).toContain(`ดูทริปทั้งหมด (${items.length})`);
+      for (const i of more) expect(html.indexOf(`data-catalog-card="${i.slug}"`)).toBeGreaterThan(open);
+    }
+    for (const i of [...bookable, ...first]) {
+      const at = html.indexOf(`data-catalog-card="${i.slug}"`);
+      expect(at).toBeGreaterThan(-1);
+      if (open > 0) expect(at).toBeLessThan(open);
+    }
+  });
+
   it("a soon island has no trips list", () => {
     expect(renderToStaticMarkup(<IslandTrips route="tao" lang="th" />)).toBe("");
   });
@@ -132,9 +151,17 @@ describe("honest copy on home and island pages", () => {
     "app/(website)/islands/page.tsx",
     "app/(website)/islands/[island]/page.tsx",
     "components/shared/shell.tsx",
+    // W-5: the rewritten short pages.
+    "app/(website)/how-it-works/page.tsx",
+    "app/(website)/guarantee/page.tsx",
+    "app/(website)/for-resorts/page.tsx",
+    "components/website/island-trips.tsx",
+    "components/booking/guarantee-note.tsx",
   ];
   it.each(files)("%s", (f) => {
     const text = readFileSync(`${SRC}/${f}`, "utf8");
-    expect(text).not.toMatch(/cashless|ไร้เงินสด|ไม่ต้องใช้เงินสด|100%|every hand-off|ทุกจุดต่อ|Seamless Arrival Guarantee|VIP|Best seller/i);
+    expect(text).not.toMatch(
+      /cashless|ไร้เงินสด|ไม่ต้องใช้เงินสด|100%|every hand-off|ทุกจุดต่อ|Seamless Arrival Guarantee|VIP|Best seller|insurance|ประกันภัย|Pier Host|Concierge/i,
+    );
   });
 });

@@ -49,12 +49,12 @@ export default async function HomePage() {
     {
       icon: Plane,
       title: t("ลงเครื่อง", "Land"),
-      body: t("บอกเที่ยวบินตอนจอง เราเช็กให้ว่าทันเรือรอบไหน", "Tell us your flight when you book — we check which boat it makes."),
+      body: t("บอกเที่ยวบินตอนจอง เราเช็กให้ว่าทันเรือรอบไหน", "Tell us your flight when you book. We check which boat it makes."),
     },
     {
       icon: Ship,
       title: t("รถ + เรือ", "Van + boat"),
-      body: t("รถรับที่สนามบิน ต่อเรือไปเกาะ ใช้ตั๋วเดียวตลอดทาง", "A van from the airport, then the boat — one ticket all the way."),
+      body: t("รถรับที่สนามบิน ต่อเรือไปเกาะ ใช้ตั๋วเดียวตลอดทาง", "A van from the airport, then the boat. One ticket all the way."),
     },
     {
       icon: Umbrella,
@@ -179,8 +179,8 @@ export default async function HomePage() {
             <h2 className={`${TYPE.h2} mt-2`}>{t("เครื่องดีเลย์ เราเลื่อนรอบให้", "Flight delayed? We move you to the next boat.")}</h2>
             <p className="mt-2 text-sm text-white/80">
               {t(
-                "สำหรับเที่ยวบินที่เข้าเงื่อนไข บนเส้นทางหาดใหญ่ → เกาะหลีเป๊ะ: ถ้าดีเลย์จนตกเรือ เราเลื่อนรถ–เรือรอบถัดไปให้ฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักใกล้ท่าเรือ 1 คืน",
-                "For eligible flights on the Hat Yai → Koh Lipe route: if a delay makes you miss the boat, we move you to the next van and boat free — or the next-morning boat plus one night near the pier.",
+                "เส้นทางหาดใหญ่ → เกาะหลีเป๊ะ: ถ้าเที่ยวบินที่เข้าเงื่อนไขดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักใกล้ท่าเรือ 1 คืน",
+                "Hat Yai → Koh Lipe: if an eligible flight is delayed and you miss the boat, we move you to the next van and boat for free, or the next-morning boat plus one night near the pier.",
               )}
             </p>
           </div>

@@ -133,7 +133,7 @@ export function OrderWalletClient({
       if (data.order) {
         setOrder(data.order);
         window.localStorage.setItem(cacheKey, JSON.stringify(data.order));
-        toast("success", t("ชำระเงินสำเร็จ! ออก QR Wallet ครบแล้ว", "Payment confirmed! All QR passes issued."));
+        toast("success", t("ชำระเงินแล้ว ออกตั๋ว QR ครบแล้ว", "Payment confirmed! All QR passes issued."));
       }
     } finally {
       setBusyPay(false);
@@ -228,14 +228,14 @@ export function OrderWalletClient({
             </span>
           </div>
           <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-brand-900 sm:text-3xl">
-            {t("SEATOO Trip Wallet ของคุณ", "Your SEATOO Trip Wallet")}
+            {t("ตั๋วทริปของคุณ", "Your SEATOO Trip Wallet")}
           </h1>
           <p className="mt-1 text-sm text-neutral-600">
             {order.contact.name} · {order.contact.phone} ·{" "}
             {t(`ยอดชำระสุทธิ ${thb(order.pricing.totalThb)}`, `Total paid ${thb(order.pricing.totalThb)}`)}
             {order.pricing.bundleDiscountThb > 0 && (
               <span className="ml-2 font-bold text-emerald-700">
-                ({t(`ประหยัด Bundle ${thb(order.pricing.bundleDiscountThb)}`, `Saved ${thb(order.pricing.bundleDiscountThb)} Bundle`)})
+                ({t(`ส่วนลดแพ็กรวม ${thb(order.pricing.bundleDiscountThb)}`, `Saved ${thb(order.pricing.bundleDiscountThb)} Bundle`)})
               </span>
             )}
           </p>
@@ -255,7 +255,7 @@ export function OrderWalletClient({
         <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950">
           <CloudOff className="h-4 w-4 shrink-0 text-amber-600" />
           {t(
-            "โหมดออฟไลน์ — แสดง QR Wallet ที่บันทึกไว้ในเครื่อง ใช้สแกนขึ้นรถ–เรือและเข้าทริปได้โดยไม่ต้องมีสัญญาณอินเทอร์เน็ต",
+            "โหมดออฟไลน์: แสดงตั๋ว QR ที่บันทึกไว้ในเครื่อง ใช้สแกนได้แม้ไม่มีสัญญาณ",
             "Offline Mode — showing your locally cached QR Wallet. Every QR scans cleanly without mobile signal.",
           )}
         </div>
@@ -298,7 +298,7 @@ export function OrderWalletClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-brand-100">
               <Compass className="h-3.5 w-3.5 text-coral-400" />
-              {t("Tomorrow's Briefing · ภารกิจถัดไปของคุณ", "Tomorrow's Briefing · Up Next")}
+              {t("สรุปของพรุ่งนี้ · รายการถัดไป", "Tomorrow's Briefing · Up Next")}
             </span>
             <span className="font-mono text-xs font-bold text-brand-200">
               {nextBriefing.date} · {nextBriefing.briefing.meetingTime}
@@ -440,10 +440,7 @@ export function OrderWalletClient({
                             <RefreshCw className="h-3.5 w-3.5" />
                             {busyResched === v.voucherCode
                               ? t("กำลังเลื่อนวัน...", "Rescheduling...")
-                              : t(
-                                  `Weather Promise: เลื่อนวันฟรีเป็น ${addDays(v.date, 1)}`,
-                                  `Weather Promise: Move free to ${addDays(v.date, 1)}`,
-                                )}
+                              : t(`สภาพอากาศไม่ดี เลื่อนฟรีเป็น ${addDays(v.date, 1)}`, `Weather Promise: Move free to ${addDays(v.date, 1)}`)}
                           </button>
                         </div>
                       )}

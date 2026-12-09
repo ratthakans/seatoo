@@ -127,14 +127,14 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     confirmation: "instant",
     title: {
       th: "รถตู้สนามบินหาดใหญ่ + สปีดโบ๊ท + หางยาว ไป–กลับ เกาะหลีเป๊ะ",
-      en: "Hat Yai Airport (HDY) ↔ Koh Lipe Seamless Round-Trip",
+      en: "Hat Yai Airport (HDY) ↔ Koh Lipe Round-Trip",
     },
     subtitle: {
-      th: "ตั๋วใบเดียวครบทุกต่อ · รถตู้ Gate 4 · SEATOO Host ที่ท่าเรือปากบารา · รวมหางยาวถึงหาด",
+      th: "ตั๋วใบเดียวถึงหาด · รถตู้ Gate 4 · เจ้าหน้าที่ SEATOO ที่ท่าเรือปากบารา · รวมหางยาวถึงหาด",
       en: "One ticket to the beach · Gate 4 van · SEATOO Host at Pak Bara · Longtail included",
     },
     summary: {
-      th: "แพ็กเกจของ SEATOO เชื่อมไฟลท์เช้าหาดใหญ่ตรงถึงหน้าหาดรีสอร์ตบนเกาะหลีเป๊ะ พร้อม Seamless Arrival Guarantee (เที่ยวบินที่ร่วมโปรแกรม)",
+      th: "แพ็กเกจของ SEATOO เชื่อมไฟลท์เช้าหาดใหญ่ตรงถึงหน้าหาดรีสอร์ตบนเกาะหลีเป๊ะ พร้อม การันตีถึงเกาะ (เที่ยวบินที่ร่วมโปรแกรม)",
       en: "SEATOO's flagship door-to-beach pass connecting morning HDY flights directly to your Koh Lipe beachfront — backed by our Seamless Arrival Guarantee.",
     },
     image: "/images/hero-lipe.jpg",
@@ -152,7 +152,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     ],
     highlights: [
       { th: "รถตู้รับที่ Gate 4 สนามบินหาดใหญ่ ตามเที่ยวบินของคุณ", en: "Van pickup at HDY Gate 4, matched to your flight" },
-      { th: "SEATOO Host ต้อนรับที่ท่าเรือปากบารา Counter B", en: "SEATOO Host welcome at Pak Bara Pier Counter B" },
+      { th: "เจ้าหน้าที่ SEATOO ต้อนรับที่ท่าเรือปากบารา Counter B", en: "SEATOO Host welcome at Pak Bara Pier Counter B" },
       { th: "รวมค่าท่าเรือและเรือหางยาวเทียบส่งถึงหน้าหาดรีสอร์ต (฿50/คน)", en: "Pier fee & pontoon longtail to your resort beach included" },
     ],
     included: [
@@ -160,7 +160,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
       { th: "สปีดโบ๊ทไป–กลับ ปากบารา ↔ เกาะหลีเป๊ะ", en: "Round-trip speedboat Pak Bara ↔ Koh Lipe" },
       { th: "ค่าเรือหางยาวรับ–ส่งหน้าหาด + ค่าท่าเรือปากบารา", en: "Koh Lipe longtail to the beach & Pak Bara pier fee" },
       {
-        th: "Seamless Arrival Guarantee (เลื่อนเรือ/ที่พักค้างคืนหากไฟลท์ดีเลย์)",
+        th: "การันตีถึงเกาะ (เลื่อนเรือ/ที่พักค้างคืนหากไฟลท์ดีเลย์)",
         en: "Seamless Arrival Guarantee (rebooking + overnight cover on flight delay)",
       },
     ],
@@ -178,7 +178,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
       },
       {
         time: "Pak Bara B",
-        title: { th: "เช็กอินกับ Pier Host", en: "Check in at Counter B" },
+        title: { th: "เช็กอินที่ Counter B", en: "Check in at Counter B" },
         detail: {
           th: "รับบอร์ดดิ้งพาส ผ้าเย็น และเดินขึ้นสปีดโบ๊ท (~1.5 ชม.)",
           en: "Collect boarding passes & cold towels, then board speedboat (~1.5 h)",
@@ -199,7 +199,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     options: [
       {
         id: "roundtrip-standard",
-        name: { th: "ไป–กลับครบวงจร (HDY ↔ หลีเป๊ะ)", en: "Seamless Round-Trip (HDY ↔ Koh Lipe)" },
+        name: { th: "ไป–กลับครบวงจร (HDY ↔ หลีเป๊ะ)", en: "Round-Trip (HDY ↔ Koh Lipe)" },
         description: {
           th: "รวมรถตู้ + สปีดโบ๊ท + หางยาว ไป–กลับ + Arrival Guarantee ขาไป (เที่ยวบินที่ร่วมโปรแกรม)",
           en: "Round-trip van, speedboat & longtail + Arrival Guarantee on the inbound leg (eligible flights)",
@@ -305,7 +305,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
       en: "Driving to Pak Bara yourself? Book speedboat tickets, check in at Counter B",
     },
     summary: {
-      th: "ตั๋วสปีดโบ๊ทมาตรฐานกรมเจ้าท่า รอบ 09:30 / 11:30 / 13:30 เช็กอินกับ SEATOO Host ที่ Counter B รวมค่าท่าเรือและเรือหางยาวขึ้นหาดแล้ว",
+      th: "ตั๋วสปีดโบ๊ทมาตรฐานกรมเจ้าท่า รอบ 09:30 / 11:30 / 13:30 เช็กอินกับ เจ้าหน้าที่ SEATOO ที่ Counter B รวมค่าท่าเรือและเรือหางยาวขึ้นหาดแล้ว",
       en: "Speedboats at 09:30, 11:30 & 13:30 with SEATOO check-in at Counter B, pier fee & beach longtail included.",
     },
     image: "/images/transfer-speedboat-andaman.jpg",
@@ -321,7 +321,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     ],
     highlights: [
       {
-        th: "เช็กอินกับ SEATOO Host ที่ Counter B",
+        th: "เช็กอินกับ เจ้าหน้าที่ SEATOO ที่ Counter B",
         en: "Check in with the SEATOO Host at Pak Bara Counter B",
       },
       { th: "รวมค่าเรือหางยาวจากโป๊ะส่งหน้าหาด", en: "Pontoon longtail transfer to the beach included" },
@@ -343,7 +343,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
         detail: { th: "ส่งตรงหาดพัทยาหรือหาดซันไรส์", en: "Direct landing on Pattaya or Sunrise Beach" },
       },
     ],
-    meetingPoint: { th: "ท่าเรือปากบารา Counter B (SEATOO Host)", en: "Pak Bara Pier Counter B (SEATOO Host)" },
+    meetingPoint: { th: "ท่าเรือปากบารา Counter B (เจ้าหน้าที่ SEATOO)", en: "Pak Bara Pier Counter B (SEATOO Host)" },
     weatherPromise: WEATHER_PROMISE_SEA,
     cancellationPolicy: CANCEL_48H,
     options: [
@@ -378,8 +378,8 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
       en: "Andaman Island-Hopping Boat: Koh Lipe ↔ Lanta / Phi Phi / Phuket",
     },
     subtitle: {
-      th: "เที่ยวต่อหลายเกาะแบบไร้รอยต่อ (เฉพาะฤดูท่องเที่ยว พ.ย.–เม.ย.)",
-      en: "Seamless multi-island speedboat connections (High season Nov–Apr)",
+      th: "เรือต่อหลายเกาะ (เฉพาะฤดูท่องเที่ยว พ.ย.–เม.ย.)",
+      en: "Multi-island speedboat connections (high season Nov–Apr)",
     },
     summary: {
       th: "เชื่อมต่อเส้นทางยอดฮิตทะเลอันดามันจากเกาะหลีเป๊ะตรงไปยังเกาะลันตา เกาะพีพี หรือภูเก็ต ด้วยสปีดโบ๊ทขนาดใหญ่พร้อมลูกเรือดูแลกระเป๋า",
@@ -523,7 +523,7 @@ const STAY_ITEMS: CatalogDraft[] = RESORTS.map((r) => {
         name: { th: "จองเฉพาะรถ–เรือ SEATOO ส่งตรงหน้ารีสอร์ตนี้", en: "Book SEATOO Transfer Direct to This Resort" },
         description: {
           th: "มีห้องพักแล้ว? จองรถตู้ + สปีดโบ๊ท + หางยาวส่งตรงหน้ารีสอร์ต (ไป–กลับ)",
-          en: "Already booked your room? Seamless HDY ↔ Resort Beach round-trip",
+          en: "Already booked your room? HDY ↔ your beach, round trip",
         },
         priceThb: CONCIERGE.pricePerPerson,
         unit: "person",
@@ -639,7 +639,7 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
       en: "Outer Islands Reef Adventure (Koh Rokroy · Dong · Hin Sorn)",
     },
     subtitle: {
-      th: "น้ำใสมรกตระดับมัลดีฟส์ · แนวปะการังสมบูรณ์ที่สุดในตะรุเตา",
+      th: "น้ำใสสีมรกต · แนวปะการังสมบูรณ์ที่สุดในตะรุเตา",
       en: "Emerald shallows and outer coral walls of Tarutao",
     },
     summary: {
@@ -793,7 +793,7 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
     category: "diving",
     confirmation: "request",
     title: {
-      th: "ดำน้ำลึก Scuba Diving เกาะหลีเป๊ะ (2-Tank Fun Dive / มือใหม่ Discover)",
+      th: "ดำน้ำลึกเกาะหลีเป๊ะ (2 ไดฟ์ สำหรับผู้มีบัตร / มือใหม่)",
       en: "Koh Lipe Scuba Diving — 2-Tank Fun Dive or Beginner Discover",
     },
     subtitle: {
@@ -812,11 +812,11 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
     usesParkPass: true,
     badges: [{ th: "ยืนยันใน 2 ชม.", en: "Confirm in 2 h" }],
     highlights: [
-      { th: "รวมอุปกรณ์ Scuba ครบชุด + ไดฟ์คอมพิวเตอร์ + ครูผู้ดูแลกลุ่มเล็ก", en: "Full scuba kit, dive computer & small-group PADI guide included" },
+      { th: "รวมอุปกรณ์ดำน้ำลึกครบชุด + ไดฟ์คอมพิวเตอร์ + ครูผู้ดูแลกลุ่มเล็ก", en: "Full scuba kit, dive computer & small-group PADI guide included" },
       { th: "เลือกจุดดำน้ำตามสภาพทะเลและน้ำในวันนั้น", en: "Site selection adapted daily to real tide & visibility" },
     ],
     included: [
-      { th: "เรือดำน้ำ + 2 ถังอากาศ + อุปกรณ์ Scuba ครบชุด", en: "Dive boat, 2 tanks & complete scuba equipment" },
+      { th: "เรือดำน้ำ + 2 ถังอากาศ + อุปกรณ์ดำน้ำลึกครบชุด", en: "Dive boat, 2 tanks & complete scuba equipment" },
       { th: "ไกด์/ครูสอนดำน้ำ + อาหารว่างและน้ำดื่มบนเรือ", en: "Dive guide/instructor, snacks & water onboard" },
     ],
     excluded: [{ th: "ค่าอุทยานตะรุเตา (ถ้ามี)", en: "Tarutao park fee (if charged)" }],
@@ -846,14 +846,14 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
     options: [
       {
         id: "fun-dive-2tank",
-        name: { th: "2-Tank Fun Dive (สำหรับผู้มีบัตรดำน้ำ)", en: "2-Tank Fun Dive (Certified Divers)" },
+        name: { th: "ดำน้ำ 2 ไดฟ์ (สำหรับผู้มีบัตรดำน้ำ)", en: "2-Tank Fun Dive (Certified Divers)" },
         description: { th: "รวมอุปกรณ์ครบชุดและไกด์กลุ่มเล็กไม่เกิน 4 ท่าน", en: "Full gear & small-group Divemaster (max 4:1)" },
         priceThb: 3200,
         unit: "person",
       },
       {
         id: "discover-scuba",
-        name: { th: "Discover Scuba Diving (มือใหม่ไม่มีบัตร · 2 ไดฟ์)", en: "Discover Scuba (Beginners · 2 Dives)" },
+        name: { th: "ทดลองดำน้ำลึก (มือใหม่ไม่มีบัตร · 2 ไดฟ์)", en: "Discover Scuba (Beginners · 2 Dives)" },
         description: {
           th: "ฝึกพื้นฐานในน้ำตื้นก่อนลงแนวปะการังจริง ครูดูแล 2:1",
           en: "Shallow-water skills + 2 guided reef dives (max 2:1 instructor ratio)",
@@ -874,11 +874,11 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
     category: "water_sports",
     confirmation: "instant",
     title: {
-      th: "พายเรือคายัคใส + Freedive เบื้องต้น ข้ามไปเกาะอาดังยามเช้า",
+      th: "พายเรือคายัคใส + ฟรีไดฟ์เบื้องต้น ข้ามไปเกาะอาดังยามเช้า",
       en: "Koh Adang Crystal Kayak & Guided Reef Freedive",
     },
     subtitle: {
-      th: "ช่วงเช้าน้ำเรียบใสที่สุด · รวมภาพถ่ายใต้น้ำและโดรน/GoPro",
+      th: "ช่วงเช้าน้ำเรียบใสที่สุด · รวมภาพถ่ายใต้น้ำและโดรน/กล้องกันน้ำ",
       en: "Calm morning glass water · Includes underwater reef photos",
     },
     summary: {

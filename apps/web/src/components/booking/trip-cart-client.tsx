@@ -238,7 +238,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
           }
         }
         clearPaidLines();
-        toast("success", t("ชำระเงินสำเร็จ! ออก QR Wallet ครบทุกรายการแล้ว", "Payment confirmed! Your Color-Coded QR Wallet is ready."));
+        toast("success", t("ชำระเงินแล้ว ออกตั๋ว QR ครบทุกรายการ", "Payment confirmed! Your Color-Coded QR Wallet is ready."));
         router.push(`/order/${orderCode}`);
         return;
       }
@@ -340,7 +340,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                   <div>
-                    <p className="font-extrabold">{t("แจ้งเตือนเวลาเดินทางชนกัน (Time-Conflict Guard)", "Schedule Overlap Detected")}</p>
+                    <p className="font-extrabold">{t("เวลาเดินทางชนกัน", "Schedule Overlap Detected")}</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-amber-900">{loc(c.message, lang)}</p>
                   </div>
                 </div>
@@ -494,7 +494,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   <span className="inline-flex items-center gap-1 font-bold">
                     <Sparkles className="h-3.5 w-3.5" />
                     {t(
-                      `ส่วนลด Trip Bundle (-${Math.round(evaluation.bundleDiscountRate * 100)}% เฉพาะที่พัก/ทริป)`,
+                      `ส่วนลดแพ็กรวม (-${Math.round(evaluation.bundleDiscountRate * 100)}% เฉพาะที่พัก/ทริป)`,
                       `Trip Bundle Discount (-${Math.round(evaluation.bundleDiscountRate * 100)}% on stays & sea trips)`,
                     )}
                   </span>
@@ -542,7 +542,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-bold text-neutral-700">{t("อีเมลรับ QR Wallet", "Email for QR Wallet")}</span>
+                  <span className="mb-1 block text-xs font-bold text-neutral-700">{t("อีเมลรับตั๋ว QR", "Email for QR Wallet")}</span>
                   <input
                     type="email"
                     value={email}
@@ -630,7 +630,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-coral-700 disabled:opacity-60"
             >
               {busy
-                ? t("กำลังยืนยันและออก QR Wallet...", "Confirming & issuing QR Wallet...")
+                ? t("กำลังยืนยันและออกตั๋ว QR…", "Confirming & issuing QR Wallet...")
                 : t(`ชำระเงิน ${money(payableThb)} และออก QR ทันที`, `Pay ${money(payableThb)} & Issue QR Wallet`)}
               {!busy && <ArrowRight className="h-4 w-4" />}
             </button>
@@ -640,7 +640,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span>
                   {t(
-                    "ปลดล็อกจุดนัดพบ + Tomorrow's Briefing + QR Wallet แยกสีใช้งานออฟไลน์ทันทีหลังชำระเงิน",
+                    "หลังชำระเงิน คุณได้จุดนัดพบ สรุปของพรุ่งนี้ และตั๋ว QR ที่ใช้ได้แม้ออฟไลน์",
                     "Instantly unlocks exact meeting points, Tomorrow's Briefing & Color-Coded Offline QR Wallet.",
                   )}
                 </span>

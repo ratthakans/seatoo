@@ -13,7 +13,7 @@ import { Img, StatusBadge } from "@/components/shared/ui";
 import { SECTION_Y, TYPE } from "@/components/shared/type-scale";
 import { SeaWidget } from "@/components/booking/sea-widget";
 import { whatsappEnquiryUrl } from "@/components/website/catalog-display";
-import { hasWaitlist, lipePhoto } from "@/components/website/island-status";
+import { hasWaitlist } from "@/components/website/island-status";
 import { IslandTrips } from "@/components/website/island-trips";
 import { IslandWaitlist } from "@/components/website/island-waitlist";
 import { airportNames, bestSeason, bookHref, durationText, islandPhoto, liveOffer, type LiveOffer } from "@/components/website/islands";
@@ -74,7 +74,7 @@ export default async function IslandPage(props: Props) {
         ) : (
           <div data-no-photo className="absolute inset-0 -z-10 bg-gradient-to-br from-brand-500 to-brand-800" />
         )}
-        <div className="mx-auto max-w-6xl px-4 pb-12 pt-24 sm:px-6 sm:pt-32">
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-20 sm:px-6 sm:pb-12 sm:pt-32">
           <nav aria-label={t("ตำแหน่ง", "Breadcrumb")} className="mb-4 text-sm text-white/80">
             <Link href="/islands" className="hover:text-white hover:underline">
               {t("เกาะทั้งหมด", "All islands")}
@@ -92,6 +92,11 @@ export default async function IslandPage(props: Props) {
       </section>
 
       <div className={`mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] ${SECTION_Y}`}>
+        {/* 3. Booking box by status — first on a phone, right-hand column from `lg`. */}
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:order-last lg:self-start">
+          <BookingBox route={route} offer={offer} lang={lang} name={name} />
+        </aside>
+
         <div className="min-w-0 space-y-12">
           {/* 2. How to get there */}
           <section aria-labelledby="getting-there">
@@ -101,23 +106,19 @@ export default async function IslandPage(props: Props) {
             <ol className="space-y-4">
               <Leg
                 icon={<Plane className="h-5 w-5" aria-hidden />}
-                title={t(`บินลง ${airportNames(route, lang)}`, `Fly into ${airportNames(route, lang)}`)}
-                note={offer ? t("คุณจองเที่ยวบินกับสายการบินเอง", "You book the flight with the airline") : undefined}
+                title={t(`บินลง${airportNames(route, lang)}`, `Fly into ${airportNames(route, lang)}`)}
+                note={offer ? t("คุณจองเที่ยวบินเอง", "You book the flight yourself") : undefined}
               />
               <Leg
                 icon={<MapPin className="h-5 w-5" aria-hidden />}
                 title={loc(route.pier, lang)}
-                note={
-                  offer
-                    ? t(`รถจากสนามบินถึงท่าเรือ ${durationText(offer.vanMin, lang)}`, `Van to the pier ${durationText(offer.vanMin, lang)}`)
-                    : undefined
-                }
+                note={offer ? t(`รถตู้ ${durationText(offer.vanMin, lang)}`, `Van, ${durationText(offer.vanMin, lang)}`) : undefined}
               />
               <Leg
                 icon={<Ship className="h-5 w-5" aria-hidden />}
                 title={t(`เรือไป${name}`, `Boat to ${name}`)}
                 note={
-                  offer ? t(`สปีดโบ๊ท ${durationText(offer.boatMin, lang)}`, `Speedboat ${durationText(offer.boatMin, lang)}`) : undefined
+                  offer ? t(`สปีดโบ๊ท ${durationText(offer.boatMin, lang)}`, `Speedboat, ${durationText(offer.boatMin, lang)}`) : undefined
                 }
               />
             </ol>
@@ -133,100 +134,87 @@ export default async function IslandPage(props: Props) {
             <h2 id="zones" className={`mb-4 ${TYPE.h2} text-slate-900`}>
               {t("หาดและโซน", "Beaches and areas")}
             </h2>
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul className="divide-y divide-stone-hairline rounded-2xl border border-stone-hairline bg-white">
               {route.zones.map((z) => (
-                <li key={z.id} className="rounded-2xl border border-stone-hairline bg-white p-4">
-                  <p className="font-semibold text-slate-900">{loc(z.name, lang)}</p>
-                  <p className="mt-1 text-sm text-slate-600">{loc(z.vibe, lang)}</p>
+                <li key={z.id} className="px-4 py-2">
+                  <p className="text-sm font-semibold text-slate-900">{loc(z.name, lang)}</p>
+                  <p className="text-sm text-slate-600">{loc(z.vibe, lang)}</p>
                 </li>
               ))}
             </ul>
           </section>
 
-          <section aria-labelledby="season" className="grid gap-4 sm:grid-cols-2">
-            <h2 id="season" className="sr-only">
-              {t("ฤดูและค่าธรรมเนียม", "Season and fees")}
+          <section aria-labelledby="season" className="space-y-4">
+            <h2 id="season" className={`${TYPE.h2} text-slate-900`}>
+              {t("ฤดูและค่าอุทยาน", "Season and park fee")}
             </h2>
-            <div className="rounded-2xl bg-linen p-4">
-              <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Sun className="h-4 w-4 text-brand-600" aria-hidden />
-                {t("ช่วงทะเลดี", "Best season")}
-              </p>
-              <p className="mt-2 text-base font-semibold text-slate-900" data-testid="island-season">
-                {bestSeason(route.region, lang)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {t("ข้อมูลประกอบ เรือออกหรือไม่ ผู้ให้บริการเรือเป็นคนตัดสิน", "Guidance only — boat operators decide whether boats run.")}
-              </p>
-            </div>
-            {offer && (
-              <div className="rounded-2xl bg-linen p-4">
-                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <Ticket className="h-4 w-4 text-brand-600" aria-hidden />
-                  {t("ค่าธรรมเนียมอุทยาน", "National park fee")}
-                </p>
-                <p className="mt-2 text-sm text-slate-700">
-                  {t(
-                    `${loc(offer.parkName, lang)} ชำระเองหน้างาน: ต่างชาติ ${thb(offer.parkFeeForeignThb)} / คนไทย ${thb(offer.parkFeeThaiThb)} ต่อคน`,
-                    `${loc(offer.parkName, lang)}, paid on site: foreign visitors ${thb(offer.parkFeeForeignThb)} / Thai ${thb(offer.parkFeeThaiThb)} per person`,
-                  )}
-                </p>
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="flex items-center gap-2 font-semibold text-slate-900">
+                  <Sun className="h-4 w-4 text-brand-600" aria-hidden />
+                  {t("ช่วงทะเลดี", "Best season")}
+                </dt>
+                <dd className="mt-1 text-slate-700" data-testid="island-season">
+                  {bestSeason(route.region, lang)}
+                </dd>
               </div>
-            )}
+              {offer && (
+                <div>
+                  <dt className="flex items-center gap-2 font-semibold text-slate-900">
+                    <Ticket className="h-4 w-4 text-brand-600" aria-hidden />
+                    {t("ค่าอุทยาน (จ่ายเองที่เกาะ)", "Park fee (paid on site)")}
+                  </dt>
+                  <dd className="mt-1 text-slate-700">
+                    {t(
+                      `${loc(offer.parkName, lang)}: ต่างชาติ ${thb(offer.parkFeeForeignThb)} · คนไทย ${thb(offer.parkFeeThaiThb)} ต่อคน`,
+                      `${loc(offer.parkName, lang)}: foreign visitors ${thb(offer.parkFeeForeignThb)} · Thai ${thb(offer.parkFeeThaiThb)} per person`,
+                    )}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {route.id === "lipe" && <SeaWidget compact />}
+            <p className="text-xs text-slate-500">
+              {t("ข้อมูลประกอบเท่านั้น เรือออกหรือไม่ ผู้ให้บริการเรือเป็นคนตัดสิน", "For guidance only — boat operators decide whether boats run.")}
+            </p>
           </section>
-
-          {route.id === "lipe" && <SeaWidget />}
 
           {/* 5. Trips (only what the guest catalog view allows) */}
           {route.status === "live" && (
             <section id="trips" aria-labelledby="trips-title" className="scroll-mt-24">
-              <h2 id="trips-title" className={`mb-6 ${TYPE.h2} text-slate-900`}>
-                {t(`รถ–เรือและทริปบน${name}`, `Transfers and trips on ${name}`)}
+              <h2 id="trips-title" className={`mb-4 ${TYPE.h2} text-slate-900`}>
+                {t(`ทริปบน${name}`, `Trips on ${name}`)}
               </h2>
               <IslandTrips route={route.id} lang={lang} />
             </section>
           )}
 
-          {/* 6. Island guides */}
+          {/* 6. Island guides — a short list of links */}
           {guides.length > 0 && (
             <section aria-labelledby="guides">
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <h2 id="guides" className={`${TYPE.h2} text-slate-900`}>
-                  {t("คู่มือเกาะ", "Island guides")}
-                </h2>
-                <Link
-                  href="/journal"
-                  className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-800 hover:underline"
-                >
-                  {t("คู่มือทั้งหมด", "All guides")}
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
-              </div>
-              <ul className="grid gap-4 sm:grid-cols-3">
+              <h2 id="guides" className={`mb-4 ${TYPE.h2} text-slate-900`}>
+                {t("คู่มือเกาะ", "Island guides")}
+              </h2>
+              <ul className="divide-y divide-stone-hairline rounded-2xl border border-stone-hairline bg-white">
                 {guides.map((a) => (
-                  <li key={a.slug} className="min-w-0">
+                  <li key={a.slug}>
                     <Link
                       href={`/journal/${a.slug}`}
-                      className="group block overflow-hidden rounded-2xl border border-stone-hairline bg-white"
+                      className="flex items-center justify-between gap-4 px-4 py-2 text-sm font-semibold text-slate-900 hover:text-brand-700"
                     >
-                      <div className="aspect-[4/3] overflow-hidden bg-brand-800">
-                        <Img src={lipePhoto(a.image)} alt="" className="h-full w-full transition duration-500 group-hover:scale-105" />
-                      </div>
-                      <p className="line-clamp-3 p-4 text-sm font-semibold text-slate-900 group-hover:text-brand-700">
-                        {loc(a.title, lang)}
-                      </p>
+                      <span className="line-clamp-2">{loc(a.title, lang)}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                     </Link>
                   </li>
                 ))}
               </ul>
+              <Link href="/journal" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+                {t("คู่มือทั้งหมด", "All guides")}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
             </section>
           )}
         </div>
-
-        {/* 3. Booking box by status */}
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <BookingBox route={route} offer={offer} lang={lang} name={name} />
-        </aside>
       </div>
     </SiteShell>
   );
@@ -284,7 +272,7 @@ function BookingBox({ route, offer, lang, name }: { route: IslandRoute; offer: L
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
         <Link href="/planner" className="mt-4 block text-center text-sm font-semibold text-brand-800 hover:underline">
-          {t("เช็กก่อนว่าไฟลท์ทันเรือไหม", "Check if your flight makes the boat")}
+          {t("เช็กก่อนว่าเที่ยวบินทันเรือไหม", "Check if your flight makes the boat")}
         </Link>
       </div>
     );
@@ -296,10 +284,7 @@ function BookingBox({ route, offer, lang, name }: { route: IslandRoute; offer: L
         <StatusBadge status="soon" lang={lang} />
         <p className={`mt-4 ${TYPE.h2} text-slate-900`}>{t("ยังไม่เปิดจอง", "Not open for booking yet")}</p>
         <p className="mb-6 mt-2 text-sm text-slate-600">
-          {t(
-            `เรากำลังเตรียมเส้นทางไป${name} ลงชื่อไว้ เราแจ้งคุณเมื่อเปิดจอง`,
-            `We're preparing the route to ${name}. Leave your contact and we'll tell you when it opens.`,
-          )}
+          {t(`ลงชื่อไว้ เราแจ้งคุณเมื่อเปิดจอง${name}`, `Leave your contact and we'll tell you when ${name} opens.`)}
         </p>
         <IslandWaitlist route={route.id} islandName={name} />
         <a

@@ -1,74 +1,52 @@
+import { BellRing, Link2, MessageCircle, PlaneLanding } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
-import { BellRing, ClipboardCheck, Handshake, Link2, ShieldCheck, Star } from "lucide-react";
+import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
-import { keepWords } from "@/components/website/keep-words";
-import { CtaLink, Kicker, PageHero, PARTNER_EMAIL, PRODUCT, SectionHead } from "@/components/website/marketing";
+import { SECTION_Y, TYPE } from "@/components/shared/type-scale";
+import { CtaLink, PageHero, PRODUCT } from "@/components/website/marketing";
 import { ResortInterestForm } from "@/components/website/resort-interest-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "For resorts",
-  description: `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, hear from the SEATOO team before guests arrive, with zero admin. Talk to us about partnering.`,
-};
-
-export default async function ForResortsPage() {
+export async function generateMetadata() {
   const { t } = await getT();
+  return {
+    title: t("สำหรับที่พัก", "For resorts"),
+    description: t(
+      "สำหรับที่พักบนเกาะหลีเป๊ะ: แนะนำแขกให้จองรถ–เรือจากสนามบินหาดใหญ่กับ SEATOO และรู้ก่อนแขกถึง สนใจคุยกับเรา",
+      "For resorts on Koh Lipe: send your guests to SEATOO for the Hat Yai airport transfer, and know before they arrive. Talk to us about partnering.",
+    ),
+  };
+}
+
+/** W-5: what resorts get · how to join (form or WhatsApp). No payout promise of any kind (R-24). */
+export default async function ForResortsPage() {
+  const { lang, t } = await getT();
 
   const benefits = [
     {
-      icon: Star,
-      title: t("ปกป้องคะแนนรีวิว", "Protect your review scores"),
+      icon: PlaneLanding,
+      title: t("แขกถึงเกาะแบบไม่ต้องลุ้น", "Guests reach the island without the guesswork"),
       body: t(
-        `การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลด้วยรถตู้รับที่ Gate 4 + SEATOO Pier Host ที่ปากบารา + ค่าหางยาวหน้าโป๊ะรวมในราคา และ ${label("guarantee.name", "th")}`,
-        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO runs the van from HDY Gate 4, a Pier Host at Pak Bara, the pontoon longtail included in the price, and the Seamless Arrival Guarantee.",
+        `แขกรู้ตั้งแต่ตอนจองว่าเที่ยวบินทันเรือรอบไหน ถ้าเที่ยวบินที่เข้าเงื่อนไขดีเลย์ เราเลื่อนรอบให้ตาม${label("guarantee.name", "th")}`,
+        `Guests know at booking which boat their flight makes. If an eligible flight is delayed, we move them under the ${label("guarantee.name", "en")}.`,
       ),
     },
     {
       icon: BellRing,
-      title: t("ฟร้อนท์รู้ก่อนแขกถึง", "Your front desk hears first"),
+      title: t("รู้ก่อนแขกถึง", "Know before they arrive"),
       body: t(
-        "ทีม SEATOO แจ้งฟร้อนท์ของคุณเมื่อแขกใกล้ถึง และแจ้งถ้าแขกถูกเลื่อนรอบเรือ ไม่ต้องโทรตามหรือเดาเวลา",
-        "The SEATOO team lets your front desk know when guests are close — and if they've been moved to a later boat. No chasing, no guessing.",
+        `ที่พักพาร์ทเนอร์ของ SEATOO ได้รับแจ้งราว ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง และได้รับแจ้งถ้าแขกถูกเลื่อนรอบเรือ`,
+        `SEATOO partner resorts hear from us about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive, and if they've been moved to another boat.`,
       ),
-    },
-    {
-      icon: Handshake,
-      // R-24: no payout promise — the /r/ link no longer credits a resort. Partnership terms are agreed one by one.
-      title: t("ไม่มีงานเพิ่ม + คุยเรื่องเป็นพาร์ทเนอร์", "Zero admin + let's talk partnership"),
-      body: t(
-        "แขกจองและชำระเงินกับ SEATOO โดยตรง ทีมคุณไม่ต้องรับเงิน ไม่ต้องประสานรถเรือ สนใจเป็นพาร์ทเนอร์ คุยกับเราได้เลย",
-        "Guests book and pay SEATOO directly. Your team handles no payments and no van or boat coordination. Interested in partnering? Talk to us.",
-      ),
-    },
-    {
-      icon: ShieldCheck,
-      title: t("ช่วยตั้งค่า Booking.com Allowlist", "Help with the Booking.com allowlist"),
-      body: t(
-        "ถ้ารีสอร์ตส่งข้อความหาแขกผ่าน Booking.com เราช่วยแนะนำขั้นตอนเพิ่มลิงก์ SEATOO ใน allowlist เพื่อให้ลิงก์ส่งถึงแขกได้",
-        "If you message guests through Booking.com, we walk you through adding the SEATOO link to your allowlist so it reaches them.",
-      ),
-    },
-  ];
-
-  const steps = [
-    {
-      icon: ClipboardCheck,
-      title: t("1. คุยกันและลงนาม LOI", "1. Talk to us and sign an LOI"),
-      body: t("กรอกฟอร์มด้านล่าง เราติดต่อกลับเพื่อคุยรายละเอียดช่วงทดลอง", "Fill in the form below and we'll get back to you about the pilot."),
     },
     {
       icon: Link2,
-      title: t("2. แนะนำ SEATOO ให้แขก", "2. Share SEATOO with your guests"),
-      body: t("แขกจองรถ–เรือได้เองที่ seatoo.co/book", "Guests book their transfer themselves at seatoo.co/book."),
-    },
-    {
-      icon: BellRing,
-      title: t("3. ใส่ลิงก์ในอีเมลยืนยัน", "3. Add it to your confirmation emails"),
+      title: t("ช่วยให้แขกจองตรง", "Help with direct booking"),
       body: t(
-        "ใส่ลิงก์ seatoo.co/book ในอีเมลยืนยันของคุณ ทีม SEATOO แจ้งฟร้อนท์ก่อนแขกถึง",
-        "Put seatoo.co/book in your confirmation emails; the SEATOO team tells your front desk before guests arrive.",
+        "ใส่ลิงก์หน้าจองของ SEATOO ในอีเมลยืนยันของคุณ แขกจองและจ่ายกับ SEATOO เอง ถ้าคุณส่งข้อความหาแขกผ่าน Booking.com เราช่วยตั้งค่าให้ลิงก์ส่งถึงแขกได้",
+        "Put the SEATOO booking link in your confirmation emails. Guests book and pay SEATOO themselves. If you message guests through Booking.com, we help you set it up so the link reaches them.",
       ),
     },
   ];
@@ -76,76 +54,60 @@ export default async function ForResortsPage() {
   return (
     <SiteShell>
       <PageHero
+        compact
         image="/images/stay-idyllic.jpg"
-        imageAlt={t("สระว่ายน้ำรีสอร์ตริมหาด", "A beachfront resort pool")}
-        kicker={t("สำหรับรีสอร์ตบนเกาะหลีเป๊ะ", "FOR KOH LIPE RESORTS")}
-        title={t("แขกมาถึงแบบอารมณ์ดี ฟร้อนท์รู้ล่วงหน้า", "Guests who arrive happy. A front desk that knows they're coming.")}
+        imageAlt={t("สระว่ายน้ำริมหาด", "A beachfront pool")}
+        kicker={t("สำหรับที่พักบนเกาะหลีเป๊ะ", "For Koh Lipe resorts")}
+        title={t("แขกถึงง่าย ฟร้อนท์รู้ก่อน", "Easy arrivals. A front desk that knows first.")}
         lead={t(
-          `สำหรับรีสอร์ตบูติกบนเกาะหลีเป๊ะ: เสนอบริการรับส่งพร้อมคนดูแลจากสนามบินหาดใหญ่ถึงรีสอร์ต ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ ผ่านลิงก์ในอีเมลยืนยันของคุณ`,
-          `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer — ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip — through a link in your confirmation email.`,
+          `แนะนำแขกให้จองรถ–เรือจากสนามบินหาดใหญ่กับ SEATOO ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ`,
+          `Send your guests to SEATOO for the Hat Yai airport transfer: ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip.`,
         )}
       >
-        <CtaLink href="#interest">{t("สนใจเป็นพาร์ทเนอร์", "Become a partner")}</CtaLink>
-        <CtaLink href="/how-it-works" variant="ghost">
-          {t("ดูประสบการณ์ของแขก", "See the guest experience")}
-        </CtaLink>
+        <CtaLink href="#interest">{t("คุยกับเรา", "Talk to us")}</CtaLink>
       </PageHero>
 
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <SectionHead kicker={t("สิ่งที่รีสอร์ตได้", "WHAT YOU GET")} title={t("ทำไมต้องเป็นพาร์ทเนอร์กับ SEATOO", "Why partner with SEATOO")} />
-        <div className="grid gap-6 sm:grid-cols-2">
-          {benefits.map((b) => {
-            const Icon = b.icon;
-            return (
-              <div key={b.title} className="rounded-2xl border border-stone-hairline bg-white p-6">
-                <Icon className="h-6 w-6 text-brand-700" />
-                <h3 className="mt-4 text-lg font-bold text-neutral-900">{keepWords(b.title)}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-600">{b.body}</p>
+      <section className={`mx-auto max-w-6xl px-4 sm:px-6 ${SECTION_Y}`}>
+        <h2 className={`${TYPE.h2} text-slate-900`}>{t("ที่พักได้อะไร", "What you get")}</h2>
+        <ul className="mt-6 grid gap-6 md:grid-cols-3">
+          {benefits.map((b) => (
+            <li key={b.title} className="flex gap-4 md:flex-col">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <b.icon className="h-5 w-5" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">{b.title}</h3>
+                <p className={`${TYPE.small} mt-1 text-slate-600`}>{b.body}</p>
               </div>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="border-y border-stone-hairline bg-linen">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <SectionHead kicker={t("เริ่มต้น", "GETTING STARTED")} title={t("สามขั้นตอน", "Three steps")} />
-          <ol className="grid gap-6 md:grid-cols-3">
-            {steps.map((s) => {
-              const Icon = s.icon;
-              return (
-                <li key={s.title} className="space-y-2">
-                  <Icon className="h-5 w-5 text-brand-700" />
-                  <h3 className="text-base font-bold text-neutral-900">{keepWords(s.title)}</h3>
-                  <p className="text-sm leading-relaxed text-neutral-600">{s.body}</p>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </section>
-
-      <section id="interest" className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
-          <Kicker>{t("แสดงความสนใจ", "REGISTER INTEREST")}</Kicker>
-          <h2 className="text-3xl font-bold tracking-[-0.025em] text-neutral-900">
-            {keepWords(t("คุยกับเราเรื่องช่วงทดลอง", "Talk to us about the pilot"))}
-          </h2>
-          <p className="text-sm leading-relaxed text-neutral-600">
-            {t(
-              "บอกเราเกี่ยวกับรีสอร์ตของคุณ หรือแจ้งว่าพร้อมลงนามหนังสือแสดงเจตจำนง (LOI) แล้วเราจะติดต่อกลับ",
-              "Tell us about your resort, or let us know you're ready to sign a Letter of Intent, and we'll be in touch.",
-            )}
-          </p>
-          <p className="text-sm text-neutral-600">
-            {t("หรืออีเมลถึง", "Or email")}{" "}
-            <a href={`mailto:${PARTNER_EMAIL}`} className="font-semibold text-brand-700 underline underline-offset-4">
-              {PARTNER_EMAIL}
+      <section id="interest" className="scroll-mt-20 border-t border-stone-hairline bg-linen">
+        <div className={`mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-12 ${SECTION_Y}`}>
+          <div className="space-y-4 lg:col-span-5">
+            <h2 className={`${TYPE.h2} text-slate-900`}>{t("คุยกับเราเรื่องเป็นพาร์ทเนอร์", "Talk to us about partnering")}</h2>
+            <p className={`${TYPE.small} text-slate-600`}>
+              {t(
+                "กรอกฟอร์ม หรือทักเราทาง WhatsApp เราตกลงเงื่อนไขกับแต่ละที่พักเป็นราย ๆ ไป",
+                "Fill in the form or message us on WhatsApp. We agree terms with each resort one by one.",
+              )}
+            </p>
+            <a
+              href={SUPPORT_WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="resorts-whatsapp"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition hover:bg-white/70"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden />
+              {label("action.ask_whatsapp", lang)}
             </a>
-          </p>
-        </div>
-        <div className="lg:col-span-7">
-          <ResortInterestForm />
+          </div>
+          <div className="lg:col-span-7">
+            <ResortInterestForm />
+          </div>
         </div>
       </section>
     </SiteShell>
