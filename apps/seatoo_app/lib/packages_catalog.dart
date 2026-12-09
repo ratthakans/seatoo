@@ -1,4 +1,5 @@
-/// Curated Thai island destinations, Koh Lipe resort + transfer bundles, experiences & reviews.
+/// Curated Thai island destinations, Koh Lipe resort + transfer bundles & experiences.
+/// No ratings or review quotes here — stars come only from verified reviews via the API (GL-1).
 /// Matches `packages/domain/src/routes.ts` and `packages/domain/src/resorts.ts`.
 /// Only `live` routes show pricing & booking; `soon` routes show route info, live sea forecast & waitlist;
 /// `info` routes (Koh Chang) are travel information only — no booking and no waitlist.
@@ -16,8 +17,6 @@ class ResortBundle {
     required this.dropPointTh,
     required this.asset,
     required this.pricePerNight,
-    required this.rating,
-    required this.reviews,
     required this.amenitiesEn,
     required this.amenitiesTh,
   });
@@ -34,8 +33,6 @@ class ResortBundle {
   final String dropPointTh;
   final String asset;
   final int pricePerNight;
-  final double rating;
-  final int reviews;
   final List<String> amenitiesEn;
   final List<String> amenitiesTh;
 }
@@ -328,8 +325,6 @@ const seatooResortBundles = <ResortBundle>[
     dropPointTh: 'เรือหางยาวจอดหน้าบีชบาร์ เดิน 20 เมตรถึงล็อบบี้',
     asset: 'assets/images/stay-idyllic.jpg',
     pricePerNight: 4500,
-    rating: 4.9,
-    reviews: 1320,
     amenitiesEn: ['Infinity pool', 'Beachfront', 'Breakfast', 'Resort boat'],
     amenitiesTh: ['สระอินฟินิตี้', 'ติดหาด', 'อาหารเช้า', 'เรือรีสอร์ต'],
   ),
@@ -346,8 +341,6 @@ const seatooResortBundles = <ResortBundle>[
     dropPointTh: 'ท่าจอดเรือหน้ารีสอร์ต หาดพัทยา',
     asset: 'assets/images/stay-akira.jpg',
     pricePerNight: 4800,
-    rating: 4.8,
-    reviews: 1104,
     amenitiesEn: ['Seaside pool', 'Spa', 'Near Walking Street'],
     amenitiesTh: ['สระริมทะเล', 'สปา', 'ใกล้ถนนคนเดิน'],
   ),
@@ -364,8 +357,6 @@ const seatooResortBundles = <ResortBundle>[
     dropPointTh: 'เทียบส่งหน้าหาดมาลีโดยตรง',
     asset: 'assets/images/stay-mali.jpg',
     pricePerNight: 4500,
-    rating: 4.9,
-    reviews: 1452,
     amenitiesEn: ['Beachfront', 'Restaurant', 'Breakfast'],
     amenitiesTh: ['ติดหาด', 'ร้านอาหาร', 'อาหารเช้า'],
   ),
@@ -382,8 +373,6 @@ const seatooResortBundles = <ResortBundle>[
     dropPointTh: 'ส่งหน้าหาดโซน Breezy Bar',
     asset: 'assets/images/stay-castaway.jpg',
     pricePerNight: 4200,
-    rating: 4.8,
-    reviews: 986,
     amenitiesEn: ['Beachfront', 'On-site dive shop', 'Beach bar'],
     amenitiesTh: ['ติดหาด', 'ร้านดำน้ำในรีสอร์ต', 'บาร์ริมหาด'],
   ),
@@ -437,47 +426,5 @@ const seatooExperiences = <ExperiencePackage>[
     asset: 'assets/images/exp-freedive.jpg',
     highlightsEn: ['Small group (max 4 per guide)', 'Underwater photos included', 'Pickup directly from your beach'],
     highlightsTh: ['กลุ่มเล็ก สูงสุด 4 ท่านต่อไกด์', 'รวมภาพถ่ายใต้น้ำ', 'รับส่งตรงจากหน้าหาดที่พัก'],
-  ),
-];
-
-class GuestReview {
-  const GuestReview({
-    required this.name,
-    required this.origin,
-    required this.stay,
-    required this.quoteEn,
-    required this.quoteTh,
-  });
-
-  final String name;
-  final String origin;
-  final String stay;
-  final String quoteEn;
-  final String quoteTh;
-}
-
-const seatooGuestReviews = <GuestReview>[
-  GuestReview(
-    name: 'Hannah & Tom',
-    origin: 'London, UK',
-    stay: 'Idyllic Concept · Sunrise Beach',
-    quoteEn: 'Our AirAsia flight landed 25 min late — SEATOO WhatsApped our driver plate before we even grabbed bags. Zero stress straight to the sand.',
-    quoteTh: 'ไฟลท์ลงช้ากว่ากำหนด 25 นาที แต่ทีม SEATOO ส่งทะเบียนรถตู้มาให้ก่อนรับกระเป๋าเสร็จอีก เดินทางถึงหน้าหาดแบบไร้กังวลเลย',
-  ),
-  GuestReview(
-    name: 'Marcus L.',
-    origin: 'Singapore',
-    stay: 'Akira Lipe · Pattaya Beach',
-    quoteEn: 'No hunting for cash at the pontoon, no guessing which boat. Mind at Pak Bara Counter B checked us in under 2 minutes.',
-    quoteTh:
-        'ไม่ต้องวุ่นวายหาเงินสดจ่ายค่าเรือหางยาวที่โป๊ะ พี่มายด์ที่ Counter B ปากบาราเช็กอินพาขึ้นเรือเสร็จใน 2 นาที',
-  ),
-  GuestReview(
-    name: 'คุณปริม & ครอบครัว',
-    origin: 'Bangkok, TH',
-    stay: 'Mali Resort · Pattaya Beach',
-    quoteEn: 'Travelled with parents and kids — having one QR ticket for van, speedboat, and longtail right to the resort was worth every baht.',
-    quoteTh:
-        'พาคุณพ่อคุณแม่กับเด็กๆ ไปด้วย มี QR ใบเดียวจบทั้งรถตู้ สปีดโบ๊ท และหางยาวส่งถึงหน้ารีสอร์ต สะดวกมากคุ้มทุกบาท',
   ),
 ];

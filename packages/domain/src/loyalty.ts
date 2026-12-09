@@ -8,6 +8,11 @@ export const POINTS_PER_100_THB = 10;
 export const POINTS_PER_THB_REDEEM = 10;
 export const REVIEW_BONUS_POINTS = 100;
 export const MAX_POINTS_DISCOUNT_RATIO = 0.1;
+/**
+ * GL-3 (owner 2026-12-09): redeeming points is off until Gate 2 proves margin ≥ 800฿/guest. Guests still earn points.
+ * The server ignores `redeemPoints` while this is false.
+ */
+export const POINTS_REDEMPTION_ENABLED = false;
 
 export interface VerifiedReview {
   id: string;

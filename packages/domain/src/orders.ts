@@ -5,7 +5,7 @@
  */
 import { addDays } from "./clock";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "./contact";
-import { findCatalogItem, perPersonPrice, type CatalogKind, type ConfirmationMode, type PricingUnit } from "./marketplace";
+import { BOOKABLE_SLUGS, findCatalogItem, perPersonPrice, type CatalogKind, type ConfirmationMode, type PricingUnit } from "./marketplace";
 import type { LText, PassengerManifestEntry } from "./types";
 
 export const PARK_FEE_INTL_THB = 200;
@@ -85,6 +85,8 @@ export interface CartEvaluation {
   conflicts: CartConflict[];
   /** Suggested next pillar to unlock bundle savings (when < 2 pillars). */
   nextBundleHint?: LText;
+  /** Items left out because they can't be paid for yet (GL-2) — the server refuses an order that has any. */
+  notBookable: string[];
 }
 
 export type VoucherColor = "navy" | "teal" | "sand";
@@ -183,17 +185,29 @@ function diffDays(a: string, b: string): number {
 /**
  * Authoritative pure cart evaluation used on BOTH Web/App client and Server `POST /api/v1/orders`.
  * - Resolves every item from the curated catalog (never trusts client prices)
- * - Calculates Multi-Pillar Bundle Discount (5% for 2 pillars, 8% for 3 pillars, rounded to ฿10)
+ * - Skips items that aren't bookable yet (GL-2) and lists them in `notBookable`
+ * - Calculates Multi-Pillar Bundle Discount (5% for 2 pillars, 8% for 3 pillars, rounded to ฿10) on partner items only — never on the core transfer (GL-3)
  * - Runs Smart 5-Day Tarutao Park-Fee Deduplication
  * - Runs Time-Conflict Guard (arrival day vs morning sea trip, and overlapping same-day activities)
  */
-export function evaluateCart(inputs: CartLineInput[]): CartEvaluation {
+export interface EvaluateCartOptions {
+  /** Which items can be paid for. Default = `BOOKABLE_SLUGS` (signed partners only). Tests pass their own. */
+  isBookable?: (slug: string) => boolean;
+}
+
+export function evaluateCart(inputs: CartLineInput[], opts: EvaluateCartOptions = {}): CartEvaluation {
+  const isBookable = opts.isBookable ?? ((slug: string) => BOOKABLE_SLUGS.has(slug));
   const lines: EvaluatedCartLine[] = [];
+  const notBookable: string[] = [];
 
   for (let i = 0; i < inputs.length; i++) {
     const raw = inputs[i];
     const item = findCatalogItem(raw.itemSlug);
     if (!item) continue;
+    if (!isBookable(item.slug)) {
+      notBookable.push(item.slug);
+      continue;
+    }
     const opt = item.options.find((o) => o.id === raw.optionId) ?? item.options[0];
     if (!opt) continue;
     const pax = Math.max(1, Math.min(20, Math.floor(Number(raw.pax) || 1)));
@@ -235,7 +249,9 @@ export function evaluateCart(inputs: CartLineInput[]): CartEvaluation {
   const subtotalThb = lines.reduce((sum, l) => sum + l.lineTotalThb, 0);
   const pillars = Array.from(new Set(lines.map((l) => l.kind)));
   const bundleDiscountRate = pillars.length >= 3 ? 0.08 : pillars.length === 2 ? 0.05 : 0;
-  const bundleDiscountThb = bundleDiscountRate > 0 ? Math.round((subtotalThb * bundleDiscountRate) / 10) * 10 : 0;
+  // GL-3: the bundle discount never cuts the core transfer (car + boat) — only partner stays/activities.
+  const discountableThb = lines.filter((l) => l.kind !== "transfer").reduce((sum, l) => sum + l.lineTotalThb, 0);
+  const bundleDiscountThb = bundleDiscountRate > 0 ? Math.round((discountableThb * bundleDiscountRate) / 10) * 10 : 0;
   const totalThb = Math.max(0, subtotalThb - bundleDiscountThb);
   const confirmationMode: ConfirmationMode = lines.some((l) => l.confirmation === "request") ? "request" : "instant";
 
@@ -338,6 +354,7 @@ export function evaluateCart(inputs: CartLineInput[]): CartEvaluation {
 
   return {
     lines,
+    notBookable,
     pillars,
     subtotalThb,
     bundleDiscountRate,

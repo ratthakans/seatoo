@@ -47,8 +47,17 @@ export interface CatalogItem {
   gallery: string[];
   priceFrom: number;
   unit: PricingUnit;
-  rating: number;
-  reviews: number;
+  /**
+   * Star rating — ONLY from SEATOO verified post-trip reviews, filled in by the server when an item has at
+   * least `MIN_REVIEWS_FOR_RATING` reviews (GL-1). Never hard-code a rating or review count in this file.
+   */
+  rating?: number;
+  reviews?: number;
+  /**
+   * Guests can put this in the cart and pay (GL-2). True only for slugs in `BOOKABLE_SLUGS`: a signed partner
+   * contract (and a TAT licence where the law needs one). Otherwise the item is shown with "enquire" only.
+   */
+  bookable: boolean;
   duration: LText;
   /** Optional route summary for transfer cards (e.g. "HDY → Pak Bara → Koh Lipe"). */
   routeLabel?: LText;
@@ -90,7 +99,18 @@ const CANCEL_48H: LText = {
   en: "Free date change or cancellation up to 48 hours before departure.",
 };
 
-const TRANSFER_ITEMS: CatalogItem[] = [
+/** Show a star rating only once an item has this many verified reviews (GL-1). */
+export const MIN_REVIEWS_FOR_RATING = 5;
+
+/**
+ * Items guests can pay for today (GL-2, owner 2026-12-09). Add a slug ONLY after the partner contract is signed
+ * (V-1) and, for stays/packages, the TAT licence is in place (V-2). Everything else is "enquire on WhatsApp".
+ */
+export const BOOKABLE_SLUGS: ReadonlySet<string> = new Set(["hdy-lipe-roundtrip"]);
+
+type CatalogDraft = Omit<CatalogItem, "bookable">;
+
+const TRANSFER_ITEMS: CatalogDraft[] = [
   {
     slug: "hdy-lipe-roundtrip",
     routeId: "lipe",
@@ -116,8 +136,6 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     gallery: ["/images/hero-lipe.jpg", "/images/transfer-van-hdy.jpg", "/images/transfer-speedboat-andaman.jpg"],
     priceFrom: CONCIERGE.pricePerPerson,
     unit: "person",
-    rating: 4.95,
-    reviews: 842,
     duration: { th: "ราว 4 ชม. ต่อเที่ยว · ไป–กลับ", en: "~4 h each way · Round trip" },
     routeLabel: { th: "HDY Gate 4 → ปากบารา → เกาะหลีเป๊ะ", en: "HDY Gate 4 → Pak Bara → Koh Lipe" },
     arrivalGuarantee: true,
@@ -213,8 +231,6 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     gallery: ["/images/transfer-van-hdy.jpg", "/images/transfer-speedboat-andaman.jpg"],
     priceFrom: 650,
     unit: "person",
-    rating: 4.9,
-    reviews: 318,
     duration: { th: "ราว 2 ชม. · เที่ยวเดียว", en: "~2 hours · One way" },
     routeLabel: { th: "HDY Gate 4 ↔ ท่าเรือปากบารา", en: "HDY Gate 4 ↔ Pak Bara Pier" },
     badges: [
@@ -292,8 +308,6 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     gallery: ["/images/transfer-speedboat-andaman.jpg", "/images/hero-lipe.jpg"],
     priceFrom: 900,
     unit: "person",
-    rating: 4.92,
-    reviews: 412,
     duration: { th: "1 ชม. 30 นาที · รอบ 09:30 / 11:30 / 13:30", en: "1 h 30 m · 09:30 / 11:30 / 13:30" },
     routeLabel: { th: "ปากบารา Counter B ↔ เกาะหลีเป๊ะ", en: "Pak Bara Counter B ↔ Koh Lipe" },
     usesParkPass: true,
@@ -371,8 +385,6 @@ const TRANSFER_ITEMS: CatalogItem[] = [
     gallery: ["/images/dest-phi-phi.jpg", "/images/dest-koh-lanta.jpg"],
     priceFrom: 1600,
     unit: "person",
-    rating: 4.86,
-    reviews: 274,
     duration: { th: "3–5 ชม. (ขึ้นอยู่กับเกาะปลายทาง)", en: "3–5 h depending on destination island" },
     routeLabel: { th: "เกาะหลีเป๊ะ ↔ ลันตา · พีพี · ภูเก็ต", en: "Koh Lipe ↔ Lanta · Phi Phi · Phuket" },
     badges: [
@@ -434,7 +446,7 @@ const TRANSFER_ITEMS: CatalogItem[] = [
   },
 ];
 
-const STAY_ITEMS: CatalogItem[] = RESORTS.map((r) => {
+const STAY_ITEMS: CatalogDraft[] = RESORTS.map((r) => {
   const isSunrise = r.beach.en.toLowerCase().includes("sunrise");
   return {
     slug: `stay-${r.slug}`,
@@ -449,8 +461,6 @@ const STAY_ITEMS: CatalogItem[] = RESORTS.map((r) => {
     gallery: [r.image, "/images/hero-lipe.jpg", "/images/exp-longtail.jpg"],
     priceFrom: r.pricePerNight,
     unit: "night",
-    rating: r.rating,
-    reviews: r.reviews,
     duration: { th: "เช็กอิน 14:00 · เช็กเอาต์ 11:00", en: "Check-in 14:00 · Check-out 11:00" },
     zoneId: isSunrise ? "sunrise" : "pattaya",
     zoneIds: [isSunrise ? "sunrise" : "pattaya"],
@@ -521,7 +531,7 @@ const STAY_ITEMS: CatalogItem[] = RESORTS.map((r) => {
   };
 });
 
-const ACTIVITY_ITEMS: CatalogItem[] = [
+const ACTIVITY_ITEMS: CatalogDraft[] = [
   {
     slug: "lipe-4-island-inner-snorkel",
     routeId: "lipe",
@@ -547,8 +557,6 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     gallery: ["/images/exp-snorkel.jpg", "/images/hero-lipe.jpg", "/images/exp-longtail.jpg"],
     priceFrom: 950,
     unit: "person",
-    rating: 4.94,
-    reviews: 615,
     duration: { th: "เต็มวัน · 09:30–16:00 (6.5 ชม.)", en: "Full day · 09:30–16:00 (6.5 h)" },
     usesParkPass: true,
     badges: [
@@ -640,8 +648,6 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     gallery: ["/images/dest-koh-tao.jpg", "/images/exp-snorkel.jpg"],
     priceFrom: 1200,
     unit: "person",
-    rating: 4.96,
-    reviews: 342,
     duration: { th: "เต็มวัน · 09:00–16:30 (7.5 ชม.)", en: "Full day · 09:00–16:30 (7.5 h)" },
     usesParkPass: true,
     badges: [
@@ -721,8 +727,6 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     gallery: ["/images/exp-longtail.jpg", "/images/hero-lipe.jpg"],
     priceFrom: 2400,
     unit: "boat",
-    rating: 4.98,
-    reviews: 289,
     duration: { th: "3 ชม. · 15:30–18:30", en: "3 hours · 15:30–18:30" },
     badges: [
       { th: "เรือส่วนตัว 100%", en: "100% Private" },
@@ -805,8 +809,6 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     gallery: ["/images/exp-freedive.jpg", "/images/exp-snorkel.jpg"],
     priceFrom: 3200,
     unit: "person",
-    rating: 4.97,
-    reviews: 198,
     duration: { th: "ครึ่งวัน · 08:30–13:30 (2 ไดฟ์)", en: "Half day · 08:30–13:30 (2 dives)" },
     usesParkPass: true,
     badges: [
@@ -891,8 +893,6 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
     gallery: ["/images/exp-kayak-adang.jpg", "/images/exp-freedive.jpg"],
     priceFrom: 1800,
     unit: "person",
-    rating: 4.93,
-    reviews: 146,
     duration: { th: "ครึ่งวันเช้า · 08:30–12:00 (3.5 ชม.)", en: "Morning · 08:30–12:00 (3.5 h)" },
     badges: [
       { th: "ยืนยันทันที", en: "Instant confirm" },
@@ -948,7 +948,14 @@ const ACTIVITY_ITEMS: CatalogItem[] = [
   },
 ];
 
-export const MARKETPLACE_CATALOG: CatalogItem[] = [...TRANSFER_ITEMS, ...STAY_ITEMS, ...ACTIVITY_ITEMS];
+export const MARKETPLACE_CATALOG: CatalogItem[] = [...TRANSFER_ITEMS, ...STAY_ITEMS, ...ACTIVITY_ITEMS].map((item) => ({
+  ...item,
+  bookable: BOOKABLE_SLUGS.has(item.slug),
+}));
+
+export function isBookable(slug: string): boolean {
+  return BOOKABLE_SLUGS.has(slug);
+}
 
 export interface CatalogFilter {
   route?: RouteId | string;

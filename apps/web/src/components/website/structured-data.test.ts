@@ -22,6 +22,11 @@ describe("organizationLd", () => {
     const keys = Object.keys(organizationLd(BASE, "en"));
     for (const k of ["aggregateRating", "review", "address", "hasCredential"]) expect(keys).not.toContain(k);
   });
+
+  it("has no rating anywhere in the home page JSON-LD (GL-1)", () => {
+    const all = serializeJsonLd([organizationLd(BASE, "th"), transferOfferLd(BASE, "th"), faqLd(HOME_FAQS, "th")]);
+    expect(all).not.toMatch(/aggregateRating|AggregateRating|ratingValue|"review"/);
+  });
 });
 
 describe("transferOfferLd", () => {
@@ -34,6 +39,27 @@ describe("transferOfferLd", () => {
     expect(offer.priceCurrency).toBe("THB");
     expect(offer.url).toBe(`${BASE}/planner`);
     expect(offer.seller).toEqual({ "@id": orgId(BASE) });
+  });
+
+  it("emits no aggregateRating or review by default — never a made-up rating (GL-1)", () => {
+    for (const lang of ["th", "en"] as const) {
+      const json = serializeJsonLd(transferOfferLd(BASE, lang));
+      expect(json).not.toContain("aggregateRating");
+      expect(json).not.toContain("AggregateRating");
+      expect(json).not.toContain('"review');
+    }
+  });
+
+  it("emits no aggregateRating for too few or incomplete verified reviews", () => {
+    expect(transferOfferLd(BASE, "en", { rating: 4.9, reviews: 4 })).not.toHaveProperty("aggregateRating");
+    expect(transferOfferLd(BASE, "en", { rating: 4.9 })).not.toHaveProperty("aggregateRating");
+    expect(transferOfferLd(BASE, "en", {})).not.toHaveProperty("aggregateRating");
+  });
+
+  it("emits aggregateRating only from real verified data passed in", () => {
+    const p = transferOfferLd(BASE, "en", { rating: 4.6, reviews: 12 });
+    expect(p.aggregateRating).toEqual({ "@type": "AggregateRating", ratingValue: 4.6, reviewCount: 12, bestRating: 5, worstRating: 1 });
+    expect(p).not.toHaveProperty("review");
   });
 
   it("names the product in the page language", () => {

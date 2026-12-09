@@ -4,6 +4,7 @@
  */
 import { addDays } from "@seatoo/domain/clock";
 import { REVIEW_BONUS_POINTS, type VerifiedReview } from "@seatoo/domain/loyalty";
+import { MIN_REVIEWS_FOR_RATING, type CatalogItem } from "@seatoo/domain/marketplace";
 import { samePhone } from "@seatoo/domain/phone";
 import { code, mutateDb, nowIso, readDb } from "./db";
 
@@ -14,6 +15,26 @@ function firstName(name: string): string {
 export async function listReviewsForItem(itemSlug: string): Promise<VerifiedReview[]> {
   const db = await readDb();
   return db.reviews.filter((r) => r.itemSlug === itemSlug);
+}
+
+/**
+ * GL-1: adds `rating` / `reviews` to catalog items ONLY from SEATOO verified post-trip reviews, and only once an
+ * item has at least `MIN_REVIEWS_FOR_RATING`. Items with fewer reviews get no rating at all (never a default).
+ */
+export async function withVerifiedRatings<T extends CatalogItem>(items: T[]): Promise<T[]> {
+  const db = await readDb();
+  const stats = new Map<string, { sum: number; count: number }>();
+  for (const r of db.reviews) {
+    const s = stats.get(r.itemSlug) ?? { sum: 0, count: 0 };
+    s.sum += r.rating;
+    s.count += 1;
+    stats.set(r.itemSlug, s);
+  }
+  return items.map((item) => {
+    const s = stats.get(item.slug);
+    if (!s || s.count < MIN_REVIEWS_FOR_RATING) return item;
+    return { ...item, rating: Math.round((s.sum / s.count) * 10) / 10, reviews: s.count };
+  });
 }
 
 export async function listReviewsForOrder(orderCode: string): Promise<VerifiedReview[]> {

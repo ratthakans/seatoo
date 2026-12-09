@@ -45,6 +45,10 @@ export async function POST(req: NextRequest) {
     idempotencyKey,
   });
 
-  if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
+  if (!res.ok) {
+    if (res.error === "item_not_bookable")
+      return NextResponse.json({ error: res.error, notBookable: res.notBookable ?? [] }, { status: 409 });
+    return NextResponse.json({ error: res.error }, { status: 400 });
+  }
   return NextResponse.json({ order: redactOrderForGuest(res.order) }, { status: 201 });
 }

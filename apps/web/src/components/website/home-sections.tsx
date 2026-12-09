@@ -3,7 +3,7 @@ import { ArrowRight, MapPin, Plane, Sailboat, Ship, type LucideIcon } from "luci
 import { CONCIERGE, CUTOFF_CONFIG, guaranteedBoats } from "@seatoo/domain/concierge";
 import { loc, thb } from "@seatoo/domain/format";
 import type { Lang } from "@seatoo/domain/types";
-import { Img, Rating } from "@/components/shared/ui";
+import { Img } from "@/components/shared/ui";
 import { PARTNER_RESORT_CARDS } from "@/components/booking/resort-links";
 import { keepWords } from "./keep-words";
 import { kickerTracking, PRODUCT } from "./marketing";
@@ -183,7 +183,6 @@ export function ResortCards({ lang, t }: { lang: Lang; t: T }) {
               </span>
             </div>
             <div className="mt-3.5 space-y-1">
-              <Rating value={r.rating} reviews={r.reviews} className="text-xs" />
               <h3 className="truncate text-base font-semibold text-neutral-900 group-hover:text-brand-700">{r.name}</h3>
               <p className="line-clamp-1 text-xs text-neutral-500">{loc(r.summary, lang)}</p>
               <p className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-coral-600 tabular">

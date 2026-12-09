@@ -99,13 +99,21 @@ export default async function ResortGuestPage(props: {
                 <div className="p-3">
                   <p className="line-clamp-2 text-xs font-bold text-neutral-900 group-hover:text-brand-700">{loc(act.title, lang)}</p>
                   <p className="mt-1 inline-flex items-center gap-0.5 text-xs font-bold text-coral-600 tabular">
-                    {t("เริ่ม", "From")} {thb(act.priceFrom)}
+                    {act.bookable ? t("เริ่ม", "From") : t("ราคาอ้างอิง", "Ref.")} {thb(act.priceFrom)}
                     <ArrowRight className="h-3 w-3" />
                   </p>
                 </div>
               </Link>
             ))}
           </div>
+          {islandActivities.some((act) => !act.bookable) && (
+            <p className="text-[11px] font-semibold text-neutral-500">
+              {t(
+                "ทริปเหล่านี้ยังจองออนไลน์ไม่ได้ ดูรายละเอียดแล้วสอบถามทาง WhatsApp",
+                "These trips can't be booked online yet — open one to ask us on WhatsApp.",
+              )}
+            </p>
+          )}
         </section>
       </div>
     </SiteShell>

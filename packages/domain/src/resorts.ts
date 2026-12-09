@@ -1,5 +1,6 @@
 /**
- * Partner resorts as a guest may see them: name, beach, photo, rating, rack rate, drop point.
+ * Partner resorts as a guest may see them: name, beach, photo, rack rate, drop point.
+ * No star ratings here: we only show ratings from SEATOO's own verified reviews (GL-1).
  * Cost, commission and partner ids live in catalog.ts (server side only) — S-8.
  */
 import type { Stay } from "./types";
@@ -15,8 +16,6 @@ export const RESORTS: PublicResort[] = [
     summary: { th: "พูลวิลล่าโมเดิร์นติดหาด สระอินฟินิตี้หันหน้าทะเล", en: "Modern beachfront villas with a sea-facing infinity pool" },
     image: "/images/stay-idyllic.jpg",
     pricePerNight: 4500,
-    rating: 4.9,
-    reviews: 1320,
     amenities: [
       { th: "สระอินฟินิตี้", en: "Infinity pool" },
       { th: "ติดหาด", en: "Beachfront" },
@@ -34,8 +33,6 @@ export const RESORTS: PublicResort[] = [
     summary: { th: "ลักชัวรีพูลวิลล่าสุดเอ็กซ์คลูซีฟ 16 หลัง วิวเกาะอาดังเต็มตา", en: "Ultra-private 16-villa luxury sanctuary facing Koh Adang" },
     image: "/images/stay-irene.jpg",
     pricePerNight: 8900,
-    rating: 4.96,
-    reviews: 418,
     amenities: [
       { th: "สระส่วนตัวทุกหลัง", en: "Private pool villas" },
       { th: "บัตเลอร์ส่วนตัว", en: "Personal host" },
@@ -52,8 +49,6 @@ export const RESORTS: PublicResort[] = [
     summary: { th: "บังกะโลไม้ริมทะเล บรรยากาศสบายสไตล์สายดำน้ำ", en: "Wooden seafront bungalows with a relaxed diver vibe" },
     image: "/images/stay-castaway.jpg",
     pricePerNight: 4200,
-    rating: 4.8,
-    reviews: 986,
     amenities: [
       { th: "ติดหาด", en: "Beachfront" },
       { th: "ร้านดำน้ำในรีสอร์ท", en: "On-site dive shop" },
@@ -73,8 +68,6 @@ export const RESORTS: PublicResort[] = [
     },
     image: "/images/stay-ten-moons.jpg",
     pricePerNight: 5600,
-    rating: 4.91,
-    reviews: 640,
     amenities: [
       { th: "อ่าวส่วนตัวเงียบสงบ", en: "Quiet private cove" },
       { th: "ดำน้ำตื้นหน้าหาด", en: "House reef snorkeling" },
@@ -91,8 +84,6 @@ export const RESORTS: PublicResort[] = [
     summary: { th: "บูทีครีสอร์ทใกล้ถนนคนเดิน สระยาวติดทะเล", en: "Boutique resort by Walking Street with a long seaside pool" },
     image: "/images/stay-akira.jpg",
     pricePerNight: 4800,
-    rating: 4.8,
-    reviews: 1104,
     amenities: [
       { th: "สระว่ายน้ำ", en: "Pool" },
       { th: "สปา", en: "Spa" },
@@ -109,8 +100,6 @@ export const RESORTS: PublicResort[] = [
     summary: { th: "วิลล่าสไตล์บาหลี เดินลงทรายได้ทันที", en: "Bali-style villas that open straight onto the sand" },
     image: "/images/stay-mali.jpg",
     pricePerNight: 4500,
-    rating: 4.9,
-    reviews: 1452,
     amenities: [
       { th: "ติดหาด", en: "Beachfront" },
       { th: "ร้านอาหาร", en: "Restaurant" },
@@ -127,8 +116,6 @@ export const RESORTS: PublicResort[] = [
     summary: { th: "พูลวิลล่าลดหลั่นบนเนินผา วิวทะเลสีเทอร์ควอยซ์ 180 องศา", en: "Hillside pool villas cascading down to a secluded turquoise bay" },
     image: "/images/stay-serendipity.jpg",
     pricePerNight: 6200,
-    rating: 4.92,
-    reviews: 785,
     amenities: [
       { th: "วิวพาโนรามา 180°", en: "180° sea panorama" },
       { th: "ร้านอาหาร On The Rocks", en: "On The Rocks dining" },
@@ -148,8 +135,6 @@ export const RESORTS: PublicResort[] = [
     },
     image: "/images/stay-bulow-casa.jpg",
     pricePerNight: 4900,
-    rating: 4.86,
-    reviews: 890,
     amenities: [
       { th: "ติดหาดทรายขาว", en: "Powder-sand beachfront" },
       { th: "ห้องแฟมิลี่สวีท", en: "Family suites" },

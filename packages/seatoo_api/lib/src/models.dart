@@ -1070,8 +1070,13 @@ class CatalogItem {
   final List<String> gallery;
   final int priceFrom;
   final String unit;
-  final double rating;
-  final int reviews;
+
+  /// Only from SEATOO verified reviews (≥ 5). Null = no rating yet — show nothing (GL-1).
+  final double? rating;
+  final int? reviews;
+
+  /// Guests can pay for this now. False = show "enquire" only (GL-2).
+  final bool bookable;
   final LText duration;
   final LText? routeLabel;
   final String? zoneId;
@@ -1106,8 +1111,9 @@ class CatalogItem {
     required this.gallery,
     required this.priceFrom,
     required this.unit,
-    required this.rating,
-    required this.reviews,
+    this.rating,
+    this.reviews,
+    this.bookable = false,
     required this.duration,
     this.routeLabel,
     this.zoneId,
@@ -1143,8 +1149,9 @@ class CatalogItem {
         gallery: (j['gallery'] as List? ?? const []).whereType<String>().toList(),
         priceFrom: _i(j, 'priceFrom'),
         unit: _s(j, 'unit', 'person'),
-        rating: _d(j, 'rating', 4.9),
-        reviews: _i(j, 'reviews'),
+        rating: (j['rating'] as num?)?.toDouble(),
+        reviews: (j['reviews'] as num?)?.toInt(),
+        bookable: j['bookable'] == true,
         duration: LText.fromJson(_o(j, 'duration')),
         routeLabel: _o(j, 'routeLabel') == null ? null : LText.fromJson(_o(j, 'routeLabel')),
         zoneId: j['zoneId'] as String?,

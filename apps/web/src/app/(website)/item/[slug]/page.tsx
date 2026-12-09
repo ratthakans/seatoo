@@ -7,12 +7,14 @@ import { findCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
 import { addDays } from "@seatoo/domain/clock";
 import { routeById } from "@seatoo/domain/routes";
 import { today } from "@seatoo/server/db";
-import { listReviewsForItem } from "@seatoo/server/reviews";
+import { listReviewsForItem, withVerifiedRatings } from "@seatoo/server/reviews";
 import { seaReport } from "@seatoo/server/sea";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { Img, Rating } from "@/components/shared/ui";
+import { canBook, verifiedRating } from "@/components/website/catalog-display";
 import { ItemDetailBookingCard } from "@/components/website/item-detail-client";
+import { ItemEnquireCard } from "@/components/website/item-enquire-card";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +31,12 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
 export default async function CatalogItemPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
-  const item = findCatalogItem(slug);
-  if (!item) notFound();
+  const found = findCatalogItem(slug);
+  if (!found) notFound();
+  // GL-1: stars only from SEATOO verified reviews (≥ 5) — the domain item never carries a rating.
+  const [item] = await withVerifiedRatings([found]);
+  const rating = verifiedRating(item);
+  const bookable = canBook(item);
 
   const { lang, t } = await getT();
   const defaultDate = addDays(today(), 1);
@@ -95,7 +101,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
           <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">{loc(item.title, lang)}</h1>
           <p className="max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base">{loc(item.subtitle, lang)}</p>
           <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600">
-            <Rating value={item.rating} reviews={item.reviews} />
+            {rating && <Rating value={rating.value} reviews={rating.reviews} />}
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-brand-700" />
               {loc(item.duration, lang)}
@@ -253,7 +259,11 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
           {/* Sticky Booking Sidebar */}
           <aside className="min-w-0 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
-              <ItemDetailBookingCard item={item} lang={lang} defaultDate={defaultDate} sea={sea} />
+              {bookable ? (
+                <ItemDetailBookingCard item={item} lang={lang} defaultDate={defaultDate} sea={sea} />
+              ) : (
+                <ItemEnquireCard item={item} lang={lang} />
+              )}
             </div>
           </aside>
         </div>

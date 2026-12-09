@@ -5,6 +5,7 @@ import 'package:seatoo_api/seatoo_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../enquire.dart';
 import '../ui.dart';
 import 'home_screen.dart' show statusOf;
 import 'trip_info.dart';
@@ -171,9 +172,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                       child: OutlinedButton.icon(
                         key: const Key('whatsapp-support'),
                         onPressed: () => launchUrl(
-                          Uri.parse(
-                            'https://wa.me/66619645369?text=${Uri.encodeComponent('SEATOO ${v.booking.code}')}',
-                          ),
+                          seatooWhatsAppUri('SEATOO ${v.booking.code}'),
                           mode: LaunchMode.externalApplication,
                         ),
                         icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
@@ -275,7 +274,7 @@ class _DispatchCardState extends State<_DispatchCard> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${d.vanPlate} · ★ 4.97 ${app.t('Verified Driver', 'คนขับผ่านการรับรอง')}',
+                            d.vanPlate,
                             style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.sea),
                           ),
                           const SizedBox(height: 2),
@@ -924,8 +923,8 @@ class _WayfindingCard extends StatelessWidget {
               title: t('Pak Bara Pier · SEATOO Counter B', 'ท่าเรือปากบารา · SEATOO Counter B'),
               badge: t('Stop 2 · Fast-Track', 'จุดที่ 2 · Fast-Track'),
               directions: t(
-                'Your van stops directly in front of Pak Bara Terminal. Meet our Pier Host (Mind · ★ 5.0) at Counter B on the right — show your QR code to skip the ticket line.',
-                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบ SEATOO Host (มายด์ · ★ 5.0) ที่ Counter B ด้านขวา แสดง QR เพื่อเช็กอิน Fast-Track ได้เลยไม่ต้องต่อคิว',
+                'Your van stops directly in front of Pak Bara Terminal. Meet our Pier Host (Mind) at Counter B on the right — show your QR code to skip the ticket line.',
+                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบ SEATOO Host (มายด์) ที่ Counter B ด้านขวา แสดง QR เพื่อเช็กอิน Fast-Track ได้เลยไม่ต้องต่อคิว',
               ),
               mapQuery: 'Pak Bara Pier Satun',
               mapLabel: t('Open Pak Bara Pier in Maps', 'เปิดแผนที่ท่าเรือปากบารา'),

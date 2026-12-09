@@ -968,7 +968,7 @@ export interface paths {
         };
         /**
          * List Sea & Island Marketplace items (transfers, stays, sea activities)
-         * @description Public catalog endpoint supporting island route, pillar, beach, keyword search and Contextual White-Label filtering.
+         * @description Public catalog endpoint supporting island route, pillar, beach, keyword search and Contextual White-Label filtering. Each item has `bookable` (boolean) — only bookable items can go in an order (GL-2); show the rest as "enquire". `rating` / `reviews` appear ONLY when the item has at least 5 SEATOO verified post-trip reviews (GL-1) — otherwise they are absent; never show a default.
          */
         get: operations["listCatalog"];
         put?: never;
@@ -3517,6 +3517,7 @@ export interface operations {
                     passengers?: {
                         [key: string]: unknown;
                     }[];
+                    /** @description Ignored while points redemption is switched off (until Gate 2, GL-3). Guests still earn points. */
                     redeemPoints?: number;
                     whiteLabelResort?: string;
                 };
@@ -3537,6 +3538,20 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            /** @description `item_not_bookable` — the cart has an item that can't be paid for yet (no signed partner). Show those lines as enquire-only. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "item_not_bookable";
+                        /** @description Slugs of the cart items that can't be paid for yet. */
+                        notBookable: string[];
+                    };
+                };
+            };
         };
     };
     getMarketplaceOrder: {

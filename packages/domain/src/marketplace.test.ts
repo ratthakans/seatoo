@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findCatalogItem, listCatalog, MARKETPLACE_CATALOG, perPersonPrice } from "./marketplace";
+import { BOOKABLE_SLUGS, findCatalogItem, listCatalog, MARKETPLACE_CATALOG, perPersonPrice } from "./marketplace";
+import { RESORTS } from "./resorts";
 
 describe("SEATOO v10.1 Marketplace Catalog", () => {
   it("exposes all 3 commercial pillars for Koh Lipe (transfers, stays, activities)", () => {
@@ -66,5 +67,20 @@ describe("SEATOO v10.1 Marketplace Catalog", () => {
 
     const walkingStreetActs = listCatalog({ route: "lipe", kind: "activity", zone: "walking-street" });
     expect(walkingStreetActs.some((a) => a.slug === "lipe-scuba-discover-fun-dive")).toBe(true);
+  });
+});
+
+describe("launch guards (GL-1, GL-2)", () => {
+  it("never hard-codes a star rating or review count", () => {
+    for (const item of MARKETPLACE_CATALOG) {
+      expect(item.rating, item.slug).toBeUndefined();
+      expect(item.reviews, item.slug).toBeUndefined();
+    }
+    for (const r of RESORTS) expect("rating" in r || "reviews" in r, r.slug).toBe(false);
+  });
+
+  it("only the signed core transfer is bookable", () => {
+    expect([...BOOKABLE_SLUGS]).toEqual(["hdy-lipe-roundtrip"]);
+    expect(MARKETPLACE_CATALOG.filter((i) => i.bookable).map((i) => i.slug)).toEqual(["hdy-lipe-roundtrip"]);
   });
 });

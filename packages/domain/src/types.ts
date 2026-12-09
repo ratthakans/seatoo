@@ -22,8 +22,6 @@ export interface Stay {
   pricePerNight: number;
   costPerNight: number;
   commissionRate: number;
-  rating: number;
-  reviews: number;
   amenities: LText[];
   dropPoint: LText;
   /** How guests transfer from the Koh Lipe pontoon to the beach (v8.0 Cashless Pontoon Handover). */

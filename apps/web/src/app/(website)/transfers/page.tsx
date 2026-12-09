@@ -13,8 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("ตั๋วรถ–เรือ & รับส่งสนามบิน", "Transfers, Speedboats & Ferries"),
     description: t(
-      "จองรถตู้สนามบินหาดใหญ่ สปีดโบ๊ทปากบารา–หลีเป๊ะ และเรือข้ามเกาะ พร้อมรับประกันตกรอบเรือ Seamless Arrival Guarantee",
-      "Book Hat Yai airport vans, Pak Bara–Koh Lipe speedboats, and Andaman island-hopping ferries backed by our Seamless Arrival Guarantee.",
+      "จองรถ–เรือไป–กลับ สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ · ตั๋วรถตู้ สปีดโบ๊ท และเรือข้ามเกาะอื่นๆ สอบถามทาง WhatsApp",
+      "Book the Hat Yai airport → Pak Bara → Koh Lipe round trip · ask on WhatsApp about other vans, speedboats and island-hopping ferries.",
     ),
   };
 }
@@ -34,8 +34,8 @@ export default async function TransfersPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-brand-100 sm:text-base">
             {t(
-              "เลือกเส้นทางต้นทาง–ปลายทางได้ตรงใจ ทั้งแบบ Door-to-Beach ไป–กลับ หรือตั๋วรายต่อเที่ยวเดียว หยิบรวมในตะกร้าทริปเดียวกับดำน้ำและที่พักได้ทันที",
-              "Choose door-to-beach round-trip or point-to-point tickets — and combine them in one Trip Cart with diving & island stays.",
+              "จองออนไลน์ได้ตอนนี้: รถ–เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ (Door-to-Beach) · ตั๋วเที่ยวเดียวและเส้นทางอื่น สอบถามทาง WhatsApp",
+              "Book online now: the HDY → Pak Bara → Koh Lipe door-to-beach round trip · one-way tickets and other routes: ask on WhatsApp.",
             )}
           </p>
         </div>

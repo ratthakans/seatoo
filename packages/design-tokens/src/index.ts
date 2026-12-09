@@ -596,6 +596,14 @@ export const strings = {
   "route.info": {
     "en": "Travel info",
     "th": "ข้อมูลการเดินทาง"
+  },
+  "error.item_not_bookable": {
+    "en": "Some items in your cart can't be booked yet. Remove them, or ask us on WhatsApp.",
+    "th": "บางรายการในตะกร้ายังจองไม่ได้ ลบรายการนั้นออก หรือสอบถามทาง WhatsApp"
+  },
+  "action.ask_whatsapp": {
+    "en": "Ask on WhatsApp",
+    "th": "สอบถามทาง WhatsApp"
   }
 } as const;
 export type StringKey = keyof typeof strings;

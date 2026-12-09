@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listCatalog, type CatalogKind } from "@seatoo/domain/marketplace";
 import { ROUTES } from "@seatoo/domain/routes";
+import { withVerifiedRatings } from "@seatoo/server/reviews";
 
 const KINDS = new Set<CatalogKind>(["transfer", "stay", "activity"]);
 const BEACHES = new Set(["all", "sunrise", "pattaya"]);
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
   const q = sp.get("q") ?? undefined;
   const whiteLabelResort = sp.get("whiteLabelResort") ?? undefined;
 
-  const items = listCatalog({ route: route.id, kind, zone, beach, q, whiteLabelResort });
+  const items = await withVerifiedRatings(listCatalog({ route: route.id, kind, zone, beach, q, whiteLabelResort }));
   return NextResponse.json({
     route: route.id,
     status: route.status,

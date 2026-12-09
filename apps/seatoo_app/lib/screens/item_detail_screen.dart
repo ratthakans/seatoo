@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
 
 import '../app_state.dart';
+import '../enquire.dart';
 import '../ui.dart';
 import 'book_screen.dart';
 import 'cart_screen.dart';
@@ -37,7 +38,8 @@ String catalogAssetPath(String imagePath) {
 }
 
 /// Klook-grade Product Detail Page (PDP) in SEATOO App with Boutique Coastal Editorial UI:
-/// - Photo hero + badges + rating
+/// - Photo hero + badges + rating (only verified, from the API — GL-1)
+/// - Not `bookable` → info + reference price + "Ask on WhatsApp", no cart/pay (GL-2)
 /// - Traveller stepper + Package Options with LIVE Auto Per-Person Math
 /// - 5-day Tarutao Park Pass deduplication notice
 /// - Itinerary, Included/Excluded, Weather Promise, Sticky CTA bar
@@ -67,6 +69,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     super.didChangeDependencies();
     if (!_seaLoaded) {
       _seaLoaded = true;
+      AppScope.of(context).noteCatalog([widget.item]);
       AppScope.of(context).api
           .sea(route: widget.item.routeId)
           .then((r) {
@@ -95,7 +98,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final app = AppScope.of(context);
     final item = widget.item;
     final opt = _selectedOpt;
-    if (opt == null) return;
+    if (opt == null || !item.bookable) return;
     final calc = opt.priceFor(_pax);
 
     app.addToCart(
@@ -166,8 +169,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       }
     }
 
+    final bookable = item.bookable;
     final isDirectTransfer =
-        item.slug == 'hdy-lipe-roundtrip' || (item.kind == 'stay' && opt?.id == 'transfer-to-resort');
+        bookable && (item.slug == 'hdy-lipe-roundtrip' || (item.kind == 'stay' && opt?.id == 'transfer-to-resort'));
+    final rating = catalogRatingText(item);
 
     return Scaffold(
       body: CustomScrollView(
@@ -250,10 +255,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   spacing: 12,
                   runSpacing: 6,
                   children: [
-                    Text(
-                      '★ ${item.rating.toStringAsFixed(1)} (${item.reviews})',
-                      style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
-                    ),
+                    if (rating != null)
+                      Text(
+                        rating,
+                        key: const Key('pdp-rating'),
+                        style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
+                      ),
                     Text(item.duration.of(lang), style: SeaType.style(SeaType.small, color: SeaColors.muted)),
                   ],
                 ),
@@ -313,38 +320,42 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     borderRadius: BorderRadius.circular(SeaRadius.md),
                                     border: Border.all(color: active ? SeaColors.navy : SeaColors.hairline),
                                   ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        iso.substring(5),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          color: active ? Colors.white : SeaColors.navy,
+                                  // Scale down instead of overflowing with large system text.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          iso.substring(5),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: active ? Colors.white : SeaColors.navy,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            width: 6,
-                                            height: 6,
-                                            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            labelWave,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: active ? Colors.white70 : SeaColors.muted,
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                              width: 6,
+                                              height: 6,
+                                              decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              labelWave,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: active ? Colors.white70 : SeaColors.muted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               );
@@ -567,6 +578,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (!bookable)
+                      Text(
+                        t('Guide price', 'ราคาอ้างอิง'),
+                        style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.muted),
+                      ),
                     Text(
                       app.money(calc.totalThb),
                       style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
@@ -586,13 +602,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     child: Text(t('Flight', 'เลือกไฟลท์')),
                   ),
                 ),
-              FilledButton.icon(
-                key: const Key('pdp-book-btn'),
-                style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
-                onPressed: () => _addToCart(context),
-                icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-                label: Text(t('Add to Cart', 'เพิ่มลงตะกร้า')),
-              ),
+              if (bookable)
+                FilledButton.icon(
+                  key: const Key('pdp-book-btn'),
+                  style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                  onPressed: () => _addToCart(context),
+                  icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                  label: Text(t('Add to Cart', 'เพิ่มลงตะกร้า')),
+                )
+              else
+                SizedBox(
+                  width: 190,
+                  child: EnquireOnlyPanel(titleEn: item.title.en, titleTh: item.title.th, compact: true),
+                ),
             ],
           ),
         ),

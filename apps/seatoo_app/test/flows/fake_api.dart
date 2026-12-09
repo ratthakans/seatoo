@@ -132,3 +132,51 @@ Map<String, Object?> guideJson({bool withPartner = false}) => {
       },
   ],
 };
+
+/// A catalog item as `GET /api/v1/catalog` returns it (GL-1/GL-2): `bookable` is always sent;
+/// `rating` / `reviews` only when the item has ≥ 5 verified reviews.
+Map<String, Object?> catalogItemJson(
+  String slug, {
+  String kind = 'activity',
+  String titleEn = 'Reef Snorkel Trip',
+  String titleTh = 'ทริปดำน้ำตื้น',
+  bool bookable = false,
+  double? rating,
+  int? reviews,
+  int priceFrom = 950,
+}) => {
+  'slug': slug,
+  'routeId': 'lipe',
+  'kind': kind,
+  'category': kind,
+  'confirmation': 'instant',
+  'title': {'en': titleEn, 'th': titleTh},
+  'subtitle': {'en': '$titleEn subtitle', 'th': '$titleTh รายละเอียด'},
+  'summary': {'en': '$titleEn summary', 'th': '$titleTh สรุป'},
+  'image': '/images/exp-snorkel.jpg',
+  'priceFrom': priceFrom,
+  'unit': 'person',
+  'bookable': bookable,
+  'rating': ?rating,
+  'reviews': ?reviews,
+  'duration': {'en': 'Full day', 'th': 'เต็มวัน'},
+  'options': [
+    {
+      'id': 'std',
+      'name': {'en': 'Standard', 'th': 'มาตรฐาน'},
+      'description': {'en': 'Join-in', 'th': 'แบบจอย'},
+      'priceThb': priceFrom,
+      'unit': 'person',
+    },
+  ],
+};
+
+/// The one item guests can pay for today (GL-2).
+Map<String, Object?> coreTransferJson() => catalogItemJson(
+  'hdy-lipe-roundtrip',
+  kind: 'transfer',
+  titleEn: 'Hat Yai → Koh Lipe round trip',
+  titleTh: 'หาดใหญ่ → หลีเป๊ะ ไป–กลับ',
+  bookable: true,
+  priceFrom: 3400,
+);

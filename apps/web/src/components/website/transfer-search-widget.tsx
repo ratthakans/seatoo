@@ -9,6 +9,8 @@ import { listCatalog, perPersonPrice, type CatalogItem } from "@seatoo/domain/ma
 import type { Lang } from "@seatoo/domain/types";
 import { useCart } from "@/components/shared/cart-provider";
 import { useToast } from "@/components/shared/providers";
+import { canBook } from "./catalog-display";
+import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 
 type NodeId = "hdy" | "pakbara" | "lipe" | "lanta_phiphi";
 
@@ -70,6 +72,8 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
 
   const allTransfers = useMemo(() => listCatalog({ route: "lipe", kind: "transfer" }), []);
   const matches = useMemo(() => matchTransfers(origin, dest, allTransfers), [origin, dest, allTransfers]);
+  // GL-3: the bundle discount never applies to the transfer, so only mention it once a stay or sea trip can be paid for.
+  const partnerBookable = useMemo(() => listCatalog({ route: "lipe" }).some((x) => x.kind !== "transfer" && canBook(x)), []);
 
   function swap() {
     setOrigin(dest);
@@ -81,7 +85,7 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
       tripType === "roundtrip"
         ? (item.options.find((o) => o.id.includes("round") || o.name.en.toLowerCase().includes("round")) ?? item.options[0])
         : (item.options.find((o) => o.id.includes("one") || !o.name.en.toLowerCase().includes("round")) ?? item.options[0]);
-    if (!preferred) return;
+    if (!preferred || !canBook(item)) return;
     addItem({
       itemSlug: item.slug,
       optionId: preferred.id,
@@ -255,6 +259,11 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
 
               <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
                 <div className="text-left sm:text-right">
+                  {!canBook(item) && (
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                      {t("ราคาอ้างอิง", "Reference price")}
+                    </p>
+                  )}
                   <p className="text-xl font-extrabold text-brand-900 tabular">{thb(calc.totalThb)}</p>
                   <p className="text-[11px] font-semibold text-neutral-500 tabular">
                     {thb(calc.perPersonThb)} {t("/ ท่าน", "/ pax")} · {pax} {t("ท่าน", "pax")}
@@ -268,14 +277,18 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
                     {t("รายละเอียด", "Details")}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickAdd(item)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-coral-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-coral-700 active:scale-[0.98]"
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    {t("เพิ่มลงตะกร้า", "Add to Cart")}
-                  </button>
+                  {canBook(item) ? (
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdd(item)}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-coral-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-coral-700 active:scale-[0.98]"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      {t("เพิ่มลงตะกร้า", "Add to Cart")}
+                    </button>
+                  ) : (
+                    <EnquireOnWhatsApp title={loc(item.title, lang)} lang={lang} size="sm" showNote={false} className="w-40" />
+                  )}
                 </div>
               </div>
             </div>
@@ -283,13 +296,23 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
         })}
       </div>
 
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-        {t(
-          "รวมตั๋วรถ–เรือกับทริปดำน้ำหรือที่พักในตะกร้าเดียว รับส่วนลด Bundle อัตโนมัติสูงสุด 8%!",
-          "Combine transfers with sea trips or stays in one Trip Cart to unlock up to 8% automatic Bundle Savings!",
-        )}
-      </p>
+      {partnerBookable ? (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          {t(
+            "จองที่พักหรือทริปทะเลในตะกร้าเดียวกัน รับส่วนลด Bundle สำหรับที่พักและทริป (ไม่รวมค่ารถ–เรือ)",
+            "Add a stay or sea trip to the same Trip Cart for a bundle discount on those items (not on the transfer).",
+          )}
+        </p>
+      ) : (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          {t(
+            "จองออนไลน์ได้ตอนนี้: รถ–เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ · เส้นทางอื่นสอบถามทาง WhatsApp",
+            "Bookable online now: HDY → Pak Bara → Koh Lipe round trip · other routes: ask on WhatsApp",
+          )}
+        </p>
+      )}
     </div>
   );
 }

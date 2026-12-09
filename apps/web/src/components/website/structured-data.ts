@@ -3,12 +3,17 @@ import { SUPPORT_PHONE } from "@seatoo/domain/contact";
 import { loc } from "@seatoo/domain/format";
 import { JOURNAL_CATEGORIES, type JournalArticle } from "@seatoo/domain/journal";
 import type { Lang } from "@seatoo/domain/types";
+import { verifiedRating } from "./catalog-display";
 import type { FaqItem } from "./home-faq-data";
 
 /**
  * V-11: schema.org JSON-LD for the website. Pure builders (tested in structured-data.test.ts);
- * `<JsonLd>` in json-ld.tsx renders them. Only facts we already state on the site — no ratings,
- * no licence numbers, no address — and the price is read from @seatoo/domain.
+ * `<JsonLd>` in json-ld.tsx renders them. Only facts we already state on the site — no licence numbers,
+ * no address — and the price is read from @seatoo/domain.
+ *
+ * GL-1: `aggregateRating` is emitted ONLY when the caller passes a rating the server built from SEATOO verified
+ * reviews (`withVerifiedRatings`, ≥ MIN_REVIEWS_FOR_RATING). No default, no placeholder — a made-up
+ * aggregateRating breaks Google's structured-data spam policy. We never emit `review`.
  */
 
 type Json = Record<string, unknown>;
@@ -52,7 +57,8 @@ export function organizationLd(base: string, lang: Lang): Json {
 }
 
 /** The one thing we sell today: the HDY → Pak Bara → Koh Lipe round trip. */
-export function transferOfferLd(base: string, lang: Lang): Json {
+export function transferOfferLd(base: string, lang: Lang, verified?: { rating?: number; reviews?: number }): Json {
+  const rating = verified ? verifiedRating(verified) : null;
   return {
     "@context": CONTEXT,
     "@type": "Product",
@@ -69,6 +75,17 @@ export function transferOfferLd(base: string, lang: Lang): Json {
       url: abs(base, "/planner"),
       seller: { "@id": orgId(base) },
     },
+    ...(rating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: rating.value,
+            reviewCount: rating.reviews,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
   };
 }
 

@@ -26,6 +26,8 @@ import { ROUTES, type RouteId } from "@seatoo/domain/routes";
 import type { Lang } from "@seatoo/domain/types";
 import { useCurrency } from "@/components/shared/providers";
 import { Img, Rating } from "@/components/shared/ui";
+import { canBook, verifiedRating } from "./catalog-display";
+import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 import { ISLAND_PHOTOS, groupRoutes, hasWaitlist, islandStatusLabel, islandStatusStyles } from "./island-status";
 import { TransferSearchWidget } from "./transfer-search-widget";
 
@@ -196,47 +198,56 @@ export function MarketplaceExplorer({
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         {transfers.map((item) => (
-          <Link
+          <div
             key={item.slug}
-            href={`/item/${item.slug}`}
-            className="group flex flex-col overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-pop sm:flex-row"
+            data-catalog-card={item.slug}
+            className="flex flex-col overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
           >
-            <div className="relative h-44 shrink-0 bg-brand-900 sm:h-auto sm:w-44">
-              <Img src={item.image} alt={loc(item.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
-              {item.arrivalGuarantee && (
-                <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
-                  <ShieldCheck className="h-3 w-3" />
-                  {t("รับประกันตกเรือ", "Guarantee")}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-1 flex-col justify-between p-4">
-              <div className="space-y-1.5">
-                {item.routeLabel && (
-                  <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-800">
-                    <Plane className="h-3 w-3" />
-                    {loc(item.routeLabel, lang)}
-                  </p>
-                )}
-                <h4 className="text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">{loc(item.title, lang)}</h4>
-                <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
-              </div>
-              <div className="mt-4 flex items-end justify-between border-t border-stone-hairline pt-3">
-                <div className="text-xs text-neutral-500">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {loc(item.duration, lang)}
+            <Link href={`/item/${item.slug}`} className="group flex flex-1 flex-col sm:flex-row">
+              <div className="relative h-44 shrink-0 bg-brand-900 sm:h-auto sm:w-44">
+                <Img src={item.image} alt={loc(item.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
+                {item.arrivalGuarantee && (
+                  <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
+                    <ShieldCheck className="h-3 w-3" />
+                    {t("รับประกันตกเรือ", "Guarantee")}
                   </span>
+                )}
+              </div>
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <div className="space-y-1.5">
+                  {item.routeLabel && (
+                    <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-800">
+                      <Plane className="h-3 w-3" />
+                      {loc(item.routeLabel, lang)}
+                    </p>
+                  )}
+                  <h4 className="text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">{loc(item.title, lang)}</h4>
+                  <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">{t("เริ่มต้น", "From")}</p>
-                  <p className="text-lg font-extrabold text-brand-900 tabular">
-                    {money(item.priceFrom)} <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
-                  </p>
+                <div className="mt-4 flex items-end justify-between border-t border-stone-hairline pt-3">
+                  <div className="text-xs text-neutral-500">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      {loc(item.duration, lang)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                      {canBook(item) ? t("เริ่มต้น", "From") : t("ราคาอ้างอิง", "Reference price")}
+                    </p>
+                    <p className="text-lg font-extrabold text-brand-900 tabular">
+                      {money(item.priceFrom)} <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Link>
+            </Link>
+            {!canBook(item) && (
+              <div className="border-t border-stone-hairline p-3">
+                <EnquireOnWhatsApp title={loc(item.title, lang)} lang={lang} size="sm" />
+              </div>
+            )}
+          </div>
         ))}
       </div>
     </div>
@@ -267,56 +278,78 @@ export function MarketplaceExplorer({
         )}
       </div>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {activities.map((item) => (
-          <Link
-            key={item.slug}
-            href={`/item/${item.slug}`}
-            className="group flex flex-col overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
-          >
-            <div className="relative aspect-[16/10] overflow-hidden bg-brand-900">
-              <Img src={item.image} alt={loc(item.title, lang)} className="h-full w-full transition duration-700 group-hover:scale-105" />
-              <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold text-white shadow-sm ${
-                    item.confirmation === "instant" ? "bg-emerald-600" : "bg-brand-800"
-                  }`}
-                >
-                  {item.confirmation === "instant" ? t("ยืนยันทันที", "Instant confirm") : t("ยืนยันใน 2 ชม.", "Confirm in 2 h")}
-                </span>
-              </div>
-              <span className="absolute bottom-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                {loc(item.duration, lang)}
-              </span>
-            </div>
-            <div className="flex flex-1 flex-col justify-between p-4">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <Rating value={item.rating} reviews={item.reviews} className="text-xs" />
-                  {item.zoneLabel && (
-                    <span className="inline-flex max-w-[180px] items-center gap-1 truncate rounded-full bg-linen px-2 py-0.5 text-[10px] font-semibold text-brand-800">
-                      <MapPin className="h-2.5 w-2.5 shrink-0" />
-                      <span className="truncate">{loc(item.zoneLabel, lang)}</span>
-                    </span>
-                  )}
+        {activities.map((item) => {
+          const rating = verifiedRating(item);
+          return (
+            <div
+              key={item.slug}
+              data-catalog-card={item.slug}
+              className="flex flex-col overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
+            >
+              <Link href={`/item/${item.slug}`} className="group flex flex-1 flex-col">
+                <div className="relative aspect-[16/10] overflow-hidden bg-brand-900">
+                  <Img
+                    src={item.image}
+                    alt={loc(item.title, lang)}
+                    className="h-full w-full transition duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                    {canBook(item) ? (
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold text-white shadow-sm ${
+                          item.confirmation === "instant" ? "bg-emerald-600" : "bg-brand-800"
+                        }`}
+                      >
+                        {item.confirmation === "instant" ? t("ยืนยันทันที", "Instant confirm") : t("ยืนยันใน 2 ชม.", "Confirm in 2 h")}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-brand-900 shadow-sm">
+                        {t("สอบถามก่อนจอง", "Enquire first")}
+                      </span>
+                    )}
+                  </div>
+                  <span className="absolute bottom-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                    {loc(item.duration, lang)}
+                  </span>
                 </div>
-                <h4 className="line-clamp-2 text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">
-                  {loc(item.title, lang)}
-                </h4>
-                <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-stone-hairline pt-3">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {item.options.length > 1 ? t(`${item.options.length} แพ็กเกจ`, `${item.options.length} options`) : t("ส่วนตัว", "Private")}
-                </span>
-                <p className="text-base font-extrabold text-coral-600 tabular">
-                  {t("เริ่มต้น", "From")} {money(item.priceFrom)}{" "}
-                  <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
-                </p>
-              </div>
+                <div className="flex flex-1 flex-col justify-between p-4">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      {rating && <Rating value={rating.value} reviews={rating.reviews} className="text-xs" />}
+                      {item.zoneLabel && (
+                        <span className="inline-flex max-w-[180px] items-center gap-1 truncate rounded-full bg-linen px-2 py-0.5 text-[10px] font-semibold text-brand-800">
+                          <MapPin className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{loc(item.zoneLabel, lang)}</span>
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="line-clamp-2 text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">
+                      {loc(item.title, lang)}
+                    </h4>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-stone-hairline pt-3">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {item.options.length > 1
+                        ? t(`${item.options.length} แพ็กเกจ`, `${item.options.length} options`)
+                        : t("ส่วนตัว", "Private")}
+                    </span>
+                    <p className="text-base font-extrabold text-coral-600 tabular">
+                      {canBook(item) ? t("เริ่มต้น", "From") : t("ราคาอ้างอิง", "Ref.")} {money(item.priceFrom)}{" "}
+                      <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
+                    </p>
+                  </div>
+                </div>
+              </Link>
+              {!canBook(item) && (
+                <div className="border-t border-stone-hairline p-3">
+                  <EnquireOnWhatsApp title={loc(item.title, lang)} lang={lang} size="sm" />
+                </div>
+              )}
             </div>
-          </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -354,6 +387,7 @@ export function MarketplaceExplorer({
       <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
         {stays.map((item) => {
           const resortSlug = item.resortSlug ?? item.slug.replace(/^stay-/, "");
+          const rating = verifiedRating(item);
           return (
             <li key={item.slug} className="w-[78%] shrink-0 snap-start scroll-ml-4 sm:w-auto">
               <div className="group flex flex-col">
@@ -372,21 +406,26 @@ export function MarketplaceExplorer({
                     )}
                   </div>
                   <div className="mt-3.5 space-y-1">
-                    <Rating value={item.rating} reviews={item.reviews} className="text-xs" />
+                    {rating && <Rating value={rating.value} reviews={rating.reviews} className="text-xs" />}
                     <h4 className="truncate text-base font-semibold text-neutral-900 group-hover:text-brand-700">{item.title.en}</h4>
                     <p className="line-clamp-1 text-xs text-neutral-500">{loc(item.summary, lang)}</p>
                     <p className="pt-0.5 text-xs font-medium text-neutral-600 tabular">
-                      {t(`ที่พักเริ่ม ${money(item.priceFrom)} / คืน`, `Stay from ${money(item.priceFrom)} / night`)}
+                      {canBook(item)
+                        ? t(`ที่พักเริ่ม ${money(item.priceFrom)} / คืน`, `Stay from ${money(item.priceFrom)} / night`)
+                        : t(`ห้องพักราคาอ้างอิง ${money(item.priceFrom)} / คืน`, `Room reference price ${money(item.priceFrom)} / night`)}
                     </p>
                     <p className="text-xs font-semibold text-coral-600 tabular">{t("จองรับส่ง ฿3,400 / คน", "Transfer ฿3,400 / person")}</p>
                   </div>
                 </Link>
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-stone-hairline pt-2 text-xs font-semibold">
                   <Link href={`/item/${item.slug}`} className="inline-flex items-center gap-1 text-brand-800 hover:underline">
-                    {t("ดูรายละเอียดที่พัก & จอง", "Stay details & book")}
+                    {canBook(item) ? t("ดูรายละเอียดที่พัก & จอง", "Stay details & book") : t("ดูรายละเอียดที่พัก", "Stay details")}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
+                {!canBook(item) && (
+                  <EnquireOnWhatsApp title={loc(item.title, lang)} lang={lang} size="sm" showNote={false} className="mt-2" />
+                )}
               </div>
             </li>
           );

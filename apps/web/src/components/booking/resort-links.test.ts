@@ -27,9 +27,9 @@ describe("PARTNER_RESORT_CARDS", () => {
     expect(PARTNER_RESORT_CARDS.map((r) => r.slug)).toEqual(PARTNER_RESORTS.map((r) => r.slug));
   });
 
-  it("carries only public fields — no room price, cost or commission", () => {
+  it("carries only public fields — no room price, cost, commission or made-up rating (GL-1)", () => {
     for (const r of PARTNER_RESORT_CARDS) {
-      expect(Object.keys(r).sort()).toEqual(["beach", "image", "name", "rating", "reviews", "slug", "summary"]);
+      expect(Object.keys(r).sort()).toEqual(["beach", "image", "name", "slug", "summary"]);
       expect(r.image).toMatch(/^\/images\/.+\.jpg$/);
     }
   });

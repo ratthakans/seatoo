@@ -157,14 +157,15 @@ test("W-5: the booking bar needs a resort before it leaves the page", async ({ p
   expect(await bar.getByLabel("รีสอร์ตที่คุณพัก").evaluate((el: HTMLSelectElement) => el.validity.valueMissing)).toBe(true);
 });
 
-test("W-5: home shows partner resorts as photo cards with rating, stay price and transfer price", async ({ page }) => {
+test("W-5: home shows partner resorts as photo cards with stay price and transfer price — no made-up rating (GL-1)", async ({ page }) => {
   await page.goto("/");
   const cards = page.locator("main a[data-resort-card]");
   expect(await cards.count()).toBeGreaterThanOrEqual(6);
   const akira = page.locator('main a[data-resort-card="akira-lipe"]');
   await expect(akira).toHaveAttribute("href", "/r/akira-lipe");
   await expect(akira.locator("img")).toHaveAttribute("src", /^\/images\/.+\.jpg$/);
-  await expect(akira).toContainText(/\d\.\d+\s*\([\d,]+\)/);
+  await expect(akira).not.toContainText(/\d\.\d+\s*\([\d,]+\)/);
+  await expect(akira.locator("svg.fill-amber-400")).toHaveCount(0);
   await expect(akira).toContainText("จองรับส่ง ฿3,400 / คน");
   await expect(akira).toContainText("/ คืน");
 });

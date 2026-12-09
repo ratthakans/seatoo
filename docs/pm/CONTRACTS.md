@@ -184,3 +184,12 @@
 - `wave` ไม่มีสำหรับ `info` · `POST /api/v1/waitlist` กับเกาะ `info` → 409 `waitlist_closed` · Wave 2 Insights / `counts` นับเฉพาะ `soon`
 - Dart: `IslandRoute.wave` เป็น `int?`, เพิ่ม `takesWaitlist`, `isInfoOnly`
 - UI: `info` ต้องไม่มีคำว่า "เร็วๆ นี้" ไม่มีฟอร์มลงชื่อรอ ไม่มีราคา/ปุ่มจอง และห้ามใช้รูปของเกาะอื่น
+
+## ขายจริงเฉพาะของที่มีสัญญา + คะแนนจริงเท่านั้น (GL-1/GL-2/GL-3, 2026-12-09)
+
+- `CatalogItem.bookable` (boolean) จาก `BOOKABLE_SLUGS` ใน `packages/domain/src/marketplace.ts` — ตอนนี้มีแค่ `hdy-lipe-roundtrip` · เพิ่ม slug ได้เมื่อเซ็นพาร์ตเนอร์แล้ว (+ ใบอนุญาต ททท. ถ้าเป็นที่พัก/แพ็ก)
+- `POST /api/v1/orders` มีรายการที่ไม่ bookable → **409 `{ error: "item_not_bookable", notBookable: [slug…] }`** (ข้อความ: `errorText("item_not_bookable")` · ปุ่ม: `label("action.ask_whatsapp")`) · `evaluateCart()` ข้ามรายการนั้นและคืน `notBookable: string[]`
+- UI: รายการไม่ bookable ห้ามมีปุ่มใส่ตะกร้า/จ่าย → แสดง "สอบถามทาง WhatsApp" (`SUPPORT_WHATSAPP`) ยังโชว์ข้อมูลและราคาอ้างอิงได้
+- `rating` / `reviews` ไม่มีใน domain แล้ว (ทั้ง catalog และ `RESORTS`) · server เติมให้จากรีวิวจริงเมื่อ ≥ 5 (`withVerifiedRatings`, ใช้ใน `/api/v1/catalog` และ `/catalog/{slug}`) · ไม่มีค่า = ไม่แสดงดาวเลย
+- Dart: `CatalogItem.rating` → `double?`, `reviews` → `int?`, เพิ่ม `bookable` (default false)
+- ส่วนลดแพ็ก 5/8% คิดเฉพาะรายการที่ไม่ใช่ transfer · `POINTS_REDEMPTION_ENABLED = false` → server ไม่สนใจ `redeemPoints` (ยังได้แต้มตามปกติ)

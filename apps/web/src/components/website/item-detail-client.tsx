@@ -11,6 +11,7 @@ import type { SeaDay, SeaReport } from "@seatoo/domain/sea";
 import type { Lang } from "@seatoo/domain/types";
 import { useCart } from "@/components/shared/cart-provider";
 import { useCurrency, useToast } from "@/components/shared/providers";
+import { canBook } from "./catalog-display";
 
 function formatShortDay(iso: string, lang: Lang): { dow: string; day: string } {
   const d = new Date(`${iso}T00:00:00+07:00`);
@@ -85,7 +86,8 @@ export function ItemDetailBookingCard({
   const isFlagshipTransfer = item.slug === "hdy-lipe-roundtrip";
 
   function handleAddToCart(goCheckout = false) {
-    if (!selectedOpt) return;
+    // GL-2: the page renders ItemEnquireCard for non-bookable items; this is a second guard.
+    if (!selectedOpt || !canBook(item)) return;
     addItem({
       itemSlug: item.slug,
       optionId: selectedOpt.id,

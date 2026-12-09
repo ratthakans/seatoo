@@ -4,6 +4,7 @@ import 'package:seatoo_api/seatoo_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../enquire.dart';
 import '../packages_catalog.dart';
 import '../ui.dart';
 import 'book_screen.dart';
@@ -65,7 +66,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadCatalog() async {
     final routeId = _selectedIslandId;
     try {
-      final items = await AppScope.of(context).api.catalog(route: routeId);
+      final app = AppScope.of(context);
+      final items = await app.api.catalog(route: routeId);
+      app.noteCatalog(items);
       if (mounted && routeId == _selectedIslandId) {
         setState(() => _catalog = items);
       }
@@ -240,10 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final app = AppScope.of(context);
     var ok = false;
     try {
-      ok = await launchUrl(
-        Uri.parse('https://wa.me/66619645369?text=${Uri.encodeComponent(text)}'),
-        mode: LaunchMode.externalApplication,
-      );
+      ok = await launchUrl(seatooWhatsAppUri(text), mode: LaunchMode.externalApplication);
     } catch (_) {}
     if (!ok && mounted) {
       showSnack(context, app.t('Couldn’t open WhatsApp.', 'เปิด WhatsApp ไม่ได้'), error: true);
@@ -316,7 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(SeaRadius.pill),
                     ),
                     child: Text(
-                      '${app.thai ? r.beachTh : r.beachEn} · ★ ${r.rating} (${r.reviews})',
+                      app.thai ? r.beachTh : r.beachEn,
                       style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: Colors.white),
                     ),
                   ),
@@ -545,13 +545,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.pop(ctx);
                           _launchWhatsApp(
                             t(
-                              'Hi SEATOO, I want to add "${exp.titleEn}" to my Koh Lipe trip.',
-                              'สวัสดี SEATOO สนใจจองทริปเสริม "${exp.titleTh}" ครับ',
+                              'Hi SEATOO, I’d like to ask about "${exp.titleEn}".',
+                              'สวัสดี SEATOO ขอสอบถามเรื่อง "${exp.titleTh}"',
                             ),
                           );
                         },
                         icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: Text(t('Book with SEATOO Concierge', 'จองผ่านทีม SEATOO (WhatsApp)')),
+                        label: Text(seaLabel('action.ask_whatsapp', thai: app.thai)),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -924,24 +924,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // How SEATOO Works
             _SectionHeader(title: t('How it works', 'เดินทางกับ SEATOO ง่ายใน 3 ขั้นตอน')),
             const _HowItWorksCard(),
-            // Verified Traveller Reviews & Trust Strip
-            _SectionHeader(
-              title: t('Trusted by island travellers', 'เสียงจากผู้เดินทางจริง · ★ 4.9'),
-              subtitle: t(
-                'Licensed operator · Free date change ≥48 h prior',
-                'ผู้ให้บริการมีใบอนุญาต ททท. · เลื่อนวันฟรีล่วงหน้า 48 ชม.',
-              ),
-            ),
-            SizedBox(
-              height: 176,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: seatooGuestReviews.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => _ReviewCard(review: seatooGuestReviews[i]),
-              ),
-            ),
+            // Trust strip — no ratings or review quotes until real, verified reviews exist (GL-1).
             const _TrustGuaranteeCard(),
           ] else if (island.isInfoOnly) ...[
             // INFO-ONLY ISLAND VIEW (Koh Chang): travel info only — no booking, no waitlist.
@@ -2155,21 +2138,6 @@ class _ResortBundleCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      ),
-                      child: Text(
-                        '★ ${bundle.rating}',
-                        style: const TextStyle(color: SeaColors.navy, fontSize: 11, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
                 ],
               ),
               Expanded(
@@ -2454,58 +2422,6 @@ class _TripCard extends StatelessWidget {
   return (label == 'booking.$key' ? b.status : label, seaTone('booking', b.status));
 }
 
-class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review});
-  final GuestReview review;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    return SizedBox(
-      width: 276,
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text('★★★★★', style: TextStyle(color: Color(0xFFE09F3E), fontSize: 12, letterSpacing: 1)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      review.stay,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.sea),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Text(
-                  '“${app.thai ? review.quoteTh : review.quoteEn}”',
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: SeaType.style(SeaType.small, color: SeaColors.ink),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${review.name} · ${review.origin}',
-                style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.muted),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _TrustGuaranteeCard extends StatelessWidget {
   const _TrustGuaranteeCard();
 
@@ -2681,11 +2597,14 @@ class _CatalogActivityCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '★ ${item.rating.toStringAsFixed(1)} (${item.reviews})',
-                        style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.navy),
-                      ),
-                      const SizedBox(height: 2),
+                      if (catalogRatingText(item) case final rating?) ...[
+                        Text(
+                          rating,
+                          key: Key('rating-${item.slug}'),
+                          style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.navy),
+                        ),
+                        const SizedBox(height: 2),
+                      ],
                       Text(
                         item.title.of(lang),
                         maxLines: 2,
@@ -2763,21 +2682,23 @@ class _CatalogStayCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      ),
-                      child: Text(
-                        '★ ${item.rating.toStringAsFixed(1)}',
-                        style: const TextStyle(color: SeaColors.navy, fontSize: 11, fontWeight: FontWeight.w800),
+                  if (catalogRatingText(item, withCount: false) case final rating?)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(SeaRadius.pill),
+                        ),
+                        child: Text(
+                          rating,
+                          key: Key('rating-${item.slug}'),
+                          style: const TextStyle(color: SeaColors.navy, fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
               Expanded(

@@ -236,6 +236,8 @@ const Map<String, ({String en, String th})> _strings = {
   'route.live': (en: 'Live', th: 'เปิดจอง'),
   'route.soon': (en: 'Soon', th: 'เร็วๆ นี้'),
   'route.info': (en: 'Travel info', th: 'ข้อมูลการเดินทาง'),
+  'error.item_not_bookable': (en: 'Some items in your cart can\'t be booked yet. Remove them, or ask us on WhatsApp.', th: 'บางรายการในตะกร้ายังจองไม่ได้ ลบรายการนั้นออก หรือสอบถามทาง WhatsApp'),
+  'action.ask_whatsapp': (en: 'Ask on WhatsApp', th: 'สอบถามทาง WhatsApp'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

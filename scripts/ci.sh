@@ -17,8 +17,11 @@ step() { printf '\n\033[1m▶ %s · %s\033[0m\n' "$product" "$1"; }
 
 contract_common() {
   npm run --silent check -w @seatoo/design-tokens
-  npx openapi-typescript docs/api/openapi.yaml -o /tmp/seatoo-api-types.ts >/dev/null
-  if ! diff -q /tmp/seatoo-api-types.ts apps/web/src/lib/api-types.ts >/dev/null; then
+  local tmp; tmp=$(mktemp -t seatoo-api-types.XXXXXX).ts
+  if ! npx openapi-typescript docs/api/openapi.yaml -o "$tmp" >/dev/null; then
+    echo "docs/api/openapi.yaml could not be turned into types (see error above)"; exit 1
+  fi
+  if ! diff -q "$tmp" apps/web/src/lib/api-types.ts >/dev/null; then
     echo "apps/web/src/lib/api-types.ts is out of date with docs/api/openapi.yaml — run: npm run api:types"; exit 1
   fi
 }

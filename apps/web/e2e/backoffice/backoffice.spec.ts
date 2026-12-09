@@ -390,3 +390,17 @@ test("P-18: a Host confirms tomorrow's return boat from the Going back list", as
   await expect(again).toHaveAttribute("data-state", "confirmed");
   await expect(again.getByTestId("return-boat")).toHaveText("11:30");
 });
+
+test("GL-1/GL-2: admin's catalog tab shows sale status and only verified ratings", async ({ page }) => {
+  await apiSignIn(page, ADMIN);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Catalog & Quotas" }).click();
+  const onSale = page.locator('[data-sale-status="on_sale"]');
+  await expect(onSale).toHaveCount(1);
+  await expect(onSale).toHaveText("On sale");
+  await expect(page.locator('[data-sale-status="enquire_only"]').first()).toHaveText("Enquire only (no signed partner)");
+  await expect(page.getByText(/BOOKABLE_SLUGS/)).toBeVisible();
+  // Fresh DB has no reviews, so no stars anywhere — just the honest "no verified reviews" line.
+  await expect(page.getByText(/No verified reviews yet/).first()).toBeVisible();
+  await expect(page.getByText(/★/)).toHaveCount(0);
+});

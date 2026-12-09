@@ -21,13 +21,15 @@ import {
 } from "lucide-react";
 import { addDays } from "@seatoo/domain/clock";
 import { loc, thb } from "@seatoo/domain/format";
-import { calculatePointsEarned, calculatePointsRedemption } from "@seatoo/domain/loyalty";
-import { findCatalogItem } from "@seatoo/domain/marketplace";
+import { calculatePointsEarned } from "@seatoo/domain/loyalty";
 import type { CatalogKind } from "@seatoo/domain/marketplace";
 import type { Lang } from "@seatoo/domain/types";
 import { useCart } from "@/components/shared/cart-provider";
 import { useCurrency, useSessionUser, useToast } from "@/components/shared/providers";
 import { Img } from "@/components/shared/ui";
+import { errorText } from "@seatoo/design-tokens";
+import { rejectedSlugs, showBundleUpsell, staleCartItems, upsellIfBookable } from "./cart-rules";
+import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 
 const RECENT_ORDERS_KEY = "seatoo_recent_orders_v1";
 
@@ -56,7 +58,7 @@ function kindStyle(kind: CatalogKind, lang: Lang) {
 export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate: string }) {
   const router = useRouter();
   const t = (th: string, en: string) => (lang === "th" ? th : en);
-  const { evaluation, addItem, removeItem, updateItemDate, updateItemPax, clearCart, hydrated } = useCart();
+  const { items, evaluation, addItem, removeItem, updateItemDate, updateItemPax, clearCart, hydrated } = useCart();
   const { user } = useSessionUser();
   const { currency, money } = useCurrency();
   const toast = useToast();
@@ -67,23 +69,67 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   const [idNumber, setIdNumber] = useState("");
   const [nationality, setNationality] = useState<"TH" | "INTL">(lang === "th" ? "TH" : "INTL");
   const [method, setMethod] = useState<"promptpay" | "card" | "express">("promptpay");
-  const [usePoints, setUsePoints] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const availablePoints = user?.points ?? 0;
-  const pointsPreview = usePoints
-    ? calculatePointsRedemption(availablePoints, availablePoints, evaluation.totalThb)
-    : { pointsUsed: 0, discountThb: 0 };
-  const payableThb = Math.max(0, evaluation.totalThb - pointsPreview.discountThb);
+  // GL-3: points can't be redeemed for now (POINTS_REDEMPTION_ENABLED = false) — guests still earn them.
+  const payableThb = Math.max(0, evaluation.totalThb);
   const pointsToEarn = calculatePointsEarned(payableThb);
 
-  const upsellTransfer = findCatalogItem("hdy-lipe-roundtrip");
-  const upsellSnorkel = findCatalogItem("lipe-4-island-inner-snorkel");
+  // GL-2: lines saved before only signed partners became bookable. They are never sent to checkout.
+  const [serverRejected, setServerRejected] = useState<string[]>([]);
+  const stale = staleCartItems(items, serverRejected);
+  const staleIds = new Set(stale.map((s) => s.input.id));
+  // A line the server refused (409 notBookable) stays out of the list and blocks payment until it's removed.
+  const blockedByServer = evaluation.lines.some((l) => staleIds.has(l.id));
+  const bundleUpsell = showBundleUpsell(evaluation.nextBundleHint);
+  const upsellTransfer = upsellIfBookable("hdy-lipe-roundtrip");
+  const upsellSnorkel = upsellIfBookable("lipe-4-island-inner-snorkel");
+
+  const staleNotice = stale.length > 0 && (
+    <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" data-testid="cart-not-bookable">
+      <div className="flex items-start gap-3">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <div>
+          <p className="font-extrabold">{t("บางรายการยังจองออนไลน์ไม่ได้", "Some items can't be booked online yet")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-amber-900">
+            {t(
+              "รายการด้านล่างจะไม่ถูกนำไปชำระเงิน ทักทีม SEATOO ทาง WhatsApp เพื่อสอบถาม หรือลบออกจากตะกร้า",
+              "These won't be included in your payment. Ask the SEATOO team on WhatsApp, or remove them from your cart.",
+            )}
+          </p>
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {stale.map(({ input, item }, idx) => {
+          const title = item ? loc(item.title, lang) : input.itemSlug;
+          return (
+            <li
+              key={input.id ?? `stale-${idx}`}
+              className="flex flex-col gap-2 rounded-xl bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span className="font-bold text-neutral-900">{title}</span>
+              <div className="flex shrink-0 items-center gap-2">
+                {item && <EnquireOnWhatsApp title={title} lang={lang} size="sm" showNote={false} className="w-40" />}
+                <button
+                  type="button"
+                  onClick={() => removeItem(input.id ?? "")}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-stone-hairline bg-white px-3 text-xs font-bold text-neutral-700 transition hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {t("ลบ", "Remove")}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 
   async function handleCheckout(e: FormEvent) {
     e.preventDefault();
-    if (evaluation.lines.length === 0) return;
+    if (evaluation.lines.length === 0 || blockedByServer) return;
     if (name.trim().length < 2) {
       setError(t("กรุณากรอกชื่อ–นามสกุลผู้จอง", "Please enter the lead traveller name."));
       return;
@@ -96,7 +142,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
     setError(null);
 
     try {
-      const idemKey = `cart:${phone.replace(/\D/g, "")}:${evaluation.lines.map((l) => `${l.itemSlug}:${l.optionId}:${l.date}:${l.pax}`).join("|")}:${pointsPreview.pointsUsed}`;
+      const idemKey = `cart:${phone.replace(/\D/g, "")}:${evaluation.lines.map((l) => `${l.itemSlug}:${l.optionId}:${l.date}:${l.pax}`).join("|")}`;
       const createRes = await fetch("/api/v1/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": idemKey },
@@ -110,13 +156,18 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
             whiteLabelResort: l.whiteLabelResort,
           })),
           contact: { name: name.trim(), phone: phone.trim(), email: email.trim() || undefined },
-          redeemPoints: pointsPreview.pointsUsed,
           passengers: idNumber.trim()
             ? [{ fullName: name.trim(), idNumber: idNumber.trim(), nationality }]
             : [{ fullName: name.trim(), idNumber: "", nationality }],
         }),
       });
       const createData = await createRes.json();
+      if (createRes.status === 409 && createData?.error === "item_not_bookable") {
+        setServerRejected(rejectedSlugs(createData));
+        setError(errorText("item_not_bookable", lang));
+        setBusy(false);
+        return;
+      }
       if (!createRes.ok || !createData?.order?.code) {
         setError(t("สร้างรายการไม่สำเร็จ กรุณาตรวจสอบข้อมูลอีกครั้ง", "Could not create order. Please review your details."));
         setBusy(false);
@@ -186,6 +237,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   if (evaluation.lines.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
+        {staleNotice && <div className="mb-10 text-left">{staleNotice}</div>}
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-linen text-brand-800">
           <ShoppingBag className="h-7 w-7" />
         </div>
@@ -194,8 +246,8 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
           {t(
-            "หยิบตั๋วรถ–เรือ ทริปดำน้ำ และที่พักริมทะเลรวมไว้ในตะกร้าเดียว จ่ายครั้งเดียว รับส่วนลด Bundle สูงสุด 8% พร้อม QR Wallet แยกสีใช้งานออฟไลน์",
-            "Combine airport transfers, diving trips & island stays in one cart — pay once, unlock up to 8% Bundle Savings, and get a color-coded offline QR wallet.",
+            "จองรถ–เรือ HDY → ปากบารา → หลีเป๊ะ ไป–กลับ จ่ายครั้งเดียว พร้อม QR Wallet ใช้งานออฟไลน์ · ทริปดำน้ำและที่พักสอบถามทาง WhatsApp",
+            "Book the HDY → Pak Bara → Koh Lipe round trip, pay once and get an offline QR wallet · ask on WhatsApp about sea trips and stays.",
           )}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
@@ -237,6 +289,8 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left: Day-by-Day Items + Smart Guards + Bundle Upsell */}
         <div className="space-y-5 lg:col-span-7">
+          {staleNotice}
+
           {/* Smart Park-Fee Deduplication Banner */}
           {evaluation.parkPassDedup.applies && (
             <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-950">
@@ -286,86 +340,90 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
 
           {/* Chronological Cart Items */}
           <div className="space-y-3.5">
-            {evaluation.lines.map((line) => {
-              const style = kindStyle(line.kind, lang);
-              return (
-                <div
-                  key={line.id}
-                  className={`flex flex-col gap-4 rounded-2xl border border-stone-hairline border-l-4 ${style.border} bg-white p-4 shadow-card sm:flex-row`}
-                >
-                  <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-linen sm:h-28 sm:w-32">
-                    <Img src={line.image} alt={loc(line.title, lang)} className="h-full w-full" />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between gap-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${style.badge}`}>{style.label}</span>
-                        <Link href={`/item/${line.itemSlug}`} className="block text-base font-extrabold text-brand-900 hover:underline">
-                          {loc(line.title, lang)}
-                        </Link>
-                        <p className="text-xs font-medium text-neutral-500">{loc(line.optionName, lang)}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(line.id)}
-                        className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
-                        aria-label={t("ลบรายการ", "Remove item")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+            {evaluation.lines
+              .filter((line) => !staleIds.has(line.id))
+              .map((line) => {
+                const style = kindStyle(line.kind, lang);
+                return (
+                  <div
+                    key={line.id}
+                    className={`flex flex-col gap-4 rounded-2xl border border-stone-hairline border-l-4 ${style.border} bg-white p-4 shadow-card sm:flex-row`}
+                  >
+                    <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-linen sm:h-28 sm:w-32">
+                      <Img src={line.image} alt={loc(line.title, lang)} className="h-full w-full" />
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-hairline pt-3">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2.5 py-1 text-xs font-bold text-neutral-800">
-                          <Calendar className="h-3.5 w-3.5 text-brand-700" />
-                          <input
-                            type="date"
-                            value={line.date}
-                            min={defaultDate}
-                            onChange={(e) => updateItemDate(line.id, e.target.value)}
-                            className="bg-transparent text-xs font-bold outline-none"
-                          />
-                        </label>
-
-                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2 py-1 text-xs font-bold">
-                          <button
-                            type="button"
-                            onClick={() => updateItemPax(line.id, line.pax - 1)}
-                            className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
-                            aria-label="Decrease"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </button>
-                          <span className="min-w-10 text-center tabular">
-                            {line.pax} {line.unit === "night" ? t("คืน", "n") : t("ท่าน", "pax")}
+                    <div className="flex flex-1 flex-col justify-between gap-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${style.badge}`}>
+                            {style.label}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => updateItemPax(line.id, line.pax + 1)}
-                            className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
-                            aria-label="Increase"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </button>
+                          <Link href={`/item/${line.itemSlug}`} className="block text-base font-extrabold text-brand-900 hover:underline">
+                            {loc(line.title, lang)}
+                          </Link>
+                          <p className="text-xs font-medium text-neutral-500">{loc(line.optionName, lang)}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(line.id)}
+                          className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
+                          aria-label={t("ลบรายการ", "Remove item")}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-hairline pt-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <label className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2.5 py-1 text-xs font-bold text-neutral-800">
+                            <Calendar className="h-3.5 w-3.5 text-brand-700" />
+                            <input
+                              type="date"
+                              value={line.date}
+                              min={defaultDate}
+                              onChange={(e) => updateItemDate(line.id, e.target.value)}
+                              className="bg-transparent text-xs font-bold outline-none"
+                            />
+                          </label>
+
+                          <div className="inline-flex items-center gap-1.5 rounded-lg border border-stone-hairline bg-linen px-2 py-1 text-xs font-bold">
+                            <button
+                              type="button"
+                              onClick={() => updateItemPax(line.id, line.pax - 1)}
+                              className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
+                              aria-label="Decrease"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="min-w-10 text-center tabular">
+                              {line.pax} {line.unit === "night" ? t("คืน", "n") : t("ท่าน", "pax")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateItemPax(line.id, line.pax + 1)}
+                              className="flex h-5 w-5 items-center justify-center rounded bg-white text-brand-900 shadow-xs"
+                              aria-label="Increase"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <p className="text-base font-extrabold text-brand-900 tabular">{thb(line.lineTotalThb)}</p>
+                          <p className="text-[11px] text-neutral-500 tabular">
+                            {thb(line.perPersonThb)} {line.unit === "night" ? t("/ คืน", "/ night") : t("/ ท่าน", "/ pax")}
+                          </p>
                         </div>
                       </div>
-
-                      <div className="text-right">
-                        <p className="text-base font-extrabold text-brand-900 tabular">{thb(line.lineTotalThb)}</p>
-                        <p className="text-[11px] text-neutral-500 tabular">
-                          {thb(line.perPersonThb)} {line.unit === "night" ? t("/ คืน", "/ night") : t("/ ท่าน", "/ pax")}
-                        </p>
-                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
 
           {/* Smart Bundle Discount Upsell */}
-          {evaluation.nextBundleHint && (
+          {bundleUpsell && evaluation.nextBundleHint && (
             <div className="rounded-2xl border border-brand-200 bg-brand-50/60 p-4">
               <div className="flex items-start gap-2.5">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
@@ -421,7 +479,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
               {t("กรอกชื่อครั้งเดียว · ชำระเงินครั้งเดียว", "1 Checkout for Your Whole Trip")}
             </h2>
 
-            {/* Price Breakdown + SEATOO Points Redemption */}
+            {/* Price Breakdown (points are earned only — redemption is off, GL-3) */}
             <div className="space-y-2 rounded-2xl bg-linen p-4 text-sm">
               <div className="flex justify-between text-neutral-600">
                 <span>{t(`ยอดรวม (${evaluation.lines.length} รายการ)`, `Subtotal (${evaluation.lines.length} items)`)}</span>
@@ -432,31 +490,12 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   <span className="inline-flex items-center gap-1 font-bold">
                     <Sparkles className="h-3.5 w-3.5" />
                     {t(
-                      `ส่วนลด Trip Bundle (-${Math.round(evaluation.bundleDiscountRate * 100)}%)`,
-                      `Trip Bundle Discount (-${Math.round(evaluation.bundleDiscountRate * 100)}%)`,
+                      `ส่วนลด Trip Bundle (-${Math.round(evaluation.bundleDiscountRate * 100)}% เฉพาะที่พัก/ทริป)`,
+                      `Trip Bundle Discount (-${Math.round(evaluation.bundleDiscountRate * 100)}% on stays & sea trips)`,
                     )}
                   </span>
                   <span className="font-extrabold tabular">-{money(evaluation.bundleDiscountThb)}</span>
                 </div>
-              )}
-              {availablePoints >= 100 && (
-                <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-brand-200 bg-white px-3 py-2 text-xs">
-                  <span className="flex items-center gap-2 font-bold text-brand-900">
-                    <input
-                      type="checkbox"
-                      checked={usePoints}
-                      onChange={(e) => setUsePoints(e.target.checked)}
-                      className="h-4 w-4 accent-brand-900"
-                    />
-                    {t(
-                      `ใช้คะแนน SEATOO Points (${availablePoints.toLocaleString()} แต้ม)`,
-                      `Redeem SEATOO Points (${availablePoints.toLocaleString()} pts)`,
-                    )}
-                  </span>
-                  <span className="font-extrabold text-emerald-700 tabular">
-                    {usePoints ? `-${money(pointsPreview.discountThb)}` : t("ลดสูงสุด 10%", "Up to 10%")}
-                  </span>
-                </label>
               )}
               <div className="flex items-baseline justify-between border-t border-stone-hairline pt-2.5">
                 <span className="font-bold text-brand-900">{t("ยอดชำระสุทธิ", "Total due")}</span>
@@ -589,7 +628,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
 
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || blockedByServer}
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-coral-700 disabled:opacity-60"
             >
               {busy

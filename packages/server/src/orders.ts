@@ -4,7 +4,7 @@
  * payment, issuing Color-Coded Offline QR Vouchers + Tomorrow's Briefing upon confirmation.
  */
 import { samePhone } from "@seatoo/domain/phone";
-import { calculatePointsEarned, calculatePointsRedemption } from "@seatoo/domain/loyalty";
+import { calculatePointsEarned, calculatePointsRedemption, POINTS_REDEMPTION_ENABLED } from "@seatoo/domain/loyalty";
 import { ROUTES } from "@seatoo/domain/routes";
 import {
   buildVouchersForOrder,
@@ -34,14 +34,25 @@ export interface CreateOrderInput {
   idempotencyKey?: string;
 }
 
-export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; order: MarketplaceOrder } | { ok: false; error: string }> {
+export interface CreateOrderOptions {
+  /** Default: only `BOOKABLE_SLUGS`. Tests use this to simulate signed partners. */
+  isBookable?: (slug: string) => boolean;
+  /** Default: `POINTS_REDEMPTION_ENABLED` (off until Gate 2). */
+  pointsRedemption?: boolean;
+}
+
+export async function createOrder(
+  input: CreateOrderInput,
+  opts: CreateOrderOptions = {},
+): Promise<{ ok: true; order: MarketplaceOrder } | { ok: false; error: string; notBookable?: string[] }> {
   const name = input.contact?.name?.trim();
   const phone = input.contact?.phone?.trim();
   if (!name || name.length < 2) return { ok: false, error: "invalid_name" };
   if (!phone || phone.replace(/\D/g, "").length < 8) return { ok: false, error: "invalid_phone" };
   if (!Array.isArray(input.items) || input.items.length === 0) return { ok: false, error: "empty_cart" };
 
-  const evaluated = evaluateCart(input.items);
+  const evaluated = evaluateCart(input.items, { isBookable: opts.isBookable });
+  if (evaluated.notBookable.length > 0) return { ok: false, error: "item_not_bookable", notBookable: evaluated.notBookable };
   if (evaluated.lines.length === 0) return { ok: false, error: "invalid_items" };
 
   const now = nowIso();
@@ -79,7 +90,7 @@ export async function createOrder(input: CreateOrderInput): Promise<{ ok: true; 
       : 0;
     const availablePoints = user ? Math.max(0, (user.points || 0) - reservedPoints) : 0;
     const redemption =
-      user && (input.redeemPoints ?? 0) > 0 && availablePoints > 0
+      (opts.pointsRedemption ?? POINTS_REDEMPTION_ENABLED) && user && (input.redeemPoints ?? 0) > 0 && availablePoints > 0
         ? calculatePointsRedemption(input.redeemPoints!, availablePoints, evaluated.totalThb)
         : { pointsUsed: 0, discountThb: 0 };
     const finalTotal = Math.max(0, evaluated.totalThb - redemption.discountThb);

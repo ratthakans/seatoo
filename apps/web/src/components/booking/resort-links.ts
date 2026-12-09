@@ -20,12 +20,13 @@ export const PARTNER_RESORTS: PartnerResort[] = RESORTS.filter((s) => s.destinat
   beach: s.beach,
 }));
 
-/** What a resort photo card on the home page shows (W-5). Public fields only — no room price, cost or commission. */
+/**
+ * What a resort photo card on the home page shows (W-5). Public fields only — no room price, cost or commission,
+ * and no star rating (GL-1: we have no verified resort reviews, so we show none).
+ */
 export interface PartnerResortCard extends PartnerResort {
   summary: LText;
   image: string;
-  rating: number;
-  reviews: number;
 }
 
 export const PARTNER_RESORT_CARDS: PartnerResortCard[] = RESORTS.filter((s) => s.destination === "koh-lipe").map((s) => ({
@@ -34,8 +35,6 @@ export const PARTNER_RESORT_CARDS: PartnerResortCard[] = RESORTS.filter((s) => s
   beach: s.beach,
   summary: s.summary,
   image: s.image,
-  rating: s.rating,
-  reviews: s.reviews,
 }));
 
 export interface BookingPrefill {

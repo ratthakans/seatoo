@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 process.env.SEATOO_DB_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "seatoo-orders-"));
 const { mutateDb, resetDbCacheForTests } = await import("./db");
+
+/** Simulates signed partners and points redemption switched on (GL-2/GL-3), to test the machinery before launch. */
+const SIGNED = { isBookable: () => true, pointsRedemption: true };
 const {
   createOrder,
   getOperatorMagicRun,
@@ -23,15 +26,18 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     resetDbCacheForTests();
   });
   it("creates a multi-item order, redeems vouchers via QR & Magic Link, and settles payouts ledger", async () => {
-    const res = await createOrder({
-      items: [
-        { itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-15", pax: 2 },
-        { itemSlug: "stay-idyllic-concept", optionId: "beachfront-stay", date: "2026-12-15", pax: 2 },
-        { itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-16", pax: 2 },
-      ],
-      contact: { name: "Nattapol Guest", phone: "0812345678", email: "guest@seatoo.co" },
-      passengers: [{ fullName: "Nattapol Guest", idNumber: "AA1234567", nationality: "TH" }],
-    });
+    const res = await createOrder(
+      {
+        items: [
+          { itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-15", pax: 2 },
+          { itemSlug: "stay-idyllic-concept", optionId: "beachfront-stay", date: "2026-12-15", pax: 2 },
+          { itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-16", pax: 2 },
+        ],
+        contact: { name: "Nattapol Guest", phone: "0812345678", email: "guest@seatoo.co" },
+        passengers: [{ fullName: "Nattapol Guest", idNumber: "AA1234567", nationality: "TH" }],
+      },
+      SIGNED,
+    );
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.order.code).toMatch(/^SO-/);
@@ -100,23 +106,29 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     });
 
     // Unauthenticated attempt with victim phone cannot redeem points
-    const unauth = await createOrder({
-      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
-      contact: { name: "Attacker", phone },
-      redeemPoints: 1000,
-    });
+    const unauth = await createOrder(
+      {
+        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
+        contact: { name: "Attacker", phone },
+        redeemPoints: 1000,
+      },
+      SIGNED,
+    );
     expect(unauth.ok).toBe(true);
     if (unauth.ok) {
       expect(unauth.order.pricing.pointsRedeemed).toBeUndefined();
     }
 
     // First authenticated pending order reserves 1000 points (฿100 discount)
-    const first = await createOrder({
-      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
-      contact: { name: "Points Tester", phone },
-      redeemPoints: 1000,
-      userId,
-    });
+    const first = await createOrder(
+      {
+        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 1 }],
+        contact: { name: "Points Tester", phone },
+        redeemPoints: 1000,
+        userId,
+      },
+      SIGNED,
+    );
     expect(first.ok).toBe(true);
     if (first.ok) {
       expect(first.order.pricing.pointsRedeemed).toBe(1000);
@@ -124,28 +136,57 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     }
 
     // Second concurrent pending order cannot reuse the same 1000 reserved points
-    const second = await createOrder({
-      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-21", pax: 1 }],
-      contact: { name: "Points Tester", phone },
-      redeemPoints: 1000,
-      userId,
-    });
+    const second = await createOrder(
+      {
+        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-21", pax: 1 }],
+        contact: { name: "Points Tester", phone },
+        redeemPoints: 1000,
+        userId,
+      },
+      SIGNED,
+    );
     expect(second.ok).toBe(true);
     if (second.ok) {
       expect(second.order.pricing.pointsRedeemed).toBeUndefined();
     }
 
     // P-27: Retrying createOrder with same idempotencyKey returns the existing order
-    const idemA = await createOrder({
-      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
-      contact: { name: "Idem Guest", phone: "0899990000" },
-      idempotencyKey: "order-idem-123",
-    });
-    const idemB = await createOrder({
-      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
-      contact: { name: "Idem Guest", phone: "0899990000" },
-      idempotencyKey: "order-idem-123",
-    });
+    const idemA = await createOrder(
+      {
+        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
+        contact: { name: "Idem Guest", phone: "0899990000" },
+        idempotencyKey: "order-idem-123",
+      },
+      SIGNED,
+    );
+    const idemB = await createOrder(
+      {
+        items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-22", pax: 1 }],
+        contact: { name: "Idem Guest", phone: "0899990000" },
+        idempotencyKey: "order-idem-123",
+      },
+      SIGNED,
+    );
     expect(idemA.ok && idemB.ok && idemA.order.code === idemB.order.code).toBe(true);
+  });
+
+  it("GL-2/GL-3: refuses unsigned items and ignores points redemption by default", async () => {
+    const refused = await createOrder({
+      contact: { name: "Guard Test", phone: "0812223333" },
+      items: [{ itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-11", pax: 2 }],
+    });
+    expect(refused).toEqual({ ok: false, error: "item_not_bookable", notBookable: ["lipe-4-island-inner-snorkel"] });
+
+    const ok = await createOrder({
+      contact: { name: "Guard Test", phone: "0812223333" },
+      items: [{ itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-10", pax: 1 }],
+      redeemPoints: 1000,
+      userId: "anyone",
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.order.pricing.pointsRedeemed).toBeUndefined();
+      expect(ok.order.pricing.totalThb).toBe(3400);
+    }
   });
 });

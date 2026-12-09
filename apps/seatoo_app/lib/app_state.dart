@@ -44,8 +44,36 @@ class AppState extends ChangeNotifier {
   int get cartSubtotal => cart.fold(0, (sum, e) => sum + e.lineTotalThb);
   int get cartPillarCount => cart.map((e) => e.kind).toSet().length;
   double get cartBundleRate => cartPillarCount >= 3 ? 0.08 : (cartPillarCount == 2 ? 0.05 : 0);
-  int get cartBundleDiscount => cartBundleRate > 0 ? ((cartSubtotal * cartBundleRate) / 10).round() * 10 : 0;
+
+  /// GL-3: the server's bundle discount never applies to the core transfer — only partner stays/activities.
+  int get _cartDiscountableThb => cart.where((e) => e.kind != 'transfer').fold(0, (sum, e) => sum + e.lineTotalThb);
+  int get cartBundleDiscount => cartBundleRate > 0 ? ((_cartDiscountableThb * cartBundleRate) / 10).round() * 10 : 0;
   int get cartTotal => (cartSubtotal - cartBundleDiscount).clamp(0, 99999999);
+
+  /// GL-2: `CatalogItem.bookable` as the API last sent it, by slug. Unknown = not payable.
+  final Map<String, bool> _bookableBySlug = {};
+
+  /// Remember which catalog items the server says guests can pay for now.
+  void noteCatalog(Iterable<CatalogItem> items) {
+    for (final i in items) {
+      _bookableBySlug[i.slug] = i.bookable;
+    }
+  }
+
+  /// The server answered `409 item_not_bookable` for these slugs.
+  void markNotBookable(Iterable<String> slugs) {
+    for (final s in slugs) {
+      _bookableBySlug[s] = false;
+    }
+    notifyListeners();
+  }
+
+  bool isBookableSlug(String slug) => _bookableBySlug[slug] == true;
+
+  /// Cart lines guests can pay for (the API marked the item `bookable`).
+  bool canPayLine(CartLineDraft line) => isBookableSlug(line.itemSlug);
+
+  bool get cartPayable => cart.isNotEmpty && cart.every(canPayLine);
 
   void addToCart(CartLineDraft draft) {
     cart = [...cart, draft];

@@ -7,6 +7,7 @@ import { listCatalog } from "@seatoo/domain/marketplace";
 import { PILLAR_MARGIN_RATE, type PayoutLedgerSummary, type RequestSlaAlert } from "@seatoo/domain/settlement";
 import { useT, useToast } from "@/components/shared/providers";
 import { Button, Card } from "@/components/shared/ui";
+import { mergeRatings, ratingLabel, saleStatus, type VerifiedRating } from "./catalog-labels";
 
 interface Wave2IslandInsight {
   routeId: string;
@@ -354,18 +355,42 @@ export function MarketplacePayoutsPanel() {
  */
 export function MarketplaceCatalogPanel() {
   const { t, lang } = useT();
-  const items = listCatalog({ route: "lipe" });
+  const [verified, setVerified] = useState<(VerifiedRating & { slug: string })[]>([]);
+  // Ratings come only from the server (`withVerifiedRatings`, ≥5 verified reviews) — the domain list has none.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/v1/catalog?route=lipe", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (alive && Array.isArray(json?.items)) setVerified(json.items);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const items = mergeRatings(listCatalog({ route: "lipe" }), verified);
+  const onSaleCount = items.filter((i) => i.bookable).length;
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-extrabold text-brand-900">
-          {t(`Curated Marketplace Catalog (${items.length} แพ็กเกจเกาะหลีเป๊ะ)`, `Curated Marketplace Catalog (${items.length} Live Items)`)}
+          {t(`Curated Marketplace Catalog (${items.length} แพ็กเกจเกาะหลีเป๊ะ)`, `Curated Marketplace Catalog (${items.length} items)`)}
         </h2>
         <p className="text-xs text-slate-500">
           {t(
             "มาตรฐาน Curated Depth (1–2 ผู้ให้บริการดีที่สุดต่อหมวด) พร้อม Net-Rate Floor Margin และสถานะ Instant / Request",
             "Curated Depth governance (1–2 vetted operators per type) with Net-Rate Floor Margins & confirmation mode.",
+          )}
+        </p>
+        <p className="mt-1 text-xs font-semibold text-slate-700" data-testid="catalog-sale-summary">
+          {t(`เปิดขาย ${onSaleCount} จาก ${items.length} รายการ`, `${onSaleCount} of ${items.length} items on sale`)}
+        </p>
+        <p className="mt-0.5 text-[11px] text-slate-500">
+          {t(
+            "จะเปิดขายรายการใด: เซ็นสัญญาพาร์ตเนอร์ก่อน แล้ว PM เพิ่ม slug ใน BOOKABLE_SLUGS",
+            "To open an item for sale: sign the partner contract, then PM adds its slug to BOOKABLE_SLUGS.",
           )}
         </p>
       </div>
@@ -376,6 +401,7 @@ export function MarketplaceCatalogPanel() {
             <thead className="border-b border-stone-hairline bg-linen text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-4 py-3">{t("สินค้า / แพ็กเกจ", "Catalog Item")}</th>
+                <th className="px-4 py-3">{t("สถานะการขาย", "Sale status")}</th>
                 <th className="px-4 py-3">{t("หมวด", "Pillar")}</th>
                 <th className="px-4 py-3">{t("การยืนยัน", "Mode")}</th>
                 <th className="px-4 py-3 text-right">{t("ราคาเริ่ม", "From")}</th>
@@ -384,57 +410,74 @@ export function MarketplaceCatalogPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-hairline">
-              {items.map((item) => (
-                <tr key={item.slug} className="hover:bg-linen/50">
-                  <td className="px-4 py-3">
-                    <p className="font-bold text-brand-900">{loc(item.title, lang)}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {item.options.length} {t("ตัวเลือก", "options")} · ★ {item.rating.toFixed(1)} ({item.reviews})
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${
-                        item.kind === "transfer" ? "bg-brand-900" : item.kind === "activity" ? "bg-[#0D7377]" : "bg-[#9A6329]"
-                      }`}
-                    >
-                      {item.kind.toUpperCase()}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-1 font-bold text-slate-700">
-                      <ShieldCheck className={`h-3.5 w-3.5 ${item.confirmation === "instant" ? "text-emerald-600" : "text-amber-600"}`} />
-                      {item.confirmation === "instant" ? "Instant" : "Request (30m SLA)"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right font-extrabold text-brand-900 tabular">{thb(item.priceFrom)}</td>
-                  <td className="px-4 py-3 text-right font-bold text-emerald-700 tabular">
-                    {Math.round(PILLAR_MARGIN_RATE[item.kind] * 100)}%
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={`/item/${item.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
+              {items.map((item) => {
+                const sale = saleStatus(item, t);
+                return (
+                  <tr key={item.slug} className="hover:bg-linen/50">
+                    <td className="px-4 py-3">
+                      <p className="font-bold text-brand-900">{loc(item.title, lang)}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {item.options.length} {t("ตัวเลือก", "options")} · {ratingLabel(item, t)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        data-sale-status={sale.status}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset"
+                        style={{
+                          color: sale.color,
+                          backgroundColor: `color-mix(in srgb, ${sale.color} 10%, white)`,
+                          ["--tw-ring-color" as string]: `color-mix(in srgb, ${sale.color} 25%, white)`,
+                        }}
                       >
-                        PDP <ExternalLink className="h-3 w-3" />
-                      </a>
-                      {item.kind === "stay" && item.resortSlug && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        {sale.text}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${
+                          item.kind === "transfer" ? "bg-brand-900" : item.kind === "activity" ? "bg-[#0D7377]" : "bg-[#9A6329]"
+                        }`}
+                      >
+                        {item.kind.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1 font-bold text-slate-700">
+                        <ShieldCheck className={`h-3.5 w-3.5 ${item.confirmation === "instant" ? "text-emerald-600" : "text-amber-600"}`} />
+                        {item.confirmation === "instant" ? "Instant" : "Request (30m SLA)"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-extrabold text-brand-900 tabular">{thb(item.priceFrom)}</td>
+                    <td className="px-4 py-3 text-right font-bold text-emerald-700 tabular">
+                      {Math.round(PILLAR_MARGIN_RATE[item.kind] * 100)}%
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
                         <a
-                          href={`/api/v1/ical/${item.resortSlug}`}
+                          href={`/item/${item.slug}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-stone-hairline bg-linen px-2 py-0.5 text-[10px] font-bold text-brand-900 hover:bg-brand-50"
+                          className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
                         >
-                          iCal (.ics)
+                          PDP <ExternalLink className="h-3 w-3" />
                         </a>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {item.kind === "stay" && item.resortSlug && (
+                          <a
+                            href={`/api/v1/ical/${item.resortSlug}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md border border-stone-hairline bg-linen px-2 py-0.5 text-[10px] font-bold text-brand-900 hover:bg-brand-50"
+                          >
+                            iCal (.ics)
+                          </a>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

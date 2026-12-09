@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
+
+/** Simulates every partner signed (GL-2), so the cart machinery can be tested before launch. */
+const SIGNED = { isBookable: () => true };
 import { buildVouchersForOrder, evaluateCart, type MarketplaceOrder } from "./orders";
 import { buildMarketplaceManifestCsv, buildPayoutLedger, evaluateRequestSlaAlerts } from "./settlement";
 
 function sampleOrder(overrides?: Partial<MarketplaceOrder>): MarketplaceOrder {
-  const evalRes = evaluateCart([
-    { itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 2 },
-    { itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-21", pax: 2 },
-  ]);
+  const evalRes = evaluateCart(
+    [
+      { itemSlug: "hdy-lipe-roundtrip", optionId: "roundtrip-standard", date: "2026-12-20", pax: 2 },
+      { itemSlug: "lipe-4-island-inner-snorkel", optionId: "private-boat", date: "2026-12-21", pax: 2 },
+    ],
+    SIGNED,
+  );
   const vouchers = buildVouchersForOrder("SO-FIN001", evalRes.lines);
   vouchers[0].status = "redeemed";
   vouchers[0].redeemedBy = "Pier Host";

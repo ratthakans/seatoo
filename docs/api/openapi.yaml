@@ -1886,7 +1886,10 @@ paths:
       tags: [Marketplace]
       operationId: listCatalog
       summary: List Sea & Island Marketplace items (transfers, stays, sea activities)
-      description: Public catalog endpoint supporting island route, pillar, beach, keyword search and Contextual White-Label filtering.
+      description: >-
+        Public catalog endpoint supporting island route, pillar, beach, keyword search and Contextual White-Label filtering.
+        Each item has `bookable` (boolean) — only bookable items can go in an order (GL-2); show the rest as "enquire".
+        `rating` / `reviews` appear ONLY when the item has at least 5 SEATOO verified post-trip reviews (GL-1) — otherwise they are absent; never show a default.
       parameters:
         - name: route
           in: query
@@ -1996,7 +1999,10 @@ paths:
                 passengers:
                   type: array
                   items: { type: object, additionalProperties: true }
-                redeemPoints: { type: integer, minimum: 0 }
+                redeemPoints:
+                  type: integer
+                  minimum: 0
+                  description: Ignored while points redemption is switched off (until Gate 2, GL-3). Guests still earn points.
                 whiteLabelResort: { type: string }
       responses:
         "201":
@@ -2010,6 +2016,19 @@ paths:
                   order: { type: object, additionalProperties: true }
         "400":
           $ref: "#/components/responses/BadRequest"
+        "409":
+          description: "`item_not_bookable` — the cart has an item that can't be paid for yet (no signed partner). Show those lines as enquire-only."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, notBookable]
+                properties:
+                  error: { type: string, enum: [item_not_bookable] }
+                  notBookable:
+                    type: array
+                    description: Slugs of the cart items that can't be paid for yet.
+                    items: { type: string }
 
   /api/v1/orders/{code}:
     get:

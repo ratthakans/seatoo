@@ -3,13 +3,15 @@ import 'package:seatoo_api/seatoo_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../enquire.dart';
 import '../ui.dart';
 import 'order_wallet_screen.dart';
 
 /// Native Unified Trip Cart & 1-Checkout Screen (SEATOO v10.1 Phase 2):
 /// - Smart 5-Day Tarutao Park-Fee Deduplication Banner
 /// - Time-Conflict Guard with 1-tap "+1 Day" fix
-/// - Automatic 5% / 8% Multi-Pillar Bundle Discount
+/// - Bundle discount shown only when the cart has stays/activities that get it (GL-3; server decides)
+/// - Items the API doesn't mark `bookable` can't be paid for (GL-2)
 /// - Single guest contact form + PromptPay / Card Checkout → Color-Coded Offline QR Wallet
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -23,17 +25,15 @@ class _CartScreenState extends State<CartScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   String _method = 'promptpay';
-  bool _usePoints = false;
   bool _busy = false;
   bool _prefilled = false;
 
-  ({int pointsUsed, int discountThb}) _pointsRedemption(AppState app) {
-    if (!_usePoints) return (pointsUsed: 0, discountThb: 0);
-    final avail = app.user?.points ?? 0;
-    final maxDiscount = (app.cartTotal * 0.1).floor();
-    final usable = avail < maxDiscount * 10 ? avail : maxDiscount * 10;
-    final disc = usable ~/ 10;
-    return (pointsUsed: disc * 10, discountThb: disc);
+  /// Set when the server answered `409 item_not_bookable` without naming the lines; cleared when the cart changes.
+  bool _serverSaysNotBookable = false;
+
+  void _remove(AppState app, String id) {
+    app.removeFromCart(id);
+    setState(() => _serverSaysNotBookable = false);
   }
 
   @override
@@ -89,7 +89,7 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<void> _checkout() async {
     final app = AppScope.of(context);
-    if (app.cart.isEmpty) return;
+    if (app.cart.isEmpty || !app.cartPayable || _serverSaysNotBookable) return;
     if (_name.text.trim().length < 2 || _phone.text.replaceAll(RegExp(r'\D'), '').length < 8) {
       showSnack(
         context,
@@ -101,13 +101,12 @@ class _CartScreenState extends State<CartScreen> {
 
     setState(() => _busy = true);
     try {
-      final red = _pointsRedemption(app);
+      // GL-3: points redemption is off — guests still earn points, nothing is redeemed here.
       final created = await app.api.createOrder(
         items: app.cart,
         contactName: _name.text.trim(),
         contactPhone: _phone.text.trim(),
         email: _email.text.trim().isEmpty ? null : _email.text.trim(),
-        redeemPoints: red.pointsUsed,
       );
       await app.rememberOrderCode(created.code);
 
@@ -137,7 +136,19 @@ class _CartScreenState extends State<CartScreen> {
         showSnack(context, pay.failureMessage ?? app.t('Payment failed.', 'การชำระเงินไม่สำเร็จ'), error: true);
       }
     } on ApiException catch (e) {
-      if (mounted) showSnack(context, errorText(e, app), error: true);
+      if (!mounted) return;
+      if (e.code == 'item_not_bookable') {
+        // The 409 names the exact slugs → mark only those lines; if it doesn't, block the whole cart.
+        final slugs = (e.body?['notBookable'] as List? ?? const []).whereType<String>().toList();
+        if (slugs.isNotEmpty) {
+          app.markNotBookable(slugs);
+        } else {
+          setState(() => _serverSaysNotBookable = true);
+        }
+        showSnack(context, notBookableText(app), error: true);
+      } else {
+        showSnack(context, errorText(e, app), error: true);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -151,9 +162,9 @@ class _CartScreenState extends State<CartScreen> {
     final items = app.cart;
     final parkCount = items.where((e) => e.usesParkPass).length;
     final conflicts = _findConflicts(items);
-    final availPts = app.user?.points ?? 0;
-    final red = _pointsRedemption(app);
-    final payableThb = (app.cartTotal - red.discountThb).clamp(0, 99999999);
+    final payableThb = app.cartTotal;
+    final canPay = app.cartPayable && !_serverSaysNotBookable;
+    final userPts = app.user?.points;
 
     return Scaffold(
       appBar: AppBar(title: Text(t('Unified Trip Cart', 'ตะกร้าทริปของฉัน'))),
@@ -173,8 +184,8 @@ class _CartScreenState extends State<CartScreen> {
                     const SizedBox(height: 6),
                     Text(
                       t(
-                        'Add transfers, diving trips & island stays to unlock up to 8% Bundle Savings.',
-                        'หยิบตั๋วรถ–เรือ ทริปดำน้ำ และที่พักรวมกันเพื่อรับส่วนลด Bundle สูงสุด 8%',
+                        'Add your HDY → Koh Lipe transfer to get started.',
+                        'เพิ่มแพ็กเกจรถ–เรือ หาดใหญ่ → หลีเป๊ะ เพื่อเริ่มวางแผนทริป',
                       ),
                       textAlign: TextAlign.center,
                       style: SeaType.style(SeaType.small, color: SeaColors.muted),
@@ -213,6 +224,40 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
 
+                if (!canPay)
+                  Container(
+                    key: const Key('cart-not-bookable'),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: SeaColors.danger.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(SeaRadius.md),
+                      border: Border.all(color: SeaColors.danger.withValues(alpha: 0.35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          notBookableText(app),
+                          style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.navy),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const Key('cart-ask-whatsapp'),
+                          onPressed: () => openSeatooWhatsApp(
+                            context,
+                            t(
+                              'Hi SEATOO, I’d like to ask about: ${items.map((e) => e.title.en).join(', ')}',
+                              'สวัสดี SEATOO ขอสอบถามเรื่อง: ${items.map((e) => e.title.th).join(', ')}',
+                            ),
+                          ),
+                          icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
+                          label: Text(seaLabel('action.ask_whatsapp', thai: app.thai)),
+                        ),
+                      ],
+                    ),
+                  ),
+
                 for (final c in conflicts)
                   Container(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -245,6 +290,7 @@ class _CartScreenState extends State<CartScreen> {
 
                 for (final line in items)
                   Card(
+                    key: Key('cart-line-${line.id}'),
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -266,11 +312,13 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       title: Text(line.title.of(lang), maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: Text(
-                        '${line.optionName.of(lang)}\n${line.date} · ${line.pax} ${t('pax', 'ท่าน')} · ${baht(line.lineTotalThb)}',
+                        '${line.optionName.of(lang)}\n${line.date} · ${line.pax} ${t('pax', 'ท่าน')} · ${baht(line.lineTotalThb)}'
+                        '${app.canPayLine(line) ? '' : '\n${t('Booking opens soon', 'เปิดจองเร็วๆ นี้')}'}',
                       ),
                       isThreeLine: true,
                       trailing: IconButton(
-                        onPressed: () => app.removeFromCart(line.id),
+                        key: Key('cart-remove-${line.id}'),
+                        onPressed: () => _remove(app, line.id),
                         icon: const Icon(Icons.delete_outline, color: SeaColors.danger),
                       ),
                     ),
@@ -310,21 +358,12 @@ class _CartScreenState extends State<CartScreen> {
                             ],
                           ),
                         ],
-                        if (availPts >= 100) ...[
+                        if (userPts != null && userPts > 0) ...[
                           const SizedBox(height: 6),
-                          CheckboxListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            value: _usePoints,
-                            onChanged: (v) => setState(() => _usePoints = v ?? false),
-                            title: Text(
-                              t('Redeem SEATOO Points ($availPts pts)', 'ใช้คะแนน SEATOO Points ($availPts แต้ม)'),
-                              style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.navy),
-                            ),
-                            secondary: Text(
-                              _usePoints ? '-${app.money(red.discountThb)}' : t('Up to 10%', 'ลดสูงสุด 10%'),
-                              style: const TextStyle(color: SeaColors.ok, fontWeight: FontWeight.w800, fontSize: 12),
-                            ),
+                          Text(
+                            key: const Key('cart-points-balance'),
+                            t('Your SEATOO Points: $userPts pts', 'คะแนน SEATOO Points ของคุณ: $userPts แต้ม'),
+                            style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                           ),
                         ],
                         const Divider(height: 20),
@@ -392,7 +431,7 @@ class _CartScreenState extends State<CartScreen> {
                         FilledButton(
                           key: const Key('cart-checkout-btn'),
                           style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
-                          onPressed: _busy ? null : _checkout,
+                          onPressed: _busy || !canPay ? null : _checkout,
                           child: Text(
                             _busy
                                 ? t('Confirming...', 'กำลังออก QR Wallet...')

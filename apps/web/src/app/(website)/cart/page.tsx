@@ -12,8 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("ตะกร้าทริป & ชำระเงินครั้งเดียว", "Unified Trip Cart & Checkout"),
     description: t(
-      "รวมตั๋วรถ–เรือ ที่พักริมทะเล และทริปดำน้ำไว้ในบิลเดียว พร้อมหักซ้ำค่าอุทยาน 5 วัน และส่วนลด Bundle อัตโนมัติ",
-      "Combine transfers, island stays & diving trips in one checkout with Smart Park-Fee Deduplication and automatic Bundle Savings.",
+      "ชำระเงินรถ–เรือ HDY → ปากบารา → เกาะหลีเป๊ะ ไป–กลับ ครั้งเดียว พร้อม QR Wallet ใช้งานออฟไลน์",
+      "Pay once for the HDY → Pak Bara → Koh Lipe round trip and get an offline QR wallet.",
     ),
   };
 }
