@@ -46,6 +46,43 @@ export const partnerLinksApi = {
     }),
 };
 
+/**
+ * R-20: 410 = this link is gone for good (`link_replaced` when ops gave the van to another driver,
+ * `booking_cancelled`, `link_expired`). Stop: never retry, never keep queued steps.
+ */
+export function isLinkGone(e: unknown): e is ApiError {
+  return e instanceof ApiError && e.status === 410;
+}
+
+/**
+ * Send steps saved offline, oldest first (R-14).
+ * - no signal → stop, keep the rest for later
+ * - 410 → drop everything left and report the code (R-20)
+ * - any other refusal → drop that step and carry on
+ * `onProgress` gets what is still left after each step so the caller can save it.
+ */
+export async function sendQueuedSteps<T>(
+  items: T[],
+  send: (item: T) => Promise<unknown>,
+  onProgress: (left: T[]) => void = () => {},
+): Promise<{ left: T[]; gone: string | null }> {
+  let left = items;
+  while (left.length) {
+    try {
+      await send(left[0]);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "network_error") return { left, gone: null };
+      if (isLinkGone(e)) {
+        onProgress([]);
+        return { left: [], gone: e.code };
+      }
+    }
+    left = left.slice(1);
+    onProgress(left);
+  }
+  return { left, gone: null };
+}
+
 /** Error text from `@seatoo/design-tokens` (`network_error` → `network`). */
 export function errorText(code: string, lang: Lang): string {
   return tokenErrorText(code === "network_error" ? "network" : code, lang);

@@ -8,7 +8,7 @@ import { loc, thb } from "@seatoo/domain/format";
 import { listCatalog, perPersonPrice, type CatalogItem } from "@seatoo/domain/marketplace";
 import type { Lang } from "@seatoo/domain/types";
 import { directBookingHref } from "@/components/booking/resort-links";
-import { canBook } from "./catalog-display";
+import { canBook, priceOnRequest } from "./catalog-display";
 import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 
 type NodeId = "hdy" | "pakbara" | "lipe" | "lanta_phiphi";
@@ -220,17 +220,24 @@ export function TransferSearchWidget({ lang, defaultDate }: { lang: Lang; defaul
               </div>
 
               <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
-                <div className="text-left sm:text-right">
-                  {!canBook(item) && (
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                      {t("ราคาอ้างอิง", "Reference price")}
-                    </p>
-                  )}
-                  <p className="text-xl font-extrabold text-brand-900 tabular">{thb(calc.totalThb)}</p>
-                  <p className="text-[11px] font-semibold text-neutral-500 tabular">
-                    {thb(calc.perPersonThb)} {t("/ ท่าน", "/ pax")} · {pax} {t("ท่าน", "pax")}
+                {priceOnRequest(item) ? (
+                  // R-24: no price before the partner is signed — ask on WhatsApp.
+                  <p className="text-xs font-semibold text-neutral-500" data-price-on-request>
+                    {t("สอบถามราคาทาง WhatsApp", "Ask for the price on WhatsApp")}
                   </p>
-                </div>
+                ) : (
+                  <div className="text-left sm:text-right">
+                    {!canBook(item) && (
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                        {t("ราคาอ้างอิง", "Reference price")}
+                      </p>
+                    )}
+                    <p className="text-xl font-extrabold text-brand-900 tabular">{thb(calc.totalThb)}</p>
+                    <p className="text-[11px] font-semibold text-neutral-500 tabular">
+                      {thb(calc.perPersonThb)} {t("/ ท่าน", "/ pax")} · {pax} {t("ท่าน", "pax")}
+                    </p>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <Link
                     href={`/item/${item.slug}`}

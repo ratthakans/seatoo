@@ -27,7 +27,7 @@ import { ROUTES, type RouteId } from "@seatoo/domain/routes";
 import type { Lang } from "@seatoo/domain/types";
 import { useCurrency } from "@/components/shared/providers";
 import { Img, Rating } from "@/components/shared/ui";
-import { canBook, verifiedRating } from "./catalog-display";
+import { canBook, hideOnRequestLine, priceOnRequest, verifiedRating } from "./catalog-display";
 import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 import { ISLAND_PHOTOS, catalogPhoto, groupRoutes, hasWaitlist, islandStatusLabel, islandStatusStyles } from "./island-status";
 import { TransferSearchWidget } from "./transfer-search-widget";
@@ -177,8 +177,13 @@ export function MarketplaceExplorer({
     },
   ];
 
+  // R-24: unsigned stays are not in the guest catalog — a category with nothing in it gets no tab, and a
+  // link to it (`?kind=stay`) falls back to "All" instead of an empty page.
+  const visibleTabs = tabs.filter((tab) => tab.id === "all" || tab.count > 0);
+  const view: CatalogKind | "all" = visibleTabs.some((tab) => tab.id === kind) ? kind : "all";
+
   // Pillar 1: Transfers & Tickets (Precision Cards)
-  const transfersSection = (kind === "all" || kind === "transfer") && transfers.length > 0 && (
+  const transfersSection = (view === "all" || view === "transfer") && transfers.length > 0 && (
     <div key="transfers" className="space-y-4">
       <div className="flex items-end justify-between gap-4">
         <div>
@@ -191,7 +196,7 @@ export function MarketplaceExplorer({
               : t("เดินทางสู่เกาะหลีเป๊ะและข้ามเกาะอันดามัน", "Airport transfers, speedboats & island-hopping ferries")}
           </h3>
         </div>
-        {kind === "all" && (
+        {view === "all" && (
           <Link href="/transfers" className="hidden items-center gap-1 text-sm font-semibold text-brand-800 hover:underline sm:inline-flex">
             {t("ค้นหาตั๋วตามเส้นทาง", "Route search")} <ArrowRight className="h-4 w-4" />
           </Link>
@@ -229,7 +234,9 @@ export function MarketplaceExplorer({
                     </p>
                   )}
                   <h4 className="text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">{loc(item.title, lang)}</h4>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
+                  {!hideOnRequestLine(item, item.subtitle) && (
+                    <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
+                  )}
                 </div>
                 <div className="mt-4 flex items-end justify-between border-t border-stone-hairline pt-3">
                   <div className="text-xs text-neutral-500">
@@ -238,14 +245,21 @@ export function MarketplaceExplorer({
                       {loc(item.duration, lang)}
                     </span>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                      {canBook(item) ? t("เริ่มต้น", "From") : t("ราคาอ้างอิง", "Reference price")}
+                  {priceOnRequest(item) ? (
+                    // R-24: no price before the partner is signed — the WhatsApp button below asks for it.
+                    <p className="text-right text-xs font-semibold text-neutral-500" data-price-on-request>
+                      {t("สอบถามราคาทาง WhatsApp", "Ask for the price on WhatsApp")}
                     </p>
-                    <p className="text-lg font-extrabold text-brand-900 tabular">
-                      {money(item.priceFrom)} <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
-                    </p>
-                  </div>
+                  ) : (
+                    <div className="text-right">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                        {canBook(item) ? t("เริ่มต้น", "From") : t("ราคาอ้างอิง", "Reference price")}
+                      </p>
+                      <p className="text-lg font-extrabold text-brand-900 tabular">
+                        {money(item.priceFrom)} <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             </Link>
@@ -261,7 +275,7 @@ export function MarketplaceExplorer({
   );
 
   // Pillar 2: Sea Experiences — Diving, Snorkeling & Boats (Energetic Curated Cards)
-  const activitiesSection = (kind === "all" || kind === "activity") && activities.length > 0 && (
+  const activitiesSection = (view === "all" || view === "activity") && activities.length > 0 && (
     <div key="activities" className="space-y-4">
       <div className="flex items-end justify-between gap-4">
         <div>
@@ -274,7 +288,7 @@ export function MarketplaceExplorer({
               : t("ดำน้ำตื้นและล่องเรือ — สอบถามทาง WhatsApp ก่อนจอง", "Snorkelling & boat trips — ask us on WhatsApp first")}
           </h3>
         </div>
-        {kind === "all" && (
+        {view === "all" && (
           <button
             type="button"
             onClick={() => setKind("activity")}
@@ -335,7 +349,9 @@ export function MarketplaceExplorer({
                     <h4 className="line-clamp-2 text-base font-bold leading-snug text-neutral-900 group-hover:text-brand-700">
                       {loc(item.title, lang)}
                     </h4>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
+                    {!hideOnRequestLine(item, item.subtitle) && (
+                      <p className="line-clamp-2 text-xs leading-relaxed text-neutral-500">{loc(item.subtitle, lang)}</p>
+                    )}
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-stone-hairline pt-3">
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
@@ -344,10 +360,16 @@ export function MarketplaceExplorer({
                         ? t(`${item.options.length} แพ็กเกจ`, `${item.options.length} options`)
                         : t("ส่วนตัว", "Private")}
                     </span>
-                    <p className="text-base font-extrabold text-coral-600 tabular">
-                      {canBook(item) ? t("เริ่มต้น", "From") : t("ราคาอ้างอิง", "Ref.")} {money(item.priceFrom)}{" "}
-                      <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
-                    </p>
+                    {priceOnRequest(item) ? (
+                      <p className="text-xs font-semibold text-neutral-500" data-price-on-request>
+                        {t("สอบถามราคาทาง WhatsApp", "Ask for the price on WhatsApp")}
+                      </p>
+                    ) : (
+                      <p className="text-base font-extrabold text-coral-600 tabular">
+                        {canBook(item) ? t("เริ่มต้น", "From") : t("ราคาอ้างอิง", "Ref.")} {money(item.priceFrom)}{" "}
+                        <span className="text-xs font-medium text-neutral-500">{unitLabel(item.unit, lang)}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
               </Link>
@@ -365,7 +387,7 @@ export function MarketplaceExplorer({
 
   // Pillar 3: Island Stays. R-10: no resort is a signed partner yet, so cards open the stay page (enquire on WhatsApp),
   // never `/r/<resort>`, and show no unsigned room price. The transfer price comes from CONCIERGE.
-  const staysSection = (kind === "all" || kind === "stay") && stays.length > 0 && (
+  const staysSection = (view === "all" || view === "stay") && stays.length > 0 && (
     <div key="stays" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -383,7 +405,7 @@ export function MarketplaceExplorer({
               : t("พักที่ไหนบนเกาะ รถ–เรือของเราไปถึงหาดนั้น", "Wherever you stay, our transfer takes you to that beach")}
           </h3>
         </div>
-        {kind === "all" && !activeZoneObj && (
+        {view === "all" && !activeZoneObj && (
           <button
             type="button"
             onClick={() => setKind("stay")}
@@ -728,9 +750,9 @@ export function MarketplaceExplorer({
           {/* Slim 1-Row Category Tabs + Active Zone Pill (when filtered) */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              {tabs.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
-                const active = kind === tab.id;
+                const active = view === tab.id;
                 return (
                   <button
                     key={tab.id}
@@ -776,7 +798,7 @@ export function MarketplaceExplorer({
           </div>
 
           {/* Point-to-Point Transfer Search Widget when viewing Transfers tab */}
-          {kind === "transfer" && !hideTransferWidget && <TransferSearchWidget lang={lang} />}
+          {view === "transfer" && !hideTransferWidget && <TransferSearchWidget lang={lang} />}
 
           {/* Smart-Ordered Pillars */}
           {orderedSections}

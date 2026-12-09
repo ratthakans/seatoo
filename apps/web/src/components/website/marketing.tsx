@@ -25,7 +25,6 @@ export const PRODUCT = {
   priceUsdApprox: CONCIERGE.priceUsdDisplay,
   parkFeeForeignThb: CONCIERGE.parkFeeIntlOnSite,
   parkFeeThaiThb: CONCIERGE.parkFeeThaiOnSite,
-  commissionPct: Math.round(CONCIERGE.resortCommissionRate * 100),
   overnightCapThb: OVERNIGHT_CAP_PER_ROOM,
   exampleBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
   exampleCutoff: connectionCutoff(CUTOFF_CONFIG.lastGuaranteedBoat),

@@ -81,8 +81,8 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
       {
         heading: { th: "จบในการจองเดียวกับ SEATOO", en: "One booking with SEATOO" },
         body: {
-          th: `SEATOO รวมรถ สปีดโบ๊ท เรือหางยาวเข้าฝั่ง ค่าท่าเรือ และกระเป๋า ไป–กลับ ${PRICE_TH} ต่อคน มี SEATOO Host ดูแลทุกจุดเปลี่ยนถ่าย พร้อม Seamless Arrival Guarantee ค่าธรรมเนียมอุทยานจ่ายเองที่หน้างาน (คนไทย ${CONCIERGE.parkFeeThaiOnSite} บาท ชาวต่างชาติ ${CONCIERGE.parkFeeIntlOnSite} บาท)`,
-          en: `SEATOO bundles the van, speedboat, beach longtail, pier fee and luggage, round trip, for ${PRICE_EN} per person, with a SEATOO Host at every hand-off and the Seamless Arrival Guarantee. The national park fee is paid on site (Thai ${CONCIERGE.parkFeeThaiOnSite} baht, international ${CONCIERGE.parkFeeIntlOnSite} baht).`,
+          th: `SEATOO รวมรถ สปีดโบ๊ท เรือหางยาวเข้าฝั่ง ค่าท่าเรือ และกระเป๋า ไป–กลับ ${PRICE_TH} ต่อคน มี SEATOO Host ต้อนรับที่ท่าเรือปากบารา พร้อม Seamless Arrival Guarantee ค่าธรรมเนียมอุทยานจ่ายเองที่หน้างาน (คนไทย ${CONCIERGE.parkFeeThaiOnSite} บาท ชาวต่างชาติ ${CONCIERGE.parkFeeIntlOnSite} บาท)`,
+          en: `SEATOO bundles the van, speedboat, beach longtail, pier fee and luggage, round trip, for ${PRICE_EN} per person, with a SEATOO Host welcoming you at Pak Bara pier and the Seamless Arrival Guarantee. The national park fee is paid on site (Thai ${CONCIERGE.parkFeeThaiOnSite} baht, international ${CONCIERGE.parkFeeIntlOnSite} baht).`,
         },
       },
     ],

@@ -47,8 +47,11 @@ class SeatooApi {
         if (token != null) 'Authorization': 'Bearer $token',
       };
 
-  Future<Json> _send(String method, String path, {Map<String, String?>? query, Object? body}) async {
-    final req = http.Request(method, _uri(path, query))..headers.addAll(_headers);
+  Future<Json> _send(String method, String path,
+      {Map<String, String?>? query, Object? body, Map<String, String>? headers}) async {
+    final req = http.Request(method, _uri(path, query))
+      ..headers.addAll(_headers)
+      ..headers.addAll(headers ?? const {});
     if (body != null) req.body = jsonEncode(body);
     http.Response res;
     try {
@@ -222,14 +225,13 @@ extension GuestApi on SeatooApi {
     );
   }
 
-  /// A booking by its code (the code is the guest's ticket). 404 → `not_found`.
-  Future<BookingView> booking(String code) async {
-    final j = await _send('GET', '/bookings/${Uri.encodeComponent(code.trim().toUpperCase())}');
-    final g = j['guarantee'];
-    return BookingView(
-      GuestBooking.fromJson(j['booking'] as Json? ?? const {}),
-      g is Map ? GuestGuarantee.fromJson(Map<String, dynamic>.from(g)) : null,
-    );
+  /// A booking by its code. 404 → `not_found`, 429 → `rate_limited`.
+  /// R-18: pass the saved [guestKey] (or be signed in as the owner) to get full data
+  /// (`access == 'owner'`); without it names and phone come back masked (`access == 'public'`).
+  Future<BookingView> booking(String code, {String? guestKey}) async {
+    final j = await _send('GET', '/bookings/${Uri.encodeComponent(code.trim().toUpperCase())}',
+        headers: {if (guestKey != null && guestKey.isNotEmpty) 'X-Booking-Key': guestKey});
+    return BookingView.fromJson(j);
   }
 
   /// Every known HDY morning flight with its eligibility, airline site and seats left on [date] (default today).
@@ -300,7 +302,9 @@ extension GuestApi on SeatooApi {
       Quote.fromJson(await _send('GET', '/quote', query: {'pax': '$pax', 'resort': resort}));
 
   /// Creates a booking in `pending_payment` (seats held 30 min). Price/boat/cutoff are set by the server.
-  /// Errors: lands_after_cutoff, unknown_flight, flight_quota_full (409), invalid_*, pdpa_required.
+  /// The result carries [GuestBooking.guestKey] (R-18) — save it with the code.
+  /// [idempotencyKey] (R-23): one per booking form; send the same key on retry so no second booking is made.
+  /// Errors: lands_after_cutoff, unknown_flight, flight_quota_full, too_late_today (409), invalid_*, pdpa_required.
   Future<GuestBooking> createBooking({
     required String flightCode,
     required String date,
@@ -314,8 +318,11 @@ extension GuestApi on SeatooApi {
     String? resortSlug,
     String? roomNumber,
     String? returnBoat,
+    String? idempotencyKey,
   }) async {
-    final j = await _send('POST', '/bookings', body: {
+    final j = await _send('POST', '/bookings', headers: {
+      if (idempotencyKey != null && idempotencyKey.isNotEmpty) 'Idempotency-Key': idempotencyKey,
+    }, body: {
       'flightCode': flightCode,
       'date': date,
       'returnDate': returnDate,
@@ -331,26 +338,29 @@ extension GuestApi on SeatooApi {
       'passengers': passengers.map((p) => p.toJson()).toList(),
       'pdpaAccepted': pdpaAccepted,
     });
-    return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
+    return GuestBooking.fromJson(j['booking'] as Json? ?? const {}).withGuestKey(j['guestKey'] as String?);
   }
 
-  /// Pick or change the return boat. Send the booking's contact [phone] unless signed in as the owner.
-  /// Errors: invalid_return_boat, phone_mismatch (403), not_found (404), booking_closed (409).
-  Future<GuestBooking> setReturnBoat(String code, String returnBoat, {String? phone}) async {
+  /// Pick or change the return boat. Proof (R-18): the saved [guestKey], or signed in as the owner,
+  /// or the contact [phone] typed by the guest. Never send the phone read from `booking()` (it may be masked).
+  /// Errors: invalid_return_boat, phone_mismatch (403), not_found (404), booking_closed (409), rate_limited (429).
+  Future<GuestBooking> setReturnBoat(String code, String returnBoat, {String? guestKey, String? phone}) async {
     final j = await _send('PUT', '/bookings/${Uri.encodeComponent(code)}/return-boat', body: {
       'returnBoat': returnBoat,
+      if (guestKey != null) 'key': guestKey,
       if (phone != null) 'phone': phone,
     });
-    return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
+    return GuestBooking.fromJson(j['booking'] as Json? ?? const {}).withGuestKey(guestKey);
   }
 
-  /// Guest Gate 4 safety net: `met_driver` or `needs_help` (v8.0).
-  Future<GuestBooking> gateFeedback(String code, String feedback, {String? phone}) async {
+  /// Guest Gate 4 safety net: `met_driver` or `needs_help` (v8.0). Proof as for [setReturnBoat].
+  Future<GuestBooking> gateFeedback(String code, String feedback, {String? guestKey, String? phone}) async {
     final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/gate-feedback', body: {
       'feedback': feedback,
+      if (guestKey != null) 'key': guestKey,
       if (phone != null) 'phone': phone,
     });
-    return GuestBooking.fromJson(j['booking'] as Json? ?? const {});
+    return GuestBooking.fromJson(j['booking'] as Json? ?? const {}).withGuestKey(guestKey);
   }
 
   /// Start paying with `card` or `promptpay`. Live: open [PayResult.checkoutUrl] (Stripe's hosted page)

@@ -22,8 +22,8 @@ export const HOME_FAQS: FaqItem[] = [
   {
     q: { th: `ราคา ${price} บาท รวมอะไรบ้าง?`, en: `What does the ฿${price} include?` },
     a: {
-      th: `ราคาต่อคน ไป–กลับ รวมรถจากสนามบินหาดใหญ่ไปท่าเรือปากบารา เรือไปเกาะหลีเป๊ะ เรือหางยาวส่งหน้าหาด ค่าท่าเรือ กระเป๋า SEATOO Host ทุกจุดต่อ และขากลับ ไม่มีค่าใช้จ่ายแฝง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาที่ชำระหน้างาน (ต่างชาติ ฿${parkIntl} / คนไทย ฿${parkThai})`,
-      en: `It's per person, round trip: the van from Hat Yai airport to Pak Bara pier, the boat to Koh Lipe, the beach longtail, pier fee and luggage, a SEATOO Host at every hand-off, and the same back. No hidden extras — the only thing not included is the Tarutao National Park fee, paid on site (foreign visitors ฿${parkIntl} / Thai ฿${parkThai}).`,
+      th: `ราคาต่อคน ไป–กลับ รวมรถจากสนามบินหาดใหญ่ไปท่าเรือปากบารา เรือไปเกาะหลีเป๊ะ เรือหางยาวส่งหน้าหาด ค่าท่าเรือ กระเป๋า และขากลับ — SEATOO Host ต้อนรับคุณที่ท่าเรือปากบารา และทีมงานอัปเดตคุณทาง WhatsApp ไม่มีค่าใช้จ่ายแฝง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาที่ชำระหน้างาน (ต่างชาติ ฿${parkIntl} / คนไทย ฿${parkThai})`,
+      en: `It's per person, round trip: the van from Hat Yai airport to Pak Bara pier, the boat to Koh Lipe, the beach longtail, pier fee and luggage, and the same back. A SEATOO Host welcomes you at Pak Bara pier, and the team updates you on WhatsApp. No hidden extras — the only thing not included is the Tarutao National Park fee, paid on site (foreign visitors ฿${parkIntl} / Thai ฿${parkThai}).`,
     },
   },
   {
@@ -57,15 +57,15 @@ export const HOME_FAQS: FaqItem[] = [
   {
     q: { th: "จองได้ที่ไหน?", en: "Where do I book?" },
     a: {
-      th: "ใช้ลิงก์ SEATOO ในอีเมลยืนยันการจองห้องพักจากรีสอร์ตพาร์ทเนอร์ หรือเช็กเที่ยวบินบนเว็บ SEATOO แล้วเลือกรีสอร์ตที่คุณพักเพื่อจอง",
-      en: "Use the SEATOO link in your partner resort's confirmation email, or check your flight on the SEATOO site and pick the resort you're staying at to book.",
+      th: "จองที่หน้า seatoo.co/book กรอกเที่ยวบินที่ลงหาดใหญ่และวันที่ เราเช็กให้ว่าทันเรือรอบไหน แล้วชำระเงินออนไลน์ได้เลย",
+      en: "Book on seatoo.co/book: enter your flight into Hat Yai and the date, we check which boat it makes, and you pay online.",
     },
   },
   {
     q: { th: "ขากลับทำงานอย่างไร?", en: "How does the return trip work?" },
     a: {
-      th: `เราส่งข้อความยืนยันเวลารับล่วงหน้า ${RETURN_REMINDER_HOURS} ชั่วโมงทาง WhatsApp แล้วพาคุณจากเกาะกลับถึงสนามบินหาดใหญ่ โดยมี SEATOO Host ดูแลทุกจุดต่อเหมือนขาไป`,
-      en: `We confirm your pickup time on WhatsApp ${RETURN_REMINDER_HOURS} hours ahead, then bring you from the island back to Hat Yai airport, with a SEATOO Host at each hand-off just like the way in.`,
+      th: `เราส่งข้อความยืนยันเวลารับล่วงหน้า ${RETURN_REMINDER_HOURS} ชั่วโมงทาง WhatsApp แล้วพาคุณจากเกาะกลับถึงสนามบินหาดใหญ่ รถของเรารอรับที่ท่าเรือปากบารา และทีมงานอัปเดตคุณทาง WhatsApp`,
+      en: `We confirm your pickup time on WhatsApp ${RETURN_REMINDER_HOURS} hours ahead, then bring you from the island back to Hat Yai airport: our van meets your boat at Pak Bara, and the team updates you on WhatsApp.`,
     },
   },
 ];

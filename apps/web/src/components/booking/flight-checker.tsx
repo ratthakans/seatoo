@@ -7,6 +7,8 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { useT } from "@/components/shared/providers";
 import { Button, Card, Field, Input } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText, type EligibilityList, type FlightAvailability } from "./concierge-api";
+import { addDays } from "@seatoo/domain/clock";
+import { canBookFlight } from "./availability";
 import { EligibilityResult } from "./flight-check";
 import { BoatFlightPicker, ReturnFlightSuggestions } from "./flight-suggestions";
 import { directBookingHref } from "./resort-links";
@@ -64,7 +66,7 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
     };
   }, [flight, date]);
 
-  const bookable = !!avail && avail.eligibility.eligible && avail.seatsLeft > 0;
+  const bookable = canBookFlight(avail);
 
   return (
     <div className="space-y-6">
@@ -89,7 +91,7 @@ export function FlightChecker({ defaultDate }: { defaultDate: string }) {
             </p>
           )}
           {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(error, lang)}</p>}
-          {avail && <EligibilityResult result={avail} list={list} />}
+          {avail && <EligibilityResult result={avail} list={list} onPickLaterDate={() => setDate(addDays(date, 1))} />}
           {bookable && (
             // R-10: straight to /book with the flight and date — no partner-resort picker (no resort is signed yet).
             <Button

@@ -1,4 +1,4 @@
-import { BellRing, ClipboardCheck, Link2, Percent, ShieldCheck, Star } from "lucide-react";
+import { BellRing, ClipboardCheck, Handshake, Link2, ShieldCheck, Star } from "lucide-react";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { keepWords } from "@/components/website/keep-words";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "For resorts",
-  description: `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, hear from the SEATOO team before guests arrive, and earn ${PRODUCT.commissionPct}% commission with zero admin.`,
+  description: `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, hear from the SEATOO team before guests arrive, with zero admin. Talk to us about partnering.`,
 };
 
 export default async function ForResortsPage() {
@@ -33,11 +33,12 @@ export default async function ForResortsPage() {
       ),
     },
     {
-      icon: Percent,
-      title: t(`ไม่มีงานเพิ่ม + คอมมิชชั่น ${PRODUCT.commissionPct}%`, `Zero admin + ${PRODUCT.commissionPct}% commission`),
+      icon: Handshake,
+      // R-24: no payout promise — the /r/ link no longer credits a resort. Partnership terms are agreed one by one.
+      title: t("ไม่มีงานเพิ่ม + คุยเรื่องเป็นพาร์ทเนอร์", "Zero admin + let's talk partnership"),
       body: t(
-        `แขกจองและชำระเงินกับ SEATOO โดยตรงผ่านลิงก์ของรีสอร์ต ทีมคุณไม่ต้องรับเงิน ไม่ต้องประสานรถเรือ และได้คอมมิชชั่น ${PRODUCT.commissionPct}% จากทุกการจองผ่านลิงก์ของคุณ`,
-        `Guests book and pay SEATOO directly through your resort's link. Your team handles no payments and no van or boat coordination — and you earn ${PRODUCT.commissionPct}% commission on every booking made through your link.`,
+        "แขกจองและชำระเงินกับ SEATOO โดยตรง ทีมคุณไม่ต้องรับเงิน ไม่ต้องประสานรถเรือ สนใจเป็นพาร์ทเนอร์ คุยกับเราได้เลย",
+        "Guests book and pay SEATOO directly. Your team handles no payments and no van or boat coordination. Interested in partnering? Talk to us.",
       ),
     },
     {
@@ -58,18 +59,15 @@ export default async function ForResortsPage() {
     },
     {
       icon: Link2,
-      title: t("2. รับลิงก์ของรีสอร์ต", "2. Get your resort link"),
-      body: t(
-        "เราสร้างลิงก์จองในชื่อรีสอร์ตของคุณ เช่น seatoo.co/r/ชื่อรีสอร์ต",
-        "We set up a booking link branded for your resort, like seatoo.co/r/your-resort.",
-      ),
+      title: t("2. แนะนำ SEATOO ให้แขก", "2. Share SEATOO with your guests"),
+      body: t("แขกจองรถ–เรือได้เองที่ seatoo.co/book", "Guests book their transfer themselves at seatoo.co/book."),
     },
     {
       icon: BellRing,
       title: t("3. ใส่ลิงก์ในอีเมลยืนยัน", "3. Add it to your confirmation emails"),
       body: t(
-        "แขกจองการเดินทางเอง ทีม SEATOO แจ้งฟร้อนท์ก่อนแขกถึง และคุณได้คอมมิชชั่น",
-        "Guests book their transfer themselves; the SEATOO team tells your front desk before they arrive, and you earn commission.",
+        "ใส่ลิงก์ seatoo.co/book ในอีเมลยืนยันของคุณ ทีม SEATOO แจ้งฟร้อนท์ก่อนแขกถึง",
+        "Put seatoo.co/book in your confirmation emails; the SEATOO team tells your front desk before guests arrive.",
       ),
     },
   ];

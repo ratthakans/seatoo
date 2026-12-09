@@ -8,7 +8,7 @@ product="${1:?usage: scripts/ci.sh <product> [stage]}"
 stage="${2:-all}"
 STAGES=(format lint test contract build smoke)
 
-WEBSITE_PATHS=("apps/web/src/app/(website)" "apps/web/src/app/(account)" apps/web/src/components/website apps/web/src/components/booking apps/web/src/components/account)
+WEBSITE_PATHS=("apps/web/src/app/(website)" "apps/web/src/app/(account)" "apps/web/src/app/(partner-links)" apps/web/src/components/website apps/web/src/components/booking apps/web/src/components/account apps/web/src/components/partner-links)
 BACKOFFICE_PATHS=("apps/web/src/app/(backoffice)" apps/web/src/components/backoffice)
 PLATFORM_TS=(packages/domain/src packages/server/src packages/design-tokens/src apps/web/src/app/api apps/web/src/lib apps/web/src/components/shared apps/web/src/app/layout.tsx apps/web/src/app/robots.ts apps/web/src/app/sitemap.ts apps/web/next.config.ts)
 FLUTTER_PKGS=(packages/seatoo_api packages/design-tokens/dart)

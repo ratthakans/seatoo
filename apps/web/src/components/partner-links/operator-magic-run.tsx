@@ -1,10 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Anchor, Calendar, CheckCircle2, Clock, Loader2, MapPin, Phone, ShieldCheck, Users } from "lucide-react";
+import { AlertTriangle, Anchor, Calendar, CheckCircle2, Clock, Loader2, MapPin, Phone, ShieldCheck, Users } from "lucide-react";
 import { SUPPORT_PHONE } from "@seatoo/domain/contact";
 import type { LText } from "@seatoo/domain/types";
 import { Card, Skeleton } from "@/components/shared/ui";
+import { errorText } from "./partner-links-api";
+
+/** R-19 codes the operator link can answer with; shown in TH + EN from `@seatoo/design-tokens`. */
+const TOKEN_ERRORS = ["link_expired", "voucher_not_redeemable"];
+const bilingual = (code: string) => `${errorText(code, "th")} · ${errorText(code, "en")}`;
 
 interface OperatorRunPayload {
   voucherCode: string;
@@ -60,13 +65,14 @@ export function OperatorMagicRun({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [feedbackBad, setFeedbackBad] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/v1/operator/magic/${encodeURIComponent(token)}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok || !data?.run) {
-        setError("ไม่พบใบงานนี้ หรือลิงก์หมดอายุแล้ว");
+        setError(TOKEN_ERRORS.includes(data?.error) ? bilingual(data.error) : "ไม่พบใบงานนี้ หรือลิงก์หมดอายุแล้ว");
         return;
       }
       setRun(data.run as OperatorRunPayload);
@@ -83,15 +89,23 @@ export function OperatorMagicRun({ token }: { token: string }) {
   async function tap(action: "accept" | "picked_up" | "redeem") {
     setBusy(action);
     setFeedback("");
+    setFeedbackBad(false);
     try {
       const res = await fetch(`/api/v1/operator/magic/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.run) {
-        setFeedback("อัปเดตไม่สำเร็จ กรุณาลองใหม่");
+        if (res.status === 410) {
+          // R-19: link expired — full-page stop, no more buttons.
+          setRun(null);
+          setError(bilingual(TOKEN_ERRORS.includes(data?.error) ? data.error : "link_expired"));
+          return;
+        }
+        setFeedbackBad(true);
+        setFeedback(TOKEN_ERRORS.includes(data?.error) ? bilingual(data.error) : "อัปเดตไม่สำเร็จ กรุณาลองใหม่");
         return;
       }
       setRun(data.run as OperatorRunPayload);
@@ -103,6 +117,7 @@ export function OperatorMagicRun({ token }: { token: string }) {
             : "ยืนยันรับงานเรียบร้อยแล้ว! ขอบคุณครับกัปตัน",
       );
     } catch {
+      setFeedbackBad(true);
       setFeedback("เครือข่ายขัดข้อง กรุณากดลองใหม่อีกครั้ง");
     } finally {
       setBusy(null);
@@ -185,12 +200,21 @@ export function OperatorMagicRun({ token }: { token: string }) {
         </div>
       </Card>
 
-      {feedback && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-900">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-          <span>{feedback}</span>
-        </div>
-      )}
+      {feedback &&
+        (feedbackBad ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-900"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>{feedback}</span>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-900">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{feedback}</span>
+          </div>
+        ))}
 
       {/* 3 Giant 1-Tap Captain Action Buttons */}
       <div className="space-y-3">

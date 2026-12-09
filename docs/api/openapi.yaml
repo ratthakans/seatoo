@@ -409,8 +409,13 @@ paths:
           `invalid_date` (not a real calendar date), `date_in_past`, `return_before_outbound`,
           `invalid_contact`, `invalid_passengers`, `unknown_flight`, `lands_after_cutoff`, `not_eligible`,
           `unknown_resort`, `invalid_return_boat`, `unknown_route`
-        - 409: `flight_quota_full`, `route_not_live` (I-1: only live islands can be booked)
+        - 409: `flight_quota_full`, `route_not_live` (I-1: only live islands can be booked),
+          `too_late_today` (R-21: `date` is today and the flight lands in under 2 h — no time to send the van)
         - 500: `server_error`
+
+        R-18: the response carries `guestKey`. Keep it with the code (app: secure storage; web: localStorage):
+        it unlocks the full booking (`GET ?k=` / `X-Booking-Key`) and the guest actions (return boat, gate feedback).
+        Use an `Idempotency-Key` header (one per booking form) so a retry never creates a second booking (R-23).
       security:
         - {}
         - bearerAuth: []
@@ -428,10 +433,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [booking]
+                required: [booking, guestKey]
                 properties:
                   booking:
                     $ref: "#/components/schemas/PublicBooking"
+                  guestKey:
+                    type: string
+                    description: R-18 secret for this booking (22 chars). Never show it on the QR.
         "400":
           $ref: "#/components/responses/BadRequest"
         "409":
@@ -445,12 +453,25 @@ paths:
       operationId: getBooking
       summary: Get a booking by code (guest ticket)
       description: |
-        Public: the booking code acts as the guest's ticket. Code is matched case-insensitively.
-        Unpaid bookings whose hold has passed are reported as `cancelled` / `payment_timeout`.
-        Error codes: `not_found` (404).
-      security: []
+        Public, but R-18: the code is printed on the QR that drivers and Hosts scan, so it is not a secret.
+        - With proof — signed-in owner (same user or same phone), or the guest key (`?k=` or `X-Booking-Key`) —
+          → `access: "owner"`, full contact and names, plus `guestKey` to keep.
+        - Without proof → `access: "public"`: short names ("Nattapol T."), phone/WhatsApp as `•••• 5678`,
+          email as `n•••@example.com`, no room number. Trip, status, QR and payment state are the same.
+        Code is matched case-insensitively. Unpaid bookings whose hold has passed are reported as `cancelled` / `payment_timeout`.
+        Error codes: `not_found` (404), `rate_limited` (429: 30 unknown codes / failed proofs per IP per hour).
+      security:
+        - {}
+        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - $ref: "#/components/parameters/BookingCode"
+        - name: k
+          in: query
+          required: false
+          description: Guest key from the guest's own link (R-18). Same as header `X-Booking-Key`.
+          schema:
+            type: string
       responses:
         "200":
           description: Booking.
@@ -458,16 +479,24 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [booking, guarantee]
+                required: [booking, guarantee, access]
                 properties:
                   booking:
                     $ref: "#/components/schemas/PublicBooking"
+                  access:
+                    type: string
+                    enum: [owner, public]
+                  guestKey:
+                    type: string
+                    description: Only when `access` is `owner`.
                   guarantee:
                     oneOf:
                       - $ref: "#/components/schemas/PublicGuarantee"
                       - type: "null"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          description: "`rate_limited`"
 
   /api/v1/bookings/{code}/return-boat:
     put:
@@ -477,9 +506,10 @@ paths:
       description: |
         B-2. Allowed while the booking is `pending_payment`, `confirmed` or `completed` (guest already on the island)
         and `returnDate` is today or later. Changing the boat clears a Host's `returnConfirmed`.
-        Proof of ownership: the signed-in owner (Bearer / `sid`), or `phone` matching the booking's contact phone
-        (any format: `08…`, `+66 8…`).
-        Error codes: `invalid_json`, `invalid_return_boat` (400), `phone_mismatch` (403: not the owner and phone doesn't match), `not_found` (404), `booking_closed` (409).
+        Proof of ownership (R-18): the signed-in owner (Bearer / `sid`), or the guest key (`key` in the body, `?k=`
+        or `X-Booking-Key`), or `phone` typed by the guest matching the booking's contact phone (any format).
+        Never send the phone from `GET /bookings/{code}`: without proof it is masked.
+        Error codes: `invalid_json`, `invalid_return_boat` (400), `phone_mismatch` (403: no valid proof), `not_found` (404), `booking_closed` (409), `rate_limited` (429).
       security:
         - {}
         - bearerAuth: []
@@ -497,9 +527,12 @@ paths:
                 returnBoat:
                   type: string
                   enum: ["09:30", "11:30", "13:30"]
+                key:
+                  type: string
+                  description: Guest key (R-18).
                 phone:
                   type: string
-                  description: Contact phone on the booking (not needed when signed in as the owner).
+                  description: Contact phone typed by the guest (fallback when there is no key and no sign-in).
       responses:
         "200":
           description: Updated booking.
@@ -1352,6 +1385,9 @@ paths:
       description: |
         Drivers use the 48-hour signed `magicToken` from dispatch (one booking per link). A `pier`/`admin`
         session may also record a step; a `driver` session gets 403 `use_driver_link` (R-3). Records route telemetry and triggers automated Pier Host / WhatsApp notifications (v8.0).
+        R-20: a link belongs to the driver it was issued to. After ops gives the van to another driver → 410
+        `link_replaced`; cancelled booking → 410 `booking_cancelled`. Queued offline steps that get 410 should be
+        dropped and the driver told (they are not retryable).
       security:
         - bearerAuth: []
         - cookieAuth: []
@@ -1415,7 +1451,9 @@ paths:
             type: string
       responses:
         "200":
-          description: Run details (first name, pax, flight, boat, dispatch status).
+          description: |
+            Run details (first name, pax, flight, boat, dispatch status).
+            R-20: 410 `link_replaced` (van given to another driver) or `booking_cancelled`.
           content:
             application/json:
               schema:
@@ -1438,12 +1476,17 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "410":
+          description: "`link_replaced` or `booking_cancelled` (R-20)."
 
   /api/v1/bookings/{code}/gate-feedback:
     post:
       tags: [Bookings]
       operationId: recordGuestGateFeedback
       summary: Guest Gate 4 safety net — confirm met driver or request urgent ops help (v8.0)
+      description: |
+        Proof as for `PUT /bookings/{code}/return-boat` (R-18): signed-in owner, guest key (`key`, `?k=`,
+        `X-Booking-Key`) or the contact phone typed by the guest. Errors: `phone_mismatch` (403), `rate_limited` (429).
       security:
         - bearerAuth: []
         - cookieAuth: []
@@ -1461,8 +1504,12 @@ paths:
                 feedback:
                   type: string
                   enum: [met_driver, needs_help]
+                key:
+                  type: string
+                  description: Guest key (R-18).
                 phone:
                   type: string
+                  description: Contact phone typed by the guest (fallback).
       responses:
         "200":
           description: Updated public booking.
@@ -1893,6 +1940,9 @@ paths:
       description: >-
         Public catalog endpoint supporting island route, pillar, beach, keyword search and Contextual White-Label filtering.
         Each item has `bookable` (boolean) — only bookable items can go in an order (GL-2); show the rest as "enquire".
+        R-24 (no partner names or prices before signing): unsigned stays are not listed (and `/catalog/{slug}` → 404);
+        other unsigned items come with `priceOnRequest: true`, `priceFrom: 0`, option prices 0 and
+        `confirmation: "request"` — show "Ask on WhatsApp", never a price or a confirmation time.
         `rating` / `reviews` appear ONLY when the item has at least 5 SEATOO verified post-trip reviews (GL-1) — otherwise they are absent; never show a default.
       parameters:
         - name: route
@@ -2133,6 +2183,9 @@ paths:
       tags: [Ops]
       operationId: listOpsVouchers
       summary: List Marketplace Color-Coded QR Vouchers for Partner App scanning
+      description: |
+        Roles: `pier`, `admin` (R-19: resort and driver → 403). Only admin rows include the operator `magicToken`
+        (it can release the operator payout).
       security:
         - bearerAuth: []
         - cookieAuth: []
@@ -2250,6 +2303,9 @@ paths:
       tags: [Marketplace]
       operationId: updateOperatorMagicRun
       summary: 1-tap Captain LINE Magic Link milestone (accept, picked_up, redeem)
+      description: |
+        R-19: a link works until 2 days after the trip (then 410 `link_expired`); `redeem` only on the trip day ±1
+        and never for a cancelled voucher (409 `voucher_not_redeemable`).
       parameters:
         - name: token
           in: path
@@ -2773,6 +2829,8 @@ components:
       description: |
         Booking as guests see it: no internal cost / commission figures, ID numbers masked, no charge id.
         `holdExpiresAt` is present only while `pending_payment`.
+        R-18: without proof of ownership `contact` and passenger names are masked (see `GET /bookings/{code}`);
+        `userId`, `idempotencyKey` are never returned and `roomNumber` only to the owner.
       required:
         [code, productId, createdAt, status, source, contact, passengers, pdpaAcceptedAt, date, flight, boat, cutoff, returnDate, quote]
       properties:
@@ -2828,6 +2886,9 @@ components:
             paidAt:
               type: string
               format: date-time
+            refundDue:
+              type: boolean
+              description: R-22 — money is owed back (paid after the hold lapsed, or paid twice). Tell the guest a refund is coming.
         guaranteeCaseId:
           type: string
         checkIn:
@@ -3157,6 +3218,9 @@ components:
         seatsLeft:
           type: integer
           description: SEATOO seats left on this flight on `date` (pilot quota per flight).
+        tooLateToday:
+          type: boolean
+          description: R-21 — `date` is today and the flight lands in under 2 h; it can't be booked for today.
 
     ReturnFlight:
       type: object
@@ -3452,6 +3516,9 @@ components:
           description: Passengers in non-cancelled bookings on that flight/date.
         seatsLeft:
           type: integer
+        tooLateToday:
+          type: boolean
+          description: R-21 — `date` is today and the flight lands in under 2 h; booking it returns 409 `too_late_today`.
 
     GuaranteeStatus:
       type: string

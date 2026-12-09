@@ -20,6 +20,9 @@ const BOOKING_CODES = [
   "not_found",
   "network_error",
   "rate_limited",
+  "too_late_today",
+  "previous_checkout_open",
+  "phone_mismatch",
 ];
 
 describe("errorText (booking)", () => {

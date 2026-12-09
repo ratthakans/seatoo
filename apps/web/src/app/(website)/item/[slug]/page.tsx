@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Clock, Info, MapPin, ShieldCheck, Star, X } from "lucide-react";
 import { loc } from "@seatoo/domain/format";
-import { findCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
+import { findGuestCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
 import { addDays } from "@seatoo/domain/clock";
 import { CONCIERGE } from "@seatoo/domain/concierge";
 import { routeById } from "@seatoo/domain/routes";
@@ -13,7 +13,7 @@ import { seaReport } from "@seatoo/server/sea";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { Img, Rating } from "@/components/shared/ui";
-import { canBook, verifiedRating } from "@/components/website/catalog-display";
+import { canBook, hideOnRequestLine, shownLines, verifiedRating } from "@/components/website/catalog-display";
 import { ItemDetailBookingCard } from "@/components/website/item-detail-client";
 import { ItemEnquireCard } from "@/components/website/item-enquire-card";
 import { catalogPhoto } from "@/components/website/island-status";
@@ -22,7 +22,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await props.params;
-  const item = findCatalogItem(slug);
+  // R-24: same guest view as the page — unsigned stays are a 404, so no title / description for them either.
+  const item = findGuestCatalogItem(slug);
   if (!item) return { title: "SEATOO" };
   const { lang } = await getT();
   return {
@@ -33,7 +34,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
 export default async function CatalogItemPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
-  const found = findCatalogItem(slug);
+  // R-24: guest view — unsigned stays → 404; other unsigned items come with `priceOnRequest` and no prices.
+  const found = findGuestCatalogItem(slug);
   if (!found) notFound();
   // GL-1: stars only from SEATOO verified reviews (≥ 5) — the domain item never carries a rating.
   const [item] = await withVerifiedRatings([found]);
@@ -99,7 +101,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
         {/* Title & Badges */}
         <div className="mb-6 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            {item.badges.map((b, i) => (
+            {shownLines(item, item.badges).map((b, i) => (
               <span
                 key={i}
                 className="inline-flex items-center rounded-full border border-stone-hairline bg-linen px-3 py-1 text-xs font-semibold text-brand-800"
@@ -109,7 +111,9 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
             ))}
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">{loc(item.title, lang)}</h1>
-          <p className="max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base">{loc(item.subtitle, lang)}</p>
+          {!hideOnRequestLine(item, item.subtitle) && (
+            <p className="max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base">{loc(item.subtitle, lang)}</p>
+          )}
           <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600">
             {rating && <Rating value={rating.value} reviews={rating.reviews} />}
             <span className="inline-flex items-center gap-1.5">
@@ -144,7 +148,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
               <h2 className="text-xl font-bold text-neutral-900">{t("ไฮไลท์ของแพ็กเกจนี้", "Highlights")}</h2>
               <p className="text-sm leading-relaxed text-neutral-700">{loc(item.summary, lang)}</p>
               <ul className="space-y-2 pt-1">
-                {item.highlights.map((h, i) => (
+                {shownLines(item, item.highlights).map((h, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-neutral-800">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>{loc(h, lang)}</span>
@@ -194,7 +198,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
               <div className="space-y-2.5">
                 <h3 className="text-base font-bold text-neutral-900">{t("รวมในราคานี้", "What's included")}</h3>
                 <ul className="space-y-2">
-                  {item.included.map((x, i) => (
+                  {shownLines(item, item.included).map((x, i) => (
                     <li key={i} className="flex items-start gap-2 text-sm text-neutral-700">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                       <span>{loc(x, lang)}</span>

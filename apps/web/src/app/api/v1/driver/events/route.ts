@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DRIVER_EVENTS, recordDriverEvent, verifyDriverMagicToken, type DriverEventKind } from "@seatoo/server/auto-ops";
+import { DRIVER_EVENTS, recordDriverEvent, verifyDriverMagicToken, type DriverEventKind, type DriverLink } from "@seatoo/server/auto-ops";
 import { apiError, readJson, requestUser } from "@/lib/api";
 
 /**
@@ -16,12 +16,14 @@ export async function POST(req: NextRequest) {
 
   let bookingCode = body.bookingCode?.trim().toUpperCase();
   let actor: string | null = null;
+  let link: DriverLink | undefined;
 
   if (body.magicToken) {
     const verified = verifyDriverMagicToken(body.magicToken);
     if (!verified) return NextResponse.json({ error: "invalid_magic_token" }, { status: 401 });
     bookingCode = verified.bookingCode;
     actor = verified.driverName;
+    link = verified;
   } else {
     const user = await requestUser(req);
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
   if (!bookingCode) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   try {
-    const r = await recordDriverEvent(bookingCode, event, actor, body.at);
+    const r = await recordDriverEvent(bookingCode, event, actor, body.at, link);
     return NextResponse.json({
       ok: true,
       bookingCode: r.booking.code,

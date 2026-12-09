@@ -23,6 +23,9 @@ import {
 import { ConciergePay } from "./concierge-pay";
 import { ReturnBoatPicker, type ReturnBoatChoice } from "./return-boat-picker";
 import { EligibilityResult } from "./flight-check";
+import { canBookFlight, RECHECK_FLIGHT_ERRORS } from "./availability";
+import { saveGuestKey } from "./guest-key";
+import { idempotencyKeyFor } from "./idempotency";
 import { BoatFlightPicker, ReturnFlightSuggestions } from "./flight-suggestions";
 import { DEFAULT_PAX, parsePrefill } from "./resort-links";
 import { keepWords } from "@/components/website/keep-words";
@@ -120,7 +123,8 @@ export function ResortBooking({
     };
   }, [flight, date]);
 
-  const bookable = !!avail && avail.eligibility.eligible && avail.seatsLeft > 0;
+  // R-21: `tooLateToday` from the API also blocks the flight for today.
+  const bookable = canBookFlight(avail);
   // A typed/prefilled flight is still being checked — don't flash the flight list meanwhile.
   const pendingCheck = flight.replace(/\s+/g, "").length >= 3 && !!date && !avail && !checkError;
   const maxPax = bookable ? Math.min(CONCIERGE.maxPaxPerBooking, avail.seatsLeft) : CONCIERGE.maxPaxPerBooking;
@@ -169,7 +173,7 @@ export function ResortBooking({
     }
     setSubmitting(true);
     try {
-      const { booking } = await conciergeApi.createBooking({
+      const body = {
         flightCode: avail.eligibility.flightCode,
         date,
         returnDate,
@@ -184,14 +188,18 @@ export function ResortBooking({
         },
         passengers: passengers.map((p) => ({ ...p, fullName: p.fullName.trim(), idNumber: p.idNumber.trim() })),
         pdpaAccepted: true,
-      });
+      };
+      // R-23: same body (retry / double tap) → same key → the API returns the booking it already made.
+      const { booking, guestKey } = await conciergeApi.createBooking(body, idempotencyKeyFor(body));
+      // R-18: this browser made the booking — keep its key so the ticket opens with full details.
+      saveGuestKey(booking.code, guestKey);
       setBooking(booking);
       setStep("pay");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "server_error";
       setFormError(errorText(code, lang));
-      if (code === "flight_quota_full" || code === "lands_after_cutoff" || code === "unknown_flight") {
+      if (RECHECK_FLIGHT_ERRORS.has(code)) {
         // Re-check live availability and send the guest back to pick again.
         setStep("flight");
         conciergeApi
@@ -254,7 +262,7 @@ export function ResortBooking({
           )}
           {checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorText(checkError, lang)}</p>}
           {formError && !checkError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
-          {avail && <EligibilityResult result={avail} list={list} />}
+          {avail && <EligibilityResult result={avail} list={list} onPickLaterDate={() => setDate(addDays(minDate, 1))} />}
 
           {list && !bookable && !pendingCheck && (
             <BoatFlightPicker list={list} date={list.date} selected={flight} onPick={(code) => setFlight(code)} />
@@ -515,7 +523,7 @@ export function ResortBooking({
           />
           <Card className="space-y-4 p-5 sm:p-6">
             <h2 className="text-lg font-bold text-slate-900">{t("ชำระเงิน", "Payment")}</h2>
-            <ConciergePay code={booking.code} total={booking.quote.total} onPaid={onPaid} />
+            <ConciergePay code={booking.code} total={booking.quote.total} holdExpiresAt={booking.holdExpiresAt} onPaid={onPaid} />
           </Card>
           <p className="text-center text-xs text-slate-500">
             {t("การจองของคุณ: ", "Your booking: ")}

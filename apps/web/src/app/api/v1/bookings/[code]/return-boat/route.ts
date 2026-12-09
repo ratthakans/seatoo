@@ -1,21 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { setReturnBoat } from "@seatoo/server/bookings";
-import { apiError, readJson, requestUser } from "@/lib/api";
+import { BookingError, setReturnBoat } from "@seatoo/server/bookings";
+import { lookupBlocked, recordLookupMiss } from "@seatoo/server/guest-access";
+import { apiError, clientIp, guestKeyFrom, readJson, requestUser } from "@/lib/api";
 import { publicBooking } from "../../serialize";
 
 /**
- * PUT { returnBoat: "09:30"|"11:30"|"13:30", phone? } → { booking } (B-2).
- * The signed-in owner, or anyone who knows the booking's contact phone, may set it.
- * Errors: invalid_return_boat (400), phone_mismatch (403), not_found (404), booking_closed (409).
+ * PUT { returnBoat: "09:30"|"11:30"|"13:30", key?, phone? } → { booking } (B-2, R-18).
+ * Proof: signed-in owner, the guest key (body `key`, `?k=` or `X-Booking-Key`), or the contact phone typed by the guest.
+ * Errors: invalid_return_boat (400), phone_mismatch (403), not_found (404), booking_closed (409), rate_limited (429).
  */
 export async function PUT(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
   const { code } = await ctx.params;
-  const body = await readJson<{ returnBoat?: unknown; phone?: string }>(req);
+  const body = await readJson<{ returnBoat?: unknown; phone?: string; key?: string }>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  const ip = clientIp(req);
+  if (await lookupBlocked(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const user = await requestUser(req);
   try {
-    const booking = await setReturnBoat(code, body.returnBoat, { userId: (await requestUser(req))?.id, phone: body.phone });
+    const booking = await setReturnBoat(code, body.returnBoat, {
+      userId: user?.id,
+      userPhone: user?.phone,
+      key: guestKeyFrom(req, body),
+      phone: body.phone,
+    });
     return NextResponse.json({ booking: publicBooking(booking) });
   } catch (e) {
+    if (e instanceof BookingError && (e.code === "phone_mismatch" || e.code === "not_found")) await recordLookupMiss(ip);
     return apiError(e);
   }
 }

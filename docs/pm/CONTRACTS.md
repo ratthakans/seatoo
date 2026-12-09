@@ -197,3 +197,13 @@
 - `GET /orders/[code]` ซ่อนเลข ID เหมือน bookings (R-6) · `POST /ops/vouchers/{code}/redeem` เฉพาะ `pier`/`admin` (R-11)
 - Production: รหัสทดสอบ 123456 เข้าได้เฉพาะแขก ไม่ใช่ staff (R-2) · ต้องตั้ง `SEATOO_DRIVER_TOKEN_SECRET` หรือ `CRON_SECRET` (R-13)
 - ส่วนลดแพ็ก 5/8% คิดเฉพาะรายการที่ไม่ใช่ transfer · `POINTS_REDEMPTION_ENABLED = false` → server ไม่สนใจ `redeemPoints` (ยังได้แต้มตามปกติ)
+
+### Wave A (R-18..R-24, 9 Dec 2026)
+
+- **R-18 Booking codes are not secrets** (the code is on the QR): `GET /bookings/{code}` without proof → `access: "public"` with masked names, phone, email and no room number · with proof (signed-in owner / `?k=` / `X-Booking-Key`) → `access: "owner"` + `guestKey` · `POST /bookings` returns `guestKey` → store it with the code (web: localStorage; app: secure storage) · return-boat / gate-feedback accept `key` (or the phone the guest types) — **never** send back the phone from the GET · links in WhatsApp/email = `/booking/CODE?k=KEY` · new codes: `ST-` + 10 chars (crypto) · 30 unknown codes or failed proofs per IP per hour → 429 `rate_limited`
+- **R-19** `GET /ops/vouchers`: `pier` and `admin` only · only admin gets `magicToken` · operator link: 410 `link_expired` 2 days after the trip · redeem only on the trip day ±1 (409 `voucher_not_redeemable`)
+- **R-20** The driver link is tied to the driver who has the van now: after switching driver → 410 `link_replaced` · booking cancelled → 410 `booking_cancelled` (do not retry queued steps; tell the driver) · a new driver never inherits the old driver's photo or phone · re-issuing a link checks the driver is active
+- **R-21** Booking for today → 409 `too_late_today` when the flight lands in under 2 h · `GET /eligibility?flight=&date=` has `tooLateToday`
+- **R-22** Switching card ↔ PromptPay closes the old Stripe page first (if it can't be closed → `failureMessage: "previous_checkout_open"`) · a second payment on an already-paid booking is recorded in `payment.duplicateCharges` + LINE alert to ops · guests see `payment.refundDue`
+- **R-23** web `/book` and the app send `Idempotency-Key` (one per booking form)
+- **R-24** Catalog (API + `listCatalog()` + `findGuestCatalogItem()`): unsigned stays are hidden (404) · other unsigned items get `priceOnRequest: true`, price 0, `confirmation: "request"` → show "Ask on WhatsApp" with no price, no confirmation time and no partner name · Backoffice uses `listCatalog({ includeUnsigned: true })`

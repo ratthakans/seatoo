@@ -58,6 +58,11 @@ export interface CatalogItem {
    * contract (and a TAT licence where the law needs one). Otherwise the item is shown with "enquire" only.
    */
   bookable: boolean;
+  /**
+   * R-24: true on items guests can't book yet. Prices are 0 in the guest view — show "Ask on WhatsApp",
+   * never a price, a confirmation time or a partner name.
+   */
+  priceOnRequest?: boolean;
   duration: LText;
   /** Optional route summary for transfer cards (e.g. "HDY → Pak Bara → Koh Lipe"). */
   routeLabel?: LText;
@@ -181,8 +186,8 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
       },
       {
         time: "Koh Lipe",
-        title: { th: "ต่อเรือหางยาวส่งถึงหน้าหาด", en: "Cashless longtail to your beach" },
-        detail: { th: "แจ้งฟร้อนท์รีสอร์ตล่วงหน้า 15 นาทีก่อนถึง", en: "Resort front desk alerted 15 min before landing" },
+        title: { th: "ต่อเรือหางยาวส่งถึงหน้าหาด", en: "Longtail to your beach" },
+        detail: { th: "ค่าเรือหางยาวรวมในราคาแล้ว", en: "The longtail is included in the price" },
       },
     ],
     meetingPoint: {
@@ -953,6 +958,54 @@ export const MARKETPLACE_CATALOG: CatalogItem[] = [...TRANSFER_ITEMS, ...STAY_IT
   };
 });
 
+/**
+ * R-24 (owner rule: no partner names or prices before the contract is signed). What guests may see of an item:
+ * - bookable → as is;
+ * - unsigned stay → hidden (every stay is a named resort);
+ * - other unsigned items → no prices (`priceOnRequest`), confirmation shown as "request".
+ */
+export function guestCatalogView(item: CatalogItem): CatalogItem | null {
+  if (item.bookable) return item;
+  if (item.kind === "stay") return null;
+  return {
+    ...item,
+    priceOnRequest: true,
+    priceFrom: 0,
+    confirmation: "request",
+    subtitle: dropPromises(item.subtitle),
+    badges: item.badges.filter((b) => !isUnsignedPromise(b)),
+    highlights: item.highlights.filter((h) => !isUnsignedPromise(h)),
+    options: item.options.map((o) => ({
+      ...o,
+      priceThb: 0,
+      description: dropPromises(o.description),
+      tag: o.tag && isUnsignedPromise(o.tag) ? undefined : o.tag,
+    })),
+  };
+}
+
+/** Promises only a signed partner can keep: guide ratios ("max 4:1") and confirmation times ("Confirm in 2 h"). */
+const PROMISE = /\d\s*:\s*\d|confirm in|ยืนยันใน|ยืนยันภายใน/i;
+const isUnsignedPromise = (t: LText) => PROMISE.test(t.en) || PROMISE.test(t.th);
+
+/** Removes " · "-separated parts and "(…)" asides that hold such a promise. */
+function dropPromises(t: LText): LText {
+  const clean = (s: string) =>
+    s
+      .replace(/\s*\([^)]*\)/g, (m) => (PROMISE.test(m) ? "" : m))
+      .split(/\s+·\s+/)
+      .filter((part) => !PROMISE.test(part))
+      .join(" · ")
+      .trim();
+  return { th: clean(t.th), en: clean(t.en) };
+}
+
+/** Public item page / API: undefined for items guests must not see. */
+export function findGuestCatalogItem(slug: string): CatalogItem | undefined {
+  const item = findCatalogItem(slug);
+  return (item && guestCatalogView(item)) ?? undefined;
+}
+
 export function isBookable(slug: string): boolean {
   return BOOKABLE_SLUGS.has(slug);
 }
@@ -971,9 +1024,17 @@ export interface CatalogFilter {
    * hide competitor stays (`kind === "stay"`) so we never cannibalize the resort that referred the guest!
    */
   whiteLabelResort?: string;
+  /** Backoffice only: the full internal catalog (unsigned partners, real prices). Default: the guest view (R-24). */
+  includeUnsigned?: boolean;
 }
 
 export function listCatalog(filter: CatalogFilter = {}): CatalogItem[] {
+  const all = listCatalogRaw(filter);
+  if (filter.includeUnsigned) return all;
+  return all.map(guestCatalogView).filter((i): i is CatalogItem => i !== null);
+}
+
+function listCatalogRaw(filter: CatalogFilter): CatalogItem[] {
   const route = filter.route ?? "lipe";
   const q = filter.q?.trim().toLowerCase() ?? "";
   const zoneFilter = filter.zone && filter.zone !== "all" ? filter.zone : undefined;

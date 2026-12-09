@@ -583,6 +583,13 @@ class GuestBooking {
   /// ISO timestamp when guest confirmed meeting the driver at Gate 4 (v8.0).
   final String? guestMetDriverAt;
 
+  /// R-18: secret for this booking (from `createBooking` or an owner `booking()` read). Keep it in secure
+  /// storage with the code; it unlocks full data and the guest actions. Never show it on the QR.
+  final String? guestKey;
+
+  /// R-22: money is owed back to the guest (paid after the hold lapsed, or paid twice).
+  final bool refundDue;
+
   const GuestBooking({
     required this.code,
     required this.status,
@@ -608,7 +615,13 @@ class GuestBooking {
     this.dispatch,
     this.roomNumber,
     this.guestMetDriverAt,
+    this.guestKey,
+    this.refundDue = false,
   });
+
+  /// Same booking with the guest key attached (R-18).
+  GuestBooking withGuestKey(String? key) =>
+      key == null || key.isEmpty ? this : GuestBooking.fromJson({...toJson(), 'guestKey': key});
 
   bool get isPending => status == 'pending_payment';
   bool get isConfirmed => status == 'confirmed' || status == 'completed';
@@ -652,6 +665,8 @@ class GuestBooking {
       roomNumber:
           (j['roomNumber'] is String && (j['roomNumber'] as String).isNotEmpty) ? j['roomNumber'] as String : null,
       guestMetDriverAt: telemetry?['guestMetDriverAt'] as String?,
+      guestKey: j['guestKey'] is String && (j['guestKey'] as String).isNotEmpty ? j['guestKey'] as String : null,
+      refundDue: payment['refundDue'] == true,
     );
   }
 
@@ -675,11 +690,16 @@ class GuestBooking {
         },
         if (resortSlug != null) 'source': {'type': 'resort', 'resortSlug': resortSlug},
         if (holdExpiresAt != null) 'holdExpiresAt': holdExpiresAt!.toUtc().toIso8601String(),
-        if (paidAt != null) 'payment': {'paidAt': paidAt!.toUtc().toIso8601String()},
+        if (paidAt != null || refundDue)
+          'payment': {
+            if (paidAt != null) 'paidAt': paidAt!.toUtc().toIso8601String(),
+            if (refundDue) 'refundDue': true,
+          },
         'checkIn': {for (final e in checkIn.entries) e.key.name: e.value.toJson()},
         if (dispatch != null) 'dispatch': dispatch!.toJson(),
         if (roomNumber != null) 'roomNumber': roomNumber,
         if (guestMetDriverAt != null) 'telemetry': {'guestMetDriverAt': guestMetDriverAt},
+        if (guestKey != null) 'guestKey': guestKey,
       };
 }
 
@@ -708,19 +728,28 @@ class GuestGuarantee {
 class BookingView {
   final GuestBooking booking;
   final GuestGuarantee? guarantee;
-  const BookingView(this.booking, this.guarantee);
+
+  /// R-18: `owner` (full data, [GuestBooking.guestKey] set) or `public` (names and phone masked).
+  final String access;
+  const BookingView(this.booking, this.guarantee, {this.access = 'owner'});
+
+  bool get isOwner => access == 'owner';
 
   factory BookingView.fromJson(Json j) {
     final g = _o(j, 'guarantee');
+    final key = j['guestKey'] as String?;
     return BookingView(
-      GuestBooking.fromJson(_o(j, 'booking') ?? const {}),
+      GuestBooking.fromJson(_o(j, 'booking') ?? const {}).withGuestKey(key),
       g == null ? null : GuestGuarantee.fromJson(g),
+      access: j['access'] as String? ?? 'owner',
     );
   }
 
   Json toJson() => {
         'booking': booking.toJson(),
         if (guarantee != null) 'guarantee': guarantee!.toJson(),
+        'access': access,
+        if (booking.guestKey != null) 'guestKey': booking.guestKey,
       };
 
   /// Boat/date the guest will actually take after any rebooking.
@@ -768,12 +797,16 @@ class FlightAvailability {
   final String lastGuaranteedBoat;
   final int quota;
   final int seatsLeft;
+
+  /// R-21: [date] is today and it's too late to send the van for this flight (booking → `too_late_today`).
+  final bool tooLateToday;
   const FlightAvailability({
     required this.date,
     required this.eligibility,
     required this.lastGuaranteedBoat,
     required this.quota,
     required this.seatsLeft,
+    this.tooLateToday = false,
   });
   factory FlightAvailability.fromJson(Json j) => FlightAvailability(
         date: _s(j, 'date'),
@@ -781,6 +814,7 @@ class FlightAvailability {
         lastGuaranteedBoat: _s(j, 'lastGuaranteedBoat'),
         quota: _i(j, 'quota'),
         seatsLeft: _i(j, 'seatsLeft'),
+        tooLateToday: j['tooLateToday'] == true,
       );
 }
 
@@ -796,13 +830,16 @@ class KnownFlight {
 
   /// SEATOO seats left on this flight on the requested date.
   final int seatsLeft;
+
+  /// R-21: the requested date is today and it's too late to send the van for this flight.
+  final bool tooLateToday;
   const KnownFlight(this.code, this.airline, this.from, this.arrive, this.eligibility,
-      {this.airlineUrl, this.seatsLeft = 0});
+      {this.airlineUrl, this.seatsLeft = 0, this.tooLateToday = false});
   factory KnownFlight.fromJson(Json j) {
     final f = _o(j, 'flight') ?? const {};
     return KnownFlight(_s(f, 'code'), _s(f, 'airline'), _s(f, 'from'), _s(f, 'arrive'),
         Eligibility.fromJson(_o(j, 'eligibility') ?? const {}),
-        airlineUrl: j['airlineUrl'] as String?, seatsLeft: _i(j, 'seatsLeft'));
+        airlineUrl: j['airlineUrl'] as String?, seatsLeft: _i(j, 'seatsLeft'), tooLateToday: j['tooLateToday'] == true);
   }
 }
 
@@ -1077,6 +1114,9 @@ class CatalogItem {
 
   /// Guests can pay for this now. False = show "enquire" only (GL-2).
   final bool bookable;
+
+  /// R-24: can't be booked yet — prices are 0; show "Ask on WhatsApp", never a price or confirmation time.
+  final bool priceOnRequest;
   final LText duration;
   final LText? routeLabel;
   final String? zoneId;
@@ -1114,6 +1154,7 @@ class CatalogItem {
     this.rating,
     this.reviews,
     this.bookable = false,
+    this.priceOnRequest = false,
     required this.duration,
     this.routeLabel,
     this.zoneId,
@@ -1152,6 +1193,7 @@ class CatalogItem {
         rating: (j['rating'] as num?)?.toDouble(),
         reviews: (j['reviews'] as num?)?.toInt(),
         bookable: j['bookable'] == true,
+        priceOnRequest: j['priceOnRequest'] == true,
         duration: LText.fromJson(_o(j, 'duration')),
         routeLabel: _o(j, 'routeLabel') == null ? null : LText.fromJson(_o(j, 'routeLabel')),
         zoneId: j['zoneId'] as String?,

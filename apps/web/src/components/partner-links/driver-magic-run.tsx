@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { CarFront, CheckCircle2, Loader2, MapPin, Navigation, Phone, Plane, Ship } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Ban, CarFront, CheckCircle2, Loader2, MapPin, Navigation, Phone, Plane, Ship } from "lucide-react";
 import { SUPPORT_PHONE } from "@seatoo/domain/contact";
 import { label } from "@seatoo/design-tokens";
 import { Button, Card, Skeleton } from "@/components/shared/ui";
-import { ApiError, errorText, partnerLinksApi } from "./partner-links-api";
+import { ApiError, errorText, isLinkGone, partnerLinksApi, sendQueuedSteps } from "./partner-links-api";
 
 type RunData = Awaited<ReturnType<typeof partnerLinksApi.driverMagicRun>>;
 
@@ -42,6 +42,33 @@ function writeQueue(token: string, items: Queued[]) {
 }
 
 /**
+ * Full-page stop when the link is gone (410, R-20): token text in TH + EN, no step buttons.
+ * Exported for the unit test.
+ */
+export function DriverLinkGone({ code }: { code: string }) {
+  return (
+    <Card className="mx-auto max-w-md space-y-4 p-6 text-center" role="alert">
+      <Ban className="mx-auto h-10 w-10 text-coral-500" />
+      <div className="space-y-1">
+        <p className="text-lg font-bold text-slate-900">{errorText(code, "th")}</p>
+        <p className="text-sm text-slate-600">{errorText(code, "en")}</p>
+      </div>
+      <div className="space-y-0.5 text-xs text-slate-500">
+        <p>ไม่ต้องกดขั้นตอนใดในลิงก์นี้อีก ถ้ามีคำถามโทรทีม SEATOO Ops</p>
+        <p>No need to tap anything on this link. Questions? Call SEATOO Ops.</p>
+      </div>
+      <a
+        href={`tel:${SUPPORT_PHONE}`}
+        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-900 px-4 text-sm font-bold text-white shadow-card"
+      >
+        <Phone className="h-4 w-4" />
+        โทร SEATOO Ops · Call {SUPPORT_PHONE}
+      </a>
+    </Card>
+  );
+}
+
+/**
  * 1-tap Driver Magic Link page opened from LINE OA (Master Edition v8.0).
  * Zero login friction for local van drivers; PDPA-minimized (no guest phone, IDs or money).
  */
@@ -51,35 +78,47 @@ export function DriverMagicRun({ token }: { token: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [queued, setQueued] = useState<Queued[]>([]);
+  /** R-20: 410 code (`link_replaced` / `booking_cancelled`) — the link is dead, show the stop page. */
+  const [gone, setGone] = useState<string | null>(null);
+  const goneRef = useRef(false);
+
+  const markGone = useCallback(
+    (code: string) => {
+      goneRef.current = true;
+      writeQueue(token, []);
+      setQueued([]);
+      setGone(code);
+    },
+    [token],
+  );
 
   const load = useCallback(async () => {
     try {
       setData(await partnerLinksApi.driverMagicRun(token));
       setError("");
     } catch (e) {
-      setError(e instanceof ApiError ? e.code : "server_error");
+      if (isLinkGone(e)) markGone(e.code);
+      else setError(e instanceof ApiError ? e.code : "server_error");
     }
-  }, [token]);
+  }, [token, markGone]);
 
-  /** Send queued steps in order. Stops at the first network error; drops steps the server refuses for good. */
+  /** Send queued steps in order. Stops at the first network error; on 410 drops them all (R-20). */
   const flush = useCallback(async () => {
-    let items = readQueue(token);
+    if (goneRef.current) return;
+    const items = readQueue(token);
     if (!items.length) return;
-    while (items.length) {
-      try {
-        await partnerLinksApi.driverMagicEvent({ magicToken: token, event: items[0].event, at: items[0].queuedAt });
-      } catch (e) {
-        if (e instanceof ApiError && e.code === "network_error") break;
-      }
-      items = items.slice(1);
-      writeQueue(token, items);
-    }
-    setQueued(items);
-    if (!items.length) {
+    const res = await sendQueuedSteps(
+      items,
+      (q) => partnerLinksApi.driverMagicEvent({ magicToken: token, event: q.event, at: q.queuedAt }),
+      (left) => writeQueue(token, left),
+    );
+    if (res.gone) return markGone(res.gone);
+    setQueued(res.left);
+    if (!res.left.length) {
       setToast("ส่งขั้นที่บันทึกไว้ตอนไม่มีสัญญาณแล้ว");
       await load();
     }
-  }, [token, load]);
+  }, [token, load, markGone]);
 
   useEffect(() => {
     setQueued(readQueue(token));
@@ -117,7 +156,9 @@ export function DriverMagicRun({ token }: { token: string }) {
       );
       await load();
     } catch (e) {
-      if (e instanceof ApiError && e.code === "network_error") {
+      if (isLinkGone(e)) {
+        markGone(e.code);
+      } else if (e instanceof ApiError && e.code === "network_error") {
         const items = [...readQueue(token), { event, queuedAt: new Date().toISOString() }];
         writeQueue(token, items);
         setQueued(items);
@@ -129,6 +170,8 @@ export function DriverMagicRun({ token }: { token: string }) {
       setBusy(null);
     }
   }
+
+  if (gone) return <DriverLinkGone code={gone} />;
 
   if (error && !data) {
     return (

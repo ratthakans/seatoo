@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.SEATOO_DB_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "seatoo-orders-"));
 const { mutateDb, resetDbCacheForTests } = await import("./db");
@@ -73,11 +73,17 @@ describe("Marketplace Orders server store (v10.1 Phase 2 & 3)", () => {
     // Local Captain LINE Magic Link 1-tap flow on Activity voucher (PDPA-minimized)
     const tok = paid!.vouchers[1].magicToken!;
     const magicView = await getOperatorMagicRun(tok);
-    expect(magicView?.guestFirstName).toBe("Nattapol");
+    expect((magicView as { guestFirstName?: string } | null)?.guestFirstName).toBe("Nattapol");
     const accepted = await updateOperatorMagicRun(tok, "accept");
     expect(accepted.ok && accepted.run.operatorStatus === "accepted").toBe(true);
+    // R-19: not redeemable before the trip day; on the day it works
+    const early = await updateOperatorMagicRun(tok, "redeem");
+    expect(early).toEqual({ ok: false, error: "voucher_not_redeemable" });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${paid!.vouchers[1].date}T03:00:00Z`));
     const done = await updateOperatorMagicRun(tok, "redeem");
     expect(done.ok && done.run.status === "redeemed").toBe(true);
+    vi.useRealTimers();
 
     // Backoffice Financial Ledger reflects both vouchers redeemed (ready T+1), none locked
     const dash = await getOpsMarketplaceDashboard();

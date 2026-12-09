@@ -2,6 +2,7 @@
  * Booking confirmation email (Thai + English in one message — we don't know the guest's language).
  * Sent once, when a booking becomes confirmed. Every value from the booking is HTML-escaped.
  */
+import { guestBookingLink } from "./guest-access";
 import type { ConciergeBooking } from "@seatoo/domain/concierge";
 
 const esc = (s: string | number) =>
@@ -18,7 +19,7 @@ function enDate(ymd: string) {
 }
 
 export function bookingConfirmedEmail(b: ConciergeBooking, appUrl: string) {
-  const link = `${appUrl.replace(/\/$/, "")}/booking/${encodeURIComponent(b.code)}`;
+  const link = guestBookingLink(appUrl, b.code);
   const row = (th: string, en: string, v: string) =>
     `<tr><td style="padding:6px 0;color:#5b6b7a">${th} · ${en}</td><td style="padding:6px 0;text-align:right;font-weight:600">${v}</td></tr>`;
   const returnBoat = b.returnBoat ? esc(b.returnBoat) : "เลือกในหน้าตั๋ว · choose on your ticket";

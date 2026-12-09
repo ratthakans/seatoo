@@ -112,6 +112,22 @@ export const CUTOFF_CONFIG = {
   lastGuaranteedBoat: "13:30",
 } as const;
 
+/**
+ * R-21: same-day bookings close this many minutes before the flight lands — the team needs time
+ * to dispatch a van to Gate 4. After that, today's date returns `too_late_today`.
+ */
+export const SAME_DAY_LEAD_MIN = 120;
+
+/** True when `date` is today (Bangkok) and it is already too late to arrange the van for this flight. */
+export function tooLateToday(date: string, todayBkk: string, nowHHMM: string, scheduledArrival: string, leadMin = SAME_DAY_LEAD_MIN) {
+  if (date !== todayBkk) return false;
+  const toMin = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+  return toMin(nowHHMM) > toMin(scheduledArrival) - leadMin;
+}
+
 export interface CutoffConfig {
   readonly checkinCloseBeforeBoatMin: number;
   readonly baggageMin: number;
@@ -314,6 +330,8 @@ export interface ConciergeBooking {
     paidAt?: string;
     /** Money arrived after the hold expired and the flight was already full: ops must refund. */
     lateRefundRequired?: boolean;
+    /** R-22: a second Checkout Session was paid for an already-paid booking — ops must refund it. */
+    duplicateCharges?: { chargeId: string; method: "card" | "promptpay"; at: string }[];
     refund?: BookingRefund;
   };
   guaranteeCaseId?: string;
@@ -369,6 +387,7 @@ export interface PublicBookingRefund {
  */
 export type PublicBooking = Omit<ConciergeBooking, "quote" | "payment" | "dispatch" | "automation"> & {
   quote: Omit<ConciergeQuote, "estimatedCost" | "estimatedContribution" | "resortCommission">;
-  payment?: { method: "card" | "promptpay"; paidAt?: string; refund?: PublicBookingRefund };
+  /** `refundDue` (R-22): money we must give back (paid after the hold lapsed, or paid twice) — tell the guest it is coming. */
+  payment?: { method: "card" | "promptpay"; paidAt?: string; refund?: PublicBookingRefund; refundDue?: boolean };
   dispatch?: PublicDispatch;
 };

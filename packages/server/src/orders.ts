@@ -17,7 +17,8 @@ import {
 } from "@seatoo/domain/orders";
 import { buildMarketplaceManifestCsv, buildPayoutLedger, evaluateRequestSlaAlerts } from "@seatoo/domain/settlement";
 import type { LText, PassengerManifestEntry } from "@seatoo/domain/types";
-import { code, mutateDb, nowIso, readDb } from "./db";
+import { code, mutateDb, nowIso, readDb, today } from "./db";
+import { addDays } from "@seatoo/domain/clock";
 
 export interface CreateOrderInput {
   items: CartLineInput[];
@@ -202,7 +203,7 @@ export async function markOrderPaid(
     };
     order.vouchers = buildVouchersForOrder(order.code, order.items).map((v) => ({
       ...v,
-      magicToken: code("op_", 14),
+      magicToken: code("op_", 24),
       operatorStatus: "pending_ack" as OperatorRunStatus,
     }));
 
@@ -263,8 +264,11 @@ export interface OpsVoucherRow {
   redeemedBy?: string;
 }
 
-/** Lists confirmed Marketplace Vouchers for Partner App / Backoffice (optional YYYY-MM-DD filter). */
-export async function listOpsVouchers(date?: string): Promise<OpsVoucherRow[]> {
+/**
+ * Lists confirmed Marketplace Vouchers for Partner App / Backoffice (optional YYYY-MM-DD filter).
+ * R-19: the operator `magicToken` releases money, so only admin lists get it.
+ */
+export async function listOpsVouchers(date?: string, opts: { withTokens?: boolean } = {}): Promise<OpsVoucherRow[]> {
   const db = await readDb();
   const rows: OpsVoucherRow[] = [];
   for (const order of db.orders) {
@@ -286,7 +290,7 @@ export async function listOpsVouchers(date?: string): Promise<OpsVoucherRow[]> {
         meetingPoint: v.meetingPoint,
         meetingTime: v.briefing.meetingTime,
         lineTotalThb: v.lineTotalThb,
-        magicToken: v.magicToken,
+        magicToken: opts.withTokens ? v.magicToken : undefined,
         redeemedAt: v.redeemedAt,
         redeemedBy: v.redeemedBy,
       });
@@ -352,14 +356,20 @@ function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || "Guest";
 }
 
-export async function getOperatorMagicRun(magicToken: string): Promise<OperatorMagicView | null> {
+/** R-19: an operator link works until 2 days after the trip; redeem only on the day (±1) and never for cancelled vouchers. */
+export function operatorLinkExpired(voucherDate: string, now = today()) {
+  return now > addDays(voucherDate, 2);
+}
+
+export async function getOperatorMagicRun(magicToken: string): Promise<OperatorMagicView | "expired" | null> {
   const tok = magicToken.trim();
-  if (!tok) return null;
+  if (tok.length < 12) return null;
   const db = await readDb();
   for (const order of db.orders) {
     if (order.status !== "confirmed") continue;
     const v = order.vouchers.find((x) => x.magicToken === tok);
     if (!v) continue;
+    if (operatorLinkExpired(v.date)) return "expired";
     return {
       voucherCode: v.voucherCode,
       orderCode: order.code,
@@ -386,13 +396,24 @@ export async function getOperatorMagicRun(magicToken: string): Promise<OperatorM
 export async function updateOperatorMagicRun(
   magicToken: string,
   action: "accept" | "picked_up" | "redeem",
-): Promise<{ ok: true; run: OperatorMagicView } | { ok: false; error: "not_found" }> {
+): Promise<{ ok: true; run: OperatorMagicView } | { ok: false; error: "not_found" | "link_expired" | "voucher_not_redeemable" }> {
   const tok = magicToken.trim();
+  if (tok.length < 12) return { ok: false, error: "not_found" };
+  let refused: "link_expired" | "voucher_not_redeemable" | null = null;
   const updated = await mutateDb<OperatorMagicView | null>((db) => {
     for (const order of db.orders) {
       if (order.status !== "confirmed") continue;
       const v = order.vouchers.find((x) => x.magicToken === tok);
       if (!v) continue;
+      if (operatorLinkExpired(v.date)) {
+        refused = "link_expired";
+        return null;
+      }
+      const t = today();
+      if (v.status === "cancelled" || (action === "redeem" && (t < addDays(v.date, -1) || t > addDays(v.date, 1)))) {
+        refused = "voucher_not_redeemable";
+        return null;
+      }
       const now = nowIso();
       if (action === "accept") {
         v.operatorStatus = v.operatorStatus === "completed" ? "completed" : "accepted";
@@ -431,7 +452,7 @@ export async function updateOperatorMagicRun(
     }
     return null;
   });
-  if (!updated) return { ok: false, error: "not_found" };
+  if (!updated) return { ok: false, error: refused ?? "not_found" };
   return { ok: true, run: updated };
 }
 

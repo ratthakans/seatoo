@@ -281,7 +281,12 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
         return;
       }
 
-      setError(payData.failureMessage || t("การชำระเงินไม่สำเร็จ", "Payment did not complete."));
+      // R-22: another Stripe page for this order is still open → token words, not the raw code.
+      setError(
+        payData.failureMessage === "previous_checkout_open"
+          ? errorText("previous_checkout_open", lang)
+          : payData.failureMessage || t("การชำระเงินไม่สำเร็จ", "Payment did not complete."),
+      );
     } catch {
       setError(t("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง", "Network error. Please try again."));
     } finally {

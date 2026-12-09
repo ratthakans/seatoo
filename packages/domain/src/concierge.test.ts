@@ -64,3 +64,13 @@ describe("guarantee", () => {
     expect(overnightWithinCap(1501)).toBe(false);
   });
 });
+
+describe("R-21 same-day cutoff", () => {
+  it("closes today's booking 2 h before the flight lands; other days are open", async () => {
+    const { tooLateToday } = await import("./concierge");
+    expect(tooLateToday("2026-12-09", "2026-12-09", "05:59", "08:05")).toBe(false);
+    expect(tooLateToday("2026-12-09", "2026-12-09", "06:06", "08:05")).toBe(true);
+    expect(tooLateToday("2026-12-09", "2026-12-09", "15:00", "08:05")).toBe(true);
+    expect(tooLateToday("2026-12-10", "2026-12-09", "23:00", "08:05")).toBe(false);
+  });
+});

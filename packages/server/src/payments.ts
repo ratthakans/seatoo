@@ -143,9 +143,35 @@ export async function reuseOrCreateCheckout(
           reused: true,
         };
       }
+      // R-22: switching card ↔ PromptPay: close the old page first so it can't be paid as well
+      if (existing.status === "pending") {
+        const closed = await expireCheckout(existing.id);
+        if (!closed) {
+          const again = await retrieveCheckout(existing.id);
+          if (again?.status === "successful")
+            return {
+              provider: "stripe",
+              sessionId: again.id,
+              status: "successful",
+              checkoutUrl: null,
+              reused: true,
+              paymentIntentId: again.paymentIntentId,
+              email: again.email,
+            };
+          if (again?.status === "pending")
+            return { provider: "stripe", sessionId: null, status: "failed", checkoutUrl: null, failureMessage: "previous_checkout_open" };
+        }
+      }
     }
   }
   return createCheckout(opts);
+}
+
+/** R-22: close an open Checkout Session so it can no longer be paid. True when it is closed (or already expired). */
+export async function expireCheckout(sessionId: string): Promise<boolean> {
+  if (!paymentsConfigured() || !SESSION_ID.test(sessionId)) return false;
+  const { ok, data } = await stripe(`/checkout/sessions/${sessionId}/expire`, { method: "POST", body: {} });
+  return ok || data?.status === "expired";
 }
 
 /**

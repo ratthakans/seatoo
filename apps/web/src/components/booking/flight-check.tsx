@@ -2,13 +2,45 @@
 
 import { AlertTriangle, CheckCircle2, Clock, Plane, Ship, XCircle } from "lucide-react";
 import { useT } from "@/components/shared/providers";
-import type { EligibilityList, FlightAvailability } from "./concierge-api";
+import { errorText, type EligibilityList, type FlightAvailability } from "./concierge-api";
 
 /** Live result for one flight on one date: eligibility from the API + seats left. */
-export function EligibilityResult({ result, list }: { result: FlightAvailability; list: EligibilityList | null }) {
-  const { t } = useT();
+export function EligibilityResult({
+  result,
+  list,
+  onPickLaterDate,
+}: {
+  result: FlightAvailability;
+  list: EligibilityList | null;
+  /** R-21: offered when the flight is too late for today — e.g. move the date to tomorrow. */
+  onPickLaterDate?: () => void;
+}) {
+  const { t, lang } = useT();
   const e = result.eligibility;
   const lastBoat = result.lastGuaranteedBoat ?? list?.config.lastGuaranteedBoat;
+
+  // R-21: the API says today is too late for this flight (it lands too soon for us to send the van).
+  if (e.eligible && result.tooLateToday) {
+    return (
+      <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-testid="too-late-today">
+        <p className="flex items-center gap-2 font-semibold">
+          <Clock className="h-4 w-4 shrink-0" />
+          {errorText("too_late_today", lang)}
+        </p>
+        <p>
+          {t(
+            `${e.flightCode} ลงหาดใหญ่ ${e.scheduledArrival ?? ""} วันนี้ใกล้เวลาเกินกว่าที่เราจะจัดรถตู้ไปรับที่ Gate 4 ได้ทัน จองเที่ยวบินนี้สำหรับวันอื่นได้`,
+            `${e.flightCode} lands in Hat Yai at ${e.scheduledArrival ?? ""} — too soon today for us to send the van to Gate 4. You can book this flight for another day.`,
+          )}
+        </p>
+        {onPickLaterDate && (
+          <button type="button" onClick={onPickLaterDate} className="font-semibold text-brand-800 underline underline-offset-2">
+            {t("เปลี่ยนเป็นพรุ่งนี้", "Change to tomorrow")}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   if (!e.eligible) {
     return (

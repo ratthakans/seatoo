@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.SEATOO_DB_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "seatoo-auto-ops-"));
 const db = await import("./db");
@@ -28,9 +28,13 @@ async function createPaidBooking() {
 
 describe("Master Edition v8.0 Auto-Ops", () => {
   beforeEach(() => {
+    // R-21: these tests book today's FD3102, so run them early in the Bangkok morning
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T05:00:00+07:00"));
     fs.rmSync(path.join(process.env.SEATOO_DB_DIR!, "seatoo-db.json"), { force: true });
     db.resetDbCacheForTests();
   });
+  afterEach(() => vi.useRealTimers());
 
   it("assigns Gate 4 Auto-Dispatch, verifies driver magic link, and captures route telemetry", async () => {
     const b = await createPaidBooking();
@@ -130,5 +134,41 @@ describe("Master Edition v8.0 Auto-Ops", () => {
     expect(autoOps.tapTime("2026-12-06T10:00:00.000Z", now)).toBeUndefined();
     expect(autoOps.tapTime("not-a-date", now)).toBeUndefined();
     expect(autoOps.tapTime(undefined, now)).toBeUndefined();
+  });
+
+  it("R-22: a second paid charge on a paid booking is recorded for refund, not ignored", async () => {
+    const b = await createPaidBooking(); // paid with pi_test_123
+    await bookings.markBookingPaid(b.code, "promptpay", "pi_test_456");
+    await bookings.markBookingPaid(b.code, "promptpay", "pi_test_456"); // webhook + return page: once only
+    await bookings.markBookingPaid(b.code, "card", "pi_test_123"); // the first charge again: not a duplicate
+    const after = (await bookings.getBooking(b.code))!;
+    expect(after.status).toBe("confirmed");
+    expect(after.payment?.chargeId).toBe("pi_test_123");
+    expect(after.payment?.duplicateCharges?.map((d) => d.chargeId)).toEqual(["pi_test_456"]);
+  });
+
+  it("R-20: after the van goes to another driver, the old link can't see or record the trip", async () => {
+    const b = await createPaidBooking();
+    const first = await autoOps.assignDispatch(b.code, { driverName: "Somchai", vanPlate: "AB 1", notifyGuest: false }, "ops");
+    await autoOps.assignDispatch(b.code, { driverName: "Anan", vanPlate: "CD 2", notifyGuest: false }, "ops");
+    await expect(autoOps.getDriverMagicRun(first.magicToken)).rejects.toMatchObject({ code: "link_replaced" });
+    const oldLink = autoOps.verifyDriverMagicToken(first.magicToken)!;
+    await expect(autoOps.recordDriverEvent(b.code, "arrived_pier", oldLink.driverName, undefined, oldLink)).rejects.toMatchObject({
+      code: "link_replaced",
+    });
+    const after = (await bookings.getBooking(b.code))!;
+    expect(after.telemetry?.pierArrivedAt).toBeUndefined();
+  });
+
+  it("R-20: a driver link only works for the driver who has the van now", () => {
+    const tok = autoOps.createDriverMagicToken("ST-ABC", "Somchai", Date.now(), "drv-1");
+    const link = autoOps.verifyDriverMagicToken(tok)!;
+    expect(link).toMatchObject({ bookingCode: "ST-ABC", driverName: "Somchai", driverId: "drv-1" });
+    expect(autoOps.linkMatchesDispatch(link, { driverId: "drv-1", driverName: "Somchai" })).toBe(true);
+    expect(autoOps.linkMatchesDispatch(link, { driverId: "drv-2", driverName: "Somchai" })).toBe(false);
+    const old = autoOps.verifyDriverMagicToken(autoOps.createDriverMagicToken("ST-ABC", "Somchai"))!;
+    expect(autoOps.linkMatchesDispatch(old, { driverName: "somchai " })).toBe(true);
+    expect(autoOps.linkMatchesDispatch(old, { driverName: "Anan" })).toBe(false);
+    expect(autoOps.linkMatchesDispatch(old, undefined)).toBe(true);
   });
 });

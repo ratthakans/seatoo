@@ -18,6 +18,7 @@ class AppState extends ChangeNotifier {
 
   static const _tokenKey = 'seatoo_guest_token';
   static const _codesKey = 'seatoo_booking_codes';
+  static const _guestKeysKey = 'seatoo_booking_guest_keys';
   static const _orderCodesKey = 'seatoo_order_codes';
   static const _langKey = 'seatoo_lang';
   static const _currencyKey = 'seatoo_currency';
@@ -34,6 +35,13 @@ class AppState extends ChangeNotifier {
 
   /// Booking codes this phone has opened or created (works without signing in).
   List<String> savedCodes = [];
+
+  /// R-18: the secret guest key for each booking code this phone created or opened as the owner.
+  /// The code alone is not proof (it is printed on the QR); the key unlocks full data and guest actions.
+  Map<String, String> _guestKeys = {};
+
+  /// The saved guest key for [code], if this phone has one.
+  String? guestKeyFor(String code) => _guestKeys[code.trim().toUpperCase()];
 
   /// Marketplace Trip Wallet order codes (`SO-…`) saved locally for offline access.
   List<String> savedOrderCodes = [];
@@ -163,6 +171,10 @@ class AppState extends ChangeNotifier {
       if (codes != null) {
         savedCodes = List<String>.from(jsonDecode(codes) as List);
       }
+      final keys = await _storage.read(key: _guestKeysKey);
+      if (keys != null) {
+        _guestKeys = Map<String, String>.from(jsonDecode(keys) as Map);
+      }
       final orderCodes = await _storage.read(key: _orderCodesKey);
       if (orderCodes != null) {
         savedOrderCodes = List<String>.from(jsonDecode(orderCodes) as List);
@@ -189,9 +201,12 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> rememberCode(String code) async {
+  /// Saves [code] (and its [guestKey], R-18) on this phone.
+  Future<void> rememberCode(String code, {String? guestKey}) async {
     final c = code.trim().toUpperCase();
-    if (c.isEmpty || savedCodes.contains(c)) return;
+    if (c.isEmpty) return;
+    if (guestKey != null && guestKey.isNotEmpty) await rememberGuestKey(c, guestKey);
+    if (savedCodes.contains(c)) return;
     savedCodes = [c, ...savedCodes].take(20).toList();
     notifyListeners();
     try {
@@ -199,14 +214,34 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// R-18: keep the guest key for [code] in secure storage.
+  Future<void> rememberGuestKey(String code, String guestKey) async {
+    final c = code.trim().toUpperCase();
+    if (c.isEmpty || guestKey.isEmpty || _guestKeys[c] == guestKey) return;
+    _guestKeys = {..._guestKeys, c: guestKey};
+    try {
+      await _storage.write(key: _guestKeysKey, value: jsonEncode(_guestKeys));
+    } catch (_) {}
+  }
+
   Future<void> forgetCode(String code) async {
-    savedCodes = savedCodes.where((c) => c != code).toList();
-    _memCache.remove(code.trim().toUpperCase());
+    final c = code.trim().toUpperCase();
+    savedCodes = savedCodes.where((x) => x != c).toList();
+    _memCache.remove(c);
+    _guestKeys = {..._guestKeys}..remove(c);
     notifyListeners();
     try {
       await _storage.write(key: _codesKey, value: jsonEncode(savedCodes));
-      await _storage.delete(key: '$_cachePrefix${code.trim().toUpperCase()}');
+      await _storage.write(key: _guestKeysKey, value: jsonEncode(_guestKeys));
+      await _storage.delete(key: '$_cachePrefix$c');
     } catch (_) {}
+  }
+
+  /// R-18: the web pay / ticket page for [code], with `?k=KEY` when this phone holds the guest key.
+  Uri bookingPageUrl(String code) {
+    final url = api.bookingPageUrl(code.trim().toUpperCase());
+    final key = guestKeyFor(code);
+    return key == null ? url : url.replace(queryParameters: {...url.queryParameters, 'k': key});
   }
 
   /// Stores the latest Boarding Pass locally so guests can open their QR & Gate 4 details
@@ -214,6 +249,8 @@ class AppState extends ChangeNotifier {
   Future<void> cacheBookingView(BookingView view) async {
     final code = view.booking.code.trim().toUpperCase();
     if (code.isEmpty) return;
+    final key = view.booking.guestKey;
+    if (key != null) await rememberGuestKey(code, key);
     final now = DateTime.now();
     _memCache[code] = (view: view, savedAt: now);
     try {
@@ -297,12 +334,31 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Sign out: ends the session AND removes every booking code, guest key and cached ticket / order
+  /// from this phone (R-18 — the next person using the phone must not see or change these trips).
   Future<void> signOut() async {
     try {
       await api.logout();
     } catch (_) {}
+    savedCodes = [];
+    savedOrderCodes = [];
+    _guestKeys = {};
+    _memCache.clear();
+    _orderMemCache.clear();
+    try {
+      final all = await _storage.readAll();
+      for (final k in all.keys.toList()) {
+        if (k.startsWith(_cachePrefix) || k.startsWith(_orderCachePrefix)) await _storage.delete(key: k);
+      }
+      await _storage.delete(key: _codesKey);
+      await _storage.delete(key: _orderCodesKey);
+      await _storage.delete(key: _guestKeysKey);
+    } catch (_) {}
     await _clearSession();
   }
+
+  /// The server no longer accepts the token (401): drop the session but keep saved trips on this phone.
+  Future<void> expireSession() => _clearSession();
 
   Future<void> _clearSession() async {
     api.token = null;

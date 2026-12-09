@@ -5,6 +5,7 @@
  */
 import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
 import { MIN_REVIEWS_FOR_RATING, type CatalogItem } from "@seatoo/domain/marketplace";
+import type { LText } from "@seatoo/domain/types";
 
 export interface VerifiedRating {
   value: number;
@@ -29,4 +30,26 @@ export function whatsappEnquiryUrl(title: string, lang: "th" | "en"): string {
   const text = lang === "th" ? `สวัสดีครับ/ค่ะ สนใจสอบถาม: ${title}` : `Hi SEATOO, I'd like to ask about: ${title}`;
   const sep = SUPPORT_WHATSAPP.includes("?") ? "&" : "?";
   return `${SUPPORT_WHATSAPP}${sep}text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * R-24: the API / `listCatalog()` marks unsigned items `priceOnRequest` (prices zeroed). Show "Ask on WhatsApp",
+ * never a price.
+ */
+export function priceOnRequest(item: Pick<CatalogItem, "priceOnRequest">): boolean {
+  return item.priceOnRequest === true;
+}
+
+/** Service promises we can't back before a partner is signed: guide ratios ("4:1") and confirmation times ("2 h"). */
+const UNBACKED_PROMISE =
+  /\b\d\s*:\s*1\b|\bconfirm(?:ed)?\s+(?:directly\s+)?(?:\w+\s+)?(?:in|within)\s+\d+\s*(?:h\b|hours?)|ยืนยัน\S*\s*(?:ใน|ภายใน)\s*\d+\s*ชม|ภายใน\s*\d+\s*ชม/i;
+
+/** True when this line must not be shown on an on-request item (R-24: no ratios, no confirmation time). */
+export function hideOnRequestLine(item: Pick<CatalogItem, "priceOnRequest">, text: LText): boolean {
+  return priceOnRequest(item) && (UNBACKED_PROMISE.test(text.th) || UNBACKED_PROMISE.test(text.en));
+}
+
+/** The lines of `list` that may be shown for this item. */
+export function shownLines<T extends LText>(item: Pick<CatalogItem, "priceOnRequest">, list: T[]): T[] {
+  return list.filter((x) => !hideOnRequestLine(item, x));
 }

@@ -1,22 +1,39 @@
 import type { ConciergeBooking, PublicBooking } from "@seatoo/domain/concierge";
 import { maskId } from "@seatoo/server/redact";
+import { maskEmail, maskPhone, shortName } from "@seatoo/server/guest-access";
 
-/** What a guest may see: no internal cost / contribution / commission figures, ID numbers masked. */
-export function publicBooking(b: ConciergeBooking): PublicBooking {
+/**
+ * What a guest may see: no internal cost / contribution / commission figures, ID numbers masked.
+ * R-18: `full` only for the owner (signed in, or holding the guest key). Anyone else who only has
+ * the code (it is on the QR) gets short names and masked phone / email.
+ */
+export function publicBooking(b: ConciergeBooking, full = true): PublicBooking {
   const { estimatedCost, estimatedContribution, resortCommission, ...quote } = b.quote;
   void estimatedCost;
   void estimatedContribution;
   void resortCommission;
-  const { automation, ...rest } = b;
+  const { automation, idempotencyKey, userId, roomNumber, ...rest } = b;
   void automation;
+  void idempotencyKey;
+  void userId;
   return {
     ...rest,
+    roomNumber: full ? roomNumber : undefined,
+    contact: full
+      ? b.contact
+      : {
+          name: shortName(b.contact.name),
+          phone: maskPhone(b.contact.phone) ?? "",
+          whatsapp: maskPhone(b.contact.whatsapp),
+          email: maskEmail(b.contact.email),
+        },
     quote,
-    passengers: b.passengers.map((p) => ({ ...p, idNumber: maskId(p.idNumber) })),
+    passengers: b.passengers.map((p) => ({ ...p, fullName: full ? p.fullName : shortName(p.fullName), idNumber: maskId(p.idNumber) })),
     payment: b.payment
       ? {
           method: b.payment.method,
           paidAt: b.payment.paidAt,
+          refundDue: !!(b.payment.lateRefundRequired || b.payment.duplicateCharges?.length) && b.payment.refund?.status !== "done",
           refund: b.payment.refund
             ? {
                 status: b.payment.refund.status,

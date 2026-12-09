@@ -409,7 +409,7 @@ export function MarketplaceCatalogPanel() {
   useEffect(() => {
     void loadRatings();
   }, [loadRatings]);
-  const items = mergeRatings(listCatalog({ route: "lipe" }), verified);
+  const items = mergeRatings(listCatalog({ route: "lipe", includeUnsigned: true }), verified);
   const onSaleCount = items.filter((i) => i.bookable).length;
 
   return (

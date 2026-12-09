@@ -36,6 +36,20 @@ export interface GuestQuote {
 /** Booking as the API returns it to guests (no internal cost fields, ID numbers masked). */
 export type GuestBooking = PublicBooking;
 
+/** R-18: proof for guest actions — the guest key, or the contact phone the guest types. */
+export interface GuestProof {
+  key?: string;
+  phone?: string;
+}
+
+/** `GET /api/v1/bookings/{code}`: `access: "public"` = masked names / phone / email, no room number (R-18). */
+export interface GuestBookingView {
+  booking: GuestBooking;
+  guarantee: GuestGuarantee | null;
+  access?: "owner" | "public";
+  guestKey?: string;
+}
+
 export interface GuestGuarantee {
   status: GuaranteeStatus;
   newBoat?: string;
@@ -95,18 +109,27 @@ export const conciergeApi = {
   sea: () => call<SeaReport>("/api/v1/sea"),
   quote: (pax: number, resort?: string) =>
     call<GuestQuote>(`/api/v1/quote?pax=${pax}${resort ? `&resort=${encodeURIComponent(resort)}` : ""}`),
-  createBooking: (body: CreateBookingBody) =>
-    call<{ booking: GuestBooking }>("/api/v1/bookings", { method: "POST", body: JSON.stringify(body) }),
-  booking: (code: string) =>
-    call<{ booking: GuestBooking; guarantee: GuestGuarantee | null }>(`/api/v1/bookings/${encodeURIComponent(code)}`),
-  setReturnBoat: (code: string, body: { returnBoat: string; phone?: string }) =>
+  /** R-23: `idempotencyKey` = one per booking form (see `./idempotency`). R-18: keep the returned `guestKey`. */
+  createBooking: (body: CreateBookingBody, idempotencyKey?: string) =>
+    call<{ booking: GuestBooking; guestKey?: string }>("/api/v1/bookings", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    }),
+  /** R-18: send the guest key (if this browser has one) as `X-Booking-Key` → `access: "owner"`. */
+  booking: (code: string, key?: string) =>
+    call<GuestBookingView>(`/api/v1/bookings/${encodeURIComponent(code)}`, {
+      headers: key ? { "X-Booking-Key": key } : undefined,
+    }),
+  /** R-18 proof: `key` (guest key) or `phone` typed by the guest — never the phone from the GET (it is masked). */
+  setReturnBoat: (code: string, body: { returnBoat: string } & GuestProof) =>
     call<{ booking: GuestBooking }>(`/api/v1/bookings/${encodeURIComponent(code)}/return-boat`, {
       method: "PUT",
       body: JSON.stringify(body),
     }),
   pay: (code: string, body: { method: PayMethod }) =>
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
-  gateFeedback: (code: string, body: { feedback: "met_driver" | "needs_help"; phone?: string }) =>
+  gateFeedback: (code: string, body: { feedback: "met_driver" | "needs_help" } & GuestProof) =>
     call<{ booking: GuestBooking; opsNotified?: boolean; alreadyAlerted?: boolean }>(
       `/api/v1/bookings/${encodeURIComponent(code)}/gate-feedback`,
       {

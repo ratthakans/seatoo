@@ -15,6 +15,6 @@ export async function GET(req: NextRequest) {
   await expireUnpaidBookings();
   const bookings = (await readDb()).bookings
     .filter((b) => b.userId === user.id || samePhone(b.contact?.phone, user.phone))
-    .map(publicBooking);
+    .map((b) => publicBooking(b, true));
   return NextResponse.json({ user, bookings });
 }

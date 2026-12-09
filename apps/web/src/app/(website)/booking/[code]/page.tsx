@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getBooking } from "@seatoo/server/bookings";
+import { lookupBlocked, recordLookupMiss } from "@seatoo/server/guest-access";
 import { SiteShell } from "@/components/shared/shell";
 import { BookingTicket } from "@/components/booking/booking-ticket";
 
@@ -20,7 +22,13 @@ export default async function BookingPage(props: { params: Promise<{ code: strin
   }
   // W-7: unknown codes are a real 404. Same lookup as GET /api/v1/bookings/{code} (the code is the
   // guest's ticket, no sign-in needed); the ticket itself still loads and refreshes through the API.
-  if (!(await getBooking(code))) notFound();
+  // R-18: unknown codes count toward the same per-IP limit as the API, so the page can't be used to guess codes
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (await lookupBlocked(ip)) notFound();
+  if (!(await getBooking(code))) {
+    await recordLookupMiss(ip);
+    notFound();
+  }
   return (
     <SiteShell>
       <div className="min-h-[calc(100vh-4rem)] bg-linen">

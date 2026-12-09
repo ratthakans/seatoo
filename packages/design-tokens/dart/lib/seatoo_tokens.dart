@@ -241,6 +241,16 @@ const Map<String, ({String en, String th})> _strings = {
   'error.use_booking_flow': (en: 'Book the airport–island transfer on the booking page (it needs your flight).', th: 'จองรถ+เรือจากสนามบินได้ที่หน้าจอง (ต้องใส่เที่ยวบิน)'),
   'error.use_driver_link': (en: 'Drivers record each step with the link SEATOO sends for that trip.', th: 'คนขับบันทึกงานผ่านลิงก์ที่ SEATOO ส่งให้ในแต่ละเที่ยว'),
   'error.driver_inactive': (en: 'This driver is switched off. Choose another driver.', th: 'คนขับคนนี้ปิดใช้งานอยู่ เลือกคนขับคนอื่น'),
+  'error.link_expired': (en: 'This link has expired. Ask SEATOO for a new one.', th: 'ลิงก์นี้หมดอายุแล้ว ขอลิงก์ใหม่จาก SEATOO'),
+  'error.voucher_not_redeemable': (en: 'This voucher can\'t be marked as used today.', th: 'วันนี้ยังใช้ voucher นี้ไม่ได้'),
+  'error.too_late_today': (en: 'It\'s too late to book this flight for today — we need 2 hours to send the van. Pick a later date.', th: 'วันนี้จองเที่ยวบินนี้ไม่ทันแล้ว (ต้องมีเวลาเตรียมรถ 2 ชั่วโมง) เลือกวันถัดไป'),
+  'error.link_replaced': (en: 'This trip was moved to another driver. This link no longer works.', th: 'งานนี้ย้ายไปคนขับคนอื่นแล้ว ลิงก์นี้ใช้ไม่ได้'),
+  'error.booking_cancelled': (en: 'This booking was cancelled.', th: 'การจองนี้ถูกยกเลิกแล้ว'),
+  'error.invalid_flight': (en: 'Check the flight number.', th: 'ตรวจเลขเที่ยวบินอีกครั้ง'),
+  'error.route_not_live': (en: 'This island can\'t be booked yet.', th: 'เกาะนี้ยังจองไม่ได้'),
+  'error.unknown_route': (en: 'Unknown island.', th: 'ไม่พบเกาะนี้'),
+  'error.invalid_method': (en: 'Choose card or PromptPay.', th: 'เลือกบัตรหรือพร้อมเพย์'),
+  'error.previous_checkout_open': (en: 'Another payment page for this booking is still open. Finish or close it, then try again.', th: 'ยังมีหน้าจ่ายเงินของการจองนี้เปิดอยู่ จ่ายให้เสร็จหรือปิดหน้านั้นก่อน แล้วลองใหม่'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

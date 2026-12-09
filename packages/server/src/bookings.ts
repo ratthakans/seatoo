@@ -14,10 +14,13 @@ import {
   normalizeFlightCode,
   QUOTA_PER_FLIGHT,
   seatsLeftOnFlight,
+  tooLateToday,
+  SAME_DAY_LEAD_MIN,
 } from "@seatoo/domain/concierge";
 import { findPartner, findStay } from "@seatoo/domain/catalog";
 import { FLIGHTS, isReturnBoat } from "@seatoo/domain/schedule";
-import { canonicalPhone, samePhone } from "@seatoo/domain/phone";
+import { canonicalPhone } from "@seatoo/domain/phone";
+import { ownsBooking, type GuestProof } from "./guest-access";
 import { quoteConcierge } from "./quote";
 import {
   canTransition,
@@ -29,7 +32,7 @@ import {
 } from "@seatoo/domain/guarantee";
 import type { Database, FlightDelayRecord, PassengerManifestEntry } from "@seatoo/domain/types";
 import type { LiveFlightItem } from "@seatoo/domain/flights";
-import { code, mutateDb, nowIso, readDb, today } from "./db";
+import { bangkokNowHHMM, code, mutateDb, nowIso, readDb, today } from "./db";
 import { pushLine, sendWhatsAppTemplate } from "./messaging";
 import { sendBookingEmail } from "./notifications";
 import { bookingConfirmedEmail } from "./emails";
@@ -134,6 +137,9 @@ export async function flightAvailability(date: string, flightCode: string) {
   const booked = await bookedPaxOnFlight(date, flightCode);
   return {
     eligibility,
+    // R-21: today's van can no longer be arranged for this flight
+    tooLateToday:
+      !!eligibility.scheduledArrival && tooLateToday(date, today(), bangkokNowHHMM(), eligibility.scheduledArrival, sameDayLeadMin()),
     lastGuaranteedBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
     quota: QUOTA_PER_FLIGHT,
     booked,
@@ -144,6 +150,15 @@ export async function flightAvailability(date: string, flightCode: string) {
 // ---------------------------------------------------------------------------
 // Create / read / pay
 // ---------------------------------------------------------------------------
+
+/**
+ * R-21 lead time for same-day bookings. Smoke tests book "today" at any hour, so outside production
+ * `SEATOO_SAME_DAY_LEAD_MIN` may change it (e.g. -1440 = never too late). Production always uses the rule.
+ */
+export function sameDayLeadMin() {
+  const v = Number(process.env.SEATOO_SAME_DAY_LEAD_MIN);
+  return process.env.VERCEL_ENV !== "production" && process.env.SEATOO_SAME_DAY_LEAD_MIN && Number.isFinite(v) ? v : SAME_DAY_LEAD_MIN;
+}
 
 export interface CreateBookingInput {
   userId?: string;
@@ -182,6 +197,8 @@ export async function createConciergeBooking(input: CreateBookingInput): Promise
   const eligibility = eligibilityFor(flightCode);
   if (!eligibility.eligible || !eligibility.boat || !eligibility.cutoff || !eligibility.scheduledArrival)
     throw new BookingError(eligibility.reason ?? "not_eligible");
+  if (tooLateToday(date, today(), bangkokNowHHMM(), eligibility.scheduledArrival, sameDayLeadMin()))
+    throw new BookingError("too_late_today", 409); // R-21
 
   const pax = passengers.length;
 
@@ -193,7 +210,7 @@ export async function createConciergeBooking(input: CreateBookingInput): Promise
 
   const idemKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey.trim().slice(0, 128) || undefined : undefined;
   const booking: ConciergeBooking = {
-    code: code("ST-"),
+    code: code("ST-", 10),
     productId: CONCIERGE.id,
     userId: input.userId,
     ...(idemKey ? { idempotencyKey: idemKey } : {}),
@@ -257,11 +274,21 @@ export function attachCharge(bookingCode: string, method: "card" | "promptpay", 
  * confirmation email has somewhere to go.
  */
 export async function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string, payerEmail?: string) {
+  let duplicate = false;
   const { b, confirmedNow } = await mutateDb((db) => {
     expireIn(db);
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
     if (!b) return { b: null, confirmedNow: false };
     const late = b.status === "cancelled" && b.cancelReason === "payment_timeout";
+    // R-22: a different charge paid for a booking that is already paid = the guest paid twice
+    if (b.payment?.paidAt && chargeId && b.payment.chargeId && chargeId !== b.payment.chargeId) {
+      const seen = b.payment.duplicateCharges ?? [];
+      if (!seen.some((d) => d.chargeId === chargeId)) {
+        b.payment.duplicateCharges = [...seen, { chargeId, method, at: nowIso() }];
+        duplicate = true;
+      }
+      return { b, confirmedNow: false };
+    }
     if (b.status !== "pending_payment" && !late) return { b, confirmedNow: false };
     const paid = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
     if (late && seatsLeftOnFlight(bookedPaxIn(db, b.date, b.flight.code, b.code)) < b.quote.pax) {
@@ -276,6 +303,8 @@ export async function markBookingPaid(bookingCode: string, method: "card" | "pro
     b.payment = paid;
     return { b, confirmedNow: true };
   });
+  if (b && duplicate)
+    pushLine(process.env.OPS_LINE_TO, `[SEATOO] ${b.code} ถูกจ่ายซ้ำ (${method}) — คืนเงินรายการที่ 2 ใน Backoffice`).catch(() => {});
   if (!b || !confirmedNow) return b;
   const to = b.contact.whatsapp || b.contact.phone;
   sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat]).catch(() => {});
@@ -567,13 +596,12 @@ export function effectiveTrip(b: ConciergeBooking, cases: GuaranteeCase[]) {
  * Guest picks or changes the return boat (B-2). Allowed until the return day while the booking is
  * pending payment, confirmed or completed (on the island). Proof of ownership: the signed-in owner, or the contact phone on the booking.
  */
-export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: { userId?: string; phone?: string }) {
+export function setReturnBoat(bookingCode: string, returnBoat: unknown, proof: GuestProof) {
   if (!isReturnBoat(returnBoat)) return Promise.reject(new BookingError("invalid_return_boat"));
   return mutateDb((db) => {
     const b = db.bookings.find((x) => x.code === String(bookingCode).toUpperCase());
     if (!b) throw new BookingError("not_found", 404);
-    const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
-    if (!owner) throw new BookingError("phone_mismatch", 403);
+    if (!ownsBooking(b, proof)) throw new BookingError("phone_mismatch", 403);
     // completed = the guest already reached the island: the return leg is still ahead (P-18)
     if (!["pending_payment", "confirmed", "completed"].includes(b.status) || b.returnDate < today())
       throw new BookingError("booking_closed", 409);

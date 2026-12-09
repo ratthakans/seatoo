@@ -53,3 +53,14 @@ export async function cronAllowed(req: NextRequest) {
 export function routeParam(req: NextRequest): IslandRoute | NextResponse {
   return parseRoute(req.nextUrl.searchParams.get("route")) ?? NextResponse.json({ error: "unknown_route" }, { status: 400 });
 }
+
+/** Caller IP for per-IP limits (first X-Forwarded-For hop on Vercel). */
+export function clientIp(req: NextRequest) {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+}
+
+/** R-18: the guest key from `?k=`, the `X-Booking-Key` header, or a JSON body field. */
+export function guestKeyFrom(req: NextRequest, body?: { key?: unknown } | null) {
+  const k = req.nextUrl.searchParams.get("k") || req.headers.get("x-booking-key") || (typeof body?.key === "string" ? body.key : "");
+  return k.trim() || undefined;
+}

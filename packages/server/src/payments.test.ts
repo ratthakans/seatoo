@@ -140,6 +140,71 @@ describe("Stripe Checkout (S-10)", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/checkout/sessions/cs_test_open_1");
   });
 
+  it("R-22: switching card → PromptPay closes the open card page before opening a new one", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    const open = {
+      id: "cs_test_card_1",
+      status: "open",
+      payment_status: "unpaid",
+      amount_total: 340000,
+      currency: "thb",
+      metadata: {},
+      payment_method_types: ["card"],
+      url: "https://checkout.stripe.com/x",
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(open)))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ...open, status: "expired" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "cs_test_pp_2", url: "https://checkout.stripe.com/y" })));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await reuseOrCreateCheckout({
+      amountThb: 3400,
+      method: "promptpay",
+      description: "SEATOO ST-1",
+      bookingCode: "ST-1",
+      successUrl: "https://seatoo.co/ok",
+      cancelUrl: "https://seatoo.co/cancel",
+      existingSessionId: "cs_test_card_1",
+      existingMethod: "card",
+    });
+    expect(r).toMatchObject({ sessionId: "cs_test_pp_2", status: "pending" });
+    expect(String(fetchMock.mock.calls[1][0])).toContain("/checkout/sessions/cs_test_card_1/expire");
+    expect(fetchMock.mock.calls[1][1].method).toBe("POST");
+  });
+
+  it("R-22: if the old page can't be closed and is still open, don't open a second one", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    const open = {
+      id: "cs_test_card_1",
+      status: "open",
+      payment_status: "unpaid",
+      amount_total: 340000,
+      currency: "thb",
+      metadata: {},
+      payment_method_types: ["card"],
+      url: "https://checkout.stripe.com/x",
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(open)))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "nope" } }), { status: 500 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(open)));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await reuseOrCreateCheckout({
+      amountThb: 3400,
+      method: "promptpay",
+      description: "SEATOO ST-1",
+      bookingCode: "ST-1",
+      successUrl: "https://seatoo.co/ok",
+      cancelUrl: "https://seatoo.co/cancel",
+      existingSessionId: "cs_test_card_1",
+      existingMethod: "card",
+    });
+    expect(r).toMatchObject({ status: "failed", failureMessage: "previous_checkout_open" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("sandbox only without a Stripe key", () => {
     expect(sandboxPayments()).toBe(true); // vitest is not production
     process.env.STRIPE_SECRET_KEY = "sk_test_x";

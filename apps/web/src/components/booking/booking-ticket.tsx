@@ -1,16 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CarFront, Check, CheckCircle2, Clock, MapPin, MessageCircle, Plane, Ship, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  CarFront,
+  Check,
+  CheckCircle2,
+  Clock,
+  Lock,
+  MapPin,
+  MessageCircle,
+  Plane,
+  ReceiptText,
+  Ship,
+  Users,
+} from "lucide-react";
 import { AUTO_OPS_CONFIG, CONCIERGE } from "@seatoo/domain/concierge";
 import { SUPPORT_WHATSAPP } from "@seatoo/domain/contact";
 import { findResort } from "@seatoo/domain/resorts";
 import { fmtDate, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { label, toneOf } from "@seatoo/design-tokens";
-import { Button, Card, Skeleton } from "@/components/shared/ui";
+import { Button, Card, Field, Input, Skeleton } from "@/components/shared/ui";
 import { RouteGraphic } from "@/components/shared/route-graphic";
-import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestGuarantee } from "./concierge-api";
+import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestBookingView, type GuestGuarantee } from "./concierge-api";
+import { forgetGuestKey, readGuestKey, saveGuestKey, takeKeyFromAddressBar } from "./guest-key";
 import { ConciergePay } from "./concierge-pay";
 import { GuaranteeNote } from "./guarantee-note";
 import { BookingStatusPill } from "./status-pill";
@@ -20,7 +34,7 @@ import { ReturnBoatCard } from "./return-boat-card";
 import { canChooseReturnBoat, returnBoatNeededSoon } from "./return-boat";
 import { bangkokToday } from "@/components/account/trips";
 
-type Data = { booking: GuestBooking; guarantee: GuestGuarantee | null };
+type Data = GuestBookingView;
 
 export function BookingTicket({ code }: { code: string }) {
   const { t, l, lang } = useT();
@@ -30,9 +44,17 @@ export function BookingTicket({ code }: { code: string }) {
   // WhatsApp lands here). Decided on the first load only, so the card doesn't jump away once saved.
   const [boatFirst, setBoatFirst] = useState<boolean | null>(null);
 
+  // R-18: the guest key for this code (from our own booking, the WhatsApp/email `?k=` link, or a signed-in owner).
+  const [guestKey, setGuestKey] = useState<string | undefined>(undefined);
+
   const load = useCallback(async () => {
     try {
-      const next = await conciergeApi.booking(code);
+      takeKeyFromAddressBar(code); // `?k=` → saved, and gone from the address bar
+      const key = readGuestKey(code);
+      const next = await conciergeApi.booking(code, key);
+      if (next.access === "owner" && next.guestKey) saveGuestKey(code, next.guestKey);
+      else if (next.access === "public" && key) forgetGuestKey(code); // the saved key isn't valid for this code
+      setGuestKey(next.access === "owner" ? (next.guestKey ?? key) : undefined);
       setData(next);
       setBoatFirst((first) => first ?? returnBoatNeededSoon(next.booking, bangkokToday()));
       setError("");
@@ -84,14 +106,53 @@ export function BookingTicket({ code }: { code: string }) {
   }
 
   const { booking: b, guarantee: g } = data;
+  const masked = data.access === "public";
   const resort = b.source.type === "resort" ? findResort(b.source.resortSlug) : undefined;
   const showQr = b.status === "confirmed" || b.status === "completed";
   const returnBoatCard = canChooseReturnBoat(b, bangkokToday()) && (
-    <ReturnBoatCard key={b.returnBoat ?? ""} booking={b} onSaved={(booking) => setData((d) => (d ? { ...d, booking } : d))} />
+    <ReturnBoatCard
+      key={b.returnBoat ?? ""}
+      booking={b}
+      guestKey={guestKey}
+      onSaved={(booking) => setData((d) => (d ? { ...d, booking } : d))}
+    />
   );
 
   return (
     <div className="space-y-5">
+      {masked && (
+        // R-18: the code alone (it is on the QR) shows a short version of the booking.
+        <p
+          data-testid="ticket-masked"
+          className="flex items-start gap-2 rounded-xl border border-stone-hairline bg-white px-4 py-3 text-sm text-slate-600"
+        >
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+          {t(
+            "เพื่อความเป็นส่วนตัว เราซ่อนชื่อและเบอร์ติดต่อบางส่วน เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณเพื่อดูรายละเอียดทั้งหมด",
+            "For privacy, names and contact details are partly hidden. Open the link from your WhatsApp or email to see full details.",
+          )}
+        </p>
+      )}
+
+      {b.payment?.refundDue && (
+        // R-22: money is owed back (paid after the hold ended, or paid twice).
+        <div
+          data-testid="refund-due"
+          className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          <ReceiptText className="mt-0.5 h-5 w-5 shrink-0" />
+          <div>
+            <p className="font-semibold">{t("เรากำลังคืนเงินให้คุณ", "A refund is on its way")}</p>
+            <p className="mt-1">
+              {t(
+                "การจองนี้มียอดเงินที่เราต้องคืนให้คุณ ทีม SEATOO จะติดต่อคุณเรื่องการคืนเงิน ไม่ต้องทำอะไรเพิ่ม",
+                "We owe you money back for this booking. The SEATOO team will contact you about the refund — you don't need to do anything.",
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
       {boatFirst && returnBoatCard}
 
       <Card className="overflow-hidden">
@@ -154,7 +215,7 @@ export function BookingTicket({ code }: { code: string }) {
         </dl>
       </Card>
 
-      {showQr && <AutoDispatchCard booking={b} onUpdated={(booking) => setData((d) => (d ? { ...d, booking } : d))} />}
+      {showQr && <AutoDispatchCard booking={b} guestKey={guestKey} onUpdated={(booking) => setData((d) => (d ? { ...d, booking } : d))} />}
 
       {b.status === "pending_payment" && (
         <Card className="space-y-4 p-5 sm:p-6">
@@ -167,7 +228,7 @@ export function BookingTicket({ code }: { code: string }) {
               </button>
             </p>
           </div>
-          <ConciergePay code={b.code} total={b.quote.total} onPaid={load} />
+          <ConciergePay code={b.code} total={b.quote.total} holdExpiresAt={b.holdExpiresAt} onPaid={load} onHoldExpired={load} />
         </Card>
       )}
 
@@ -263,18 +324,33 @@ function LiveJourneyStrip({ booking: b }: { booking: GuestBooking }) {
   );
 }
 
-function AutoDispatchCard({ booking: b, onUpdated }: { booking: GuestBooking; onUpdated: (b: GuestBooking) => void }) {
+function AutoDispatchCard({
+  booking: b,
+  guestKey,
+  onUpdated,
+}: {
+  booking: GuestBooking;
+  /** R-18 proof. Without it the guest types the contact phone — we never send back the (masked) phone from the GET. */
+  guestKey?: string;
+  onUpdated: (b: GuestBooking) => void;
+}) {
   const { t, lang } = useT();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [phone, setPhone] = useState("");
+  const needPhone = !guestKey;
   const d = b.dispatch;
   const status = d?.status ?? "unassigned";
 
   async function sendFeedback(feedback: "met_driver" | "needs_help") {
-    setBusy(true);
     setNote("");
+    if (needPhone && !phone.trim()) {
+      setNote(t("กรอกเบอร์โทรที่ใช้จองก่อน", "Enter the phone number you booked with first."));
+      return;
+    }
+    setBusy(true);
     try {
-      const res = await conciergeApi.gateFeedback(b.code, { feedback, phone: b.contact.phone });
+      const res = await conciergeApi.gateFeedback(b.code, guestKey ? { feedback, key: guestKey } : { feedback, phone: phone.trim() });
       onUpdated(res.booking);
       if (feedback === "met_driver") {
         setNote(t("บันทึกเรียบร้อย ขอให้เดินทางปลอดภัยครับ", "Confirmed — have a smooth ride to Pak Bara!"));
@@ -313,6 +389,15 @@ function AutoDispatchCard({ booking: b, onUpdated }: { booking: GuestBooking; on
           {label(`dispatch.${status}`, lang)}
         </span>
       </div>
+
+      {d && needPhone && (
+        <Field
+          label={t("เบอร์โทรที่ใช้จอง", "Phone number you booked with")}
+          hint={t("ใช้ยืนยันว่าเป็นผู้จองก่อนแจ้งทีมงาน", "So we know it's you before we alert the team.")}
+        >
+          <Input type="tel" autoComplete="tel" name="gate-feedback-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </Field>
+      )}
 
       {d ? (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">

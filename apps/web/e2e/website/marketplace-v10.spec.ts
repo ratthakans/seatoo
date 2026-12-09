@@ -131,13 +131,38 @@ test("R-10: /r/[resort] doesn't present an unsigned resort as a partner — it s
   await expect(page.getByText(/แขกของ|For guests of|กิจกรรมแนะนำระหว่างพักที่|SEA EXPERIENCES FROM/)).toHaveCount(0);
 });
 
-test("R-10: /explore stay cards never link to /r/<resort> and show no unsigned room price", async ({ page }) => {
+test("R-24: unsigned stays are hidden — /explore has no stay tab or card and the stay page is a 404", async ({ page }) => {
+  // `?kind=stay` with no signed stay falls back to "All" — never an empty page.
   await page.goto("/explore?kind=stay");
-  const stays = page.locator("main a[data-stay-card]");
-  expect(await stays.count()).toBeGreaterThan(0);
+  await expect(page.locator("[data-catalog-card]").first()).toBeVisible();
+  await expect(page.locator("main a[data-stay-card]")).toHaveCount(0);
   await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText(/ห้องพักราคาอ้างอิง|Room reference price/);
-  await expect(stays.first()).toHaveAttribute("href", /^\/item\//);
+  await expect(page.locator('main a[href^="/item/stay-"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^ที่พักติดหาด|^Stays/ })).toHaveCount(0);
+
+  const res = await page.goto("/item/stay-idyllic-concept");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByText(/Idyllic/)).toHaveCount(0);
+});
+
+test("R-24: an unsigned sea trip shows no price, no confirmation time and no guide ratio", async ({ page }) => {
+  await page.goto("/explore?kind=activity");
+  const card = page.locator('[data-catalog-card="lipe-scuba-discover-fun-dive"]');
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText("฿");
+  await expect(card).not.toContainText(/\b\d:1\b|Confirm in 2 h|ยืนยันใน 2 ชม/);
+  await expect(card.locator("[data-price-on-request]")).toBeVisible();
+
+  await page.goto("/item/lipe-scuba-discover-fun-dive");
+  const enquire = page.getByTestId("item-enquire-card");
+  await expect(enquire).toBeVisible();
+  await expect(enquire).not.toContainText("฿");
+  await expect(enquire.getByTestId("enquire-whatsapp")).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
+  const main = page.locator("main");
+  // The only baht figure left may be the national-park fee paid on site — never a price for the trip itself.
+  await expect(main).not.toContainText(/(ราคาอ้างอิง|Reference price|เริ่มต้น|From)\s*฿/);
+  await expect(main).not.toContainText(/3,200|3,800/);
+  await expect(main).not.toContainText(/\b\d:1\b|Confirm in 2 h|ยืนยันใน 2 ชม/);
 });
 
 test("R-9: home hero and /explore header lead with the transfer and make no unbacked claims", async ({ page }) => {

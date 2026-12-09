@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -45,6 +47,20 @@ class _BookScreenState extends State<BookScreen> {
   final _pdpaKey = GlobalKey();
   bool _busy = false;
   String? _error;
+
+  /// R-23: one `Idempotency-Key` per booking form. The same key is sent again on retry (no second
+  /// booking, no extra seats taken); a new one is made when flight, date, travellers or names change.
+  String? _idemKey;
+  String? _idemFor;
+
+  String _idempotencyKeyFor(String signature) {
+    if (_idemKey == null || _idemFor != signature) {
+      final r = Random.secure();
+      _idemKey = 'app-${List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+      _idemFor = signature;
+    }
+    return _idemKey!;
+  }
 
   bool _knownLoaded = false;
 
@@ -115,7 +131,7 @@ class _BookScreenState extends State<BookScreen> {
     try {
       final a = await app.api.availability(code, _date);
       Quote? q;
-      if (a.eligibility.eligible && a.seatsLeft > 0) {
+      if (a.eligibility.eligible && a.seatsLeft > 0 && !a.tooLateToday) {
         _pax = _pax.clamp(1, a.seatsLeft.clamp(1, 6));
         q = await app.api.quote(_pax);
       }
@@ -174,8 +190,19 @@ class _BookScreenState extends State<BookScreen> {
     });
     try {
       final stay = _roomNumber.text.trim();
+      final flightCode = _avail!.eligibility.flightCode;
+      final passengers = [
+        for (final t in _travellers) NewPassenger(t.name.text.trim(), t.id.text.trim(), t.nationality),
+      ];
+      final signature = [
+        flightCode,
+        _date,
+        '$_pax',
+        for (final p in passengers) '${p.fullName}|${p.idNumber}|${p.nationality}',
+      ].join('\n');
       final b = await app.api.createBooking(
-        flightCode: _avail!.eligibility.flightCode,
+        idempotencyKey: _idempotencyKeyFor(signature),
+        flightCode: flightCode,
         date: _date,
         returnDate: _returnDate,
         contactName: _contactName.text.trim(),
@@ -184,15 +211,28 @@ class _BookScreenState extends State<BookScreen> {
         email: _email.text.trim(),
         roomNumber: stay.isEmpty ? null : stay,
         returnBoat: _returnBoat,
-        passengers: [for (final t in _travellers) NewPassenger(t.name.text.trim(), t.id.text.trim(), t.nationality)],
+        passengers: passengers,
         pdpaAccepted: _pdpa,
       );
-      await app.rememberCode(b.code);
+      await app.rememberCode(b.code, guestKey: b.guestKey);
       if (mounted) Navigator.of(context).pop(b.code);
     } on ApiException catch (e) {
       final msg = errorText(e, app);
       if (mounted) {
-        setState(() => _error = msg);
+        setState(() {
+          _error = msg;
+          // R-21: the server says today is too late for this flight → block it here too.
+          if (e.code == 'too_late_today' && _avail != null) {
+            _avail = FlightAvailability(
+              date: _avail!.date,
+              eligibility: _avail!.eligibility,
+              lastGuaranteedBoat: _avail!.lastGuaranteedBoat,
+              quota: _avail!.quota,
+              seatsLeft: _avail!.seatsLeft,
+              tooLateToday: true,
+            );
+          }
+        });
         showSnack(context, msg, error: true);
       }
     } finally {
@@ -229,7 +269,7 @@ class _BookScreenState extends State<BookScreen> {
     final app = AppScope.of(context);
     final t = app.t;
     final a = _avail;
-    final ok = a != null && a.eligibility.eligible && a.seatsLeft > 0;
+    final ok = a != null && a.eligibility.eligible && a.seatsLeft > 0 && !a.tooLateToday;
 
     return Scaffold(
       appBar: AppBar(title: Text(t('Book your transfer', 'จองการเดินทาง'))),
@@ -399,13 +439,21 @@ class _BookScreenState extends State<BookScreen> {
                         for (final f in _known.where((f) => f.eligibility.eligible))
                           ActionChip(
                             key: Key('known-${f.code}'),
+                            // R-21: too late today for this flight → greyed out with the server's reason.
+                            tooltip: f.tooLateToday ? seaErrorText('too_late_today', thai: app.thai) : null,
                             avatar: Icon(
-                              f.seatsLeft > 0 ? Icons.check_circle : Icons.event_busy,
+                              f.tooLateToday
+                                  ? Icons.schedule
+                                  : f.seatsLeft > 0
+                                  ? Icons.check_circle
+                                  : Icons.event_busy,
                               size: 16,
-                              color: f.seatsLeft > 0 ? SeaColors.ok : SeaColors.muted,
+                              color: f.seatsLeft > 0 && !f.tooLateToday ? SeaColors.ok : SeaColors.muted,
                             ),
-                            label: Text('${f.code} · ${f.arrive} · ${_seatsText(f.seatsLeft, app.thai)}'),
-                            onPressed: f.seatsLeft > 0
+                            label: Text(
+                              '${f.code} · ${f.arrive} · ${f.tooLateToday ? t('Too late today', 'วันนี้ไม่ทันแล้ว') : _seatsText(f.seatsLeft, app.thai)}',
+                            ),
+                            onPressed: f.seatsLeft > 0 && !f.tooLateToday
                                 ? () {
                                     _flight.text = f.code;
                                     _check();
@@ -414,6 +462,14 @@ class _BookScreenState extends State<BookScreen> {
                           ),
                       ],
                     ),
+                    if (_known.any((f) => f.eligibility.eligible && f.tooLateToday)) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        seaErrorText('too_late_today', thai: app.thai),
+                        key: const Key('known-too-late-reason'),
+                        style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.danger),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     Text(
                       t(
@@ -736,6 +792,24 @@ class _AvailabilityCard extends StatelessWidget {
     final app = AppScope.of(context);
     final t = app.t;
     final e = a.eligibility;
+    if (a.tooLateToday) {
+      // R-21: today's boat for this flight can't be reached any more — the server decides.
+      return Card(
+        key: const Key('too-late-today'),
+        margin: EdgeInsets.zero,
+        color: SeaColors.danger.withValues(alpha: 0.06),
+        child: ListTile(
+          leading: const Icon(Icons.schedule, color: SeaColors.danger),
+          title: Text(seaErrorText('too_late_today', thai: app.thai)),
+          subtitle: Text(
+            t(
+              'It is too late today to meet ${e.flightCode} at Gate 4 and reach the boat. Pick tomorrow or a later date above.',
+              'วันนี้ไม่ทันรับ ${e.flightCode} ที่ Gate 4 และต่อเรือแล้ว เลือกวันพรุ่งนี้หรือวันอื่นด้านบน',
+            ),
+          ),
+        ),
+      );
+    }
     if (!e.eligible) {
       final why = e.reason == 'unknown_flight'
           ? t('We don’t have ${e.flightCode} on our Hat Yai schedule.', 'ไม่พบ ${e.flightCode} ในตารางบินหาดใหญ่')

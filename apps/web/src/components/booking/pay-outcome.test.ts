@@ -35,3 +35,21 @@ describe("payOutcome (Stripe Checkout)", () => {
     });
   });
 });
+
+describe("payFailureText (R-22)", () => {
+  it("previous_checkout_open → design-token words in both languages", async () => {
+    const { payFailureText } = await import("./pay-outcome");
+    const { errorText } = await import("@seatoo/design-tokens");
+    for (const lang of ["th", "en"] as const) {
+      expect(payFailureText("previous_checkout_open", lang)).toBe(errorText("previous_checkout_open", lang));
+      expect(payFailureText("previous_checkout_open", lang)).not.toBe(errorText("unknown", lang));
+    }
+  });
+
+  it("keeps Stripe's own sentence; nothing → payments_unavailable", async () => {
+    const { payFailureText } = await import("./pay-outcome");
+    const { errorText } = await import("@seatoo/design-tokens");
+    expect(payFailureText("Card declined", "en")).toBe("Card declined");
+    expect(payFailureText(null, "th")).toBe(errorText("payments_unavailable", "th"));
+  });
+});

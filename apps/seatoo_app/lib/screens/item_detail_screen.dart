@@ -231,19 +231,21 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: item.confirmation == 'instant' ? SeaColors.ok : SeaColors.navy,
-                            borderRadius: BorderRadius.circular(SeaRadius.pill),
+                        // R-24: no confirmation time on items guests can't book yet.
+                        if (bookable && !item.priceOnRequest)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: item.confirmation == 'instant' ? SeaColors.ok : SeaColors.navy,
+                              borderRadius: BorderRadius.circular(SeaRadius.pill),
+                            ),
+                            child: Text(
+                              item.confirmation == 'instant'
+                                  ? t('INSTANT CONFIRM', 'ยืนยันทันที')
+                                  : t('CONFIRM IN 2 H', 'ยืนยันใน 2 ชม.'),
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                            ),
                           ),
-                          child: Text(
-                            item.confirmation == 'instant'
-                                ? t('INSTANT CONFIRM', 'ยืนยันทันที')
-                                : t('CONFIRM IN 2 H', 'ยืนยันใน 2 ชม.'),
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
-                          ),
-                        ),
                         if (item.arrivalGuarantee)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -422,6 +424,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             lang: lang,
                             thai: app.thai,
                             pax: _pax,
+                            hidePrice: item.priceOnRequest,
                             selected: o.id == opt?.id,
                             joinPerPerson: joinOpt?.priceThb,
                             unitText: _unitLabel(o.unit, app.thai),
@@ -596,27 +599,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           child: Row(
             children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!bookable)
+              // R-24: price on request → no price at all, only "Ask on WhatsApp".
+              if (item.priceOnRequest)
+                const Spacer()
+              else
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!bookable)
+                        Text(
+                          t('Guide price', 'ราคาอ้างอิง'),
+                          style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.muted),
+                        ),
                       Text(
-                        t('Guide price', 'ราคาอ้างอิง'),
-                        style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.muted),
+                        app.money(calc.totalThb),
+                        style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
                       ),
-                    Text(
-                      app.money(calc.totalThb),
-                      style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
-                    ),
-                    Text(
-                      '${app.money(calc.perPersonThb)} ${opt?.unit == 'night' ? t('/ night', '/ คืน') : t('/ pax', '/ ท่าน')} · $_pax ${opt?.unit == 'night' ? t('nights', 'คืน') : t('pax', 'ท่าน')}',
-                      style: SeaType.style(SeaType.caption, color: SeaColors.muted),
-                    ),
-                  ],
+                      Text(
+                        '${app.money(calc.perPersonThb)} ${opt?.unit == 'night' ? t('/ night', '/ คืน') : t('/ pax', '/ ท่าน')} · $_pax ${opt?.unit == 'night' ? t('nights', 'คืน') : t('pax', 'ท่าน')}',
+                        style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               if (isDirectTransfer)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -660,6 +667,7 @@ class _OptionTile extends StatelessWidget {
     required this.lang,
     required this.thai,
     required this.pax,
+    this.hidePrice = false,
     required this.selected,
     required this.joinPerPerson,
     required this.unitText,
@@ -670,6 +678,7 @@ class _OptionTile extends StatelessWidget {
   final String lang;
   final bool thai;
   final int pax;
+  final bool hidePrice;
   final bool selected;
   final int? joinPerPerson;
   final String unitText;
@@ -679,6 +688,7 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final calc = option.priceFor(pax);
     final cheaperPrivate =
+        !hidePrice &&
         (option.unit == 'boat' || option.unit == 'group') &&
         joinPerPerson != null &&
         calc.perPersonThb < joinPerPerson!;
@@ -713,16 +723,17 @@ class _OptionTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      baht(option.priceThb),
-                      style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
-                    ),
-                    Text(unitText, style: SeaType.style(SeaType.caption, color: SeaColors.muted)),
-                  ],
-                ),
+                if (!hidePrice)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        baht(option.priceThb),
+                        style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                      ),
+                      Text(unitText, style: SeaType.style(SeaType.caption, color: SeaColors.muted)),
+                    ],
+                  ),
               ],
             ),
             if (cheaperPrivate) ...[

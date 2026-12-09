@@ -19,7 +19,7 @@ import {
 } from "@seatoo/domain/concierge";
 import { findResort } from "@seatoo/domain/resorts";
 import type { DriverProfile } from "@seatoo/domain/types";
-import { samePhone } from "@seatoo/domain/phone";
+import { ownsBooking, type GuestProof } from "./guest-access";
 import { BookingError, effectiveTrip, resortLineTarget } from "./bookings";
 import { code, mutateDb, nowIso, readDb, today } from "./db";
 import { arrivalSyncText, pushLine, sendWhatsAppTemplate } from "./messaging";
@@ -51,14 +51,32 @@ function b64url(input: string | Buffer) {
   return Buffer.from(input).toString("base64url");
 }
 
-/** Signed 48h token so a local van driver can open a 1-tap run page from LINE without installing an app. */
-export function createDriverMagicToken(bookingCode: string, driverName: string, nowMs = Date.now()): string {
-  const payload = b64url(JSON.stringify({ c: bookingCode.toUpperCase(), d: driverName.slice(0, 80), exp: nowMs + MAGIC_TTL_MS }));
+/**
+ * Signed 48h token so a local van driver can open a 1-tap run page from LINE without installing an app.
+ * R-20: it names the driver (`i` id + `d` name); once the van is given to another driver the old link stops working.
+ */
+export function createDriverMagicToken(bookingCode: string, driverName: string, nowMs = Date.now(), driverId?: string): string {
+  const payload = b64url(
+    JSON.stringify({ c: bookingCode.toUpperCase(), d: driverName.slice(0, 80), i: driverId || undefined, exp: nowMs + MAGIC_TTL_MS }),
+  );
   const sig = createHmac("sha256", magicSecret()).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
 
-export function verifyDriverMagicToken(token: string, nowMs = Date.now()): { bookingCode: string; driverName: string } | null {
+export interface DriverLink {
+  bookingCode: string;
+  driverName: string;
+  driverId?: string;
+}
+
+/** R-20: the link still belongs to whoever drives this booking now. */
+export function linkMatchesDispatch(link: DriverLink, dispatch: { driverId?: string; driverName: string } | undefined) {
+  if (!dispatch) return true; // never dispatched: nothing to compare yet
+  if (link.driverId && dispatch.driverId) return link.driverId === dispatch.driverId;
+  return link.driverName.trim().toLowerCase() === dispatch.driverName.trim().toLowerCase();
+}
+
+export function verifyDriverMagicToken(token: string, nowMs = Date.now()): DriverLink | null {
   const parts = String(token || "").split(".");
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
@@ -67,9 +85,9 @@ export function verifyDriverMagicToken(token: string, nowMs = Date.now()): { boo
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as { c?: string; d?: string; exp?: number };
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as { c?: string; d?: string; i?: string; exp?: number };
     if (!data.c || !data.d || typeof data.exp !== "number" || data.exp < nowMs) return null;
-    return { bookingCode: data.c, driverName: data.d };
+    return { bookingCode: data.c, driverName: data.d, driverId: data.i };
   } catch {
     return null;
   }
@@ -149,18 +167,24 @@ export async function assignDispatch(
     if (!b) throw new BookingError("not_found", 404);
     if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
 
-    const drv = input.driverId ? db.drivers.find((d) => d.id === input.driverId) : undefined;
+    // R-20: re-issuing a link without driverId means "same driver as now" — still check they are active
+    const drvId = input.driverId ?? (input.driverName === undefined ? b.dispatch?.driverId : undefined);
+    const drv = drvId ? db.drivers.find((d) => d.id === drvId) : undefined;
     if (drv && drv.active === false) throw new BookingError("driver_inactive", 409); // R-3
     const driverName = (input.driverName ?? drv?.name ?? b.dispatch?.driverName ?? "").trim();
     const vanPlate = (input.vanPlate ?? drv?.vanPlate ?? b.dispatch?.vanPlate ?? "").trim();
     if (!driverName || !vanPlate) throw new BookingError("invalid_contact");
+    // R-20: a new driver never inherits the previous driver's photo or phone
+    const sameDriver =
+      !!b.dispatch && linkMatchesDispatch({ bookingCode: b.code, driverName, driverId: drv?.id ?? input.driverId }, b.dispatch);
+    const prev = sameDriver ? b.dispatch : undefined;
 
     const now = nowIso();
     const next: DispatchAssignment = {
-      driverId: drv?.id ?? input.driverId ?? b.dispatch?.driverId,
+      driverId: drv?.id ?? input.driverId ?? prev?.driverId,
       driverName,
-      driverPhoto: (input.driverPhoto ?? drv?.photoUrl ?? b.dispatch?.driverPhoto)?.trim() || undefined,
-      driverPhone: (input.driverPhone ?? drv?.phone ?? b.dispatch?.driverPhone)?.trim() || undefined,
+      driverPhoto: (input.driverPhoto ?? drv?.photoUrl ?? prev?.driverPhoto)?.trim() || undefined,
+      driverPhone: (input.driverPhone ?? drv?.phone ?? prev?.driverPhone)?.trim() || undefined,
       vanPlate,
       vanTime: (input.vanTime ?? b.dispatch?.vanTime ?? b.flight.scheduledArrival).trim(),
       pickupPoint: (input.pickupPoint ?? b.dispatch?.pickupPoint ?? AUTO_OPS_CONFIG.pickupGate).trim(),
@@ -193,7 +217,7 @@ export async function assignDispatch(
     });
   }
 
-  const magicToken = createDriverMagicToken(booking.code, dispatch.driverName);
+  const magicToken = createDriverMagicToken(booking.code, dispatch.driverName, Date.now(), dispatch.driverId);
   return { booking, magicToken, notified };
 }
 
@@ -211,6 +235,8 @@ export async function getDriverMagicRun(token: string) {
   const db = await readDb();
   const b = db.bookings.find((x) => x.code === verified.bookingCode);
   if (!b) throw new BookingError("not_found", 404);
+  if (b.status === "cancelled") throw new BookingError("booking_cancelled", 410); // R-20
+  if (!linkMatchesDispatch(verified, b.dispatch)) throw new BookingError("link_replaced", 410); // R-20
   const trip = effectiveTrip(b, db.guaranteeCases);
   return {
     code: b.code,
@@ -255,13 +281,16 @@ export async function recordDriverEvent(
   event: DriverEventKind,
   actor: string,
   at?: string,
+  link?: DriverLink,
 ): Promise<{ booking: ConciergeBooking; pierWelcomeSent: boolean }> {
   if (!DRIVER_EVENTS.includes(event)) throw new BookingError("invalid_dispatch_event");
   const tappedAt = tapTime(at);
   const { booking, sendPierWelcome } = await mutateDb((db) => {
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
     if (!b) throw new BookingError("not_found", 404);
+    if (link && b.status === "cancelled") throw new BookingError("booking_cancelled", 410); // R-20
     if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
+    if (link && !linkMatchesDispatch(link, b.dispatch)) throw new BookingError("link_replaced", 410); // R-20
 
     const now = tappedAt ?? nowIso();
     b.dispatch ??= {
@@ -323,14 +352,13 @@ export async function recordDriverEvent(
 export async function recordGuestGateFeedback(
   bookingCode: string,
   feedback: "met_driver" | "needs_help",
-  proof: { userId?: string; phone?: string },
+  proof: GuestProof,
 ): Promise<{ booking: ConciergeBooking; opsNotified: boolean; alreadyAlerted: boolean }> {
   if (feedback !== "met_driver" && feedback !== "needs_help") throw new BookingError("invalid_dispatch_event");
   const { booking, shouldPush, alreadyAlerted } = await mutateDb((db) => {
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
     if (!b) throw new BookingError("not_found", 404);
-    const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
-    if (!owner) throw new BookingError("phone_mismatch", 403);
+    if (!ownsBooking(b, proof)) throw new BookingError("phone_mismatch", 403);
     const now = nowIso();
     b.telemetry ??= {};
     if (feedback === "met_driver") {

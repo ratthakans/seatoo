@@ -52,11 +52,11 @@ describe("home route legs (R-9 / R-10)", () => {
   });
 });
 
-describe("marketplace stays (R-10)", () => {
-  it("never link to /r/<resort> and show no unsigned room price", () => {
+describe("marketplace stays (R-10 / R-24)", () => {
+  it("unsigned stays are hidden: no /r/<resort> link, no stay card, no room price", () => {
     for (const lang of ["th", "en"] as const) {
       const html = renderToStaticMarkup(<MarketplaceExplorer lang={lang} initialKind="stay" />);
-      expect(html).toContain("data-stay-card");
+      expect(html).not.toContain("data-stay-card");
       expect(html).not.toContain('href="/r/');
       expect(html).not.toMatch(/ห้องพักราคาอ้างอิง|Room reference price/);
     }

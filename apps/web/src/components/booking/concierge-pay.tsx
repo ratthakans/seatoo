@@ -6,14 +6,28 @@ import { thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { Button } from "@/components/shared/ui";
 import { ApiError, conciergeApi, errorText, type PayMethod } from "./concierge-api";
-import { payOutcome } from "./pay-outcome";
+import { HoldCountdown } from "./hold-countdown";
+import { payFailureText, payOutcome } from "./pay-outcome";
 
 /**
  * Pay a pending concierge booking with Stripe Checkout (W-8). No card form here: the API returns a
  * `checkoutUrl` on Stripe's hosted page (card + 3-D Secure, or PromptPay QR) and we send the browser
  * there. Stripe brings the guest back to /booking/:code. In sandbox the API confirms immediately.
  */
-export function ConciergePay({ code, total, onPaid }: { code: string; total: number; onPaid: () => void }) {
+export function ConciergePay({
+  code,
+  total,
+  holdExpiresAt,
+  onPaid,
+  onHoldExpired,
+}: {
+  code: string;
+  total: number;
+  /** R-22: the payment deadline from the API — shown as a countdown above the pay buttons. */
+  holdExpiresAt?: string;
+  onPaid: () => void;
+  onHoldExpired?: () => void;
+}) {
   const { t, lang } = useT();
   const [busy, setBusy] = useState<PayMethod | null>(null);
   const [redirecting, setRedirecting] = useState(false);
@@ -46,7 +60,8 @@ export function ConciergePay({ code, total, onPaid }: { code: string; total: num
         onPaid();
         return;
       }
-      setError(outcome.message || errorText("payments_unavailable", lang));
+      // R-22: `previous_checkout_open` → token words; Stripe's own sentence otherwise.
+      setError(payFailureText(outcome.message, lang));
     } catch (e) {
       setBusy(null);
       setError(errorText(e instanceof ApiError ? e.code : "server_error", lang));
@@ -57,6 +72,7 @@ export function ConciergePay({ code, total, onPaid }: { code: string; total: num
 
   return (
     <div className="space-y-3">
+      <HoldCountdown expiresAt={holdExpiresAt} onExpired={onHoldExpired} />
       <Button
         variant="accent"
         size="lg"

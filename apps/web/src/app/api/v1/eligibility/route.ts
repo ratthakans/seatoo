@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CUTOFF_CONFIG, eligibleFlights } from "@seatoo/domain/concierge";
+import { CUTOFF_CONFIG, eligibleFlights, tooLateToday } from "@seatoo/domain/concierge";
 import { RETURN_FLIGHTS, airlineSite } from "@seatoo/domain/schedule";
-import { flightAvailability, isCalendarDate, requireLiveRoute, seatsLeftByFlight } from "@seatoo/server/bookings";
-import { today } from "@seatoo/server/db";
+import { flightAvailability, isCalendarDate, requireLiveRoute, sameDayLeadMin, seatsLeftByFlight } from "@seatoo/server/bookings";
+import { bangkokNowHHMM, today } from "@seatoo/server/db";
 import { apiError } from "@/lib/api";
 
 /**
@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
       ...f,
       airlineUrl: airlineSite(f.flight.airline),
       seatsLeft: seats[f.flight.code] ?? 0,
+      // R-21: today and too late to send the van for this flight
+      tooLateToday: tooLateToday(date, today(), bangkokNowHHMM(), f.flight.arrive, sameDayLeadMin()),
     })),
     returnFlights: RETURN_FLIGHTS.map((r) => ({ ...r, airlineUrl: airlineSite(r.airline) })),
   });

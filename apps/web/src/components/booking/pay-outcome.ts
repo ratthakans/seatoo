@@ -1,4 +1,5 @@
-import type { PayResult } from "./concierge-api";
+import type { Lang } from "@seatoo/domain/types";
+import { errorText, type PayResult } from "./concierge-api";
 
 /** What the pay screen does with a `POST /api/v1/bookings/{code}/pay` response (W-8, Stripe Checkout). */
 export type PayOutcome =
@@ -22,4 +23,17 @@ export function payOutcome(r: PayResult): PayOutcome {
   const url = r.status === "pending" ? safeUrl(r.checkoutUrl) : null;
   if (url) return { kind: "redirect", url };
   return { kind: "failed", message: r.failureMessage?.trim() || null };
+}
+
+/** `failureMessage` values the API sends as a code (R-22) — shown with the design-token words. */
+const FAILURE_CODES = new Set(["previous_checkout_open"]);
+
+/**
+ * Words for a failed pay attempt. Known codes (e.g. `previous_checkout_open`: another Stripe page for this
+ * booking is still open) → `errorText()`. Anything else is Stripe's own sentence; nothing → generic token text.
+ */
+export function payFailureText(message: string | null, lang: Lang): string {
+  if (!message) return errorText("payments_unavailable", lang);
+  if (FAILURE_CODES.has(message)) return errorText(message, lang);
+  return message;
 }

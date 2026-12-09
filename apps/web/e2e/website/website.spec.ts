@@ -14,8 +14,12 @@ test("home page loads", async ({ page }) => {
   await expect(page.getByRole("link", { name: /SEATOO/i }).first()).toBeVisible();
 });
 
+/** R-21: today closes 2 h before landing, so flight checks use tomorrow (Bangkok). */
+const tomorrow = () => new Date(Date.now() + 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+
 test("eligibility check: FD3102 makes the 13:30 boat", async ({ page }) => {
   await page.goto("/planner");
+  await page.locator('input[type="date"]').fill(tomorrow());
   await page.getByPlaceholder("FD3102").fill("FD3102");
   const result = page.getByText(/FD3102 (เข้าเงื่อนไข|is covered)/).locator("xpath=..");
   await expect(result).toBeVisible({ timeout: 15_000 });
@@ -80,8 +84,9 @@ test("/register/partner submits a resort application", async ({ page }) => {
 test("W-4/R-10: planner → Book now → /book prefilled and checked (no resort picker)", async ({ page }) => {
   await page.goto("/planner");
   await expect(page).toHaveTitle("Flight checker · SEATOO");
-  const date = await page.locator('input[type="date"]').inputValue();
-  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(await page.locator('input[type="date"]').inputValue()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const date = tomorrow();
+  await page.locator('input[type="date"]').fill(date);
   await page.getByPlaceholder("FD3102").fill("FD3102");
   await page.getByRole("button", { name: "จองเลย" }).click();
 
@@ -341,12 +346,13 @@ test("B-2: choose later, then set the return boat on the ticket with the contact
 test("P-18: a guest checked in on Koh Lipe picks the boat home on the ticket", async ({ page, request }) => {
   const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   const phone = newPhone();
-  // Arrived today, going home tomorrow, no boat chosen yet.
+  // R-21: a booking for today closes 2 h before the flight lands, so book tomorrow → back in 2 days, and
+  // serve the ticket with "going home tomorrow" below (the API decides nothing from the date on this screen).
   const res = await request.post("/api/v1/bookings", {
     data: {
       flightCode: "FD3102",
-      date: ymd(0),
-      returnDate: ymd(1),
+      date: ymd(1),
+      returnDate: ymd(2),
       resortSlug: "akira-lipe",
       contact: { name: "Island Guest", phone },
       passengers: [{ fullName: "Island Guest", idNumber: "AB1234567", nationality: "INTL" }],
@@ -371,6 +377,13 @@ test("P-18: a guest checked in on Koh Lipe picks the boat home on the ticket", a
   expect(((await checkIn.json()) as { booking: { status: string } }).booking.status).toBe("completed");
 
   // Going home tomorrow without a boat → the card comes first, above the ticket.
+  await page.route(`**/api/v1/bookings/${code}`, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const r = await route.fetch();
+    const body = (await r.json()) as { booking: { returnDate: string } };
+    body.booking.returnDate = ymd(1);
+    await route.fulfill({ response: r, json: body });
+  });
   await page.goto(`/booking/${code}`);
   const card = page.locator("[data-return-boat-card]");
   await expect(card).toBeVisible({ timeout: 15_000 });

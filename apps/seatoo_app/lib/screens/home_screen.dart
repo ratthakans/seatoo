@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       for (final code in app.savedCodes.where((c) => !found.containsKey(c))) {
         try {
-          found[code] = (await app.api.booking(code)).booking;
+          found[code] = (await app.api.booking(code, guestKey: app.guestKeyFor(code))).booking;
         } on ApiException catch (e) {
           if (e.code == 'not_found') await app.forgetCode(code);
           if (e.isNetwork) rethrow;
@@ -126,7 +126,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (mounted) setState(() => _trips = found);
     } on ApiException catch (e) {
-      if (e.isUnauthorized) await app.signOut();
+      // Session expired: drop the token but keep the trips saved on this phone.
+      if (e.isUnauthorized) await app.expireSession();
       if (mounted) setState(() => _error = errorText(e, app));
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -157,7 +158,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() => _finding = true);
     try {
-      await app.api.booking(code);
+      final v = await app.api.booking(code, guestKey: app.guestKeyFor(code));
+      if (v.booking.guestKey case final key?) await app.rememberGuestKey(code, key);
       _code.clear();
       if (mounted) setState(() => _finding = false);
       await _open(code);
@@ -543,10 +545,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: zoneLabel != null
                         ? t('Sea trips around $zoneLabel', 'ทริปดำน้ำ & ล่องเรือโซน$zoneLabel')
                         : t('Diving, boats & sea experiences', 'แพ็กเกจดำน้ำ ล่องเรือ & กิจกรรมทางน้ำ'),
-                    subtitle: t(
-                      'Local captains & dive centres we work with',
-                      'กัปตันและร้านดำน้ำท้องถิ่นที่ร่วมงานกับเรา',
-                    ),
                   ),
                   SizedBox(
                     height: 266,
@@ -1336,8 +1334,8 @@ class _PhotoHero extends StatelessWidget {
                 Text(
                   island.live
                       ? t(
-                          'Transfers, beachfront stays & vetted diving — one seamless trip.',
-                          'รถ–เรือสนามบิน ที่พักติดหาด และทริปดำน้ำคัดพิเศษ จองครบในใบเดียว',
+                          'Hat Yai airport to the beach: van, speedboat and longtail in one booking.',
+                          'จากสนามบินหาดใหญ่ถึงหน้าหาด: รถตู้ สปีดโบ๊ท และเรือหางยาว จองครั้งเดียว',
                         )
                       : (app.thai ? island.summaryTh : island.summaryEn),
                   maxLines: 2,
@@ -1675,7 +1673,7 @@ class _FlagshipPackageCard extends StatelessWidget {
     final perks = [
       (Icons.airport_shuttle_outlined, t('HDY Gate 4 van', 'รถตู้รับที่ Gate 4')),
       (Icons.directions_boat_outlined, t('Pak Bara Speedboat', 'สปีดโบ๊ท + Pier Host')),
-      (Icons.sailing_outlined, t('Cashless Longtail', 'เรือหางยาวส่งถึงหาด')),
+      (Icons.sailing_outlined, t('Longtail to the beach', 'เรือหางยาวส่งถึงหาด')),
       (Icons.verified_user_outlined, t('Arrival guarantee (eligible flights)', 'การันตีต่อเรือ (ตามเงื่อนไข)')),
     ];
     return Card(
@@ -1743,8 +1741,8 @@ class _FlagshipPackageCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           t(
-                            'Hold seats 30 min · No cash needed at pier',
-                            'กันที่นั่ง 30 นาที · ไม่ต้องพกเงินสดจ่ายเพิ่มที่ท่า',
+                            'Hold seats 30 min · Tarutao park fee paid on site',
+                            'กันที่นั่ง 30 นาที · ค่าอุทยานตะรุเตาชำระหน้างาน',
                           ),
                           style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                         ),
@@ -1860,8 +1858,8 @@ class _HowItWorksCard extends StatelessWidget {
         Icons.beach_access,
         t('Step onto Koh Lipe Beach', 'ส่งตรงถึงหน้าหาดเกาะหลีเป๊ะ'),
         t(
-          'Cashless longtail included · Resort alerted 15 min before arrival',
-          'รวมเรือหางยาวไร้เงินสด · แจ้งรีสอร์ตรับล่วงหน้า 15 นาที',
+          'Longtail included · SEATOO partner resorts are told 15 min before you arrive',
+          'รวมเรือหางยาว · รีสอร์ตที่เป็นพาร์ทเนอร์ SEATOO จะได้รับแจ้งล่วงหน้า 15 นาที',
         ),
       ),
     ];
@@ -2083,7 +2081,9 @@ class _CatalogTransferCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${t('From', 'เริ่ม')} ${baht(item.priceFrom)}',
+                        item.priceOnRequest
+                            ? seaLabel('action.ask_whatsapp', thai: app.thai)
+                            : '${t('From', 'เริ่ม')} ${baht(item.priceFrom)}',
                         style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.coral),
                       ),
                     ),
@@ -2128,21 +2128,25 @@ class _CatalogActivityCard extends StatelessWidget {
                     width: double.infinity,
                     child: CatalogPhoto(image: item.image),
                   ),
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: item.confirmation == 'instant' ? SeaColors.ok : SeaColors.navy,
-                        borderRadius: BorderRadius.circular(SeaRadius.pill),
-                      ),
-                      child: Text(
-                        item.confirmation == 'instant' ? t('Instant', 'ยืนยันทันที') : t('2 h confirm', 'ยืนยัน 2 ชม.'),
-                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                  // R-24: no confirmation time on items guests can't book yet.
+                  if (item.bookable && !item.priceOnRequest)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: item.confirmation == 'instant' ? SeaColors.ok : SeaColors.navy,
+                          borderRadius: BorderRadius.circular(SeaRadius.pill),
+                        ),
+                        child: Text(
+                          item.confirmation == 'instant'
+                              ? t('Instant', 'ยืนยันทันที')
+                              : t('2 h confirm', 'ยืนยัน 2 ชม.'),
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
-                  ),
                   Positioned(
                     bottom: 8,
                     left: 8,
@@ -2187,7 +2191,9 @@ class _CatalogActivityCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '${t('From', 'เริ่ม')} ${baht(item.priceFrom)} ${item.unit == 'boat' ? t('/ boat', '/ ลำ') : t('/ pax', '/ ท่าน')}',
+                              item.priceOnRequest
+                                  ? seaLabel('action.ask_whatsapp', thai: app.thai)
+                                  : '${t('From', 'เริ่ม')} ${baht(item.priceFrom)} ${item.unit == 'boat' ? t('/ boat', '/ ลำ') : t('/ pax', '/ ท่าน')}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: SeaType.style(SeaType.caption, weight: FontWeight.w800, color: SeaColors.coral),
@@ -2296,7 +2302,9 @@ class _CatalogStayCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '${t('Stay', 'พัก')} ${baht(item.priceFrom)}+ · ${t('Transfer', 'รถ–เรือ')} ฿3,400',
+                              item.priceOnRequest
+                                  ? seaLabel('action.ask_whatsapp', thai: app.thai)
+                                  : '${t('Stay', 'พัก')} ${baht(item.priceFrom)}+ · ${t('Transfer', 'รถ–เรือ')} ฿3,400',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.sea),

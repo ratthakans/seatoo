@@ -9,6 +9,7 @@
  *
  * Callers never see the backend: read with `readDb()`, change with `mutateDb(db => …)`.
  */
+import { randomInt } from "crypto";
 import fs from "fs";
 import path from "path";
 import { samePhone } from "@seatoo/domain/phone";
@@ -18,6 +19,10 @@ import type { Database, User } from "@seatoo/domain/types";
 export function today() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 }
+/** Bangkok wall-clock time "HH:MM". */
+export function bangkokNowHHMM(d = new Date()) {
+  return d.toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false });
+}
 export function nowIso() {
   return new Date().toISOString();
 }
@@ -25,7 +30,7 @@ export function nowIso() {
 export function code(prefix: string, len = 6) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
-  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < len; i++) out += chars[randomInt(chars.length)]; // R-18: crypto, not Math.random
   return `${prefix}${out}`;
 }
 

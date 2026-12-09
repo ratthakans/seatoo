@@ -11,6 +11,7 @@ import { addDays } from "@seatoo/domain/clock";
 import { fmtDate } from "@seatoo/domain/format";
 import { isReturnBoat } from "@seatoo/domain/schedule";
 import { BookingError } from "./bookings";
+import { guestBookingLink } from "./guest-access";
 import { mutateDb, nowIso, readDb, today } from "./db";
 import { sendWhatsAppTemplate } from "./messaging";
 
@@ -65,7 +66,7 @@ export async function sendReturnReminders(appUrl: string, now = new Date()): Pro
     const day = fmtDate(b.returnDate, lang);
     const r = b.returnBoat
       ? await sendWhatsAppTemplate(to, "return_pickup_24h", [b.contact.name, day, b.returnBoat], lang)
-      : await sendWhatsAppTemplate(to, "return_boat_choose", [b.contact.name, day, `${appUrl}/booking/${b.code}`], lang);
+      : await sendWhatsAppTemplate(to, "return_boat_choose", [b.contact.name, day, guestBookingLink(appUrl, b.code)], lang);
     results.push({ code: b.code, sent: r.sent });
   }
 

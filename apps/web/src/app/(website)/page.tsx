@@ -286,10 +286,13 @@ export default async function HomePage() {
 
             <div className="lg:col-span-5">
               <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-md">
-                <div className="flex items-end gap-4">
-                  <p className="text-5xl font-bold tabular leading-none tracking-tight">{PRODUCT.commissionPct}%</p>
-                  <p className="pb-1 text-sm leading-snug text-white/80">
-                    {t("คอมมิชชั่นทุกการจองผ่านลิงก์ของรีสอร์ต", "commission on every booking made through your link")}
+                {/* R-24: no payout promise — the /r/ link no longer credits a resort. */}
+                <div>
+                  <p className="text-2xl font-bold leading-tight tracking-tight">
+                    {t("คุยกับเราเรื่องเป็นพาร์ทเนอร์", "Talk to us about partnering")}
+                  </p>
+                  <p className="mt-2 text-sm leading-snug text-white/80">
+                    {t("เล่าเรื่องรีสอร์ตของคุณให้เราฟัง แล้วเราจะติดต่อกลับ", "Tell us about your resort and we'll get back to you.")}
                   </p>
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">

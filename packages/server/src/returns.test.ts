@@ -129,7 +129,8 @@ describe("day-before reminder (P-18)", () => {
     expect(pickup.params[2]).toBe("09:30");
     const choose = sent.find((s) => s.name === "seatoo_return_boat_choose")!;
     expect(choose.lang).toBe("en");
-    expect(choose.params[2]).toBe("https://seatoo.co/booking/RC2");
+    const { guestKey } = await import("./guest-access"); // dynamic: ./db must load after SEATOO_DB_DIR is set
+    expect(choose.params[2]).toBe(`https://seatoo.co/booking/RC2?k=${guestKey("RC2")}`); // R-18: the guest's own link carries the key
     expect((await db.readDb()).bookings.find((x) => x.code === "RC1")?.returnReminder?.sent).toBe(true);
   });
 });
