@@ -61,8 +61,8 @@ export const CONCIERGE = {
       en: "The SEATOO team watches your flight + coordinates your beach arrival",
     },
     {
-      th: "การันตีถึงเกาะ (เลื่อนเรือฟรี / ที่พักทดแทนเมื่อเที่ยวบินดีเลย์)",
-      en: "Seamless Arrival Guarantee (zero-fee boat rollover / overnight cover on delay)",
+      th: "การันตีถึงเกาะ (เลื่อนเรือฟรี / จัดหาหรือคืนค่าที่พัก 1 คืน เมื่อเที่ยวบินที่เข้าเงื่อนไขดีเลย์)",
+      en: "Seamless Arrival Guarantee (free boat rollover / one night arranged or reimbursed when an eligible flight is delayed)",
     },
   ] as LText[],
   /** Not included: paid on site (government fee, shown up front). */
@@ -311,6 +311,8 @@ export interface ConciergeBooking {
   contact: { name: string; phone: string; email?: string; whatsapp?: string };
   passengers: PassengerManifestEntry[];
   pdpaAcceptedAt: string;
+  /** Set when ID/passport numbers were masked, ID_RETENTION_DAYS after the trip (PDPA retention). */
+  idsPurgedAt?: string;
   /** Outbound */
   date: string;
   flight: { code: string; scheduledArrival: string };

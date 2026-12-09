@@ -74,3 +74,36 @@ test("W-5: /islands/lipe fits a 375 px phone in ≤ 5,500 px, with 3 trips + 'Se
   // #trips stays the anchor /transfers lands on.
   await expect(page.locator("#trips [data-catalog-card]").first()).toBeVisible();
 });
+
+/** W5-L: the decided legal wording (owner 2026-12-09, docs/legal/DRAFT-terms-privacy-2026-12-09.md). */
+test("W5-L: /terms and /privacy carry the decided wording, with no empty company lines", async ({ page }) => {
+  const terms = await mainText(page, "/terms");
+  expect(terms).not.toContain("3–5");
+  expect(terms).not.toContain("เปลี่ยนแปลงวันเดินทาง");
+  expect(terms).toContain("5–10 วันทำการ");
+  expect(terms).toContain("ไม่ว่ากรณีใด");
+  expect(terms).toContain("จัดหาหรือคืนค่าที่พัก 1 คืนใกล้ท่าเรือปากบารา");
+
+  const privacy = await mainText(page, "/privacy");
+  expect(privacy).toContain("Stripe");
+  expect(privacy).toContain("90 วัน");
+  expect(privacy).toContain("สคส.");
+
+  for (const text of [terms, privacy]) {
+    expect(text).not.toContain("Seatoo Co., Ltd.");
+    // COMPANY env is empty in CI: the label lines must be hidden, not shown blank.
+    expect(text).not.toMatch(/ทะเบียนนิติบุคคลเลขที่|ใบอนุญาตประกอบธุรกิจนำเที่ยว|mailto:/);
+  }
+  await expect(page.getByTestId("legal-contact")).toContainText("SEATOO");
+  for (const key of ["regNo", "address", "tat", "email"]) await expect(page.getByTestId(`legal-${key}`)).toHaveCount(0);
+
+  await page.goto("/?lang=en");
+  await expect(page.locator("h1").first()).toContainText("The sea, sorted.", { timeout: 15_000 });
+  const termsEn = await mainText(page, "/terms");
+  expect(termsEn).not.toMatch(/3–5|change your travel date|[ก-ฺเ-๛]/);
+  expect(termsEn).toContain("in any case");
+  const privacyEn = await mainText(page, "/privacy");
+  expect(privacyEn).toContain("Stripe");
+  expect(privacyEn).toContain("90 days");
+  expect(privacyEn).toContain("PDPC");
+});

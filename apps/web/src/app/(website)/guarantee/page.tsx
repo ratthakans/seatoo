@@ -30,27 +30,30 @@ export default async function GuaranteePage() {
 
   const covered = [
     t(
-      `เส้นทางหาดใหญ่ → เกาะหลีเป๊ะ กับเที่ยวบินที่ลงหาดใหญ่ตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง (เช่น เรือ ${PRODUCT.exampleBoat} ต้องลงไม่เกิน ${PRODUCT.exampleCutoff})`,
-      `Hat Yai → Koh Lipe, with a flight scheduled to land at Hat Yai by the cutoff shown at booking (for example, by ${PRODUCT.exampleCutoff} for the ${PRODUCT.exampleBoat} boat).`,
+      `เส้นทางหาดใหญ่ → เกาะหลีเป๊ะ กับเที่ยวบินที่คุณระบุตอนจอง ซึ่งลงหาดใหญ่ตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง (เช่น เรือ ${PRODUCT.exampleBoat} ต้องลงไม่เกิน ${PRODUCT.exampleCutoff})`,
+      `Hat Yai → Koh Lipe, with the flight you give us at booking, scheduled to land at Hat Yai by the cutoff shown at booking (for example, by ${PRODUCT.exampleCutoff} for the ${PRODUCT.exampleBoat} boat).`,
     ),
     t(
       "ถ้าเที่ยวบินนั้นดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปที่มีที่นั่ง ฟรี",
       "If that flight is delayed and you miss the boat, we move you to the next van and boat with seats, free.",
     ),
     t(
-      `ถ้าไม่มีรอบในวันนั้นแล้ว เราจัดเรือเช้าวันถัดไป พร้อมที่พักใกล้ท่าเรือ 1 คืน (ไม่เกิน ${cap} ต่อห้อง) ฟรี`,
-      `If there are no more boats that day, we book the next-morning boat and one night near the pier (up to ${cap} per room), free.`,
+      `ถ้าไม่มีรอบในวันนั้นแล้ว เราจองเรือเช้าวันถัดไปให้ และจัดหาหรือคืนค่าที่พัก 1 คืนใกล้ท่าเรือปากบารา (ไม่เกิน ${cap} ต่อห้อง เก็บใบเสร็จไว้) ฟรี`,
+      `If there are no more boats that day, we book the next-morning boat and arrange or reimburse one night near Pak Bara pier (up to ${cap} per room, keep the receipt), free.`,
     ),
   ];
 
   const notCovered = [
     t("เที่ยวบินที่ลงตามตารางหลังเวลาตัดรับ", "Flights scheduled to land after the cutoff"),
     t("การเปลี่ยนเที่ยวบินเอง หรือไม่มาตามนัด", "Flight changes you make yourself, or not showing up"),
-    t("การจ่ายเงินชดเชย เราจัดรถ เรือ และที่พักให้แทน", "Cash payouts. We arrange the van, boat and room instead."),
-    t("ตั๋วเครื่องบินใบใหม่", "Replacement airline tickets"),
+    t("เงินชดเชยอื่น นอกจากค่าที่พักข้างบน", "Any other cash payout beyond the room above"),
     t(
-      "งดเดินเรือเพราะคลื่นลม (เหตุสุดวิสัย): เราเลื่อนรอบรถ–เรือให้ฟรี และช่วยหาที่พักราคาพาร์ทเนอร์ แต่คุณจ่ายค่าที่พักเอง",
-      "Sailings suspended for weather (force majeure): we rebook the van and boat for free and help you find a room at partner rates, but you pay for the room.",
+      "ตั๋วเครื่องบิน ค่าเปลี่ยนเที่ยวบิน หรือตั๋วใหม่ ไม่ว่ากรณีใด SEATOO ไม่ได้ขายตั๋วเครื่องบิน",
+      "Flight tickets, flight changes or replacement tickets, in any case. SEATOO doesn't sell flights.",
+    ),
+    t(
+      "งดเดินเรือเพราะคลื่นลม (เหตุสุดวิสัย): เราเลื่อนรอบรถ–เรือให้ฟรี และช่วยหาที่พักใกล้ท่าเรือ แต่คุณจ่ายค่าที่พักเอง ถ้าไม่อยากเลื่อนรอบ เราคืนเงินเต็มจำนวน",
+      "Sailings suspended for weather (force majeure): we rebook the van and boat for free and help you find a room near the pier, but you pay for the room. If you'd rather not rebook, we refund you in full.",
     ),
   ];
 

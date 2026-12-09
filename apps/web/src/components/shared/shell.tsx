@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Globe, LayoutDashboard, LogOut, Menu, MessageCircle, ShoppingBag, Ticket, User as UserIcon, X } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
 import { CURRENCIES, type CurrencyCode } from "@seatoo/domain/currency";
-import { SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
+import { COMPANY, SUPPORT_PHONE, SUPPORT_WHATSAPP, TAT_LICENSE } from "@seatoo/domain/contact";
 import { ROUTES } from "@seatoo/domain/routes";
 import { SeatooLogo } from "@/components/shared/brand-logo";
 import { FloatingCartPill, useCart } from "@/components/shared/cart-provider";
@@ -439,7 +439,9 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-stone-hairline pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Seatoo Co., Ltd.</p>
+          <p>
+            © {new Date().getFullYear()} {COMPANY.nameEn || "SEATOO"}
+          </p>
           <p>
             {TAT_LICENSE ? `${t("ใบอนุญาตประกอบธุรกิจนำเที่ยว", "TAT licence")} ${TAT_LICENSE} · ` : ""}
             {t("ชำระเงินผ่าน Stripe", "Payments by Stripe")}

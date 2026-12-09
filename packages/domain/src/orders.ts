@@ -4,7 +4,7 @@
  * Pure TypeScript — safe for both client UI (live cart calculations) and server checkout (authoritative pricing).
  */
 import { addDays } from "./clock";
-import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "./contact";
+import { SUPPORT_HOURS, SUPPORT_PHONE, SUPPORT_WHATSAPP } from "./contact";
 import { BOOKABLE_SLUGS, findCatalogItem, perPersonPrice, type CatalogKind, type ConfirmationMode, type PricingUnit } from "./marketplace";
 import type { LText, PassengerManifestEntry } from "./types";
 
@@ -145,6 +145,8 @@ export interface MarketplaceOrder {
     email?: string;
   };
   passengers: PassengerManifestEntry[];
+  /** Set when ID/passport numbers were masked after the trip (PDPA retention). */
+  idsPurgedAt?: string;
   items: EvaluatedCartLine[];
   vouchers: OrderVoucher[];
   pricing: {
@@ -433,8 +435,8 @@ function buildBriefingForLine(line: EvaluatedCartLine): VoucherBriefing {
       conciergePhone: SUPPORT_PHONE,
       conciergeWhatsapp: SUPPORT_WHATSAPP,
       operatorNote: {
-        th: "ปลดล็อกสิทธิ์ Weather Promise: หากคลื่นลมแรงและกัปตันงดออกเรือ เลื่อนวันฟรี 1 แตะหรือคืนเงิน 100%",
-        en: "Weather Promise active: if sea conditions cancel departure, reschedule free in 1 tap or get a 100% refund.",
+        th: "ถ้ากัปตันงดออกเรือเพราะคลื่นลม เราคืนเงินเต็มจำนวน หรือยกเลิกแล้วจองใหม่",
+        en: "If the captain cancels for sea conditions, we refund you in full, or you can cancel and book again.",
       },
     };
   }
@@ -458,8 +460,8 @@ function buildBriefingForLine(line: EvaluatedCartLine): VoucherBriefing {
     conciergePhone: SUPPORT_PHONE,
     conciergeWhatsapp: SUPPORT_WHATSAPP,
     operatorNote: {
-      th: "ยืนยันห้องพักและสิทธิ์รีสอร์ตพาร์ทเนอร์เรียบร้อย สามารถติดต่อ SEATOO Concierge ได้ตลอด 06:30–21:00 น.",
-      en: "Resort stay confirmed via SEATOO partner network. Concierge available daily 06:30–21:00 ICT.",
+      th: `ยืนยันห้องพักกับรีสอร์ตแล้ว ติดต่อทีม SEATOO ทาง WhatsApp ได้${SUPPORT_HOURS.th}`,
+      en: `Resort stay confirmed. Message the SEATOO team on WhatsApp, ${SUPPORT_HOURS.en}.`,
     },
   };
 }

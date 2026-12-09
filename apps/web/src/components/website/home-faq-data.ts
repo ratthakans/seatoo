@@ -37,15 +37,15 @@ export const HOME_FAQS: FaqItem[] = [
   {
     q: { th: "ถ้าเที่ยวบินลงหาดใหญ่ดีเลย์ จะตกเรือไหม?", en: "What if my flight into Hat Yai is delayed?" },
     a: {
-      th: `ถ้าเที่ยวบินเข้าเงื่อนไข (ลงตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง) แล้วดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักใกล้ท่าเรือ 1 คืน (ไม่เกิน ฿${cap} ต่อห้อง) ดูเงื่อนไขที่หน้า${label("guarantee.name", "th")}`,
-      en: `If your flight is eligible (scheduled to land by the cutoff shown at booking) and a delay makes you miss the boat, we move you to the next van and boat for free, or the next-morning boat plus one night near the pier (up to ฿${cap} per room). See the ${label("guarantee.name", "en")} page.`,
+      th: `ถ้าเที่ยวบินเข้าเงื่อนไข (ลงตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง) แล้วดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปฟรี หรือจองเรือเช้าวันถัดไปให้ และจัดหาหรือคืนค่าที่พัก 1 คืนใกล้ท่าเรือปากบารา (ไม่เกิน ฿${cap} ต่อห้อง เก็บใบเสร็จไว้) ดูเงื่อนไขที่หน้า${label("guarantee.name", "th")}`,
+      en: `If your flight is eligible (scheduled to land by the cutoff shown at booking) and a delay makes you miss the boat, we move you to the next van and boat for free, or book the next-morning boat and arrange or reimburse one night near Pak Bara pier (up to ฿${cap} per room, keep the receipt). See the ${label("guarantee.name", "en")} page.`,
     },
   },
   {
     q: { th: "ถ้าประกาศงดเดินเรือเพราะคลื่นลม?", en: "What if sailings are cancelled for weather?" },
     a: {
-      th: "ถ้ากรมเจ้าท่าประกาศงดเดินเรือ เราเลื่อนรอบรถ–เรือให้ฟรี และช่วยหาที่พักราคาพาร์ทเนอร์ แต่คุณจ่ายค่าที่พักเอง",
-      en: "If the Marine Department suspends sailings, we rebook your van and boat for free and help you find a room at partner rates. You pay for the room.",
+      th: "ถ้ากรมเจ้าท่าประกาศงดเดินเรือ เราเลื่อนรอบรถ–เรือให้ฟรี และช่วยหาที่พักใกล้ท่าเรือ แต่คุณจ่ายค่าที่พักเอง ถ้าไม่อยากเลื่อนรอบ เราคืนเงินเต็มจำนวน",
+      en: "If the Marine Department suspends sailings, we rebook your van and boat for free and help you find a room near the pier. You pay for the room. If you'd rather not rebook, we refund you in full.",
     },
   },
   {

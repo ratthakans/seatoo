@@ -179,8 +179,8 @@ export default async function HomePage() {
             <h2 className={`${TYPE.h2} mt-2`}>{t("เครื่องดีเลย์ เราเลื่อนรอบให้", "Flight delayed? We move you to the next boat.")}</h2>
             <p className="mt-2 text-sm text-white/80">
               {t(
-                "เส้นทางหาดใหญ่ → เกาะหลีเป๊ะ: ถ้าเที่ยวบินที่เข้าเงื่อนไขดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักใกล้ท่าเรือ 1 คืน",
-                "Hat Yai → Koh Lipe: if an eligible flight is delayed and you miss the boat, we move you to the next van and boat for free, or the next-morning boat plus one night near the pier.",
+                "เส้นทางหาดใหญ่ → เกาะหลีเป๊ะ: ถ้าเที่ยวบินที่เข้าเงื่อนไขดีเลย์จนตกเรือ เราย้ายคุณไปรถ–เรือรอบถัดไปฟรี หรือจองเรือเช้าวันถัดไปให้ พร้อมจัดหาหรือคืนค่าที่พัก 1 คืนใกล้ท่าเรือ",
+                "Hat Yai → Koh Lipe: if an eligible flight is delayed and you miss the boat, we move you to the next van and boat for free, or book the next-morning boat and arrange or reimburse one night near the pier.",
               )}
             </p>
           </div>
