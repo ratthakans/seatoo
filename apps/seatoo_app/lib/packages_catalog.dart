@@ -1,9 +1,10 @@
 import 'package:seatoo_api/seatoo_api.dart';
 
-/// W6: what the app adds to `GET /api/v1/routes` — only things the API (or the Dart client) does not send.
+/// W6: what the app adds to `GET /api/v1/routes` — photos and list helpers only.
 ///
 /// Island name, province, sea (`region`), status (`live` | `soon` | `info`), pier, summary and zones all come
-/// from [IslandRoute]. Nothing here decides whether an island can be booked.
+/// from [IslandRoute], and so do airport names, high-season months and the live offer (W6-API).
+/// Nothing here decides whether an island can be booked.
 /// No ratings, resort names, prices or experiences here (GL-1, R-10): those come only from the API catalog.
 
 /// Bundled photos. Only a real photo of that island — no entry = no photo yet → sea-gradient card.
@@ -17,21 +18,9 @@ const islandPhotos = <String, ({String hero, String card})>{
 String? islandHeroAsset(String routeId) => islandPhotos[routeId]?.hero;
 String? islandCardAsset(String routeId) => islandPhotos[routeId]?.card;
 
-/// Airport names by IATA code. The API sends `{code, name}` but `IslandRoute.airports` keeps only the code.
-const _airportNames = <String, LText>{
-  'HDY': LText('หาดใหญ่', 'Hat Yai'),
-  'TDX': LText('ตราด', 'Trat'),
-  'USM': LText('สมุย', 'Samui'),
-  'URT': LText('สุราษฎร์ธานี', 'Surat Thani'),
-  'CJM': LText('ชุมพร', 'Chumphon'),
-  'HKT': LText('ภูเก็ต', 'Phuket'),
-  'KBV': LText('กระบี่', 'Krabi'),
-};
-
-/// "Hat Yai (HDY)" · "Samui (USM) / Surat Thani (URT)". Unknown code → the code alone.
-String airportNames(IslandRoute route, {required bool thai}) => route.airports
-    .map((c) => _airportNames[c] == null ? c : '${_airportNames[c]!.of(thai ? 'th' : 'en')} ($c)')
-    .join(' / ');
+/// "Name (CODE)" joined with " / " — names from the API (`IslandRoute.airportInfo`), never a local list.
+String airportNames(IslandRoute route, {required bool thai}) =>
+    route.airportInfo.map((a) => '${a.name.of(thai ? 'th' : 'en')} (${a.code})').join(' / ');
 
 /// Sea name for `IslandRoute.region` (same words as the website island page).
 String regionName(String region, {required bool thai}) => switch (region) {
@@ -40,30 +29,27 @@ String regionName(String region, {required bool thai}) => switch (region) {
   _ => thai ? 'อันดามัน' : 'Andaman',
 };
 
-/// High-season months by sea, as the website shows them (`bestSeason()` from `@seatoo/domain/sea`).
-/// The API does not send it yet — PM ticket: add `bestSeason` to `GET /routes`.
-String bestSeason(String region, {required bool thai}) => switch (region) {
-  'gulf' => thai ? 'ก.พ.–ก.ย.' : 'Feb–Sep',
-  _ => thai ? 'พ.ย.–เม.ย.' : 'Nov–Apr',
-};
+const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _monthsTh = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
-/// Travel facts for a `live` island with a signed product (the website's `LIVE_OFFERS`). Price is NOT here:
-/// it comes from the catalog item the API marks `bookable`.
-class LiveLegs {
-  const LiveLegs({required this.vanMin, required this.boatMin, required this.parkName});
-  final int vanMin;
-  final int boatMin;
-
-  /// National park whose fee guests pay on site.
-  final LText parkName;
+/// "Nov–Apr" / "พ.ย.–เม.ย." from the API's `highSeasonMonths` (1–12), one range that may wrap over the
+/// new year — the same logic as the website's `bestSeason()`. All 12 months → "All year"; none → "".
+String bestSeason(List<int> months, {required bool thai}) {
+  if (months.isEmpty) return '';
+  if (months.length >= 12) return thai ? 'ทั้งปี' : 'All year';
+  bool isHigh(int m) => months.contains(((m + 11) % 12) + 1);
+  final start = months.firstWhere((m) => !isHigh(m - 1), orElse: () => months.first);
+  var end = start;
+  while (isHigh(end + 1) && (end % 12) + 1 != start) {
+    end = (end % 12) + 1;
+  }
+  String name(int m) => (thai ? _monthsTh : _monthsEn)[((m - 1) % 12 + 12) % 12];
+  return start == end ? name(start) : '${name(start)}–${name(end)}';
 }
 
-const liveLegs = <String, LiveLegs>{
-  'lipe': LiveLegs(vanMin: 105, boatMin: 75, parkName: LText('อุทยานแห่งชาติตะรุเตา', 'Tarutao National Park')),
-};
-
-/// Legs for a route the API says is `live`; null for `soon` / `info` (no times, no operators).
-LiveLegs? liveLegsOf(IslandRoute route) => route.isLive ? liveLegs[route.id] : null;
+/// What a `live` island sells (price, park, van/boat times, overnight cap) — straight from the API.
+/// Null for `soon` / `info` islands, and for a live island the API sends no offer for (Book, no price, no times).
+LiveOffer? liveOfferOf(IslandRoute route) => route.isLive ? route.offer : null;
 
 /// "~1 h 45 min" / "~1 ชม. 45 นาที".
 String durationText(int min, {required bool thai}) {

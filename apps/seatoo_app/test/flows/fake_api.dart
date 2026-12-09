@@ -195,6 +195,8 @@ Map<String, Object?> routeJson(
   String region = 'andaman',
   List<String> airports = const ['HDY'],
   List<(String, String, String)> zones = const [],
+  List<int>? highSeasonMonths,
+  Map<String, Object?>? offer,
 }) => {
   'id': id,
   'island': {'en': en, 'th': th},
@@ -206,7 +208,7 @@ Map<String, Object?> routeJson(
     for (final a in airports)
       {
         'code': a,
-        'name': {'en': a, 'th': a},
+        'name': _airportNames[a] ?? {'en': a, 'th': a},
       },
   ],
   'pier': {'en': '$en pier', 'th': 'ท่าเรือ$th'},
@@ -220,16 +222,57 @@ Map<String, Object?> routeJson(
       },
   ],
   'seaCoords': {'latitude': 6.5, 'longitude': 99.3},
+  'highSeasonMonths': highSeasonMonths ?? seaHighSeason[region] ?? const <int>[],
+  'offer': status == 'live' ? offer : null,
+};
+
+/// Airport names as the API sends them (`airports[].name`).
+const _airportNames = <String, Map<String, String>>{
+  'HDY': {'en': 'Hat Yai', 'th': 'หาดใหญ่'},
+  'TDX': {'en': 'Trat', 'th': 'ตราด'},
+  'USM': {'en': 'Samui', 'th': 'สมุย'},
+  'URT': {'en': 'Surat Thani', 'th': 'สุราษฎร์ธานี'},
+  'CJM': {'en': 'Chumphon', 'th': 'ชุมพร'},
+  'HKT': {'en': 'Phuket', 'th': 'ภูเก็ต'},
+  'KBV': {'en': 'Krabi', 'th': 'กระบี่'},
+};
+
+/// High-season months by sea, as `@seatoo/domain` sends them in `highSeasonMonths`.
+const seaHighSeason = <String, List<int>>{
+  'andaman': [1, 2, 3, 4, 11, 12],
+  'east': [1, 2, 3, 4, 11, 12],
+  'gulf': [2, 3, 4, 5, 6, 7, 8, 9],
+};
+
+/// The Koh Lipe live offer as `GET /routes` sends it (`LiveOffer`). Override any field per test.
+Map<String, Object?> lipeOfferJson({
+  int priceThb = 3400,
+  int vanMin = 105,
+  int boatMin = 75,
+  int overnightCapThb = 1500,
+  Map<String, String> parkName = const {'en': 'Tarutao National Park', 'th': 'อุทยานแห่งชาติตะรุเตา'},
+}) => {
+  'priceThb': priceThb,
+  'parkName': parkName,
+  'parkFeeForeignThb': 200,
+  'parkFeeThaiThb': 40,
+  'cutoff': '12:15',
+  'lastBoat': '13:30',
+  'vanMin': vanMin,
+  'boatMin': boatMin,
+  'overnightCapThb': overnightCapThb,
 };
 
 /// The island list the app gets from the API: Koh Lipe live, Koh Chang info only, the rest soon.
 /// Order is the API's (not live-first) so the app's own ordering is tested.
-List<Map<String, Object?>> routesJson({String lipeStatus = 'live'}) => [
+/// Live Koh Lipe carries [lipeOffer] (default: the real Koh Lipe numbers); soon / info routes send `offer: null`.
+List<Map<String, Object?>> routesJson({String lipeStatus = 'live', Map<String, Object?>? lipeOffer}) => [
   routeJson(
     'lipe',
     en: 'Koh Lipe',
     th: 'เกาะหลีเป๊ะ',
     status: lipeStatus,
+    offer: lipeOffer ?? lipeOfferJson(),
     zones: const [('pattaya', 'Pattaya Beach', 'หาดพัทยา'), ('sunrise', 'Sunrise Beach', 'หาดซันไรส์')],
   ),
   routeJson(

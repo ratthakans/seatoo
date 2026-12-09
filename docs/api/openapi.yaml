@@ -1524,6 +1524,12 @@ paths:
                 properties:
                   booking:
                     $ref: "#/components/schemas/PublicBooking"
+                  opsNotified:
+                    type: boolean
+                    description: "`needs_help` only: true when the ops team has the alert (sent now, or already sent recently). False = the alert could not be delivered."
+                  alreadyAlerted:
+                    type: boolean
+                    description: "`needs_help` only: true when ops were already alerted for this booking earlier, so no new alert was sent."
         "400":
           $ref: "#/components/responses/BadRequest"
         "403":
@@ -3334,7 +3340,7 @@ components:
 
     IslandRoute:
       type: object
-      required: [id, island, province, region, status, airports, pier, summary, zones, seaCoords]
+      required: [id, island, province, region, status, airports, pier, summary, zones, seaCoords, highSeasonMonths, offer]
       properties:
         id:
           $ref: "#/components/schemas/RouteId"
@@ -3380,6 +3386,47 @@ components:
               type: number
             longitude:
               type: number
+        highSeasonMonths:
+          type: array
+          description: High-season months (1–12) for this island's sea. Same source as the website's "best season".
+          items:
+            type: integer
+            minimum: 1
+            maximum: 12
+        offer:
+          description: What a `live` route sells today; null for `soon` / `info` routes (never a price for those).
+          oneOf:
+            - $ref: "#/components/schemas/LiveOffer"
+            - type: "null"
+
+    LiveOffer:
+      type: object
+      required: [priceThb, parkName, parkFeeForeignThb, parkFeeThaiThb, cutoff, lastBoat, vanMin, boatMin, overnightCapThb]
+      properties:
+        priceThb:
+          type: integer
+          description: Per person, round trip.
+        parkName:
+          $ref: "#/components/schemas/LText"
+        parkFeeForeignThb:
+          type: integer
+          description: Paid on site, not included.
+        parkFeeThaiThb:
+          type: integer
+        cutoff:
+          type: string
+          description: Latest scheduled landing (HH:MM) that makes the last guaranteed boat.
+        lastBoat:
+          type: string
+        vanMin:
+          type: integer
+          description: Usual van time airport → pier, minutes.
+        boatMin:
+          type: integer
+          description: Usual boat time pier → island, minutes.
+        overnightCapThb:
+          type: integer
+          description: Guarantee — most we arrange or reimburse for one night near the pier, per room.
 
     WaitlistInput:
       type: object

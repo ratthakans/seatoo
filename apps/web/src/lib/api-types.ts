@@ -1690,6 +1690,27 @@ export interface components {
                 latitude: number;
                 longitude: number;
             };
+            /** @description High-season months (1–12) for this island's sea. Same source as the website's "best season". */
+            highSeasonMonths: number[];
+            /** @description What a `live` route sells today; null for `soon` / `info` routes (never a price for those). */
+            offer: components["schemas"]["LiveOffer"] | null;
+        };
+        LiveOffer: {
+            /** @description Per person, round trip. */
+            priceThb: number;
+            parkName: components["schemas"]["LText"];
+            /** @description Paid on site, not included. */
+            parkFeeForeignThb: number;
+            parkFeeThaiThb: number;
+            /** @description Latest scheduled landing (HH:MM) that makes the last guaranteed boat. */
+            cutoff: string;
+            lastBoat: string;
+            /** @description Usual van time airport → pier, minutes. */
+            vanMin: number;
+            /** @description Usual boat time pier → island, minutes. */
+            boatMin: number;
+            /** @description Guarantee — most we arrange or reimburse for one night near the pier, per room. */
+            overnightCapThb: number;
         };
         WaitlistInput: {
             route: components["schemas"]["RouteId"];
@@ -3137,6 +3158,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         booking: components["schemas"]["PublicBooking"];
+                        /** @description `needs_help` only: true when the ops team has the alert (sent now, or already sent recently). False = the alert could not be delivered. */
+                        opsNotified?: boolean;
+                        /** @description `needs_help` only: true when ops were already alerted for this booking earlier, so no new alert was sent. */
+                        alreadyAlerted?: boolean;
                     };
                 };
             };

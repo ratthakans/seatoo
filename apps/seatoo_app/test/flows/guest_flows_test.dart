@@ -457,7 +457,9 @@ void main() {
     expect(find.byKey(const Key('island-visual-neutral')), findsWidgets);
   });
 
-  testWidgets('W6: Koh Lipe live — website order, price from the catalog, Book, trips with "See all"', (tester) async {
+  testWidgets('W6: Koh Lipe live — website order, price from the API offer, Book, trips with "See all"', (
+    tester,
+  ) async {
     final fake = FakeApi({
       'GET /catalog': {
         'items': [for (var i = 0; i < 5; i++) catalogItemJson('trip-$i', titleEn: 'Trip $i'), coreTransferJson()],
@@ -499,7 +501,7 @@ void main() {
     expect(find.text('Speedboat, ~1 h 15 min'), findsOneWidget);
     expect(find.byKey(const Key('island-zone-sunrise')), findsOneWidget);
     expect(find.textContaining('Tarutao National Park, paid on site'), findsOneWidget);
-    // Price from the API catalog item, not a hard-coded number.
+    // Price from the API route offer, not a hard-coded number.
     expect(tester.widget<Text>(find.byKey(const Key('island-price'))).data, '฿3,400');
 
     // Trips: the bookable transfer + 3, then "See all trips (6)".

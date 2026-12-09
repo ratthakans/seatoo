@@ -911,6 +911,55 @@ class IslandZone {
       );
 }
 
+/// Airport guests usually fly into for an island.
+class IslandAirport {
+  final String code;
+  final LText name;
+  const IslandAirport(this.code, this.name);
+  factory IslandAirport.fromJson(Json j) => IslandAirport(_s(j, 'code'), LText.fromJson(_o(j, 'name')));
+}
+
+/// What a `live` island sells today (`IslandRoute.offer`). Null for `soon` / `info` islands — never a price for those.
+class LiveOffer {
+  final int priceThb;
+  final LText parkName;
+  final int parkFeeForeignThb;
+  final int parkFeeThaiThb;
+
+  /// Latest scheduled landing (HH:MM) that makes the last guaranteed boat.
+  final String cutoff;
+  final String lastBoat;
+
+  /// Usual van time airport → pier and boat time pier → island, minutes.
+  final int vanMin;
+  final int boatMin;
+
+  /// Guarantee: most we arrange or reimburse for one night near the pier, per room.
+  final int overnightCapThb;
+  const LiveOffer({
+    required this.priceThb,
+    required this.parkName,
+    required this.parkFeeForeignThb,
+    required this.parkFeeThaiThb,
+    required this.cutoff,
+    required this.lastBoat,
+    required this.vanMin,
+    required this.boatMin,
+    required this.overnightCapThb,
+  });
+  factory LiveOffer.fromJson(Json j) => LiveOffer(
+        priceThb: _i(j, 'priceThb'),
+        parkName: LText.fromJson(_o(j, 'parkName')),
+        parkFeeForeignThb: _i(j, 'parkFeeForeignThb'),
+        parkFeeThaiThb: _i(j, 'parkFeeThaiThb'),
+        cutoff: _s(j, 'cutoff'),
+        lastBoat: _s(j, 'lastBoat'),
+        vanMin: _i(j, 'vanMin'),
+        boatMin: _i(j, 'boatMin'),
+        overnightCapThb: _i(j, 'overnightCapThb'),
+      );
+}
+
 /// Island route (I-1, plan v9). Only `isLive` routes can be booked; others are info + waitlist.
 class IslandRoute {
   final String id;
@@ -921,10 +970,18 @@ class IslandRoute {
   /// Launch wave; null for information-only islands (`status == 'info'`).
   final int? wave;
   final String status;
-  final List<String> airports;
+
+  /// Airports with their names (W6-API). [airports] keeps the codes only.
+  final List<IslandAirport> airportInfo;
   final LText pier;
   final LText summary;
   final List<IslandZone> zones;
+
+  /// High-season months (1–12) for the island's sea — the same source as the website's "best season".
+  final List<int> highSeasonMonths;
+
+  /// Price, park, van/boat times and the guarantee room cap — `live` routes only.
+  final LiveOffer? offer;
   const IslandRoute(
     this.id,
     this.island,
@@ -932,11 +989,16 @@ class IslandRoute {
     this.region,
     this.wave,
     this.status,
-    this.airports,
+    this.airportInfo,
     this.pier,
     this.summary, {
     this.zones = const [],
+    this.highSeasonMonths = const [],
+    this.offer,
   });
+
+  /// IATA codes, e.g. `['HDY']`.
+  List<String> get airports => airportInfo.map((a) => a.code).toList();
   bool get isLive => status == 'live';
 
   /// On the launch plan: guests can join the waitlist.
@@ -951,10 +1013,13 @@ class IslandRoute {
         _s(j, 'region'),
         (j['wave'] as num?)?.toInt(),
         _s(j, 'status', 'soon'),
-        _l(j, 'airports').map((a) => _s(a, 'code')).toList(),
+        _l(j, 'airports').map(IslandAirport.fromJson).toList(),
         LText.fromJson(_o(j, 'pier')),
         LText.fromJson(_o(j, 'summary')),
         zones: _l(j, 'zones').map(IslandZone.fromJson).toList(),
+        highSeasonMonths:
+            ((j['highSeasonMonths'] as List?) ?? const []).whereType<num>().map((m) => m.toInt()).toList(),
+        offer: _o(j, 'offer') == null ? null : LiveOffer.fromJson(_o(j, 'offer')!),
       );
 }
 
@@ -1043,6 +1108,18 @@ class NewPassenger {
   final String nationality; // TH | INTL
   const NewPassenger(this.fullName, this.idNumber, this.nationality);
   Json toJson() => {'fullName': fullName, 'idNumber': idNumber, 'nationality': nationality};
+}
+
+/// `POST /bookings/{code}/gate-feedback` answer.
+class GateFeedbackResult {
+  final GuestBooking booking;
+
+  /// `needs_help`: ops have the alert (sent now or already sent recently). False = it could not be delivered.
+  final bool opsNotified;
+
+  /// `needs_help`: ops were already alerted for this booking a moment ago, so no new alert was sent.
+  final bool alreadyAlerted;
+  const GateFeedbackResult(this.booking, {this.opsNotified = false, this.alreadyAlerted = false});
 }
 
 class PayResult {

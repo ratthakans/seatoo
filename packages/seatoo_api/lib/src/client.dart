@@ -354,20 +354,26 @@ extension GuestApi on SeatooApi {
   }
 
   /// Guest Gate 4 safety net: `met_driver` or `needs_help` (v8.0). Proof as for [setReturnBoat].
-  Future<GuestBooking> gateFeedback(String code, String feedback, {String? guestKey, String? phone}) async {
+  Future<GateFeedbackResult> gateFeedback(String code, String feedback, {String? guestKey, String? phone}) async {
     final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/gate-feedback', body: {
       'feedback': feedback,
       if (guestKey != null) 'key': guestKey,
       if (phone != null) 'phone': phone,
     });
-    return GuestBooking.fromJson(j['booking'] as Json? ?? const {}).withGuestKey(guestKey);
+    return GateFeedbackResult(
+      GuestBooking.fromJson(j['booking'] as Json? ?? const {}).withGuestKey(guestKey),
+      opsNotified: j['opsNotified'] == true,
+      alreadyAlerted: j['alreadyAlerted'] == true,
+    );
   }
 
   /// Start paying with `card` or `promptpay`. Live: open [PayResult.checkoutUrl] (Stripe's hosted page)
   /// in the browser — card details never go through this client. In sandbox (no Stripe key on a dev
-  /// server) payment succeeds immediately.
-  Future<PayResult> pay(String code, {required String method}) async {
-    final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/pay', body: {'method': method});
+  /// server) payment succeeds immediately. Pass [guestKey] (or be signed in as the owner) to switch the
+  /// payment method; without proof the server answers `owner_only`. `pay_in_progress` = try again shortly.
+  Future<PayResult> pay(String code, {required String method, String? guestKey}) async {
+    final j = await _send('POST', '/bookings/${Uri.encodeComponent(code)}/pay',
+        body: {'method': method, if (guestKey != null) 'key': guestKey});
     return PayResult(_str(j['status']) ?? 'unknown', _str(j['checkoutUrl']), _str(j['failureMessage']));
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_api/seatoo_api.dart';
 import 'package:seatoo_tokens/seatoo_tokens.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// API base URL. Override at build time:
 ///   flutter run --dart-define=API_BASE_URL=https://seatoo.co
@@ -26,6 +27,18 @@ class AppState extends ChangeNotifier {
 
   final SeatooApi api;
   final FlutterSecureStorage _storage;
+
+  /// Opens a page outside the app (Stripe Checkout, the web ticket page). Tests replace it to see the URL.
+  Future<bool> Function(Uri url) openExternal = _launchExternal;
+
+  static Future<bool> _launchExternal(Uri url) async {
+    try {
+      return await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
   final Map<String, ({BookingView view, DateTime savedAt})> _memCache = {};
   final Map<String, ({MarketplaceOrder order, DateTime savedAt})> _orderMemCache = {};
 

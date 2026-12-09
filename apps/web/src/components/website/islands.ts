@@ -1,8 +1,8 @@
-import { AUTO_OPS_CONFIG, CONCIERGE, CUTOFF_CONFIG, connectionCutoff } from "@seatoo/domain/concierge";
+import { highSeasonMonths } from "@seatoo/domain/route-offer";
 import { loc } from "@seatoo/domain/format";
 import { ROUTES, type IslandRoute, type Region, type RouteId } from "@seatoo/domain/routes";
-import { seasonOf } from "@seatoo/domain/sea";
-import type { LText, Lang } from "@seatoo/domain/types";
+import type { Lang } from "@seatoo/domain/types";
+export { LIVE_OFFERS, highSeasonMonths, liveOffer, type LiveOffer } from "@seatoo/domain/route-offer";
 import { ISLAND_PHOTOS, groupRoutes } from "./island-status";
 
 /**
@@ -44,11 +44,6 @@ const MONTHS: Record<Lang, string[]> = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 };
 
-/** High-season months (1–12) for a sea, from `seasonOf()`. */
-export function highSeasonMonths(region: Region): number[] {
-  return Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => seasonOf(m, region) === "high");
-}
-
 /** "พ.ย.–เม.ย." / "Nov–Apr": the high season as one range (it wraps over the new year on the Andaman side). */
 export function bestSeason(region: Region, lang: Lang): string {
   const months = highSeasonMonths(region);
@@ -60,40 +55,6 @@ export function bestSeason(region: Region, lang: Lang): string {
   while (isHigh(end + 1) && (end % 12) + 1 !== start) end = (end % 12) + 1;
   const name = (m: number) => MONTHS[lang][(((m - 1) % 12) + 12) % 12];
   return start === end ? name(start) : `${name(start)}–${name(end)}`;
-}
-
-/**
- * What a `live` island sells today. Only Koh Lipe has a signed product, so only Koh Lipe has a price — a route
- * switched to `live` without an entry here shows "Book" but no price.
- */
-export interface LiveOffer {
-  priceThb: number;
-  /** National park whose fee guests pay on site. */
-  parkName: LText;
-  parkFeeForeignThb: number;
-  parkFeeThaiThb: number;
-  /** Latest scheduled landing for the last guaranteed boat, e.g. "09:15" for the 13:30 boat. */
-  cutoff: string;
-  lastBoat: string;
-  vanMin: number;
-  boatMin: number;
-}
-
-export const LIVE_OFFERS: Partial<Record<RouteId, LiveOffer>> = {
-  lipe: {
-    priceThb: CONCIERGE.pricePerPerson,
-    parkName: { th: "อุทยานแห่งชาติตะรุเตา", en: "Tarutao National Park" },
-    parkFeeForeignThb: CONCIERGE.parkFeeIntlOnSite,
-    parkFeeThaiThb: CONCIERGE.parkFeeThaiOnSite,
-    cutoff: connectionCutoff(CUTOFF_CONFIG.lastGuaranteedBoat),
-    lastBoat: CUTOFF_CONFIG.lastGuaranteedBoat,
-    vanMin: AUTO_OPS_CONFIG.vanExpectedMin,
-    boatMin: AUTO_OPS_CONFIG.boatExpectedMin,
-  },
-};
-
-export function liveOffer(route: Pick<IslandRoute, "id" | "status">): LiveOffer | null {
-  return route.status === "live" ? (LIVE_OFFERS[route.id] ?? null) : null;
 }
 
 /** `/book?island=lipe[&date=YYYY-MM-DD]`. */

@@ -547,10 +547,7 @@ void main() {
     expect(find.byKey(const Key('proof-phone-dialog')), findsNothing);
     final body = jsonDecode(fake.last('POST', '/bookings/ST-HELP0000001/gate-feedback')!.body) as Map;
     expect(body, {'feedback': 'needs_help'});
-    expect(
-      find.widgetWithText(SnackBar, 'Our team has been alerted and will contact you on WhatsApp now.'),
-      findsOneWidget,
-    );
+    expect(find.text('Ops alerted — our team is reaching out on WhatsApp right now.'), findsOneWidget);
 
     // "Met driver" still needs proof → the phone prompt.
     await tester.tap(find.byKey(const Key('met-driver')));

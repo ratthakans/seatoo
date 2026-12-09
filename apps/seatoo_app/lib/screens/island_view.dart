@@ -94,7 +94,7 @@ class IslandGettingThere extends StatelessWidget {
     final app = AppScope.of(context);
     final t = app.t;
     final name = _name(route, app);
-    final legs = liveLegsOf(route);
+    final legs = liveOfferOf(route);
     final airports = airportNames(route, thai: app.thai);
     final steps = [
       (
@@ -216,7 +216,7 @@ class IslandSeason extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final t = app.t;
-    final legs = liveLegsOf(route);
+    final offer = liveOfferOf(route);
     Widget row(IconData icon, String label, String value, {Key? key}) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -244,23 +244,23 @@ class IslandSeason extends StatelessWidget {
     );
     return _Section(
       key: Key('island-season-${route.id}'),
-      title: legs == null ? t('Season', 'ฤดูกาล') : t('Season and park fee', 'ฤดูและค่าอุทยาน'),
+      title: offer == null ? t('Season', 'ฤดูกาล') : t('Season and park fee', 'ฤดูและค่าอุทยาน'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           row(
             Icons.wb_sunny_outlined,
             t('Best season', 'ช่วงทะเลดี'),
-            bestSeason(route.region, thai: app.thai),
+            bestSeason(route.highSeasonMonths, thai: app.thai),
             key: const Key('island-best-season'),
           ),
-          if (legs != null)
+          if (offer != null)
             row(
               Icons.confirmation_number_outlined,
               t('Park fee', 'ค่าอุทยาน'),
               t(
-                '${legs.parkName.en}, paid on site (not in the price)',
-                '${legs.parkName.th} จ่ายเองที่เกาะ (ไม่รวมในราคา)',
+                '${offer.parkName.en}, paid on site (not in the price)',
+                '${offer.parkName.th} จ่ายเองที่เกาะ (ไม่รวมในราคา)',
               ),
             ),
         ],
@@ -270,12 +270,10 @@ class IslandSeason extends StatelessWidget {
 }
 
 /// 4. The action, by the API status: live = price + Book · soon = waitlist + WhatsApp · info = text only.
+/// The price is the API's `route.offer.priceThb`; a live island without an offer gets Book with no price.
 class IslandAction extends StatelessWidget {
-  const IslandAction({super.key, required this.route, required this.transfer, required this.onBook});
+  const IslandAction({super.key, required this.route, required this.onBook});
   final IslandRoute route;
-
-  /// The bookable transfer from the catalog (price comes from here). Null = no price shown.
-  final CatalogItem? transfer;
   final VoidCallback onBook;
 
   @override
@@ -297,15 +295,15 @@ class IslandAction extends StatelessWidget {
     );
 
     if (route.isLive) {
-      final price = transfer;
+      final offer = liveOfferOf(route);
       return box(
         key: const Key('pkg-flagship'),
         children: [
           badge(),
-          if (price != null && !price.priceOnRequest) ...[
+          if (offer != null && offer.priceThb > 0) ...[
             const SizedBox(height: 12),
             Text(
-              app.money(price.priceFrom),
+              app.money(offer.priceThb),
               key: const Key('island-price'),
               style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
             ),
@@ -386,13 +384,16 @@ class IslandAction extends StatelessWidget {
 
 /// "Before you book" for a route whose transfer the API marks `arrivalGuarantee` (Hat Yai → Koh Lipe).
 /// Same promise as the website `/guarantee` summary. Shown only when the server says the item carries it.
+/// The room cap is the API's `offer.overnightCapThb`.
 class GuaranteeSummary extends StatelessWidget {
-  const GuaranteeSummary({super.key});
+  const GuaranteeSummary({super.key, required this.offer});
+  final LiveOffer offer;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final t = app.t;
+    final cap = baht(offer.overnightCapThb); // the promise is in THB, never a converted amount
     final items = [
       (
         Icons.verified_user_outlined,
@@ -404,8 +405,8 @@ class GuaranteeSummary extends StatelessWidget {
       (
         Icons.hotel_outlined,
         t(
-          'No more boats that day: we book the next-morning boat and arrange or reimburse one night near Pak Bara pier, up to ฿1,500 per room (keep the receipt).',
-          'ไม่มีรอบในวันนั้นแล้ว: เราจองเรือเช้าวันถัดไป และจัดหาหรือคืนค่าที่พัก 1 คืนใกล้ท่าเรือปากบารา ไม่เกิน ฿1,500 ต่อห้อง (เก็บใบเสร็จไว้)',
+          'No more boats that day: we book the next-morning boat and arrange or reimburse one night near Pak Bara pier, up to $cap per room (keep the receipt).',
+          'ไม่มีรอบในวันนั้นแล้ว: เราจองเรือเช้าวันถัดไป และจัดหาหรือคืนค่าที่พัก 1 คืนใกล้ท่าเรือปากบารา ไม่เกิน $cap ต่อห้อง (เก็บใบเสร็จไว้)',
         ),
       ),
       (

@@ -96,12 +96,54 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
     }
   }
 
+  bool _paying = false;
+
+  /// Card / PromptPay chosen on the pay card (only used when the app can start Stripe Checkout itself).
+  String _payMethod = 'card';
+
+  /// The guest key on this phone for [widget.code], if any.
+  String? _guestKey(AppState app) => app.guestKeyFor(widget.code) ?? _view?.booking.guestKey;
+
+  /// With the guest key (or as the signed-in owner) the app asks the API for Stripe Checkout and opens
+  /// `checkoutUrl` — the server also lets the guest switch card ↔ PromptPay. Without proof, or when `pay`
+  /// fails for another reason, it opens the web pay page `/booking/[code]?k=KEY` as before.
+  /// Card details are never entered in this app.
   Future<void> _pay() async {
     final app = AppScope.of(context);
-    // Payment happens on Stripe's hosted checkout, opened from the SEATOO web page —
-    // card details are never entered in this app.
+    if (_paying) return;
+    final key = _guestKey(app);
+    final owner = _view?.isOwner ?? false;
+    if (key != null || owner) {
+      setState(() => _paying = true);
+      try {
+        final r = await app.api.pay(widget.code, method: _payMethod, guestKey: key);
+        if (!mounted) return;
+        final checkout = r.checkoutUrl;
+        if (checkout != null && checkout.isNotEmpty) {
+          final ok = await app.openExternal(Uri.parse(checkout));
+          if (!ok && mounted) {
+            showSnack(context, app.t('Couldn’t open the payment page.', 'เปิดหน้าชำระเงินไม่ได้'), error: true);
+          }
+          return;
+        }
+        if (r.status == 'successful') {
+          await _load(); // sandbox server: paid at once → the QR ticket appears
+          return;
+        }
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        // Someone is already paying / switching method needs proof: tell the guest, don't open another page.
+        if (e.code == 'pay_in_progress' || e.code == 'owner_only') {
+          showSnack(context, seaErrorText(e.code, thai: app.thai), error: true);
+          return;
+        }
+      } finally {
+        if (mounted) setState(() => _paying = false);
+      }
+      if (!mounted) return;
+    }
     // R-18: `?k=KEY` so the web page opens as the owner (full details, can pay).
-    final ok = await launchUrl(app.bookingPageUrl(widget.code), mode: LaunchMode.externalApplication);
+    final ok = await app.openExternal(app.bookingPageUrl(widget.code));
     if (!ok && mounted) {
       showSnack(context, app.t('Couldn’t open the payment page.', 'เปิดหน้าชำระเงินไม่ได้'), error: true);
     }
@@ -186,8 +228,11 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                         // Only a fresh server answer carries a current `holdSecondsLeft` (never the phone clock).
                         holdSecondsLeft: _fresh ? v.booking.holdSecondsLeft : null,
                         syncKey: v,
-                        onPay: _pay,
+                        onPay: _paying ? null : _pay,
                         onRefresh: _load,
+                        // The method picker only matters when the app opens Stripe Checkout itself.
+                        method: (_guestKey(app) != null || v.isOwner) ? _payMethod : null,
+                        onMethod: (m) => setState(() => _payMethod = m),
                       ),
                     if (v.booking.isConfirmed) _Ticket(view: v),
                     if (v.booking.isConfirmed)
@@ -466,6 +511,61 @@ class _DispatchCard extends StatefulWidget {
 class _DispatchCardState extends State<_DispatchCard> {
   bool _busy = false;
 
+  /// Answer to the last "Can't find driver" (null = not sent yet).
+  ({bool opsNotified, bool alreadyAlerted})? _help;
+
+  Widget _helpNote(AppState app) {
+    final h = _help!;
+    final t = app.t;
+    final failed = !h.opsNotified;
+    final text = failed
+        ? t(
+            'Request recorded, but instant Ops alert could not be delivered — please call or message our WhatsApp desk right away.',
+            'บันทึกคำขอแล้ว แต่ยังส่งแจ้งทีมอัตโนมัติไม่สำเร็จ กรุณาโทรหรือทัก WhatsApp ทันที',
+          )
+        : h.alreadyAlerted
+        ? t(
+            'Ops was already alerted moments ago and is reaching out. For urgent help, call or message WhatsApp.',
+            'เราส่งแจ้งทีมปฏิบัติการไปแล้วเมื่อสักครู่ ทีมกำลังติดต่อกลับ หากด่วนโทรหรือทัก WhatsApp ได้ทันที',
+          )
+        : t(
+            'Ops alerted — our team is reaching out on WhatsApp right now.',
+            'แจ้งทีมปฏิบัติการด่วนแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที',
+          );
+    final color = failed ? seaTone('guarantee', 'at_risk') : SeaColors.ok;
+    return Container(
+      key: const Key('gate-help-note'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(SeaRadius.md),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: SeaType.style(SeaType.small, weight: FontWeight.w600, color: SeaColors.ink),
+          ),
+          if (failed || h.alreadyAlerted) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('gate-help-whatsapp'),
+              onPressed: () => openSeatooWhatsApp(
+                context,
+                t("SEATOO ${_b.code}: I can't find my driver", 'SEATOO ${_b.code}: ยังไม่เจอคนขับ'),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline, size: 18, color: SeaColors.ok),
+              label: Text(seaLabel('action.ask_whatsapp', thai: app.thai)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   GuestBooking get _b => widget.view.booking;
 
   Future<void> _send(String feedback) async {
@@ -482,17 +582,14 @@ class _DispatchCardState extends State<_DispatchCard> {
     }
     setState(() => _busy = true);
     try {
-      await app.api.gateFeedback(_b.code, feedback, guestKey: proof.guestKey, phone: proof.phone);
+      final res = await app.api.gateFeedback(_b.code, feedback, guestKey: proof.guestKey, phone: proof.phone);
       if (!mounted) return;
-      showSnack(
-        context,
-        feedback == 'met_driver'
-            ? app.t('Confirmed — have a smooth ride to Pak Bara!', 'บันทึกเรียบร้อย ขอให้เดินทางปลอดภัย')
-            : app.t(
-                'Our team has been alerted and will contact you on WhatsApp now.',
-                'แจ้งทีมแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที',
-              ),
-      );
+      if (feedback == 'met_driver') {
+        showSnack(context, app.t('Confirmed — have a smooth ride to Pak Bara!', 'บันทึกเรียบร้อย ขอให้เดินทางปลอดภัย'));
+      } else {
+        // Same three answers as the website ticket: alerted now · already alerted · not delivered → call us.
+        setState(() => _help = (opsNotified: res.opsNotified, alreadyAlerted: res.alreadyAlerted));
+      }
       await widget.onRefresh();
     } on ApiException catch (e) {
       if (e.code == 'phone_mismatch') widget.onPhone(''); // never reuse a phone the server rejected
@@ -610,6 +707,7 @@ class _DispatchCardState extends State<_DispatchCard> {
                   helpButton,
                 ],
               ),
+              if (_help != null) _helpNote(app),
             ] else ...[
               Text(
                 t(
@@ -620,6 +718,7 @@ class _DispatchCardState extends State<_DispatchCard> {
               ),
               // A2: on the trip day the code alone is enough to call for help.
               if (tripDay) ...[const SizedBox(height: 10), helpButton],
+              if (_help != null) _helpNote(app),
             ],
           ],
         ),
@@ -755,13 +854,19 @@ class _PayCard extends StatelessWidget {
     required this.syncKey,
     required this.onPay,
     required this.onRefresh,
+    this.method,
+    this.onMethod,
   });
   final GuestBooking booking;
+
+  /// `card` | `promptpay` when the app starts the payment itself; null = the web page asks.
+  final String? method;
+  final ValueChanged<String>? onMethod;
 
   /// `booking.holdSecondsLeft` from a fresh API answer (A2); null = not sent / cached view.
   final int? holdSecondsLeft;
   final Object syncKey;
-  final VoidCallback onPay;
+  final VoidCallback? onPay;
   final Future<void> Function() onRefresh;
 
   @override
@@ -791,19 +896,46 @@ class _PayCard extends StatelessWidget {
                 style: TextStyle(color: seaTone('booking', 'pending_payment')),
               ),
             const SizedBox(height: 12),
+            if (method != null) ...[
+              SegmentedButton<String>(
+                key: const Key('pay-method'),
+                segments: [
+                  ButtonSegment(
+                    value: 'card',
+                    label: Text(t('Card', 'บัตร'), key: const Key('pay-method-card')),
+                  ),
+                  ButtonSegment(
+                    value: 'promptpay',
+                    label: Text(t('PromptPay', 'พร้อมเพย์'), key: const Key('pay-method-promptpay')),
+                  ),
+                ],
+                selected: {method!},
+                onSelectionChanged: (s) => onMethod?.call(s.first),
+              ),
+              const SizedBox(height: 10),
+            ],
             FilledButton.icon(
               key: const Key('pay'),
               style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
               onPressed: onPay,
               icon: const Icon(Icons.lock),
-              label: Text('${seaLabel('action.pay', thai: app.thai)} · ${t('card / PromptPay', 'บัตร / พร้อมเพย์')}'),
+              label: Text(
+                method == null
+                    ? '${seaLabel('action.pay', thai: app.thai)} · ${t('card / PromptPay', 'บัตร / พร้อมเพย์')}'
+                    : seaLabel('action.pay', thai: app.thai),
+              ),
             ),
             const SizedBox(height: 6),
             Text(
-              t(
-                'Opens the Stripe payment page on seatoo.co. Come back here after paying — your QR ticket appears.',
-                'เปิดหน้าชำระเงิน Stripe บน seatoo.co จ่ายเสร็จแล้วกลับมาที่แอป ตั๋ว QR จะขึ้นที่นี่',
-              ),
+              method == null
+                  ? t(
+                      'Opens the Stripe payment page on seatoo.co. Come back here after paying — your QR ticket appears.',
+                      'เปิดหน้าชำระเงิน Stripe บน seatoo.co จ่ายเสร็จแล้วกลับมาที่แอป ตั๋ว QR จะขึ้นที่นี่',
+                    )
+                  : t(
+                      'Opens Stripe’s secure payment page. Come back here after paying — your QR ticket appears.',
+                      'เปิดหน้าชำระเงิน Stripe จ่ายเสร็จแล้วกลับมาที่แอป ตั๋ว QR จะขึ้นที่นี่',
+                    ),
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
             const SizedBox(height: 6),

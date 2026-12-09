@@ -15,7 +15,7 @@ const _allRouteIds = ['lipe', 'chang', 'phangan', 'tao', 'kood', 'mak', 'phiphi'
 const _photoSlug = {'lipe': 'lipe', 'tao': 'koh-tao', 'phiphi': 'phi-phi'};
 
 IslandRoute _route(String id, String status, {String region = 'andaman'}) =>
-    IslandRoute.fromJson(routeJson(id, en: id, th: id, status: status, region: region));
+    IslandRoute.fromJson(routeJson(id, en: id, th: id, status: status, region: region, offer: lipeOfferJson()));
 
 GuestBooking _booking({String status = 'confirmed', String? cancelReason, Map<String, Object?>? payment}) =>
     GuestBooking.fromJson({...bookingJson('ST-1', status: status, cancelReason: cancelReason), 'payment': ?payment});
@@ -38,7 +38,22 @@ void main() {
 
     test('no status, price or name is kept locally — status comes from IslandRoute', () {
       final src = File('lib/packages_catalog.dart').readAsStringSync();
-      for (final s in ["status: 'live'", "status: 'soon'", "status: 'info'", '3,400', '3400', 'Seamless']) {
+      for (final s in [
+        "status: 'live'",
+        "status: 'soon'",
+        "status: 'info'",
+        '3,400',
+        '3400',
+        'Seamless',
+        // W6-API: airport names, seasons, times, park name and the room cap come from the API.
+        'Hat Yai',
+        'HDY',
+        'Tarutao',
+        '1,500',
+        '1500',
+        'vanMin: 1',
+        "'Feb–Sep'",
+      ]) {
         expect(src.contains(s), isFalse, reason: s);
       }
       // The same island id reads live / soon / info purely from what the API says.
@@ -47,7 +62,11 @@ void main() {
         expect(r.isLive, status == 'live');
         expect(r.takesWaitlist, status == 'soon');
         expect(r.isInfoOnly, status == 'info');
-        expect(liveLegsOf(r) != null, status == 'live', reason: 'legs/park fee only for a live island');
+        expect(
+          liveOfferOf(r) != null,
+          status == 'live',
+          reason: 'offer (price, times, park fee) only for a live island',
+        );
       }
     });
 
@@ -61,9 +80,16 @@ void main() {
       expect(airportNames(tao, thai: false), 'Chumphon (CJM) / Samui (USM)');
       expect(airportNames(tao, thai: true), 'ชุมพร (CJM) / สมุย (USM)');
       expect(regionName('gulf', thai: false), 'Gulf of Thailand');
-      expect(bestSeason('andaman', thai: false), 'Nov–Apr');
-      expect(bestSeason('east', thai: true), 'พ.ย.–เม.ย.');
-      expect(bestSeason('gulf', thai: false), 'Feb–Sep');
+      // Best season from the API's highSeasonMonths — the website's bestSeason() range logic.
+      expect(bestSeason(const [1, 2, 3, 4, 11, 12], thai: false), 'Nov–Apr');
+      expect(bestSeason(const [1, 2, 3, 4, 11, 12], thai: true), 'พ.ย.–เม.ย.');
+      expect(bestSeason(const [2, 3, 4, 5, 6, 7, 8, 9], thai: false), 'Feb–Sep');
+      expect(bestSeason(const [12, 1], thai: false), 'Dec–Jan');
+      expect(bestSeason(const [7], thai: true), 'ก.ค.');
+      expect(bestSeason(List.generate(12, (i) => i + 1), thai: false), 'All year');
+      expect(bestSeason(List.generate(12, (i) => i + 1), thai: true), 'ทั้งปี');
+      expect(bestSeason(const [], thai: false), '');
+      expect(tao.highSeasonMonths, [2, 3, 4, 5, 6, 7, 8, 9]);
       expect(durationText(105, thai: false), '~1 h 45 min');
       expect(durationText(75, thai: true), '~1 ชม. 15 นาที');
       expect(durationText(60, thai: false), '~1 h');

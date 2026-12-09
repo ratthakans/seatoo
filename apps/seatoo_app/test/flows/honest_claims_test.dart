@@ -94,6 +94,9 @@ void main() {
       'ประกันภัย',
       '≥48',
       '฿3,400',
+      // W6-API: the room cap and the park name come only from `route.offer`.
+      '฿1,500',
+      'Tarutao National Park',
     ];
     final files = Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
     for (final f in files) {

@@ -220,3 +220,16 @@
 - **PublicBooking.payment** gains `refundReason` + `refundDueThb`; booking gains `holdSecondsLeft`.
 - **Secret**: `SEATOO_GUEST_KEY_SECRET` required on every Vercel environment (no fallback). POST /bookings fails before holding seats if missing.
 - **Catalog guest view** (unsigned items): `arrivalGuarantee: false`, cancellation policy → "ask on WhatsApp".
+
+## W6 follow-up: แอปไม่เก็บข้อมูลซ้ำเอง (W6-API, 2026-12-10)
+
+- `GET /api/v1/routes` แต่ละเกาะมีเพิ่ม
+  - `highSeasonMonths: number[]` (1–12 เรียงจากน้อยไปมาก เช่น อันดามัน `[1,2,3,4,11,12]` = พ.ย.–เม.ย.) — แหล่งเดียวกับ `bestSeason()` ของเว็บ
+  - `offer: LiveOffer | null` — เฉพาะเกาะ `live` (ตอนนี้หลีเป๊ะ): `priceThb`, `parkName`, `parkFeeForeignThb`, `parkFeeThaiThb`, `cutoff`, `lastBoat`, `vanMin`, `boatMin`, `overnightCapThb` · เกาะ `soon`/`info` = `null` เสมอ (ห้ามมีราคา)
+  - ที่มา: `@seatoo/domain/route-offer` (`publicRoutes()`) — เว็บ `islands.ts` ใช้ตัวเดียวกัน
+- `POST /bookings/{code}/gate-feedback` 200 มี `opsNotified`, `alreadyAlerted` (เฉพาะ `needs_help`) — `opsNotified:false` = แจ้งทีมไม่สำเร็จ ให้แขกโทร/WhatsApp
+- Dart `seatoo_api`
+  - `IslandRoute.airportInfo` (`IslandAirport{code,name}`) · `airports` ยังเป็นรหัสเหมือนเดิม
+  - `IslandRoute.highSeasonMonths`, `IslandRoute.offer` (`LiveOffer`)
+  - `pay(code, method:, guestKey:)` ส่ง `key` → เปลี่ยนวิธีจ่ายได้โดยไม่โดน `owner_only`
+  - `gateFeedback()` คืน `GateFeedbackResult{booking, opsNotified, alreadyAlerted}` (เดิมคืน `GuestBooking`)

@@ -430,7 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
             IslandZones(key: ValueKey('zones-${island.id}'), route: island),
             IslandSeason(key: ValueKey('season-${island.id}'), route: island),
             SeaCard(key: ValueKey('explore-sea-${island.id}'), route: island.id),
-            IslandAction(key: ValueKey('action-${island.id}'), route: island, transfer: transfer, onBook: _openBook),
+            IslandAction(key: ValueKey('action-${island.id}'), route: island, onBook: _openBook),
             if (island.isLive) ...[
               if (catalogFailed)
                 LoadErrorCard(
@@ -447,8 +447,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 onOpen: _openCatalogItem,
                 onBook: _openBook,
               ),
-              // Only when the server says the bookable transfer carries the arrival guarantee (HDY → Koh Lipe).
-              if (transfer?.arrivalGuarantee ?? false) const GuaranteeSummary(),
+              // Only when the server says the bookable transfer carries the arrival guarantee (HDY → Koh Lipe)
+              // and sends the live offer (the room cap comes from it).
+              if ((transfer?.arrivalGuarantee ?? false) && liveOfferOf(island) != null)
+                GuaranteeSummary(offer: liveOfferOf(island)!),
             ],
           ],
         ],

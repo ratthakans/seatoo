@@ -382,4 +382,101 @@ void main() {
     expect(seen.last.method, 'POST');
     expect(body, {'route': 'kood', 'phone': '0812345678', 'lang': 'en', 'consent': true, 'source': 'app'});
   });
+
+  test('routes carry airport names, high season and the live offer (W6-API)', () async {
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((_) async => http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'routes': [
+              {
+                'id': 'lipe',
+                'island': {'th': 'หลีเป๊ะ', 'en': 'Koh Lipe'},
+                'province': {'th': 'สตูล', 'en': 'Satun'},
+                'region': 'andaman',
+                'wave': 1,
+                'status': 'live',
+                'airports': [
+                  {
+                    'code': 'HDY',
+                    'name': {'th': 'หาดใหญ่', 'en': 'Hat Yai'}
+                  }
+                ],
+                'pier': {'th': 'p', 'en': 'p'},
+                'summary': {'th': 's', 'en': 's'},
+                'zones': [],
+                'seaCoords': {'latitude': 6.5, 'longitude': 99.3},
+                'highSeasonMonths': [11, 12, 1, 2, 3, 4],
+                'offer': {
+                  'priceThb': 3400,
+                  'parkName': {'th': 'อุทยานแห่งชาติตะรุเตา', 'en': 'Tarutao National Park'},
+                  'parkFeeForeignThb': 200,
+                  'parkFeeThaiThb': 40,
+                  'cutoff': '09:15',
+                  'lastBoat': '13:30',
+                  'vanMin': 105,
+                  'boatMin': 75,
+                  'overnightCapThb': 1500
+                }
+              },
+              {
+                'id': 'tao',
+                'island': {'th': 'เต่า', 'en': 'Koh Tao'},
+                'province': {'th': 'x', 'en': 'x'},
+                'region': 'gulf',
+                'status': 'soon',
+                'airports': [],
+                'pier': {'th': 'p', 'en': 'p'},
+                'summary': {'th': 's', 'en': 's'},
+                'highSeasonMonths': [2, 3],
+                'offer': null
+              }
+            ]
+          })),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'})),
+    );
+    final routes = await api.routes();
+    final lipe = routes.first;
+    expect(lipe.airports, ['HDY']);
+    expect(lipe.airportInfo.single.name.of('en'), 'Hat Yai');
+    expect(lipe.highSeasonMonths, [11, 12, 1, 2, 3, 4]);
+    expect(lipe.offer!.priceThb, 3400);
+    expect(lipe.offer!.vanMin, 105);
+    expect(lipe.offer!.boatMin, 75);
+    expect(lipe.offer!.overnightCapThb, 1500);
+    expect(lipe.offer!.parkName.of('en'), 'Tarutao National Park');
+    expect(routes.last.offer, isNull);
+    expect(routes.last.highSeasonMonths, [2, 3]);
+  });
+
+  test('pay sends the guest key; gate-feedback passes on the ops alert state (W6-API)', () async {
+    final seen = <http.Request>[];
+    final api = SeatooApi(
+      baseUrl: 'http://x',
+      httpClient: MockClient((req) async {
+        seen.add(req);
+        if (req.url.path.endsWith('/gate-feedback')) {
+          return http.Response(
+              jsonEncode({
+                'booking': {'code': 'ST1'},
+                'opsNotified': true,
+                'alreadyAlerted': true
+              }),
+              200);
+        }
+        return http.Response(jsonEncode({'status': 'pending', 'checkoutUrl': 'https://checkout.stripe.com/x'}), 200);
+      }),
+    );
+    final pay = await api.pay('ST1', method: 'card', guestKey: 'K');
+    expect(jsonDecode(seen.last.body), {'method': 'card', 'key': 'K'});
+    expect(pay.checkoutUrl, 'https://checkout.stripe.com/x');
+    await api.pay('ST1', method: 'promptpay');
+    expect(jsonDecode(seen.last.body), {'method': 'promptpay'});
+    final fb = await api.gateFeedback('ST1', 'needs_help');
+    expect(jsonDecode(seen.last.body), {'feedback': 'needs_help'});
+    expect(fb.booking.code, 'ST1');
+    expect(fb.opsNotified, isTrue);
+    expect(fb.alreadyAlerted, isTrue);
+  });
 }
