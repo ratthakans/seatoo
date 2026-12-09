@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "How it works",
   description:
-    "Hat Yai airport to Koh Lipe with SEATOO: live flight tracking, a SEATOO Host at every hand-off, Arrival Sync to your resort and a confirmed return pickup.",
+    "Hat Yai airport to Koh Lipe with SEATOO: Gate 4 Auto-Dispatch, Pak Bara Pier Host, LINE Arrival Sync to your resort and a confirmed return pickup.",
 };
 
 export default async function HowItWorksPage() {
@@ -142,8 +142,8 @@ export default async function HowItWorksPage() {
             </h2>
             <p className="text-base leading-relaxed text-neutral-600">
               {t(
-                `${PRODUCT.returnConfirmHours} ชั่วโมงก่อนเดินทางกลับ เราส่งเวลารับและจุดนัดพบทาง WhatsApp จากนั้นพาคุณจากเกาะหลีเป๊ะ ผ่านปากบารา กลับถึงสนามบินหาดใหญ่ โดยมี SEATOO Host ดูแลทุกจุดต่อเหมือนขาไป`,
-                `${PRODUCT.returnConfirmHours} hours before you leave, we send your pickup time and meeting point on WhatsApp. Then we take you from Koh Lipe via Pak Bara back to Hat Yai airport, with a SEATOO Host at each hand-off just like the way in.`,
+                `${PRODUCT.returnConfirmHours} ชั่วโมงก่อนเดินทางกลับ เราส่งเวลารับและจุดนัดพบทาง WhatsApp จากนั้นพาคุณจากเกาะหลีเป๊ะ ผ่านปากบารา (มี SEATOO Pier Host ช่วยประสานจุดต่อรถ) กลับถึงสนามบินหาดใหญ่ตรงเวลา`,
+                `${PRODUCT.returnConfirmHours} hours before you leave, we send your pickup time and meeting point on WhatsApp. Then we take you from Koh Lipe via Pak Bara (coordinated by our SEATOO Pier Host) back to Hat Yai airport on schedule.`,
               )}
             </p>
           </div>

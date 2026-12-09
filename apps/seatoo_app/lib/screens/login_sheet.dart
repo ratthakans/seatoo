@@ -59,6 +59,22 @@ class _LoginSheetState extends State<_LoginSheet> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Future<void> _resend() async {
+    final app = AppScope.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      _mode = await app.api.requestOtp(_phone.text.trim());
+      _otp.clear();
+    } on ApiException catch (e) {
+      setState(() => _error = errorText(e, app));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -66,7 +82,7 @@ class _LoginSheetState extends State<_LoginSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -123,15 +139,25 @@ class _LoginSheetState extends State<_LoginSheet> {
                 child: Text(seaLabel(_sent ? 'action.sign_in' : 'action.send_code', thai: app.thai)),
               ),
               if (_sent)
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _sent = false;
-                          _otp.clear();
-                          _error = null;
-                        }),
-                  child: Text(t('Change phone number', 'เปลี่ยนเบอร์โทร')),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: _busy ? null : _resend,
+                      child: Text(t('Resend code', 'ส่งรหัสใหม่')),
+                    ),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _sent = false;
+                              _otp.clear();
+                              _error = null;
+                            }),
+                      child: Text(t('Change phone number', 'เปลี่ยนเบอร์โทร')),
+                    ),
+                  ],
                 ),
             ],
           ),

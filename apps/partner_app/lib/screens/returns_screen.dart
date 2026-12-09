@@ -69,22 +69,31 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     return Column(
       children: [
         Container(
+          width: double.infinity,
           color: SeaColors.surface,
           padding: const EdgeInsets.symmetric(horizontal: SeaSpace.md, vertical: 8),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              ChoiceChip(
-                label: Text(app.t('วันนี้', 'Today')),
-                selected: _date == today,
-                onSelected: (_) => _setDate(today),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    label: Text(app.t('วันนี้', 'Today')),
+                    selected: _date == today,
+                    onSelected: (_) => _setDate(today),
+                  ),
+                  ChoiceChip(
+                    label: Text(app.t('พรุ่งนี้', 'Tomorrow')),
+                    selected: _date == tomorrow,
+                    onSelected: (_) => _setDate(tomorrow),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: Text(app.t('พรุ่งนี้', 'Tomorrow')),
-                selected: _date == tomorrow,
-                onSelected: (_) => _setDate(tomorrow),
-              ),
-              const Spacer(),
               Text(
                 '${thaiDate(_date)} · ${day?.pax ?? 0} ${app.t('ท่าน', 'pax')}',
                 style: SeaType.style(SeaType.small, weight: FontWeight.w600, color: SeaColors.navy),

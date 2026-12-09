@@ -45,7 +45,8 @@ test("island guide has the 4 sections (V-4)", async ({ request }) => {
 test("routes: Koh Lipe live, wave-2 islands soon; other islands can't be booked yet (I-1)", async ({ request }) => {
   const { routes } = await (await request.get("/api/v1/routes")).json();
   expect(routes.find((r: { id: string }) => r.id === "lipe").status).toBe("live");
-  expect(routes.filter((r: { wave: number }) => r.wave === 2)).toHaveLength(6);
+  expect(routes.filter((r: { wave: number }) => r.wave === 2)).toHaveLength(7);
+  expect(routes.find((r: { id: string }) => r.id === "chang")?.zones.map((z: { id: string }) => z.id)).toContain("kai-bae");
   expect((await request.get("/api/v1/eligibility?route=kood")).status()).toBe(409);
   expect((await request.get("/api/v1/eligibility?route=samui")).status()).toBe(400);
   const sea = await (await request.get("/api/v1/sea?route=tao")).json();

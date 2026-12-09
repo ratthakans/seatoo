@@ -471,7 +471,15 @@ export function ResortBooking({
               </span>
             </label>
 
-            {formError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
+            {formError && (
+              <p
+                role="alert"
+                aria-live="assertive"
+                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"
+              >
+                {formError}
+              </p>
+            )}
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <Button

@@ -35,8 +35,8 @@ export function organizationLd(base: string, lang: Lang): Json {
     image: abs(base, "/images/hero-lipe.jpg"),
     description: loc(
       {
-        th: "ไปทะเล ไม่ต้องคิดเอง — รถและเรือจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงหน้าหาดบนเกาะหลีเป๊ะ พร้อม SEATOO Host ทุกจุดต่อ",
-        en: "The sea, sorted — van and boat from Hat Yai airport via Pak Bara pier to the beach on Koh Lipe, with a SEATOO Host at every hand-off.",
+        th: "ไปทะเล ไม่ต้องคิดเอง — รถตู้ Gate 4 Auto-Dispatch และสปีดโบ๊ทจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา (SEATOO Pier Host) ถึงหน้าหาดบนเกาะหลีเป๊ะ",
+        en: "The sea, sorted — Gate 4 Auto-Dispatch van and speedboat from Hat Yai airport via Pak Bara pier (SEATOO Pier Host) to the beach on Koh Lipe.",
       },
       lang,
     ),

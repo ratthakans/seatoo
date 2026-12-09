@@ -87,46 +87,93 @@ export function AdminConsole({ user }: { user: User | null }) {
         <h1 className="text-2xl font-bold text-slate-900">Operations Console</h1>
       </div>
 
-      {/* Live Operations KPI Strip */}
+      {/* B-6: Never mask failed Ops Bookings fetch as "0 / All clear" */}
+      {ops.error && (
+        <Card role="alert" className="flex flex-wrap items-center justify-between gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <span className="flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+            {t("โหลดข้อมูลการจองไม่สำเร็จ — ตัวเลข KPI ด้านล่างยังไม่พร้อมใช้งาน", "Could not load bookings — KPI figures below are unavailable.")}
+          </span>
+          <Button size="sm" variant="outline" onClick={() => void ops.reload()}>
+            {t("ลองใหม่", "Retry")}
+          </Button>
+        </Card>
+      )}
+
+      {/* Live Operations KPI Strip (cards double as B-7 quick-jumps on mobile 375px) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{t("ผู้โดยสารวันนี้", "Today's guests")}</span>
-            <Users className="h-4 w-4 text-brand-700" />
-          </div>
-          <p className="mt-1.5 text-2xl font-bold text-brand-900 tabular">{ops.rows ? kpi.todayPax : "…"}</p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular">{ops.rows ? `${kpi.todayCount} ${t("บุ๊กกิ้งยืนยัน", "confirmed")}` : "—"}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{t("รอจัดรถ Gate 4", "Unassigned vans")}</span>
-            <CarFront className={`h-4 w-4 ${kpi.needVan > 0 ? "text-amber-600" : "text-emerald-600"}`} />
-          </div>
-          <p className={`mt-1.5 text-2xl font-bold tabular ${kpi.needVan > 0 ? "text-amber-700" : "text-brand-900"}`}>
-            {ops.rows ? kpi.needVan : "…"}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {kpi.needVan > 0 ? t("ไปที่แท็บรถตู้ Gate 4", "Assign in Gate 4 Vans") : t("จัดรถครบแล้ว", "All vans assigned")}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{t("รอชำระเงิน", "Pending payment")}</span>
-            <Clock className="h-4 w-4 text-slate-400" />
-          </div>
-          <p className="mt-1.5 text-2xl font-bold text-brand-900 tabular">{ops.rows ? kpi.pendingPay : "…"}</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">{t("ล็อกที่นั่ง 30 นาที", "30-min seat hold")}</p>
-        </Card>
-        <Card className={`p-4 ${lateRefunds > 0 ? "border-red-200 bg-red-50/60" : ""}`}>
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{t("ต้องคืนเงินด่วน", "Refunds queue")}</span>
-            <AlertTriangle className={`h-4 w-4 ${lateRefunds > 0 ? "text-red-600" : "text-emerald-600"}`} />
-          </div>
-          <p className={`mt-1.5 text-2xl font-bold tabular ${lateRefunds > 0 ? "text-red-700" : "text-brand-900"}`}>{lateRefunds}</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {lateRefunds > 0 ? t("จ่ายหลังหมดเวลาล็อก", "Paid after hold expired") : t("ไม่มีรายการค้าง", "All clear")}
-          </p>
-        </Card>
+        <button type="button" onClick={() => setTab("bookings")} className="text-left">
+          <Card className="h-full p-4 transition hover:border-brand-300">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>{t("ผู้โดยสารวันนี้", "Today's guests")}</span>
+              <Users className="h-4 w-4 text-brand-700" />
+            </div>
+            <p className="mt-1.5 text-2xl font-bold text-brand-900 tabular">{ops.error ? "—" : ops.rows ? kpi.todayPax : "…"}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500 tabular">
+              {ops.error ? t("ไม่ทราบ (โหลดไม่สำเร็จ)", "Unavailable") : ops.rows ? `${kpi.todayCount} ${t("บุ๊กกิ้งยืนยัน", "confirmed")}` : "—"}
+            </p>
+          </Card>
+        </button>
+        <button type="button" onClick={() => setTab("dispatch")} className="text-left">
+          <Card className="h-full p-4 transition hover:border-brand-300">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>{t("รอจัดรถ Gate 4", "Unassigned vans")}</span>
+              <CarFront className={`h-4 w-4 ${ops.error ? "text-slate-400" : kpi.needVan > 0 ? "text-amber-600" : "text-emerald-600"}`} />
+            </div>
+            <p
+              className={`mt-1.5 text-2xl font-bold tabular ${ops.error ? "text-slate-400" : kpi.needVan > 0 ? "text-amber-700" : "text-brand-900"}`}
+            >
+              {ops.error ? "—" : ops.rows ? kpi.needVan : "…"}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {ops.error
+                ? t("ไม่ทราบ (โหลดไม่สำเร็จ)", "Unavailable")
+                : !ops.rows
+                  ? "—"
+                  : kpi.needVan > 0
+                    ? t("ไปที่แท็บรถตู้ Gate 4", "Assign in Gate 4 Vans")
+                    : t("จัดรถครบแล้ว", "All vans assigned")}
+            </p>
+          </Card>
+        </button>
+        <button type="button" onClick={() => setTab("bookings")} className="text-left">
+          <Card className="h-full p-4 transition hover:border-brand-300">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>{t("รอชำระเงิน", "Pending payment")}</span>
+              <Clock className="h-4 w-4 text-slate-400" />
+            </div>
+            <p className="mt-1.5 text-2xl font-bold text-brand-900 tabular">{ops.error ? "—" : ops.rows ? kpi.pendingPay : "…"}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {ops.error ? t("ไม่ทราบ (โหลดไม่สำเร็จ)", "Unavailable") : t("ล็อกที่นั่ง 30 นาที", "30-min seat hold")}
+            </p>
+          </Card>
+        </button>
+        <button type="button" onClick={() => setTab("refunds")} className="text-left">
+          <Card
+            className={`h-full p-4 transition hover:border-brand-300 ${!ops.error && lateRefunds > 0 ? "border-red-200 bg-red-50/60" : ""}`}
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>{t("ต้องคืนเงินด่วน", "Refunds queue")}</span>
+              <AlertTriangle
+                className={`h-4 w-4 ${ops.error ? "text-slate-400" : lateRefunds > 0 ? "text-red-600" : "text-emerald-600"}`}
+              />
+            </div>
+            <p
+              className={`mt-1.5 text-2xl font-bold tabular ${ops.error ? "text-slate-400" : lateRefunds > 0 ? "text-red-700" : "text-brand-900"}`}
+            >
+              {ops.error ? "—" : ops.summary ? lateRefunds : "…"}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {ops.error
+                ? t("ไม่ทราบ (โหลดไม่สำเร็จ)", "Unavailable")
+                : !ops.summary
+                  ? "—"
+                  : lateRefunds > 0
+                    ? t("จ่ายหลังหมดเวลาล็อก", "Paid after hold expired")
+                    : t("ไม่มีรายการค้าง", "All clear")}
+            </p>
+          </Card>
+        </button>
       </div>
 
       {lateRefunds > 0 && (

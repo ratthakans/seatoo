@@ -43,6 +43,8 @@ class _BookScreenState extends State<BookScreen> {
   String? _returnBoat;
   final Set<String> _selectedAddOns = {};
   bool _pdpa = false;
+  bool _pdpaError = false;
+  final _pdpaKey = GlobalKey();
   bool _busy = false;
   String? _error;
 
@@ -154,8 +156,22 @@ class _BookScreenState extends State<BookScreen> {
 
   Future<void> _submit() async {
     final app = AppScope.of(context);
+    // A-9: Validate PDPA consent before sending a network request, show inline error & scroll directly to checkbox.
+    if (!_pdpa) {
+      setState(() {
+        _pdpaError = true;
+        _error = seaErrorText('pdpa_required', thai: app.thai);
+      });
+      final ctx = _pdpaKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 260), alignment: 0.4);
+      }
+      showSnack(context, seaErrorText('pdpa_required', thai: app.thai), error: true);
+      return;
+    }
     setState(() {
       _busy = true;
+      _pdpaError = false;
       _error = null;
     });
     try {
@@ -246,17 +262,25 @@ class _BookScreenState extends State<BookScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                baht(_quote!.total),
-                                style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  baht(_quote!.total),
+                                  maxLines: 1,
+                                  style: SeaType.style(SeaType.title, weight: FontWeight.w800, color: SeaColors.navy),
+                                ),
                               ),
                               Text(
                                 t('$_pax pax · round trip · held 30 min', '$_pax ท่าน · ไป–กลับ · กันที่นั่ง 30 นาที'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 10),
                         FilledButton(
                           key: const Key('submit'),
                           style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
@@ -625,33 +649,61 @@ class _BookScreenState extends State<BookScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    CheckboxListTile(
-                      key: const Key('pdpa'),
-                      contentPadding: EdgeInsets.zero,
-                      value: _pdpa,
-                      onChanged: (v) => setState(() => _pdpa = v ?? false),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
-                        t(
-                          'I agree to the Terms and Privacy Policy, and to sharing passenger names and ID numbers with the Marine Department and transfer operators.',
-                          'ยอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว และยินยอมให้ส่งรายชื่อและเลขบัตรผู้โดยสารแก่กรมเจ้าท่าและผู้ให้บริการรถ–เรือ',
-                        ),
-                        style: SeaType.style(SeaType.small),
-                      ),
-                      subtitle: Wrap(
-                        spacing: 12,
+                    Container(
+                      key: _pdpaKey,
+                      decoration: _pdpaError
+                          ? BoxDecoration(
+                              color: SeaColors.danger.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(SeaRadius.md),
+                              border: Border.all(color: SeaColors.danger),
+                            )
+                          : null,
+                      padding: _pdpaError ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4) : EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextButton(
-                            onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/terms')),
-                            child: Text(t('Terms', 'เงื่อนไข')),
+                          CheckboxListTile(
+                            key: const Key('pdpa'),
+                            contentPadding: EdgeInsets.zero,
+                            value: _pdpa,
+                            onChanged: (v) => setState(() {
+                              _pdpa = v ?? false;
+                              if (_pdpa) _pdpaError = false;
+                            }),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              t(
+                                'I agree to the Terms and Privacy Policy, and to sharing passenger names and ID numbers with the Marine Department and transfer operators.',
+                                'ยอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว และยินยอมให้ส่งรายชื่อและเลขบัตรผู้โดยสารแก่กรมเจ้าท่าและผู้ให้บริการรถ–เรือ',
+                              ),
+                              style: SeaType.style(SeaType.small),
+                            ),
+                            subtitle: Wrap(
+                              spacing: 12,
+                              children: [
+                                TextButton(
+                                  onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/terms')),
+                                  child: Text(t('Terms', 'เงื่อนไข')),
+                                ),
+                                TextButton(
+                                  onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/privacy')),
+                                  child: Text(t('Privacy', 'ความเป็นส่วนตัว')),
+                                ),
+                              ],
+                            ),
                           ),
-                          TextButton(
-                            onPressed: () => launchUrl(Uri.parse('${app.api.baseUrl}/privacy')),
-                            child: Text(t('Privacy', 'ความเป็นส่วนตัว')),
-                          ),
+                          if (_pdpaError)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 12, bottom: 6),
+                              child: Text(
+                                seaErrorText('pdpa_required', thai: app.thai),
+                                style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.danger),
+                              ),
+                            ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 6),
                     Text(
                       t(
                         'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site. Free date change ≥48 h prior.',

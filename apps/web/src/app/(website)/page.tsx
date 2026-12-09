@@ -268,7 +268,10 @@ export default async function HomePage() {
                     `Arrival Sync: ฟร้อนท์รู้ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง`,
                     `Arrival Sync: your front desk hears about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive`,
                   ),
-                  t("SEATOO Host ดูแลแขกทุกจุดต่อ ตั้งแต่สนามบินหาดใหญ่", "A SEATOO Host looks after guests at every hand-off from Hat Yai airport"),
+                  t(
+                    "Gate 4 Auto-Dispatch ส่งข้อมูลรถตู้ถึงแขกอัตโนมัติ + Pier Host ดูแลที่ท่าเรือปากบารา",
+                    "Gate 4 Auto-Dispatch van tracking + SEATOO Pier Host welcoming guests at Pak Bara pier",
+                  ),
                   t(
                     "Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",
                     "The Seamless Arrival Guarantee when an eligible flight is delayed",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -48,6 +48,21 @@ export function Header() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen && !menuOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (mobileOpen) {
+        setMobileOpen(false);
+        mobileBtnRef.current?.focus();
+      }
+      if (menuOpen) setMenuOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, menuOpen]);
 
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", { method: "POST" });
@@ -222,10 +237,13 @@ export function Header() {
           )}
 
           <button
+            ref={mobileBtnRef}
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-linen xl:hidden"
             aria-label="menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -234,7 +252,11 @@ export function Header() {
 
       {/* Mobile & Tablet menu */}
       {mobileOpen && (
-        <div className="animate-slide-up border-t border-stone-hairline bg-white px-4 py-3 shadow-card xl:hidden">
+        <nav
+          id="mobile-nav-menu"
+          aria-label={t("เมนูหลัก", "Main navigation")}
+          className="animate-slide-up border-t border-stone-hairline bg-white px-4 py-3 shadow-card xl:hidden"
+        >
           <div className="flex flex-col gap-1">
             {navLinks.map((n) => {
               const active = pathname === n.href || (n.href !== "/" && pathname.startsWith(n.href));
@@ -260,7 +282,7 @@ export function Header() {
               {t("จองรับ–ส่ง HDY ↔ หลีเป๊ะ", "Book HDY ↔ Koh Lipe transfer")}
             </Link>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

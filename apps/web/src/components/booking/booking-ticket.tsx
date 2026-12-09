@@ -276,11 +276,25 @@ function AutoDispatchCard({ booking: b, onUpdated }: { booking: GuestBooking; on
     try {
       const res = await conciergeApi.gateFeedback(b.code, { feedback, phone: b.contact.phone });
       onUpdated(res.booking);
-      setNote(
-        feedback === "met_driver"
-          ? t("บันทึกเรียบร้อย ขอให้เดินทางปลอดภัยครับ", "Confirmed — have a smooth ride to Pak Bara!")
-          : t("แจ้งทีมปฏิบัติการด่วนแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที", "Ops alerted — our team is reaching out on WhatsApp right now."),
-      );
+      if (feedback === "met_driver") {
+        setNote(t("บันทึกเรียบร้อย ขอให้เดินทางปลอดภัยครับ", "Confirmed — have a smooth ride to Pak Bara!"));
+      } else if (res.opsNotified) {
+        setNote(
+          res.alreadyAlerted
+            ? t(
+                "เราส่งแจ้งทีมปฏิบัติการไปแล้วเมื่อสักครู่ ทีมกำลังติดต่อกลับ หากด่วนโทรหรือทัก WhatsApp ด้านล่างได้ทันที",
+                "Ops was already alerted moments ago and is reaching out. For urgent help, call or message WhatsApp below.",
+              )
+            : t("แจ้งทีมปฏิบัติการด่วนแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที", "Ops alerted — our team is reaching out on WhatsApp right now."),
+        );
+      } else {
+        setNote(
+          t(
+            "บันทึกคำขอแล้ว แต่ยังส่งแจ้งทีมอัตโนมัติไม่สำเร็จ — กรุณาโทรหรือทัก WhatsApp ทีมฉุกเฉินด้านล่างทันทีครับ",
+            "Request recorded, but instant Ops alert could not be delivered — please call or message our WhatsApp desk below right away.",
+          ),
+        );
+      }
     } catch (e) {
       setNote(errorText(e instanceof ApiError ? e.code : "server_error", lang));
     } finally {

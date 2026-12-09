@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect } from "react";
+import { cloneElement, forwardRef, isValidElement, useEffect, useId } from "react";
 import Link from "next/link";
 import { Loader2, Minus, Plus, Star, X } from "lucide-react";
 
@@ -144,13 +144,34 @@ export function Select({ className, children, ...rest }: React.SelectHTMLAttribu
   );
 }
 
-export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
+export function Field({
+  label,
+  error,
+  hint,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  error?: string;
+  hint?: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  const autoId = useId();
+  const childProps = isValidElement<{ id?: string; "aria-invalid"?: boolean }>(children) ? children.props : undefined;
+  const fieldId = htmlFor ?? childProps?.id ?? autoId;
+  const control =
+    isValidElement<{ id?: string; "aria-invalid"?: boolean }>(children) && !childProps?.id
+      ? cloneElement(children, { id: fieldId, ...(error ? { "aria-invalid": true } : {}) })
+      : children;
   return (
     <div>
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={fieldId}>{label}</Label>
+      {control}
       {error ? (
-        <p className="mt-1.5 text-xs text-red-600">{error}</p>
+        <p role="alert" className="mt-1.5 text-xs text-red-600">
+          {error}
+        </p>
       ) : hint ? (
         <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
       ) : null}

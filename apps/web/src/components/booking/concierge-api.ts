@@ -107,10 +107,13 @@ export const conciergeApi = {
   pay: (code: string, body: { method: PayMethod }) =>
     call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
   gateFeedback: (code: string, body: { feedback: "met_driver" | "needs_help"; phone?: string }) =>
-    call<{ booking: GuestBooking }>(`/api/v1/bookings/${encodeURIComponent(code)}/gate-feedback`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
+    call<{ booking: GuestBooking; opsNotified?: boolean; alreadyAlerted?: boolean }>(
+      `/api/v1/bookings/${encodeURIComponent(code)}/gate-feedback`,
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+    ),
   driverMagicRun: (token: string) =>
     call<{
       code: string;

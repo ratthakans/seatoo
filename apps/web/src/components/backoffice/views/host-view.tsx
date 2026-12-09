@@ -115,7 +115,16 @@ export function HostView({ user }: { user: User | null }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-brand-900 p-5 text-white">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">SEATOO Host</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">SEATOO Host</p>
+          <a
+            href="#host-returns"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white transition hover:bg-white/25"
+          >
+            <Ship className="h-3.5 w-3.5" />
+            {t("ขากลับ (Going back)", "Going back")}
+          </a>
+        </div>
         <h1 className="mt-1 text-2xl font-bold">{fmtDate(date, lang, { weekday: true })}</h1>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Stat label={t("ผู้โดยสาร", "Travellers")} value={rows ? String(pax) : "…"} />
@@ -205,7 +214,9 @@ export function HostView({ user }: { user: User | null }) {
         </Card>
       )}
 
-      <HostReturns />
+      <div id="host-returns" className="scroll-mt-20">
+        <HostReturns />
+      </div>
 
       <div className="space-y-3">
         <CasesHeader

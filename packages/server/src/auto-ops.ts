@@ -306,27 +306,34 @@ export async function recordGuestGateFeedback(
   bookingCode: string,
   feedback: "met_driver" | "needs_help",
   proof: { userId?: string; phone?: string },
-): Promise<ConciergeBooking> {
+): Promise<{ booking: ConciergeBooking; opsNotified: boolean; alreadyAlerted: boolean }> {
   if (feedback !== "met_driver" && feedback !== "needs_help") throw new BookingError("invalid_dispatch_event");
-  const booking = await mutateDb((db) => {
+  const { booking, shouldPush, alreadyAlerted } = await mutateDb((db) => {
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
     if (!b) throw new BookingError("not_found", 404);
     const owner = (proof.userId && b.userId === proof.userId) || samePhone(proof.phone, b.contact.phone);
     if (!owner) throw new BookingError("phone_mismatch", 403);
     const now = nowIso();
     b.telemetry ??= {};
-    if (feedback === "met_driver") b.telemetry.guestMetDriverAt = now;
-    else b.telemetry.guestNeedsHelpAt = now;
-    return b;
+    if (feedback === "met_driver") {
+      b.telemetry.guestMetDriverAt ??= now;
+      return { booking: b, shouldPush: false, alreadyAlerted: false };
+    }
+    const prevMs = b.telemetry.guestNeedsHelpAt ? Date.parse(b.telemetry.guestNeedsHelpAt) : 0;
+    const recent = prevMs > 0 && Date.now() - prevMs < 5 * 60 * 1000;
+    b.telemetry.guestNeedsHelpAt = now;
+    return { booking: b, shouldPush: !recent, alreadyAlerted: recent };
   });
 
-  if (feedback === "needs_help") {
-    pushLine(
+  let opsNotified = alreadyAlerted;
+  if (shouldPush) {
+    const res = await pushLine(
       process.env.OPS_LINE_TO,
       `[URGENT Gate 4] แขกแจ้งยังไม่เจอคนขับ: ${booking.code} คุณ${booking.contact.name} (${booking.contact.phone}) · ไฟลท์ ${booking.flight.code} · คนขับ: ${booking.dispatch?.driverName ?? "ยังไม่ระบุ"}`,
-    ).catch(() => {});
+    ).catch(() => ({ sent: false, provider: "error" }));
+    opsNotified = res.sent;
   }
-  return booking;
+  return { booking, opsNotified, alreadyAlerted };
 }
 
 // ---------------------------------------------------------------------------

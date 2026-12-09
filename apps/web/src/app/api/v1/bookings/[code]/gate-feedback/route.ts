@@ -10,11 +10,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   const user = await requestUser(req);
   try {
-    const booking = await recordGuestGateFeedback(code, body.feedback as "met_driver" | "needs_help", {
+    const res = await recordGuestGateFeedback(code, body.feedback as "met_driver" | "needs_help", {
       userId: user?.id,
       phone: body.phone ?? user?.phone,
     });
-    return NextResponse.json({ booking: publicBooking(booking) });
+    return NextResponse.json({
+      booking: publicBooking(res.booking),
+      opsNotified: res.opsNotified,
+      alreadyAlerted: res.alreadyAlerted,
+    });
   } catch (e) {
     return apiError(e);
   }

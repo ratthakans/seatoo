@@ -57,14 +57,31 @@ export async function createPartnerLead(input: LeadInput): Promise<PartnerLead |
     message: clip(input.message, 2000) || undefined,
     status: "new",
   };
-  await mutateDb((db) => {
+  const emailLower = email.toLowerCase();
+  const resortLower = resort.toLowerCase();
+  const saved = await mutateDb((db) => {
+    // P-31: Deduplicate repeated applications for the same resort + email while still open in Ops queue.
+    const existing = db.partnerLeads.find(
+      (l) =>
+        (l.status === "new" || l.status === "contacted") && l.email.toLowerCase() === emailLower && l.resort.toLowerCase() === resortLower,
+    );
+    if (existing) {
+      if (lead.message) existing.message = lead.message;
+      if (lead.phone) existing.phone = lead.phone;
+      if (lead.rooms) existing.rooms = lead.rooms;
+      existing.intent = lead.intent;
+      return { lead: existing, isNew: false };
+    }
     db.partnerLeads.unshift(lead);
+    return { lead, isNew: true };
   });
-  pushLine(
-    process.env.OPS_LINE_TO,
-    `[SEATOO Lead] ${lead.resort} (${lead.rooms ?? "?"} ห้อง) · ${lead.contact} · ${lead.email} · ${lead.intent.toUpperCase()}`,
-  ).catch(() => {});
-  return lead;
+  if (saved.isNew) {
+    pushLine(
+      process.env.OPS_LINE_TO,
+      `[SEATOO Lead] ${saved.lead.resort} (${saved.lead.rooms ?? "?"} ห้อง) · ${saved.lead.contact} · ${saved.lead.email} · ${saved.lead.intent.toUpperCase()}`,
+    ).catch(() => {});
+  }
+  return saved.lead;
 }
 
 export async function listPartnerLeads() {
