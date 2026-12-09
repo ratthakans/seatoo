@@ -6,7 +6,8 @@ import type { ConciergeBooking } from "@seatoo/domain/concierge";
 import { fmtDate, fmtDateTime, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { Badge, Button, Card } from "@/components/shared/ui";
-import { apiErrorText } from "@/components/backoffice/status";
+
+import { LoadErrorCard } from "@/components/backoffice/views/load-error";
 import { canRefund } from "@/components/backoffice/refund";
 import type { OpsRow } from "@/components/backoffice/views/ops-bookings";
 import { RefundDialog } from "@/components/backoffice/views/refund-dialog";
@@ -36,20 +37,20 @@ export function LateRefundsPanel({
         <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
           <Undo2 className="h-4 w-4 text-red-600" />
           {t("ต้องคืนเงิน (จ่ายหลังหมดเวลาจอง)", "Refunds due (paid after the hold expired)")}
-          <Badge tone={late.length ? "danger" : "neutral"}>{late.length}</Badge>
+          {!error && rows && <Badge tone={late.length ? "danger" : "neutral"}>{late.length}</Badge>}
         </h2>
         <Button size="sm" variant="ghost" loading={loading} onClick={onReload}>
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
-      {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
+      {error && <LoadErrorCard error={error} onRetry={onReload} />}
       <p className="text-xs text-slate-500">
         {t(
           "ลูกค้าชำระเงินหลังที่นั่งถูกปล่อยและไฟลต์เต็มแล้ว — กดคืนเงินเต็มจำนวน (คืนผ่าน Stripe ทันที) แล้วแจ้งลูกค้า",
           "The guest paid after their seats were released and the flight had filled up — refund in full here (sent through Stripe right away), then contact the guest.",
         )}
       </p>
-      {rows === null && !error ? (
+      {error ? null : rows === null ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
       ) : late.length === 0 ? (
         <Card className="p-5 text-sm text-slate-600">{t("ไม่มีรายการที่ต้องคืนเงิน", "Nothing to refund.")}</Card>

@@ -125,10 +125,31 @@ test("GL-2: the orders API refuses a non-bookable item with 409", async ({ reque
   expect(body.notBookable).toEqual(["lipe-4-island-inner-snorkel"]);
 });
 
-test("v10.1 Contextual White-Label on /r/[resort] hides competitor hotels while offering sea activities", async ({ page }) => {
+test("R-10: /r/[resort] doesn't present an unsigned resort as a partner — it sends guests to /book", async ({ page }) => {
   await page.goto("/r/idyllic-concept");
-  await expect(page.getByText(/กิจกรรมแนะนำระหว่างพักที่|SEA EXPERIENCES FROM/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /ทริปดำน้ำ 4 เกาะโซนใน|4-Island Inner Reef Snorkel/ })).toBeVisible();
-  // Zero competitor resort links inside the white-label add-on section
-  await expect(page.locator('a[href="/item/stay-akira-lipe"]')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/book$/);
+  await expect(page.getByText(/แขกของ|For guests of|กิจกรรมแนะนำระหว่างพักที่|SEA EXPERIENCES FROM/)).toHaveCount(0);
+});
+
+test("R-10: /explore stay cards never link to /r/<resort> and show no unsigned room price", async ({ page }) => {
+  await page.goto("/explore?kind=stay");
+  const stays = page.locator("main a[data-stay-card]");
+  expect(await stays.count()).toBeGreaterThan(0);
+  await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(/ห้องพักราคาอ้างอิง|Room reference price/);
+  await expect(stays.first()).toHaveAttribute("href", /^\/item\//);
+});
+
+test("R-9: home hero and /explore header lead with the transfer and make no unbacked claims", async ({ page }) => {
+  for (const [path, id] of [
+    ["/", "home-hero"],
+    ["/explore", "explore-head"],
+  ] as const) {
+    await page.goto(path);
+    const main = page.getByTestId(id);
+    await expect(main, path).toContainText(/หาดใหญ่.*ปากบารา.*เกาะหลีเป๊ะ|Hat Yai.*Pak Bara.*Koh Lipe/);
+    await expect(main, path).not.toContainText(
+      /VIP|Fast-Track|skip the line|Best seller|ยอดนิยม|Vetted|vetted|one cart, one checkout|UNIFIED TRIP CART|Maldives|verified driver|LIVE FLIGHT TRACKING|Arrival Sync|\+\d+ pts/,
+    );
+  }
 });

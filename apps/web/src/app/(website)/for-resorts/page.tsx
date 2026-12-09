@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "For resorts",
-  description: `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, get real-time Arrival Sync at the front desk, and earn ${PRODUCT.commissionPct}% commission with zero admin.`,
+  description: `For boutique resorts on Koh Lipe: offer your guests a hosted Hat Yai airport-to-resort transfer, hear from the SEATOO team before guests arrive, and earn ${PRODUCT.commissionPct}% commission with zero admin.`,
 };
 
 export default async function ForResortsPage() {
@@ -20,16 +20,16 @@ export default async function ForResortsPage() {
       icon: Star,
       title: t("ปกป้องคะแนนรีวิว", "Protect your review scores"),
       body: t(
-        "การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลด้วยระบบ Auto-Dispatch Gate 4 + SEATOO Pier Host ที่ปากบารา + 100% Cashless หางยาวโป๊ะ และ Seamless Arrival Guarantee",
-        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO runs Auto-Dispatch at HDY Gate 4, a dedicated Pier Host at Pak Bara, 100% cashless pontoon handovers, and the Seamless Arrival Guarantee.",
+        "การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลด้วยรถตู้รับที่ Gate 4 + SEATOO Pier Host ที่ปากบารา + ค่าหางยาวหน้าโป๊ะรวมในราคา และ Seamless Arrival Guarantee",
+        "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO runs the van from HDY Gate 4, a Pier Host at Pak Bara, the pontoon longtail included in the price, and the Seamless Arrival Guarantee.",
       ),
     },
     {
       icon: BellRing,
-      title: t("Arrival Sync สำหรับฟร้อนท์", "Arrival Sync for your front desk"),
+      title: t("ฟร้อนท์รู้ก่อนแขกถึง", "Your front desk hears first"),
       body: t(
-        `ฟร้อนท์ได้รับแจ้งแบบเรียลไทม์ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง และรู้ทันทีถ้าแขกถูกเลื่อนรอบ ไม่ต้องโทรตามหรือเดาเวลา`,
-        `Your front desk gets a real-time heads-up about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive — and knows straight away if they've been moved to a later boat. No chasing, no guessing.`,
+        "ทีม SEATOO แจ้งฟร้อนท์ของคุณเมื่อแขกใกล้ถึง และแจ้งถ้าแขกถูกเลื่อนรอบเรือ ไม่ต้องโทรตามหรือเดาเวลา",
+        "The SEATOO team lets your front desk know when guests are close — and if they've been moved to a later boat. No chasing, no guessing.",
       ),
     },
     {
@@ -68,8 +68,8 @@ export default async function ForResortsPage() {
       icon: BellRing,
       title: t("3. ใส่ลิงก์ในอีเมลยืนยัน", "3. Add it to your confirmation emails"),
       body: t(
-        "แขกจองการเดินทางเอง คุณได้รับ Arrival Sync และคอมมิชชั่น",
-        "Guests book their transfer themselves; you get Arrival Sync and commission.",
+        "แขกจองการเดินทางเอง ทีม SEATOO แจ้งฟร้อนท์ก่อนแขกถึง และคุณได้คอมมิชชั่น",
+        "Guests book their transfer themselves; the SEATOO team tells your front desk before they arrive, and you earn commission.",
       ),
     },
   ];

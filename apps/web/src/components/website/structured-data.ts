@@ -4,6 +4,7 @@ import { loc } from "@seatoo/domain/format";
 import { JOURNAL_CATEGORIES, type JournalArticle } from "@seatoo/domain/journal";
 import type { Lang } from "@seatoo/domain/types";
 import { verifiedRating } from "./catalog-display";
+import { lipePhoto } from "./island-status";
 import type { FaqItem } from "./home-faq-data";
 
 /**
@@ -40,8 +41,8 @@ export function organizationLd(base: string, lang: Lang): Json {
     image: abs(base, "/images/hero-lipe.jpg"),
     description: loc(
       {
-        th: "ไปทะเล ไม่ต้องคิดเอง — รถตู้ Gate 4 Auto-Dispatch และสปีดโบ๊ทจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา (SEATOO Pier Host) ถึงหน้าหาดบนเกาะหลีเป๊ะ",
-        en: "The sea, sorted — Gate 4 Auto-Dispatch van and speedboat from Hat Yai airport via Pak Bara pier (SEATOO Pier Host) to the beach on Koh Lipe.",
+        th: "ไปทะเล ไม่ต้องคิดเอง — รถตู้จาก Gate 4 และสปีดโบ๊ทจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา (SEATOO Pier Host) ถึงหน้าหาดบนเกาะหลีเป๊ะ",
+        en: "The sea, sorted — van from Gate 4 and speedboat from Hat Yai airport via Pak Bara pier (SEATOO Pier Host) to the beach on Koh Lipe.",
       },
       lang,
     ),
@@ -110,7 +111,7 @@ export function articleLd(article: JournalArticle, base: string, lang: Lang): Js
     "@type": "Article",
     headline: loc(article.title, lang),
     description: loc(article.excerpt, lang),
-    image: [abs(base, article.image)],
+    image: [abs(base, lipePhoto(article.image))],
     datePublished: article.publishedAt,
     dateModified: article.publishedAt,
     inLanguage: langTag(lang),

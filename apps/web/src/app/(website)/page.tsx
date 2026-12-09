@@ -25,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   const title = t("SEATOO — ไปทะเล ไม่ต้องคิดเอง · หาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "SEATOO — The sea, sorted · Hat Yai → Pak Bara → Koh Lipe");
   const description = t(
-    `รถตู้ Gate 4 Auto-Dispatch และสปีดโบ๊ทจากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา (SEATOO Pier Host) ถึงหน้าหาดเกาะหลีเป๊ะ ${thb(PRODUCT.priceThb)} ต่อคน ไป–กลับ จ่ายจบ 100% Cashless พร้อม Arrival Guarantee`,
-    `Gate 4 Auto-Dispatch van and speedboat from Hat Yai airport via Pak Bara pier (SEATOO Pier Host) to Koh Lipe — ${thb(PRODUCT.priceThb)} per person, round trip, 100% cashless with Seamless Arrival Guarantee.`,
+    `รถตู้รับที่ Gate 4 สนามบินหาดใหญ่ ผ่านท่าเรือปากบารา (SEATOO Pier Host) ต่อสปีดโบ๊ทถึงเกาะหลีเป๊ะ จองตามเที่ยวบินของคุณ ${thb(PRODUCT.priceThb)} ต่อคน ไป–กลับ พร้อม Seamless Arrival Guarantee`,
+    `Van from Hat Yai airport Gate 4 via Pak Bara pier (SEATOO Pier Host) and speedboat to Koh Lipe, booked with your flight — ${thb(PRODUCT.priceThb)} per person, round trip, with the Seamless Arrival Guarantee.`,
   );
   return {
     title: { absolute: title },
@@ -42,29 +42,29 @@ export default async function HomePage() {
   const pillars: Feature[] = [
     {
       icon: Plane,
-      kicker: "01 · LIVE FLIGHT TRACKING",
-      title: t("เราติดตามเที่ยวบินของคุณ", "We watch your flight"),
+      kicker: "01 · BOOKED WITH YOUR FLIGHT",
+      title: t("จองตามเที่ยวบินของคุณ", "Booked around your flight"),
       desc: t(
-        "ระบบติดตามเที่ยวบินขาเข้าหาดใหญ่ตั้งแต่ก่อนออกเดินทาง ถ้าล่าช้า เราจัดรอบใหม่ให้ก่อนคุณลงจอด",
-        "We track your inbound HDY flight from departure. If it slips, we re-plan your van and boat before you land.",
+        "กรอกเลขเที่ยวบินที่ลงหาดใหญ่ เราเช็กให้ตอนจองว่าทันเรือรอบไหน ถ้าเที่ยวบินเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp",
+        "Enter your flight into Hat Yai and we check which boat it makes when you book. If your flight changes, the SEATOO team tells you on WhatsApp.",
       ),
     },
     {
       icon: UserRound,
-      kicker: "02 · AUTO-DISPATCH & PIER HOST",
-      title: t("Gate 4 อัตโนมัติ + Host ที่ท่าเรือ", "Auto-Dispatch at Gate 4 + Pier Host"),
+      kicker: "02 · GATE 4 & PIER HOST",
+      title: t("รถตู้ที่ Gate 4 + Host ที่ท่าเรือ", "Van at Gate 4 + Pier Host"),
       desc: t(
-        "ส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp อัตโนมัติ พร้อม SEATOO Host ต้อนรับและออกบอร์ดดิ้งพาสที่ท่าเรือปากบารา (Counter B)",
-        "Driver name, van plate and Gate 4 pin sent automatically on WhatsApp, with our SEATOO Host welcoming you at Pak Bara pier (Counter B).",
+        "ทีม SEATOO แจ้งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp พร้อม SEATOO Host ต้อนรับที่ท่าเรือปากบารา (Counter B)",
+        "The SEATOO team sends your driver's name, van plate and Gate 4 meeting point on WhatsApp, and our SEATOO Host meets you at Pak Bara pier (Counter B).",
       ),
     },
     {
       icon: BellRing,
-      kicker: "03 · ARRIVAL SYNC",
-      title: t("รีสอร์ตรู้ก่อนคุณถึง", "Your resort knows you're coming"),
+      kicker: "03 · TO YOUR BEACH",
+      title: t("ถึงหน้าหาดที่คุณพัก", "To the beach where you stay"),
       desc: t(
-        `ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนถึง เราแจ้งฟร้อนท์รีสอร์ตแบบเรียลไทม์ ห้องพร้อม เครื่องดื่มต้อนรับพร้อม`,
-        `About ${PRODUCT.arrivalSyncMinutes} minutes out, we ping your resort's front desk in real time so they're ready when you walk in.`,
+        "สปีดโบ๊ทถึงเกาะหลีเป๊ะ ต่อเรือหางยาวหน้าโป๊ะ (รวมในราคาแล้ว) ไปหาดที่คุณพัก ทีม SEATOO แจ้งคุณทาง WhatsApp ถ้ามีอะไรเปลี่ยน",
+        "Speedboat to Koh Lipe, then the pontoon longtail (included) to your beach. The SEATOO team tells you on WhatsApp if anything changes.",
       ),
     },
     {
@@ -95,7 +95,10 @@ export default async function HomePage() {
         <div className="mx-auto flex min-h-[78vh] w-full max-w-6xl flex-col justify-end px-4 pb-10 pt-20 sm:px-6 sm:pb-14 sm:pt-28">
           <div className="max-w-3xl space-y-5 text-white">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3.5 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-md">
-              {t("ตั๋วรถ–เรือ · ที่พักริมทะเล · ดำน้ำ & กิจกรรม · เกาะหลีเป๊ะ", "Transfers · Island Stays · Diving & Sea Trips · Koh Lipe")}
+              {t(
+                "รถ–เรือ หาดใหญ่ → เกาะหลีเป๊ะ · ที่พักและทริปทะเล สอบถามทาง WhatsApp",
+                "Hat Yai → Koh Lipe transfer · Stays & sea trips: ask on WhatsApp",
+              )}
             </p>
 
             <h1 className="text-5xl font-bold tracking-[-0.03em] sm:text-7xl sm:leading-[1.02]">
@@ -112,8 +115,8 @@ export default async function HomePage() {
             <p className="text-xl font-semibold tracking-tight text-white/95 sm:text-2xl">
               {keepWords(
                 t(
-                  "รวมตั๋วรถ–เรือ ที่พักริมทะเล และทริปดำน้ำไว้ในตะกร้าเดียว จ่ายครั้งเดียวจบ",
-                  "Airport transfers, coastal stays & vetted sea trips — one cart, one checkout, guaranteed.",
+                  "สนามบินหาดใหญ่ → ท่าเรือปากบารา → เกาะหลีเป๊ะ จองตามเที่ยวบินของคุณ",
+                  "Hat Yai airport → Pak Bara pier → Koh Lipe, booked with your flight.",
                 ),
               )}
             </p>
@@ -122,8 +125,8 @@ export default async function HomePage() {
               <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
                 {keepWords(
                   t(
-                    "รถตู้ Gate 4 Auto-Dispatch, สปีดโบ๊ท และเรือหางยาว Cashless ในราคาเดียวไป–กลับ ติดตามเที่ยวบินสด มี SEATOO Host ต้อนรับที่ท่าเรือปากบารา และรับประกันการเดินทางถึงเกาะ",
-                    "Gate 4 Auto-Dispatch van, speedboat and 100% cashless longtail in one round-trip price — with live flight tracking, our SEATOO Pier Host at Pak Bara, and a guarantee that you reach the island.",
+                    "รถตู้รับที่ Gate 4, สปีดโบ๊ท และเรือหางยาวหน้าโป๊ะ ในราคาเดียวไป–กลับ มี SEATOO Host ที่ท่าเรือปากบารา ทีม SEATOO แจ้งคุณทาง WhatsApp และมี Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",
+                    "Van from Gate 4, speedboat and pontoon longtail in one round-trip price — our SEATOO Host at Pak Bara, updates from the SEATOO team on WhatsApp, and the Seamless Arrival Guarantee when an eligible flight is delayed.",
                   ),
                 )}
               </p>
@@ -143,7 +146,7 @@ export default async function HomePage() {
               href="/explore"
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
             >
-              {t("สำรวจทริปดำน้ำ · ที่พัก · ตั๋วเรือ", "Explore Sea Trips · Stays · Boats")}
+              {t("ดูรถ–เรือ ที่พัก และทริปทะเล", "See transfers, stays & sea trips")}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -195,13 +198,13 @@ export default async function HomePage() {
       <section className="border-y border-stone-hairline bg-linen py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <PhotoSectionHead
-            kicker={t("SEATOO MARKETPLACE · ครบจบเรื่องทะเล", "SEATOO SEA & ISLAND MARKETPLACE")}
-            title={t("เลือกเกาะ แล้วเลือกตั๋วรถ–เรือ ที่พัก และทริปดำน้ำได้เลย", "Pick your island — book transfers, stays & sea trips")}
+            kicker={t("รถ–เรือ · ที่พัก · ทริปทะเล", "TRANSFERS · STAYS · SEA TRIPS")}
+            title={t("จองรถ–เรือได้เลย ที่พักและทริปทะเลถามเราก่อน", "Book the transfer now — ask us about stays & sea trips")}
             lead={t(
-              "เริ่มจากเลือกเกาะที่อยากไป แล้วกรองดูตั๋วรถ–เรือสนามบิน ที่พักติดหาด หรือทริปดำน้ำ ล่องเรือหางยาวที่คัดสรรแล้ว",
-              "Choose your island first to explore verified airport transfers, beachfront stays, and vetted snorkeling, diving & private boat trips.",
+              "รถ–เรือหาดใหญ่ → เกาะหลีเป๊ะ จองและจ่ายออนไลน์ได้ตอนนี้ ที่พักและทริปดำน้ำยังจองออนไลน์ไม่ได้ สอบถามทาง WhatsApp",
+              "The Hat Yai → Koh Lipe transfer is bookable online now. Stays and snorkelling trips can't be booked online yet — ask us on WhatsApp.",
             )}
-            link={{ href: "/explore", text: t("เปิดหน้า Marketplace เต็มรูปแบบ", "Open full Marketplace") }}
+            link={{ href: "/explore", text: t("ดูทั้งหมด", "See everything") }}
           />
           <MarketplaceExplorer lang={lang} />
           <Link
@@ -265,12 +268,8 @@ export default async function HomePage() {
                 {[
                   t("ไม่มีงานเพิ่ม: ทีมไม่ต้องรับเงิน ไม่ต้องประสานรถ–เรือ", "Zero admin: no payments to take, no van or boat to arrange"),
                   t(
-                    `Arrival Sync: ฟร้อนท์รู้ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนแขกถึง`,
-                    `Arrival Sync: your front desk hears about ${PRODUCT.arrivalSyncMinutes} minutes before guests arrive`,
-                  ),
-                  t(
-                    "Gate 4 Auto-Dispatch ส่งข้อมูลรถตู้ถึงแขกอัตโนมัติ + Pier Host ดูแลที่ท่าเรือปากบารา",
-                    "Gate 4 Auto-Dispatch van tracking + SEATOO Pier Host welcoming guests at Pak Bara pier",
+                    "ทีม SEATOO แจ้งแขกทาง WhatsApp เรื่องรถตู้ที่ Gate 4 + Pier Host ดูแลที่ท่าเรือปากบารา",
+                    "The SEATOO team keeps guests posted on WhatsApp about the Gate 4 van + our Pier Host at Pak Bara pier",
                   ),
                   t(
                     "Seamless Arrival Guarantee เมื่อเที่ยวบินที่เข้าเงื่อนไขล่าช้า",

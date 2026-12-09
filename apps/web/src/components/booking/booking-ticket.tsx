@@ -196,10 +196,10 @@ export function BookingTicket({ code }: { code: string }) {
         <ul className="space-y-1.5 text-sm text-slate-700">
           {CONCIERGE.included.map((x, idx) => {
             const text =
-              idx === 3 && !resort
+              idx === 3
                 ? t(
-                    "ติดตามเที่ยวบินอัตโนมัติ + ทีม SEATOO Ops ประสานส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
-                    "Live flight tracking + SEATOO Ops arrival coordination to your beach on Koh Lipe",
+                    "ทีม SEATOO ประสานการรับส่งถึงหน้าหาดบนเกาะหลีเป๊ะ และแจ้งคุณทาง WhatsApp",
+                    "The SEATOO team coordinates your arrival to your beach on Koh Lipe and keeps you posted on WhatsApp",
                   )
                 : l(x);
             return (
@@ -307,7 +307,7 @@ function AutoDispatchCard({ booking: b, onUpdated }: { booking: GuestBooking; on
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold text-slate-900">
           <CarFront className="h-4 w-4 text-brand-700" />
-          {t("Auto-Dispatch · จุดรับสนามบินหาดใหญ่", "Auto-Dispatch · HDY Airport Pickup")}
+          {t("รถตู้ · จุดรับสนามบินหาดใหญ่", "Van · HDY airport pickup")}
         </h2>
         <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
           {label(`dispatch.${status}`, lang)}

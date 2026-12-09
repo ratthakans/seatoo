@@ -1,72 +1,52 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seatoo_partner/ui.dart';
 
 import 'fake_api.dart';
 
 void main() {
-  testWidgets('Driver sees Gate 4 runs and records 1-tap pickup milestone (M-4, v8.0)', (tester) async {
-    final today = bangkokToday();
-    var status = 'assigned';
+  testWidgets('Driver is sent to the trip link: no runs list, no step buttons (owner 2026-12-09)', (tester) async {
+    resetDevice(token: 'drv-token');
     final server = FakeServer({
       'GET /me': (_, _) => {'user': userJson('driver', name: 'เอกชัย')},
-      'GET /driver/runs': (_, _) => {
-        'date': today,
-        'pax': 2,
-        'runs': [
-          {
-            'direction': 'to_pier',
-            'date': today,
-            'boat': '13:30',
-            'pax': 2,
-            'bookings': [
-              {
-                'code': 'ST-DRV1',
-                'leadName': 'Alex',
-                'pax': 2,
-                'flight': {'code': 'FD3102', 'scheduledArrival': '08:05'},
-                'checkedIn': status == 'picked_up' || status == 'arrived_pier',
-                'guaranteeStatus': null,
-                'dispatch': {
-                  'driverName': 'เอกชัย',
-                  'vanPlate': 'ฮฉ 4821 สงขลา',
-                  'vanTime': '08:45',
-                  'pickupPoint': 'Gate 4',
-                  'status': status,
-                },
-              },
-            ],
-          },
-        ],
-      },
-      'POST /driver/events': (_, body) {
-        status = body['event'] as String;
-        return {'ok': true, 'bookingCode': body['bookingCode'], 'status': status, 'pierWelcomeSent': false};
-      },
     });
-
-    resetDevice(token: 'drv-token');
     final state = await launchApp(tester, server);
 
-    expect(find.textContaining('Alex'), findsOneWidget);
-    expect(find.text('1. ถึง Gate 4'), findsOneWidget);
+    expect(find.byKey(const Key('driver-link')), findsOneWidget);
+    expect(find.text(seaErrorText('use_driver_link', thai: true)), findsOneWidget);
+    expect(find.textContaining('LINE'), findsOneWidget);
+    expect(server.calls('GET', '/driver/runs'), isEmpty);
+    expect(find.textContaining('Gate 4 รอรับ'), findsNothing);
 
-    // M-6: Step 2 stays disabled until Step 1 ("1. ถึง Gate 4") is completed
-    await tester.tap(find.text('2. รับขึ้นรถแล้ว'));
+    // English too.
+    await tester.tap(find.text('EN'));
     await tester.pumpAndSettle();
-    expect(server.calls('POST', '/driver/events'), isEmpty);
+    expect(find.text(seaErrorText('use_driver_link', thai: false)), findsOneWidget);
 
-    await tester.tap(find.text('1. ถึง Gate 4'));
-    await tester.pumpAndSettle();
+    await closeApp(tester, state);
+  });
 
-    expect(server.calls('POST', '/driver/events').length, 1);
-    expect(status, 'at_gate_4');
+  testWidgets('A role the app does not know gets "no access", not the driver screen', (tester) async {
+    resetDevice(token: 'op-token');
+    final server = FakeServer({
+      'GET /me': (_, _) => {'user': userJson('operator', name: 'Dive Shop')},
+    });
+    final state = await launchApp(tester, server);
 
-    // Step 2 is now unlocked after Step 1 completes
-    await tester.tap(find.text('2. รับขึ้นรถแล้ว'));
-    await tester.pumpAndSettle();
-    expect(server.calls('POST', '/driver/events').length, 2);
-    expect(status, 'picked_up');
+    expect(state.user, isNotNull);
+    expect(find.byKey(const Key('no-access')), findsOneWidget);
+    expect(find.byKey(const Key('driver-link')), findsNothing);
+    expect(find.text(seaErrorText('forbidden', thai: true)), findsOneWidget);
 
+    await closeApp(tester, state);
+  });
+
+  testWidgets('Login screen no longer advertises Sea Operator or driver tools', (tester) async {
+    resetDevice();
+    final state = await launchApp(tester, FakeServer({}));
+    expect(find.text('ผู้ประกอบการเรือ/ดำน้ำ'), findsNothing);
+    expect(find.text('Sea Operator'), findsNothing);
+    expect(find.text('คนขับ Gate 4'), findsNothing);
     await closeApp(tester, state);
   });
 }

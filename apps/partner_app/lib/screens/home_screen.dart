@@ -4,8 +4,8 @@ import 'package:seatoo_api/seatoo_api.dart';
 import '../app_state.dart';
 import '../ui.dart';
 import 'cases_screen.dart';
-import 'driver_screen.dart';
 import 'host_today_screen.dart';
+import 'no_access_screen.dart';
 import 'resort_screen.dart';
 import 'returns_screen.dart';
 import 'vouchers_screen.dart';
@@ -29,25 +29,25 @@ class _Tab {
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
 
+  /// One main tool per role (owner, 2026-12-09): Pier Host works here; drivers use the trip link;
+  /// resort desks use the Backoffice (read-only arrivals here); admin tabs are for support only.
+  /// Vouchers stay hidden for Hosts and resorts until a boat/dive operator is signed (R-11).
   List<_Tab> _tabs(User u, AppState app) => switch (u.role) {
     UserRole.pier => [
       _Tab(app.t('วันนี้', 'Today'), Icons.directions_boat, const HostTodayScreen()),
-      _Tab(app.t('ตั๋ว QR', 'Vouchers'), Icons.qr_code_scanner, const VouchersScreen()),
       _Tab(app.t('ขากลับ', 'Returns'), Icons.swap_horiz, const ReturnsScreen()),
       _Tab(app.t('เคส Guarantee', 'Cases'), Icons.support_agent, const CasesScreen()),
     ],
     UserRole.admin => [
       _Tab(app.t('วันนี้', 'Today'), Icons.directions_boat, const HostTodayScreen()),
-      _Tab(app.t('ตั๋ว QR', 'Vouchers'), Icons.qr_code_scanner, const VouchersScreen()),
       _Tab(app.t('ขากลับ', 'Returns'), Icons.swap_horiz, const ReturnsScreen()),
       _Tab(app.t('เคส Guarantee', 'Cases'), Icons.support_agent, const CasesScreen()),
       _Tab(app.t('รีสอร์ต', 'Resort'), Icons.hotel, const ResortScreen(adminPicker: true)),
-    ],
-    UserRole.resort => [
-      _Tab(app.t('แขกที่กำลังมา', 'Arrivals'), Icons.hotel, const ResortScreen()),
       _Tab(app.t('ตั๋ว QR', 'Vouchers'), Icons.qr_code_scanner, const VouchersScreen()),
     ],
-    _ => [_Tab(app.t('งานวันนี้', 'Runs'), Icons.local_taxi, const DriverScreen())],
+    UserRole.resort => [_Tab(app.t('แขกที่กำลังมา', 'Arrivals'), Icons.hotel, const ResortScreen())],
+    UserRole.driver => [_Tab(app.t('คนขับ Gate 4', 'Gate 4 driver'), Icons.link, const DriverLinkScreen())],
+    _ => [_Tab(app.t('ไม่มีสิทธิ์', 'No access'), Icons.lock_outline, const NoAccessScreen())],
   };
 
   Future<void> _openAccountSheet(BuildContext context, AppState app) async {

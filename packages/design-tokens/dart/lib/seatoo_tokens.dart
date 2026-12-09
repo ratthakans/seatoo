@@ -239,6 +239,8 @@ const Map<String, ({String en, String th})> _strings = {
   'error.item_not_bookable': (en: 'Some items in your cart can\'t be booked yet. Remove them, or ask us on WhatsApp.', th: 'บางรายการในตะกร้ายังจองไม่ได้ ลบรายการนั้นออก หรือสอบถามทาง WhatsApp'),
   'action.ask_whatsapp': (en: 'Ask on WhatsApp', th: 'สอบถามทาง WhatsApp'),
   'error.use_booking_flow': (en: 'Book the airport–island transfer on the booking page (it needs your flight).', th: 'จองรถ+เรือจากสนามบินได้ที่หน้าจอง (ต้องใส่เที่ยวบิน)'),
+  'error.use_driver_link': (en: 'Drivers record each step with the link SEATOO sends for that trip.', th: 'คนขับบันทึกงานผ่านลิงก์ที่ SEATOO ส่งให้ในแต่ละเที่ยว'),
+  'error.driver_inactive': (en: 'This driver is switched off. Choose another driver.', th: 'คนขับคนนี้ปิดใช้งานอยู่ เลือกคนขับคนอื่น'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

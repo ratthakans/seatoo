@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONCIERGE } from "@seatoo/domain/concierge";
 import { JOURNAL_ARTICLES } from "@seatoo/domain/journal";
 import { HOME_FAQS } from "./home-faq-data";
+import { lipePhoto } from "./island-status";
 import { articleLd, faqLd, organizationLd, orgId, serializeJsonLd, transferOfferLd } from "./structured-data";
 
 const BASE = "https://example.test";
@@ -103,7 +104,8 @@ describe("articleLd", () => {
       expect(ld.headline).toBe(a.title.th);
       expect(ld.datePublished).toBe(a.publishedAt);
       expect(ld.url).toBe(`${BASE}/journal/${encodeURIComponent(a.slug)}`);
-      expect((ld.image as string[])[0]).toBe(`${BASE}${a.image}`);
+      // R-10: never another island's photo for a Koh Lipe article.
+      expect((ld.image as string[])[0]).toBe(`${BASE}${lipePhoto(a.image)}`);
       expect(ld.inLanguage).toBe("th");
     }
     expect(articleLd(JOURNAL_ARTICLES[0], BASE, "en").headline).toBe(JOURNAL_ARTICLES[0].title.en);

@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Clock, Info, MapPin, ShieldCheck, Star, X } from "luc
 import { loc } from "@seatoo/domain/format";
 import { findCatalogItem, listCatalog } from "@seatoo/domain/marketplace";
 import { addDays } from "@seatoo/domain/clock";
+import { CONCIERGE } from "@seatoo/domain/concierge";
 import { routeById } from "@seatoo/domain/routes";
 import { today } from "@seatoo/server/db";
 import { listReviewsForItem, withVerifiedRatings } from "@seatoo/server/reviews";
@@ -15,6 +16,7 @@ import { Img, Rating } from "@/components/shared/ui";
 import { canBook, verifiedRating } from "@/components/website/catalog-display";
 import { ItemDetailBookingCard } from "@/components/website/item-detail-client";
 import { ItemEnquireCard } from "@/components/website/item-enquire-card";
+import { catalogPhoto } from "@/components/website/island-status";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,14 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
   // GL-1: stars only from SEATOO verified reviews (≥ 5) — the domain item never carries a rating.
   const [item] = await withVerifiedRatings([found]);
   const rating = verifiedRating(item);
+  // R-10: only photos of this place — no borrowed copies for stays, no other island for Koh Lipe items,
+  // and the Koh Lipe hero is a filler only for Koh Lipe items.
+  const rawPhotos = [
+    ...(item.gallery.length > 0 ? item.gallery : [item.image]),
+    item.image,
+    ...(item.routeId === "lipe" ? ["/images/hero-lipe.jpg"] : []),
+  ];
+  const photos = [...new Set(rawPhotos.map((src) => catalogPhoto(item, src)).filter((src): src is string => !!src))];
   const bookable = canBook(item);
 
   const { lang, t } = await getT();
@@ -116,10 +126,10 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
         {/* Photo Gallery */}
         <div className="mb-10 grid gap-3 sm:grid-cols-12">
           <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-brand-900 sm:col-span-8">
-            <Img priority src={item.gallery[0] ?? item.image} alt={loc(item.title, lang)} className="h-full w-full" />
+            {photos[0] && <Img priority src={photos[0]} alt={loc(item.title, lang)} className="h-full w-full" />}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:col-span-4 sm:grid-cols-1">
-            {(item.gallery.slice(1, 3).length > 0 ? item.gallery.slice(1, 3) : [item.image, "/images/hero-lipe.jpg"]).map((src, idx) => (
+            {photos.slice(1, 3).map((src, idx) => (
               <div key={idx} className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-linen sm:aspect-auto sm:h-full">
                 <Img src={src} alt="" className="h-full w-full" />
               </div>
@@ -143,16 +153,16 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
               </ul>
             </section>
 
-            {/* Smart 5-day Park Pass Reassurance */}
+            {/* R-9: park fee is paid on site — no "5-day pass / pay once" promise (not verified). */}
             {item.usesParkPass && (
               <div className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 text-sm text-brand-900">
                 <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
                 <div>
-                  <p className="font-bold">{t("สิทธิบัตรอุทยานตะรุเตา 5 วัน (ไม่เสียซ้ำ!)", "5-Day Tarutao Park Pass (Pay Once!)")}</p>
+                  <p className="font-bold">{t("ค่าธรรมเนียมอุทยานแห่งชาติตะรุเตา", "Tarutao National Park fee")}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-brand-800">
                     {t(
-                      "ค่าธรรมเนียมอุทยานฯ (คนไทย ฿40 / ต่างชาติ ฿200) ชำระเพียงครั้งเดียวตอนเข้าเกาะ และนำบัตรใบเดิมใช้เข้าทริปดำน้ำทุกวันได้ฟรีตลอด 5 วันครับ",
-                      "The Tarutao National Park fee (฿200 intl / ฿40 Thai) is paid once on arrival and covers every snorkeling & diving trip for 5 consecutive days.",
+                      `ไม่รวมในราคา ชำระหน้างานตามระเบียบอุทยาน (คนไทย ฿${CONCIERGE.parkFeeThaiOnSite} / ต่างชาติ ฿${CONCIERGE.parkFeeIntlOnSite})`,
+                      `Not included — paid on site under park rules (Thai ฿${CONCIERGE.parkFeeThaiOnSite} / international ฿${CONCIERGE.parkFeeIntlOnSite}).`,
                     )}
                   </p>
                 </div>
@@ -231,7 +241,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
                     {t(`รีวิวจากผู้เดินทางจริง (${guestReviews.length})`, `Verified Traveller Reviews (${guestReviews.length})`)}
                   </h2>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                    {t("ยืนยันจากตั๋ว QR จริง", "100% Verified Bookings")}
+                    {t("จากผู้ที่ใช้ตั๋ว QR แล้ว", "From guests who used their QR pass")}
                   </span>
                 </div>
                 <div className="space-y-3">
@@ -280,7 +290,13 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
                   className="group overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:shadow-pop"
                 >
                   <div className="relative aspect-[16/10] bg-linen">
-                    <Img src={r.image} alt={loc(r.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
+                    {catalogPhoto(r, r.image) && (
+                      <Img
+                        src={catalogPhoto(r, r.image)!}
+                        alt={loc(r.title, lang)}
+                        className="h-full w-full transition duration-500 group-hover:scale-105"
+                      />
+                    )}
                   </div>
                   <div className="p-4">
                     <p className="line-clamp-1 font-bold text-neutral-900 group-hover:text-brand-700">{loc(r.title, lang)}</p>

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/waiting_screen.dart';
 import 'ui.dart';
 
 void main() {
@@ -49,6 +50,8 @@ class _Root extends StatelessWidget {
         child: Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
-    return app.user == null ? const LoginScreen() : HomeScreen(user: app.user!);
+    if (app.user != null) return HomeScreen(user: app.user!);
+    if (app.waitingForSignal) return const WaitingForSignalScreen();
+    return const LoginScreen();
   }
 }

@@ -218,8 +218,8 @@ export function AccountTrips() {
           body={
             tab === "upcoming"
               ? t(
-                  "จองผ่านลิงก์จากรีสอร์ตของคุณ หรือเช็กเที่ยวบินก่อนว่าทันเรือรอบที่เรารับประกัน",
-                  "Book through your resort's link, or check your flight first to see which guaranteed boat it makes.",
+                  "จองรถ–เรือที่หน้าจอง หรือเช็กเที่ยวบินก่อนว่าทันเรือรอบที่เรารับประกัน",
+                  "Book on the booking page, or check your flight first to see which guaranteed boat it makes.",
                 )
               : undefined
           }

@@ -9,7 +9,8 @@ import { findResort } from "@seatoo/domain/resorts";
 import { useT } from "@/components/shared/providers";
 import { Badge, Button, Card, Input, Select } from "@/components/shared/ui";
 import { StatusBadge } from "@/components/backoffice/status-badge";
-import { apiErrorText, bookingLabel, guaranteeLabel } from "@/components/backoffice/status";
+import { bookingLabel, guaranteeLabel } from "@/components/backoffice/status";
+import { LoadErrorCard } from "@/components/backoffice/views/load-error";
 import {
   BOOKING_STATUSES,
   RECENT_DAYS,
@@ -109,14 +110,14 @@ export function OpsBookingsPanel({
         </div>
       </div>
 
-      {shownError && <p className="text-sm text-red-700">{apiErrorText(shownError, lang)}</p>}
+      {shownError && <LoadErrorCard error={shownError} onRetry={reloadAll} />}
       {searching && (
         <p className="text-xs text-slate-500" data-testid="ops-search-pending">
           {t("กำลังค้นหาการจองทั้งหมด…", "Searching all bookings…")}
         </p>
       )}
 
-      {rows === null && !error ? (
+      {shownError ? null : rows === null ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
       ) : shown.length === 0 ? (
         <Card className="p-5 text-sm text-slate-600">{t("ไม่พบการจอง", "No bookings found.")}</Card>

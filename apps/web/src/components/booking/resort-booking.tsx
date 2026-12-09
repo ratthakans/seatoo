@@ -222,12 +222,12 @@ export function ResortBooking({
             <p className="mt-1 text-sm text-slate-600">
               {resortName
                 ? t(
-                    `รถตู้ Auto-Dispatch รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา พาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
-                    `Auto-Dispatch van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to ${resortName} on Koh Lipe.`,
+                    `รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา พาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
+                    `Van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to ${resortName} on Koh Lipe.`,
                   )
                 : t(
-                    "รถตู้ Auto-Dispatch รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา ส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
-                    "Auto-Dispatch van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to your beach on Koh Lipe.",
+                    "รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา ส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
+                    "Van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to your beach on Koh Lipe.",
                   )}
             </p>
           </div>
@@ -282,10 +282,10 @@ export function ResortBooking({
                   <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
                     {quote.product.included.map((x, idx) => {
                       const text =
-                        idx === 3 && !resortSlug
+                        idx === 3
                           ? t(
-                              "ติดตามเที่ยวบินอัตโนมัติ + ทีม SEATOO Ops ประสานส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
-                              "Live flight tracking + SEATOO Ops arrival coordination to your beach on Koh Lipe",
+                              "ทีม SEATOO ประสานการรับส่งถึงหน้าหาดบนเกาะหลีเป๊ะ และแจ้งคุณทาง WhatsApp",
+                              "The SEATOO team coordinates your arrival to your beach on Koh Lipe and keeps you posted on WhatsApp",
                             )
                           : l(x);
                       return (
@@ -410,8 +410,8 @@ export function ResortBooking({
               hint={
                 resortSlug
                   ? t(
-                      "ใช้ประสานการรับเมื่อถึงเกาะกับฟร้อนท์รีสอร์ตที่เชื่อมต่อ LINE ไว้ หรือกับทีม SEATOO Ops",
-                      "Helps coordinate your arrival with the resort front desk if connected to LINE, or with SEATOO Ops.",
+                      "ทีม SEATOO ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะกับฟร้อนท์รีสอร์ต",
+                      "The SEATOO team uses this to coordinate your arrival with the resort front desk.",
                     )
                   : t("ทีม SEATOO Ops ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ", "The SEATOO Ops team uses this information to coordinate your arrival.")
               }

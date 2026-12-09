@@ -1,15 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:seatoo_partner/ui.dart';
 
 import 'fake_api.dart';
 
 void main() {
-  testWidgets('partner operator loads marketplace QR vouchers and redeems 1-tap', (tester) async {
-    resetDevice(token: 'tok-pier');
+  testWidgets('admin (support) redeems a voucher only after confirming (R-11)', (tester) async {
+    resetDevice(token: 'tok-admin');
     var redeemed = false;
 
     final server = FakeServer({
-      'GET /me': (_, _) => {'user': userJson('pier', name: 'Pak Bara Host')},
+      'GET /me': (_, _) => {'user': userJson('admin', name: 'Ops Admin')},
       'GET /ops/bookings': (_, _) => {
         'rows': <Object>[],
         'total': 0,
@@ -82,8 +83,19 @@ void main() {
     expect(find.text('SO-TEST99-AC1'), findsOneWidget);
     expect(find.text('ทริปดำน้ำ 4 เกาะโซนใน'), findsOneWidget);
 
-    // Tap 1-tap Redeem button
+    // Redeem asks first; backing out sends nothing.
     await tester.tap(find.byKey(const Key('redeem-SO-TEST99-AC1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('voucher-confirm')), findsOneWidget);
+    await tester.tap(find.text(seaLabel('action.back', thai: true)));
+    await tester.pumpAndSettle();
+    expect(server.calls('POST', '/ops/vouchers/SO-TEST99-AC1/redeem'), isEmpty);
+    expect(redeemed, isFalse);
+
+    // Confirm → redeemed.
+    await tester.tap(find.byKey(const Key('redeem-SO-TEST99-AC1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voucher-confirm')));
     await tester.pumpAndSettle();
 
     expect(redeemed, isTrue);

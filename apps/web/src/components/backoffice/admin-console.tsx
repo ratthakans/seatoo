@@ -9,6 +9,7 @@ import { Button, Card, EmptyState, Tabs } from "@/components/shared/ui";
 import { DelayLogPanel, ForceMajeurePanel, OpsGuaranteeCases, type FmBookingRow } from "@/components/backoffice/ops-guarantee";
 import { bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { LateRefundsPanel } from "@/components/backoffice/views/admin-panels";
+import { SHOW_MARKETPLACE_TABS } from "@/components/backoffice/flags";
 import { AutoDispatchPanel, AutoOpsOverviewPanel } from "@/components/backoffice/views/auto-ops-panels";
 import { MarketplaceCatalogPanel, MarketplacePayoutsPanel } from "@/components/backoffice/views/marketplace-ops-panel";
 import { OpsBookingsPanel } from "@/components/backoffice/views/ops-bookings-panel";
@@ -30,7 +31,8 @@ export function AdminConsole({ user }: { user: User | null }) {
   const { t } = useT();
   const { openAuth } = useAuthModal();
 
-  const [tab, setTab] = useState<ConsoleTab>("guarantee");
+  // Gate 4 Vans + Bookings are the daily work, so they come first (owner 2026-12-09).
+  const [tab, setTab] = useState<ConsoleTab>("dispatch");
 
   // D-3 (c): concierge bookings come from GET /api/v1/ops/bookings (all statuses), loaded once for every tab.
   // P-22: only recent trips (not finished before today − 30 days); the Bookings tab searches older ones on the server.
@@ -196,13 +198,13 @@ export function AdminConsole({ user }: { user: User | null }) {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
-            { value: "marketplace", label: t("Marketplace & การเงิน", "Marketplace Ledger") },
-            { value: "catalog", label: t("สินค้า & Margin", "Catalog & Quotas") },
-            { value: "autoops", label: t("Auto-Ops & Gate 2", "Auto-Ops & Gate 2") },
             { value: "dispatch", label: t("รถตู้ Gate 4", "Gate 4 Vans") },
-            { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: lateRefunds },
-            { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: ops.rows?.length },
+            { value: "bookings", label: t("การจองทั้งหมด", "Bookings"), count: ops.error ? undefined : ops.rows?.length },
+            { value: "guarantee", label: t("เคสการันตี", "Guarantee cases") },
+            { value: "refunds", label: t("ต้องคืนเงิน", "Refunds due"), count: ops.error ? undefined : lateRefunds },
+            { value: "autoops", label: t("Auto-Ops & Gate 2", "Auto-Ops & Gate 2") },
+            ...(SHOW_MARKETPLACE_TABS ? [{ value: "marketplace" as const, label: t("Marketplace & การเงิน", "Marketplace Ledger") }] : []),
+            { value: "catalog", label: t("สินค้า & Margin", "Catalog & Quotas") },
             { value: "applications", label: t("ใบสมัครพาร์ทเนอร์", "Partner applications") },
             { value: "accounts", label: t("บัญชีทีมงาน", "Staff & partner accounts") },
             { value: "delays", label: t("บันทึกดีเลย์", "Delay log") },
@@ -237,11 +239,11 @@ export function AdminConsole({ user }: { user: User | null }) {
 
       {tab === "autoops" && <AutoOpsOverviewPanel />}
 
-      {tab === "marketplace" && <MarketplacePayoutsPanel />}
+      {SHOW_MARKETPLACE_TABS && tab === "marketplace" && <MarketplacePayoutsPanel />}
 
       {tab === "catalog" && <MarketplaceCatalogPanel />}
 
-      {tab === "dispatch" && <AutoDispatchPanel rows={ops.rows} onReload={ops.reload} />}
+      {tab === "dispatch" && <AutoDispatchPanel rows={ops.rows} error={ops.error} onReload={ops.reload} />}
 
       {tab === "refunds" && <LateRefundsPanel rows={ops.rows} error={ops.error} loading={ops.loading} onReload={ops.reload} />}
 

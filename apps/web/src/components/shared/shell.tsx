@@ -298,8 +298,8 @@ export function Footer() {
             <SeatooLogo variant="dark" size="sm" />
             <p className="text-sm leading-relaxed text-slate-600">
               {t(
-                "ระบบต้อนรับส่วนหน้าจากสนามบินหาดใหญ่ถึงหน้าหาดเกาะหลีเป๊ะ — Auto-Dispatch ที่ Gate 4, Pier Host ปากบารา และเรือหางยาว 100% Cashless พร้อม Seamless Arrival Guarantee",
-                "Airport-to-beach hospitality from Hat Yai (HDY) to Koh Lipe — Gate 4 Auto-Dispatch, Pak Bara Pier Host, 100% cashless pontoon longtail, and the Seamless Arrival Guarantee.",
+                "ระบบต้อนรับส่วนหน้าจากสนามบินหาดใหญ่ถึงหน้าหาดเกาะหลีเป๊ะ — รถตู้รับที่ Gate 4, Pier Host ปากบารา และเรือหางยาวส่งถึงหาด พร้อม Seamless Arrival Guarantee",
+                "Airport-to-beach hospitality from Hat Yai (HDY) to Koh Lipe — van from Gate 4, Pak Bara Pier Host, beach longtail, and the Seamless Arrival Guarantee.",
               )}
             </p>
           </div>

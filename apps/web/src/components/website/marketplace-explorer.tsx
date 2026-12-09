@@ -20,6 +20,7 @@ import {
   Waves,
   X,
 } from "lucide-react";
+import { CONCIERGE } from "@seatoo/domain/concierge";
 import { loc } from "@seatoo/domain/format";
 import { listCatalog, type CatalogItem, type CatalogKind } from "@seatoo/domain/marketplace";
 import { ROUTES, type RouteId } from "@seatoo/domain/routes";
@@ -28,7 +29,7 @@ import { useCurrency } from "@/components/shared/providers";
 import { Img, Rating } from "@/components/shared/ui";
 import { canBook, verifiedRating } from "./catalog-display";
 import { EnquireOnWhatsApp } from "./enquire-whatsapp";
-import { ISLAND_PHOTOS, groupRoutes, hasWaitlist, islandStatusLabel, islandStatusStyles } from "./island-status";
+import { ISLAND_PHOTOS, catalogPhoto, groupRoutes, hasWaitlist, islandStatusLabel, islandStatusStyles } from "./island-status";
 import { TransferSearchWidget } from "./transfer-search-widget";
 
 const ISLAND_SEASON: Record<RouteId, { th: string; en: string }> = {
@@ -205,7 +206,13 @@ export function MarketplaceExplorer({
           >
             <Link href={`/item/${item.slug}`} className="group flex flex-1 flex-col sm:flex-row">
               <div className="relative h-44 shrink-0 bg-brand-900 sm:h-auto sm:w-44">
-                <Img src={item.image} alt={loc(item.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
+                {catalogPhoto(item, item.image) && (
+                  <Img
+                    src={catalogPhoto(item, item.image)!}
+                    alt={loc(item.title, lang)}
+                    className="h-full w-full transition duration-500 group-hover:scale-105"
+                  />
+                )}
                 {item.arrivalGuarantee && (
                   <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
                     <ShieldCheck className="h-3 w-3" />
@@ -264,7 +271,7 @@ export function MarketplaceExplorer({
           <h3 className="mt-1 text-xl font-bold text-neutral-900">
             {activeZoneObj
               ? t(`ทริปดำน้ำ & ล่องเรือโซน${loc(activeZoneObj.name, lang)}`, `Diving & boat trips around ${loc(activeZoneObj.name, lang)}`)
-              : t("คัดสรร 1–2 เจ้าที่ดีที่สุดต่อกิจกรรม พร้อมรับประกันสภาพอากาศ", "Vetted local captains & dive centers — with Weather Promise")}
+              : t("ดำน้ำตื้นและล่องเรือ — สอบถามทาง WhatsApp ก่อนจอง", "Snorkelling & boat trips — ask us on WhatsApp first")}
           </h3>
         </div>
         {kind === "all" && (
@@ -288,11 +295,13 @@ export function MarketplaceExplorer({
             >
               <Link href={`/item/${item.slug}`} className="group flex flex-1 flex-col">
                 <div className="relative aspect-[16/10] overflow-hidden bg-brand-900">
-                  <Img
-                    src={item.image}
-                    alt={loc(item.title, lang)}
-                    className="h-full w-full transition duration-700 group-hover:scale-105"
-                  />
+                  {catalogPhoto(item, item.image) && (
+                    <Img
+                      src={catalogPhoto(item, item.image)!}
+                      alt={loc(item.title, lang)}
+                      className="h-full w-full transition duration-700 group-hover:scale-105"
+                    />
+                  )}
                   <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                     {canBook(item) ? (
                       <span
@@ -354,7 +363,8 @@ export function MarketplaceExplorer({
     </div>
   );
 
-  // Pillar 3: Island Stays (Editorial 4:3 Cards + E2E-compatible /r/[slug] links — zero duplicate beach filter)
+  // Pillar 3: Island Stays. R-10: no resort is a signed partner yet, so cards open the stay page (enquire on WhatsApp),
+  // never `/r/<resort>`, and show no unsigned room price. The transfer price comes from CONCIERGE.
   const staysSection = (kind === "all" || kind === "stay") && stays.length > 0 && (
     <div key="stays" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -362,7 +372,7 @@ export function MarketplaceExplorer({
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
             {activeZoneObj
               ? t(`ที่พักติดหาด · ${loc(activeZoneObj.name, lang)}`, `COASTAL STAYS · ${loc(activeZoneObj.name, lang)}`)
-              : t(`ที่พักสายทะเลบน${loc(selected.island, lang)}`, `CURATED COASTAL STAYS ON ${loc(selected.island, lang)}`)}
+              : t(`ที่พักบน${loc(selected.island, lang)}`, `STAYS ON ${loc(selected.island, lang)}`)}
           </p>
           <h3 className="mt-1 text-xl font-bold text-neutral-900">
             {activeZoneObj
@@ -370,7 +380,7 @@ export function MarketplaceExplorer({
                   `รีสอร์ตบน${loc(activeZoneObj.name, lang)} — ส่งตรงถึงหน้าหาด`,
                   `Resorts on ${loc(activeZoneObj.name, lang)} — direct beachfront drop-off`,
                 )
-              : t("พักที่ไหน เราส่งตรงถึงหน้าหาดที่นั่น", "Beachfront villas & dive resorts — direct beach landing")}
+              : t("พักที่ไหนบนเกาะ รถ–เรือของเราไปถึงหาดนั้น", "Wherever you stay, our transfer takes you to that beach")}
           </h3>
         </div>
         {kind === "all" && !activeZoneObj && (
@@ -386,18 +396,20 @@ export function MarketplaceExplorer({
 
       <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
         {stays.map((item) => {
-          const resortSlug = item.resortSlug ?? item.slug.replace(/^stay-/, "");
           const rating = verifiedRating(item);
           return (
             <li key={item.slug} className="w-[78%] shrink-0 snap-start scroll-ml-4 sm:w-auto">
               <div className="group flex flex-col">
-                <Link href={`/r/${encodeURIComponent(resortSlug)}`} className="block" data-resort-card={resortSlug}>
+                <Link href={`/item/${item.slug}`} className="block" data-stay-card={item.slug}>
                   <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-linen">
-                    <Img
-                      src={item.image}
-                      alt={item.title.en}
-                      className="h-full w-full transition duration-700 ease-out group-hover:scale-105"
-                    />
+                    {/* R-10: no photo when the file is a copy of another place (not this resort). */}
+                    {catalogPhoto(item, item.image) && (
+                      <Img
+                        src={catalogPhoto(item, item.image)!}
+                        alt={item.title.en}
+                        className="h-full w-full transition duration-700 ease-out group-hover:scale-105"
+                      />
+                    )}
                     {item.beachLabel && (
                       <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-neutral-800 shadow-sm">
                         <MapPin className="h-3 w-3 text-brand-700" />
@@ -409,12 +421,17 @@ export function MarketplaceExplorer({
                     {rating && <Rating value={rating.value} reviews={rating.reviews} className="text-xs" />}
                     <h4 className="truncate text-base font-semibold text-neutral-900 group-hover:text-brand-700">{item.title.en}</h4>
                     <p className="line-clamp-1 text-xs text-neutral-500">{loc(item.summary, lang)}</p>
-                    <p className="pt-0.5 text-xs font-medium text-neutral-600 tabular">
-                      {canBook(item)
-                        ? t(`ที่พักเริ่ม ${money(item.priceFrom)} / คืน`, `Stay from ${money(item.priceFrom)} / night`)
-                        : t(`ห้องพักราคาอ้างอิง ${money(item.priceFrom)} / คืน`, `Room reference price ${money(item.priceFrom)} / night`)}
+                    {canBook(item) && (
+                      <p className="pt-0.5 text-xs font-medium text-neutral-600 tabular">
+                        {t(`ที่พักเริ่ม ${money(item.priceFrom)} / คืน`, `Stay from ${money(item.priceFrom)} / night`)}
+                      </p>
+                    )}
+                    <p className="text-xs font-semibold text-coral-600 tabular">
+                      {t(
+                        `รถ–เรือจากหาดใหญ่ ${money(CONCIERGE.pricePerPerson)} / คน`,
+                        `Transfer from Hat Yai ${money(CONCIERGE.pricePerPerson)} / person`,
+                      )}
                     </p>
-                    <p className="text-xs font-semibold text-coral-600 tabular">{t("จองรับส่ง ฿3,400 / คน", "Transfer ฿3,400 / person")}</p>
                   </div>
                 </Link>
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-stone-hairline pt-2 text-xs font-semibold">

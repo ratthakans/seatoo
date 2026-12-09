@@ -1,37 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { findStay } from "@seatoo/domain/catalog";
 import { CONCIERGE } from "@seatoo/domain/concierge";
-import {
-  bookingBarHref,
-  DEFAULT_PAX,
-  DIRECT_RESORT_VALUE,
-  PARTNER_RESORT_CARDS,
-  PARTNER_RESORTS,
-  parsePrefill,
-  resortBookingHref,
-} from "./resort-links";
+import * as links from "./resort-links";
+import { bookingBarHref, DEFAULT_PAX, directBookingHref, parsePrefill } from "./resort-links";
 
-describe("PARTNER_RESORTS", () => {
-  it("lists only resorts that /r/[slug] can open", () => {
-    expect(PARTNER_RESORTS.length).toBeGreaterThan(0);
-    for (const r of PARTNER_RESORTS) expect(findStay(r.slug)).toBeTruthy();
-  });
-
-  it("exposes no cost or commission fields", () => {
-    for (const r of PARTNER_RESORTS) expect(Object.keys(r).sort()).toEqual(["beach", "name", "slug"]);
-  });
-});
-
-describe("PARTNER_RESORT_CARDS", () => {
-  it("has a card for every partner resort, in the same order", () => {
-    expect(PARTNER_RESORT_CARDS.map((r) => r.slug)).toEqual(PARTNER_RESORTS.map((r) => r.slug));
-  });
-
-  it("carries only public fields — no room price, cost, commission or made-up rating (GL-1)", () => {
-    for (const r of PARTNER_RESORT_CARDS) {
-      expect(Object.keys(r).sort()).toEqual(["beach", "image", "name", "slug", "summary"]);
-      expect(r.image).toMatch(/^\/images\/.+\.jpg$/);
-    }
+describe("R-10: no unsigned resort is offered as a partner", () => {
+  it("exports no partner-resort list or /r/<resort> link builder", () => {
+    expect(Object.keys(links)).not.toContain("PARTNER_RESORTS");
+    expect(Object.keys(links)).not.toContain("PARTNER_RESORT_CARDS");
+    expect(Object.keys(links)).not.toContain("resortBookingHref");
   });
 });
 
@@ -81,48 +57,27 @@ describe("parsePrefill", () => {
   });
 });
 
-describe("resortBookingHref", () => {
-  it("carries flight and date", () => {
-    expect(resortBookingHref("akira-lipe", { flight: "fd3102", date: "2030-01-15" })).toBe("/r/akira-lipe?flight=FD3102&date=2030-01-15");
+describe("directBookingHref", () => {
+  it("carries flight, date and travellers to /book", () => {
+    expect(directBookingHref({ flight: "fd3102", date: "2030-01-15", pax: 4 })).toBe("/book?flight=FD3102&date=2030-01-15&pax=4");
   });
 
   it("omits empty or invalid params", () => {
-    expect(resortBookingHref("mali-resort")).toBe("/r/mali-resort");
-    expect(resortBookingHref("mali-resort", { flight: "", date: "nope" })).toBe("/r/mali-resort");
-    expect(resortBookingHref("mali-resort", { pax: 0 })).toBe("/r/mali-resort");
-    expect(resortBookingHref("mali-resort", { pax: 99 })).toBe("/r/mali-resort");
-  });
-
-  it("carries travellers when given (W-6)", () => {
-    expect(resortBookingHref("akira-lipe", { flight: "FD3102", date: "2030-01-15", pax: 4 })).toBe(
-      "/r/akira-lipe?flight=FD3102&date=2030-01-15&pax=4",
-    );
+    expect(directBookingHref()).toBe("/book");
+    expect(directBookingHref({ flight: "", date: "nope" })).toBe("/book");
+    expect(directBookingHref({ pax: 0 })).toBe("/book");
+    expect(directBookingHref({ pax: 99 })).toBe("/book");
   });
 });
 
 describe("bookingBarHref", () => {
-  it("goes to the picked resort with the flight, date and travellers", () => {
-    expect(bookingBarHref({ resort: "akira-lipe", flight: " fd 3102", date: "2030-01-15" })).toBe(
-      "/r/akira-lipe?flight=FD3102&date=2030-01-15",
-    );
-    expect(bookingBarHref({ resort: "akira-lipe", flight: "FD3102", date: "2030-01-15", pax: 3 })).toBe(
-      "/r/akira-lipe?flight=FD3102&date=2030-01-15&pax=3",
-    );
+  it("always goes to /book with the flight, date and travellers (R-10)", () => {
+    expect(bookingBarHref({ flight: " fd 3102", date: "2030-01-15" })).toBe("/book?flight=FD3102&date=2030-01-15");
+    expect(bookingBarHref({ flight: "FD3102", date: "2030-01-15", pax: 3 })).toBe("/book?flight=FD3102&date=2030-01-15&pax=3");
   });
 
-  it("still goes to the resort when flight or date are left empty", () => {
-    expect(bookingBarHref({ resort: "mali-resort", flight: "", date: "" })).toBe("/r/mali-resort");
-  });
-
-  it("supports direct booking for other Koh Lipe stays", () => {
-    expect(bookingBarHref({ resort: DIRECT_RESORT_VALUE, flight: "fd3102", date: "2030-01-15", pax: 2 })).toBe(
-      "/book?flight=FD3102&date=2030-01-15&pax=2",
-    );
-    expect(bookingBarHref({ resort: DIRECT_RESORT_VALUE })).toBe("/book");
-  });
-
-  it("needs a known partner resort", () => {
-    expect(bookingBarHref({ resort: "" })).toBeNull();
-    expect(bookingBarHref({ resort: "not-a-resort", flight: "FD3102" })).toBeNull();
+  it("still goes to /book when flight or date are left empty", () => {
+    expect(bookingBarHref({ flight: "", date: "" })).toBe("/book");
+    expect(bookingBarHref({ pax: 2 })).toBe("/book?pax=2");
   });
 });

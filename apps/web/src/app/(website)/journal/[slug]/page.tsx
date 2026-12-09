@@ -11,6 +11,7 @@ import { keepWords } from "@/components/website/keep-words";
 import { Button, Img } from "@/components/shared/ui";
 import { JsonLd } from "@/components/website/json-ld";
 import { SeaCategoryNav } from "@/components/website/sea-sections";
+import { lipePhoto } from "@/components/website/island-status";
 import { siteUrl } from "@/components/website/seo";
 import { articleLd } from "@/components/website/structured-data";
 
@@ -29,7 +30,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       url,
       title: loc(article.title, lang),
       description: loc(article.excerpt, lang),
-      images: [`${siteUrl()}${article.image}`],
+      images: [`${siteUrl()}${lipePhoto(article.image)}`],
       publishedTime: article.publishedAt,
     },
   };
@@ -75,7 +76,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
         </header>
 
         <div className="mt-8 aspect-[16/9] overflow-hidden rounded-3xl bg-linen">
-          <Img priority src={article.image} alt={loc(article.title, lang)} className="h-full w-full" />
+          <Img priority src={lipePhoto(article.image)} alt={loc(article.title, lang)} className="h-full w-full" />
         </div>
 
         {/* Body */}
@@ -101,8 +102,8 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
                 </h3>
                 <p className="text-sm text-neutral-600">
                   {t(
-                    "รถตู้ Gate 4 Auto-Dispatch + สปีดโบ๊ท + เรือหางยาว Cashless ไป–กลับ พร้อม Pier Host ที่ท่าเรือปากบารา",
-                    "Gate 4 Auto-Dispatch van + speedboat + 100% cashless longtail, round trip, with our Pak Bara Pier Host",
+                    "รถตู้จาก Gate 4 + สปีดโบ๊ท + เรือหางยาวหน้าโป๊ะ ไป–กลับ พร้อม Pier Host ที่ท่าเรือปากบารา",
+                    "Van from Gate 4 + speedboat + pontoon longtail, round trip, with our Pak Bara Pier Host",
                   )}
                 </p>
               </div>
@@ -128,7 +129,11 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
             {related.map((r) => (
               <Link key={r.slug} href={`/journal/${r.slug}`} className="group block">
                 <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-neutral-200">
-                  <Img src={r.image} alt={loc(r.title, lang)} className="h-full w-full transition duration-500 group-hover:scale-105" />
+                  <Img
+                    src={lipePhoto(r.image)}
+                    alt={loc(r.title, lang)}
+                    className="h-full w-full transition duration-500 group-hover:scale-105"
+                  />
                 </div>
                 <h3 className="mt-3 text-base font-semibold leading-snug text-neutral-900 group-hover:text-brand-700">
                   {keepWords(loc(r.title, lang))}

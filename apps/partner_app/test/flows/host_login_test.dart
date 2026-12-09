@@ -68,6 +68,10 @@ void main() {
 
     // Check-in buttons use the token words for each point.
     expect(find.text(seaLabel('checkin.pier', thai: true)), findsNWidgets(3));
+    // Pier Host sees only the pier and beach steps (Gate 4 is the driver's link), and no Vouchers tab.
+    expect(find.text(seaLabel('checkin.airport', thai: true)), findsNothing);
+    expect(find.byKey(const Key('checkin-airport')), findsNothing);
+    expect(find.text('ตั๋ว QR'), findsNothing);
 
     await closeApp(tester, state);
   });

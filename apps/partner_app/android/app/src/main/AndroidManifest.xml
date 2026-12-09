@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds need this to reach the SEATOO API (debug/profile get it from their own manifests). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="seatoo_partner"
+        android:label="SEATOO Partner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

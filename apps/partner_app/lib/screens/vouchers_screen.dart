@@ -54,6 +54,9 @@ class _VouchersScreenState extends State<VouchersScreen> {
     if (code.isEmpty) return;
     hapticTap();
     final app = AppScope.of(context);
+    // R-11: redeeming releases the operator payout — always confirm first.
+    if (!await _confirmRedeem(app, code)) return;
+    if (!mounted) return;
     setState(() {
       _redeeming = true;
       _busyCode = code;
@@ -83,6 +86,65 @@ class _VouchersScreenState extends State<VouchersScreen> {
         });
       }
     }
+  }
+
+  Future<bool> _confirmRedeem(AppState app, String code) async {
+    final v = _vouchers.where((x) => x.voucherCode == code).firstOrNull;
+    final lang = app.thai ? 'th' : 'en';
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: SeaColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                app.t('ตัดสิทธิ์ voucher นี้?', 'Redeem this voucher?'),
+                style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                code,
+                style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700),
+              ),
+              if (v != null)
+                Text(
+                  '${v.guestName} · ${v.pax} ${app.t('ท่าน', 'pax')} · ${v.title.of(lang)}',
+                  style: SeaType.style(SeaType.body, color: SeaColors.ink),
+                ),
+              const SizedBox(height: 6),
+              Text(
+                app.t(
+                  'กดเมื่อแขกใช้บริการแล้วเท่านั้น — ยกเลิกเองไม่ได้ และจะปลดโอนเงินให้ผู้ให้บริการ',
+                  'Only when the guest has used it — this can\'t be undone and releases the operator payout.',
+                ),
+                style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  key: const Key('voucher-confirm'),
+                  style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(seaLabel('action.confirm', thai: app.thai)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(seaLabel('action.back', thai: app.thai)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ok == true;
   }
 
   Color _colorOf(String color) => switch (color) {

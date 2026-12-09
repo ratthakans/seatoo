@@ -65,11 +65,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final t = app.t;
+    // One main tool per role (2026-12-09): drivers use the trip link, boat/dive operators are hidden.
     final roles = [
       (Icons.anchor, t('Pier Host', 'Pier Host')),
-      (Icons.airport_shuttle_outlined, t('คนขับ Gate 4', 'Gate 4 Driver')),
       (Icons.hotel_outlined, t('ฟร้อนท์รีสอร์ต', 'Resort Desk')),
-      (Icons.scuba_diving, t('ผู้ประกอบการเรือ/ดำน้ำ', 'Sea Operator')),
     ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Navy background → white status-bar icons and clock.

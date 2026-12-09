@@ -3,11 +3,13 @@ import { DRIVER_EVENTS, recordDriverEvent, verifyDriverMagicToken, type DriverEv
 import { apiError, readJson, requestUser } from "@/lib/api";
 
 /**
- * POST { bookingCode?, event: "at_gate_4" | "picked_up" | "arrived_pier", magicToken? }
- * Works for either a signed-in driver/pier/admin OR a driver holding a 48h signed magic link from LINE.
+ * POST { bookingCode?, event: "at_gate_4" | "picked_up" | "arrived_pier", magicToken?, at? }
+ * `at` = when the step was tapped (ISO), for steps saved offline and sent later (R-14).
+ * Drivers record their steps ONLY with the 48h signed magic link from dispatch (one booking per link, R-3).
+ * Signed-in pier/admin may record a step for support; a signed-in driver account gets 403 `use_driver_link`.
  */
 export async function POST(req: NextRequest) {
-  const body = await readJson<{ bookingCode?: string; event?: string; magicToken?: string }>(req);
+  const body = await readJson<{ bookingCode?: string; event?: string; magicToken?: string; at?: string }>(req);
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   const event = body.event as DriverEventKind;
   if (!DRIVER_EVENTS.includes(event)) return NextResponse.json({ error: "invalid_dispatch_event" }, { status: 400 });
@@ -23,14 +25,15 @@ export async function POST(req: NextRequest) {
   } else {
     const user = await requestUser(req);
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    if (!["driver", "pier", "admin"].includes(user.role)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (user.role === "driver") return NextResponse.json({ error: "use_driver_link" }, { status: 403 });
+    if (!["pier", "admin"].includes(user.role)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
     actor = user.name;
   }
 
   if (!bookingCode) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   try {
-    const r = await recordDriverEvent(bookingCode, event, actor);
+    const r = await recordDriverEvent(bookingCode, event, actor, body.at);
     return NextResponse.json({
       ok: true,
       bookingCode: r.booking.code,

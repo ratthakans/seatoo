@@ -13,7 +13,6 @@ import {
   Phone,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Star,
   WifiOff,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import { getNextBriefingVoucher, type MarketplaceOrder, type OrderVoucher } from
 import type { Lang } from "@seatoo/domain/types";
 import { QrSvg } from "@/components/shared/qr-code";
 import { useToast } from "@/components/shared/providers";
+import { canReviewVoucher } from "./review-eligibility";
 
 function voucherTheme(color: OrderVoucher["color"], lang: Lang) {
   if (color === "navy") {
@@ -161,6 +161,7 @@ export function OrderWalletClient({
   }
 
   async function submitReview(v: OrderVoucher) {
+    if (!canReviewVoucher(v)) return;
     const draft = reviewDraft[v.voucherCode] ?? { rating: 5, comment: "" };
     if (draft.comment.trim().length < 3) {
       toast("error", t("กรุณาเขียนความประทับใจสั้นๆ อย่างน้อย 3 ตัวอักษร", "Please write a short comment (3+ chars)."));
@@ -182,9 +183,7 @@ export function OrderWalletClient({
         setReviewedCodes((p) => ({ ...p, [v.voucherCode]: true }));
         toast(
           "success",
-          res.status === 409
-            ? t("คุณได้รีวิวรายการนี้แล้ว", "You already reviewed this pass")
-            : t("ขอบคุณสำหรับรีวิว! รับโบนัส +100 SEATOO Points เรียบร้อย", "Thank you! +100 SEATOO Points awarded."),
+          res.status === 409 ? t("คุณได้รีวิวรายการนี้แล้ว", "You already reviewed this pass") : t("ขอบคุณสำหรับรีวิว!", "Thank you for your review!"),
         );
       }
     } finally {
@@ -237,11 +236,6 @@ export function OrderWalletClient({
             {order.pricing.bundleDiscountThb > 0 && (
               <span className="ml-2 font-bold text-emerald-700">
                 ({t(`ประหยัด Bundle ${thb(order.pricing.bundleDiscountThb)}`, `Saved ${thb(order.pricing.bundleDiscountThb)} Bundle`)})
-              </span>
-            )}
-            {(order.pointsEarned ?? 0) > 0 && (
-              <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-extrabold text-brand-800">
-                <Sparkles className="h-3 w-3 text-coral-600" />+{order.pointsEarned?.toLocaleString()} SEATOO pts
               </span>
             )}
           </p>
@@ -356,23 +350,7 @@ export function OrderWalletClient({
         </section>
       )}
 
-      {/* Smart Park-Fee 5-Day Reminder */}
-      {order.parkPassDedup.applies && (
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-          <div>
-            <p className="font-extrabold">
-              {t("บัตรอุทยานตะรุเตา 5 วันของคุณใช้ได้ครบทุกทริปด้านล่าง", "Your 5-Day Tarutao Park Pass covers all trips below")}
-            </p>
-            <p className="mt-0.5 text-xs text-emerald-800">
-              {t(
-                `เก็บใบเสร็จอุทยานที่ซื้อวันแรก (${order.parkPassDedup.firstDate}) ไว้แสดงกับกัปตันเรือในทริปดำน้ำจนถึง ${order.parkPassDedup.validUntil}`,
-                `Keep the park ticket issued on ${order.parkPassDedup.firstDate} and show it to your snorkel captains through ${order.parkPassDedup.validUntil}.`,
-              )}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* R-9: no "5-day park pass" reminder — that park rule is not verified. */}
 
       {/* Day-by-Day Color-Coded QR Vouchers */}
       {order.vouchers.length > 0 && (
@@ -480,65 +458,61 @@ export function OrderWalletClient({
                     </div>
                   </div>
 
-                  {/* Verified Post-Trip Review (+100 SEATOO Points) */}
-                  <div className="border-t border-stone-hairline bg-linen/50 px-6 py-4">
-                    {reviewedCodes[v.voucherCode] ? (
-                      <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700">
-                        <CheckCircle2 className="h-4 w-4" />
-                        {t(
-                          "ส่งรีวิวยืนยันตัวตนแล้ว · รับโบนัส +100 SEATOO Points เรียบร้อย!",
-                          "Verified review submitted · +100 SEATOO Points awarded!",
-                        )}
-                      </p>
-                    ) : (
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((star) => {
-                            const current = reviewDraft[v.voucherCode]?.rating ?? 5;
-                            return (
-                              <button
-                                key={star}
-                                type="button"
-                                onClick={() =>
-                                  setReviewDraft((p) => ({
-                                    ...p,
-                                    [v.voucherCode]: { rating: star, comment: p[v.voucherCode]?.comment ?? "" },
-                                  }))
-                                }
-                                aria-label={`${star} stars`}
-                                className="p-0.5"
-                              >
-                                <Star className={`h-4 w-4 ${star <= current ? "fill-amber-400 text-amber-400" : "text-neutral-300"}`} />
-                              </button>
-                            );
-                          })}
+                  {/* R-8: post-trip review only once the pass was used (redeemed). No points promise (R-9). */}
+                  {canReviewVoucher(v) && (
+                    <div className="border-t border-stone-hairline bg-linen/50 px-6 py-4" data-testid="voucher-review">
+                      {reviewedCodes[v.voucherCode] ? (
+                        <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700">
+                          <CheckCircle2 className="h-4 w-4" />
+                          {t("ส่งรีวิวแล้ว ขอบคุณครับ", "Review sent — thank you!")}
+                        </p>
+                      ) : (
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => {
+                              const current = reviewDraft[v.voucherCode]?.rating ?? 5;
+                              return (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  onClick={() =>
+                                    setReviewDraft((p) => ({
+                                      ...p,
+                                      [v.voucherCode]: { rating: star, comment: p[v.voucherCode]?.comment ?? "" },
+                                    }))
+                                  }
+                                  aria-label={`${star} stars`}
+                                  className="p-0.5"
+                                >
+                                  <Star className={`h-4 w-4 ${star <= current ? "fill-amber-400 text-amber-400" : "text-neutral-300"}`} />
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <input
+                            type="text"
+                            value={reviewDraft[v.voucherCode]?.comment ?? ""}
+                            onChange={(e) =>
+                              setReviewDraft((p) => ({
+                                ...p,
+                                [v.voucherCode]: { rating: p[v.voucherCode]?.rating ?? 5, comment: e.target.value },
+                              }))
+                            }
+                            placeholder={t("เล่าความประทับใจจากทริปนี้...", "How was this trip?")}
+                            className="h-9 flex-1 rounded-xl border border-stone-hairline bg-white px-3 text-xs outline-none focus:border-brand-700"
+                          />
+                          <button
+                            type="button"
+                            disabled={busyReview === v.voucherCode}
+                            onClick={() => submitReview(v)}
+                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-brand-900 px-3.5 text-xs font-bold text-white transition hover:bg-brand-800 disabled:opacity-50"
+                          >
+                            {busyReview === v.voucherCode ? t("กำลังส่ง...", "Sending...") : t("ส่งรีวิว", "Send review")}
+                          </button>
                         </div>
-                        <input
-                          type="text"
-                          value={reviewDraft[v.voucherCode]?.comment ?? ""}
-                          onChange={(e) =>
-                            setReviewDraft((p) => ({
-                              ...p,
-                              [v.voucherCode]: { rating: p[v.voucherCode]?.rating ?? 5, comment: e.target.value },
-                            }))
-                          }
-                          placeholder={t(
-                            "รีวิวทริปนี้หลังเดินทาง รับ +100 SEATOO Points...",
-                            "Share a post-trip review to earn +100 SEATOO Points...",
-                          )}
-                          className="h-9 flex-1 rounded-xl border border-stone-hairline bg-white px-3 text-xs outline-none focus:border-brand-700"
-                        />
-                        <button
-                          type="button"
-                          disabled={busyReview === v.voucherCode}
-                          onClick={() => submitReview(v)}
-                          className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-brand-900 px-3.5 text-xs font-bold text-white transition hover:bg-brand-800 disabled:opacity-50"
-                        >
-                          {busyReview === v.voucherCode ? t("กำลังส่ง...", "Sending...") : t("ส่งรีวิว (+100 แต้ม)", "Submit (+100 pts)")}
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                 </article>
               );
             })}

@@ -17,6 +17,30 @@ const STEPS: { event: "at_gate_4" | "picked_up" | "arrived_pier"; th: string; su
 
 const ORDER = ["unassigned", "assigned", "at_gate_4", "picked_up", "arrived_pier"];
 
+type StepEvent = (typeof STEPS)[number]["event"];
+type Queued = { event: StepEvent; queuedAt: string };
+
+/** Steps tapped with no signal are kept on this phone (per link) and sent in order when it's back (R-14). */
+const queueKey = (token: string) => `seatoo-driver-queue:${token}`;
+
+function readQueue(token: string): Queued[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(queueKey(token)) ?? "[]") as unknown;
+    return Array.isArray(raw) ? (raw.filter((q) => STEPS.some((s) => s.event === q?.event)) as Queued[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeQueue(token: string, items: Queued[]) {
+  try {
+    if (items.length) window.localStorage.setItem(queueKey(token), JSON.stringify(items));
+    else window.localStorage.removeItem(queueKey(token));
+  } catch {
+    /* private mode / storage full: the step just isn't kept */
+  }
+}
+
 /**
  * 1-tap Driver Magic Link page opened from LINE OA (Master Edition v8.0).
  * Zero login friction for local van drivers; PDPA-minimized (no guest phone, IDs or money).
@@ -26,6 +50,7 @@ export function DriverMagicRun({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  const [queued, setQueued] = useState<Queued[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -36,13 +61,51 @@ export function DriverMagicRun({ token }: { token: string }) {
     }
   }, [token]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  /** Send queued steps in order. Stops at the first network error; drops steps the server refuses for good. */
+  const flush = useCallback(async () => {
+    let items = readQueue(token);
+    if (!items.length) return;
+    while (items.length) {
+      try {
+        await partnerLinksApi.driverMagicEvent({ magicToken: token, event: items[0].event, at: items[0].queuedAt });
+      } catch (e) {
+        if (e instanceof ApiError && e.code === "network_error") break;
+      }
+      items = items.slice(1);
+      writeQueue(token, items);
+    }
+    setQueued(items);
+    if (!items.length) {
+      setToast("ส่งขั้นที่บันทึกไว้ตอนไม่มีสัญญาณแล้ว");
+      await load();
+    }
+  }, [token, load]);
 
-  async function tap(event: "at_gate_4" | "picked_up" | "arrived_pier") {
+  useEffect(() => {
+    setQueued(readQueue(token));
+    load().then(flush);
+    const retry = () => void flush();
+    window.addEventListener("online", retry);
+    const timer = window.setInterval(retry, 20_000);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
+  }, [token, load, flush]);
+
+  async function tap(event: StepEvent) {
     setBusy(event);
     setToast("");
+    if (readQueue(token).length) {
+      // Earlier steps are still waiting: keep the order, queue this one behind them.
+      const items = [...readQueue(token), { event, queuedAt: new Date().toISOString() }];
+      writeQueue(token, items);
+      setQueued(items);
+      setToast("บันทึกไว้ในเครื่องแล้ว จะส่งให้อัตโนมัติเมื่อมีสัญญาณ");
+      setBusy(null);
+      void flush();
+      return;
+    }
     try {
       const res = await partnerLinksApi.driverMagicEvent({ magicToken: token, event });
       setToast(
@@ -54,7 +117,14 @@ export function DriverMagicRun({ token }: { token: string }) {
       );
       await load();
     } catch (e) {
-      setToast(errorText(e instanceof ApiError ? e.code : "server_error", "th"));
+      if (e instanceof ApiError && e.code === "network_error") {
+        const items = [...readQueue(token), { event, queuedAt: new Date().toISOString() }];
+        writeQueue(token, items);
+        setQueued(items);
+        setToast("ไม่มีสัญญาณ — บันทึกไว้ในเครื่องแล้ว จะส่งให้อัตโนมัติเมื่อมีสัญญาณ");
+      } else {
+        setToast(errorText(e instanceof ApiError ? e.code : "server_error", "th"));
+      }
     } finally {
       setBusy(null);
     }
@@ -90,7 +160,8 @@ export function DriverMagicRun({ token }: { token: string }) {
     );
   }
 
-  const currentIdx = ORDER.indexOf(data.dispatch.status);
+  // A step saved offline counts as done here (it is on its way), so the driver can carry on.
+  const currentIdx = Math.max(ORDER.indexOf(data.dispatch.status), ...queued.map((q) => ORDER.indexOf(q.event)));
 
   return (
     <div className="mx-auto max-w-md space-y-4">
@@ -136,6 +207,7 @@ export function DriverMagicRun({ token }: { token: string }) {
         {STEPS.map((s) => {
           const stepIdx = ORDER.indexOf(s.event);
           const done = currentIdx >= stepIdx;
+          const waiting = queued.some((q) => q.event === s.event);
           return (
             <Button
               key={s.event}
@@ -151,7 +223,9 @@ export function DriverMagicRun({ token }: { token: string }) {
                 {busy === s.event && <Loader2 className="h-4 w-4 animate-spin" />}
                 {s.th}
               </span>
-              <span className={`text-xs font-normal ${done ? "text-slate-500" : "text-white/85"}`}>{s.sub}</span>
+              <span className={`text-xs font-normal ${done ? "text-slate-500" : "text-white/85"}`}>
+                {waiting ? "บันทึกในเครื่องแล้ว · รอส่งเมื่อมีสัญญาณ" : s.sub}
+              </span>
             </Button>
           );
         })}

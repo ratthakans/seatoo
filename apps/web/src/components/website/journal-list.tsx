@@ -6,6 +6,7 @@ import { ArrowUpRight, Clock, Search } from "lucide-react";
 import { JOURNAL_ARTICLES, JOURNAL_CATEGORIES, JournalCategory } from "@seatoo/domain/journal";
 import { fmtDate } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
+import { lipePhoto } from "./island-status";
 import { Img, Input, cn } from "@/components/shared/ui";
 import { keepWords } from "./keep-words";
 
@@ -94,7 +95,7 @@ export function JournalList({ initialCat = "all" }: { initialCat?: "all" | Journ
           <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-neutral-200 lg:col-span-7">
             <Img
               priority
-              src={featured.image}
+              src={lipePhoto(featured.image)}
               alt={l(featured.title)}
               className="h-full w-full transition duration-700 group-hover:scale-105"
             />
@@ -130,7 +131,11 @@ export function JournalList({ initialCat = "all" }: { initialCat?: "all" | Journ
           return (
             <Link key={article.slug} href={`/journal/${article.slug}`} className="group flex flex-col">
               <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-linen">
-                <Img src={article.image} alt={l(article.title)} className="h-full w-full transition duration-700 group-hover:scale-105" />
+                <Img
+                  src={lipePhoto(article.image)}
+                  alt={l(article.title)}
+                  className="h-full w-full transition duration-700 group-hover:scale-105"
+                />
               </div>
               <div className="mt-4 flex flex-1 flex-col">
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">

@@ -77,17 +77,15 @@ test("/register/partner submits a resort application", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("ได้รับข้อมูลแล้ว");
 });
 
-test("W-4: planner → Book now → pick resort → /r/[slug] prefilled and checked", async ({ page }) => {
+test("W-4/R-10: planner → Book now → /book prefilled and checked (no resort picker)", async ({ page }) => {
   await page.goto("/planner");
   await expect(page).toHaveTitle("Flight checker · SEATOO");
   const date = await page.locator('input[type="date"]').inputValue();
   expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await page.getByPlaceholder("FD3102").fill("FD3102");
   await page.getByRole("button", { name: "จองเลย" }).click();
-  await page.getByRole("link", { name: /Akira Lipe Resort/ }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/r/akira-lipe\\?flight=FD3102&date=${date}$`));
-  await expect(page).toHaveTitle("Hat Yai airport → Akira Lipe Resort · SEATOO");
+  await expect(page).toHaveURL(new RegExp(`/book\\?flight=FD3102&date=${date}$`));
   await expect(page.getByPlaceholder("FD3102")).toHaveValue("FD3102");
   await expect(page.locator('input[type="date"]')).toHaveValue(date);
   // Eligibility runs on load, exactly as if typed.
@@ -101,41 +99,45 @@ test("W-4: planner → Book now → pick resort → /r/[slug] prefilled and chec
   expect(box?.height ?? 0).toBeLessThanOrEqual(52);
 });
 
-test("W-4: bad ?flight / ?date are ignored on /r/[slug]", async ({ page }) => {
+test("W-4/R-10: /r/[slug] redirects to /book and drops a bad ?flight / ?date", async ({ page }) => {
   await page.goto("/r/mali-resort?flight=%3Cx%3E&date=2001-01-01");
+  await expect(page).toHaveURL(/\/book$/);
   await expect(page.getByPlaceholder("FD3102")).toHaveValue("");
-  await expect(page.locator('input[type="date"]')).toHaveValue("");
+  // /book starts on its own default date (tomorrow), never the past date from the link.
+  await expect(page.locator('input[type="date"]')).not.toHaveValue("2001-01-01");
 });
 
-test("W-4: home page lets a direct guest pick a resort or check a flight", async ({ page }) => {
+test("W-4/R-10: home page books the transfer or checks a flight — no resort partner links", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/^SEATOO — /);
-  await expect(page.locator('main a[href="/r/bulow-casa"]')).toBeVisible();
+  await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
   await expect(page.locator('main a[href="/planner"]').first()).toBeVisible();
 });
 
-test("W-5/W-6: home booking bar submits to /r/<resort> with flight, date and travellers", async ({ page }) => {
+test("W-5/W-6/R-10: home booking bar submits to /book with flight, date and travellers", async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   await page.goto("/");
   const bar = page.getByRole("form", { name: "จองรถ–เรือไปเกาะหลีเป๊ะ" });
-  await bar.getByLabel("รีสอร์ตที่คุณพัก").selectOption("akira-lipe");
+  await expect(bar.getByTestId("bar-route")).toContainText("หาดใหญ่ (HDY) → ปากบารา → เกาะหลีเป๊ะ");
+  await expect(bar.locator("select#bar-resort")).toHaveCount(0);
   await bar.getByLabel("เที่ยวบินขาเข้า HDY").fill("fd3102");
   await bar.getByLabel("วันที่ลงจอด").fill(date);
   await bar.getByLabel("ผู้เดินทาง").selectOption("3");
   await expect(bar).toContainText("฿10,200");
   await bar.getByRole("button", { name: "จองเลย" }).click();
 
-  // W-6: travellers are carried too, and /r/[resort] starts its counter there.
-  await expect(page).toHaveURL(new RegExp(`/r/akira-lipe\\?flight=FD3102&date=${date}&pax=3$`));
+  // W-6: travellers are carried too, and /book starts its counter there.
+  await expect(page).toHaveURL(new RegExp(`/book\\?flight=FD3102&date=${date}&pax=3$`));
   await expect(page.getByPlaceholder("FD3102")).toHaveValue("FD3102");
   await expect(page.locator('input[type="date"]')).toHaveValue(date);
   await expect(page.getByText("฿3,400 × 3 ท่าน")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("฿10,200", { exact: true })).toBeVisible();
 });
 
-test("W-6: /r/[slug]?pax=4 starts at 4 travellers and the matching total", async ({ page }) => {
+test("W-6/R-10: an old /r/[slug]?pax=4 link lands on /book at 4 travellers and the matching total", async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   await page.goto(`/r/akira-lipe?flight=FD3102&date=${date}&pax=4`);
+  await expect(page).toHaveURL(new RegExp(`/book\\?flight=FD3102&date=${date}&pax=4$`));
   const counter = page.getByRole("button", { name: "decrease" }).locator("xpath=..");
   await expect(counter.locator("span")).toHaveText("4", { timeout: 15_000 });
   await expect(page.getByText("฿3,400 × 4 ท่าน")).toBeVisible();
@@ -144,30 +146,23 @@ test("W-6: /r/[slug]?pax=4 starts at 4 travellers and the matching total", async
 
 test("W-6: a bad ?pax= starts at 2 travellers", async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
-  await page.goto(`/r/akira-lipe?flight=FD3102&date=${date}&pax=99`);
+  await page.goto(`/book?flight=FD3102&date=${date}&pax=99`);
   await expect(page.getByText("฿3,400 × 2 ท่าน")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("฿6,800", { exact: true })).toBeVisible();
 });
 
-test("W-5: the booking bar needs a resort before it leaves the page", async ({ page }) => {
+test("R-10: home shows no partner-resort cards and no borrowed photo for Pak Bara", async ({ page }) => {
   await page.goto("/");
-  const bar = page.getByRole("form", { name: "จองรถ–เรือไปเกาะหลีเป๊ะ" });
-  await bar.getByRole("button", { name: "จองเลย" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  expect(await bar.getByLabel("รีสอร์ตที่คุณพัก").evaluate((el: HTMLSelectElement) => el.validity.valueMissing)).toBe(true);
+  await expect(page.locator("main a[data-resort-card]")).toHaveCount(0);
+  await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
+  // dest-koh-kood.jpg is Koh Kood — it must not stand in for Pak Bara pier.
+  await expect(page.locator('main img[src="/images/dest-koh-kood.jpg"]')).toHaveCount(0);
 });
 
-test("W-5: home shows partner resorts as photo cards with stay price and transfer price — no made-up rating (GL-1)", async ({ page }) => {
-  await page.goto("/");
-  const cards = page.locator("main a[data-resort-card]");
-  expect(await cards.count()).toBeGreaterThanOrEqual(6);
-  const akira = page.locator('main a[data-resort-card="akira-lipe"]');
-  await expect(akira).toHaveAttribute("href", "/r/akira-lipe");
-  await expect(akira.locator("img")).toHaveAttribute("src", /^\/images\/.+\.jpg$/);
-  await expect(akira).not.toContainText(/\d\.\d+\s*\([\d,]+\)/);
-  await expect(akira.locator("svg.fill-amber-400")).toHaveCount(0);
-  await expect(akira).toContainText("จองรับส่ง ฿3,400 / คน");
-  await expect(akira).toContainText("/ คืน");
+test("R-6: /order/<unknown> is a 404", async ({ page }) => {
+  const res = await page.goto("/order/SO-NOPE0000");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByText(/SO-NOPE0000/)).toHaveCount(0);
 });
 
 test("W-5: inner pages open on a photo hero", async ({ page }) => {
@@ -261,7 +256,7 @@ test("D-1: a paid ticket shows a QR of the booking code; an unpaid one doesn't",
 
 test("B-2: the booking form sends the return boat and the ticket shows it", async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
-  await page.goto(`/r/akira-lipe?flight=FD3102&date=${date}&pax=1`);
+  await page.goto(`/book?flight=FD3102&date=${date}&pax=1`);
   await page.getByRole("button", { name: /ต่อไป: ข้อมูลผู้เดินทาง/ }).click({ timeout: 15_000 });
 
   const form = page.locator("main form");
@@ -296,8 +291,6 @@ test("W-13: room details explain the actual arrival contact in Thai and English"
   for (const sample of [
     { lang: "th", path: "/book", hint: /ทีม SEATOO Ops ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ/ },
     { lang: "en", path: "/book", hint: /The SEATOO Ops team uses this information to coordinate your arrival/ },
-    { lang: "th", path: "/r/akira-lipe", hint: /ฟร้อนท์รีสอร์ตที่เชื่อมต่อ LINE ไว้/ },
-    { lang: "en", path: "/r/akira-lipe", hint: /the resort front desk if connected to LINE, or with SEATOO Ops/ },
   ]) {
     await page.context().addCookies([{ name: "lang", value: sample.lang, url: origin }]);
     await page.goto(`${sample.path}${query}`);

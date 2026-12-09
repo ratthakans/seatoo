@@ -1,16 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, MapPin, Plane, Sailboat, Ship, type LucideIcon } from "lucide-react";
-import { CONCIERGE, CUTOFF_CONFIG, guaranteedBoats } from "@seatoo/domain/concierge";
-import { loc, thb } from "@seatoo/domain/format";
-import type { Lang } from "@seatoo/domain/types";
+import { ArrowRight, Plane, Sailboat, Ship, type LucideIcon } from "lucide-react";
+import { CUTOFF_CONFIG, guaranteedBoats } from "@seatoo/domain/concierge";
 import { Img } from "@/components/shared/ui";
-import { PARTNER_RESORT_CARDS } from "@/components/booking/resort-links";
 import { keepWords } from "./keep-words";
-import { kickerTracking, PRODUCT } from "./marketing";
+import { kickerTracking } from "./marketing";
 
 /**
  * W-5: v3-style photo sections for the home page. Server components — copy is translated here with the
- * page's `t()`; resort cards read only the public fields in `PARTNER_RESORT_CARDS`.
+ * page's `t()`. R-10: no resort cards — no resort is a signed partner yet.
  */
 
 type T = (th: string, en: string) => string;
@@ -68,33 +65,31 @@ export function RouteLegs({ t }: { t: T }) {
       icon: Plane,
       code: "HDY",
       place: t("สนามบินหาดใหญ่ · Gate 4", "Hat Yai airport · Gate 4"),
-      time: t(`Auto-Dispatch → รถตู้ราว ${vanHours} ชม.`, `Auto-Dispatch → about ${vanHours} h by van`),
+      time: t(`รถตู้ราว ${vanHours} ชม.`, `About ${vanHours} h by van`),
       body: t(
-        "ระบบส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ให้ทาง WhatsApp อัตโนมัติ ถ้าเครื่องดีเลย์ ระบบสลับคิวรถและแจ้งคุณก่อนลงจอด",
-        "Driver name, van plate and Gate 4 pin sent automatically via WhatsApp. If your flight slips, we reassign your van and update you before landing.",
+        "ทีม SEATOO แจ้งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ให้คุณทาง WhatsApp ถ้าเที่ยวบินเปลี่ยน เราแจ้งคุณทาง WhatsApp เช่นกัน",
+        "The SEATOO team sends your driver's name, van plate and Gate 4 meeting point on WhatsApp — and tells you there if your flight changes.",
       ),
     },
     {
       icon: Ship,
-      image: "/images/dest-koh-kood.jpg",
+      // R-10: no real Pak Bara photo yet (dest-koh-kood.jpg is another island) → drawn tile, like leg 1.
+      code: "PAK BARA",
       place: t("ท่าเรือปากบารา · Counter B", "Pak Bara pier · Counter B"),
       time: t(`สปีดโบ๊ทรอบ ${guaranteedBoats().join(" · ")}`, `Speedboat ${guaranteedBoats().join(" · ")}`),
       body: t(
-        "SEATOO Host รอต้อนรับที่ Counter B พร้อมบอร์ดดิ้งพาสและผ้าเย็นที่เตรียมไว้ล่วงหน้า คุณแค่นั่งพักรอขึ้นเรือ",
-        "Our SEATOO Pier Host meets you at Counter B with boarding passes and cold towels ready. You just relax and board.",
+        "SEATOO Host รอต้อนรับที่ Counter B พร้อมบอร์ดดิ้งพาสที่เตรียมไว้ล่วงหน้า คุณแค่นั่งพักรอขึ้นเรือ",
+        "Our SEATOO Pier Host meets you at Counter B with your boarding passes ready. You just relax and board.",
       ),
     },
     {
       icon: Sailboat,
       image: "/images/exp-longtail.jpg",
       place: t("เกาะหลีเป๊ะ → หน้าหาดรีสอร์ต", "Koh Lipe → your resort's beach"),
-      time: t(
-        `100% Cashless · แจ้งรีสอร์ตล่วงหน้า ${PRODUCT.arrivalSyncMinutes} นาที`,
-        `100% Cashless · Resort alerted ${PRODUCT.arrivalSyncMinutes} min out`,
-      ),
+      time: t("หางยาวหน้าโป๊ะรวมในราคาแล้ว", "Pontoon longtail included"),
       body: t(
-        "รวบจ่ายค่าท่าเรือและเรือหางยาวหน้าโป๊ะ (฿50/คน) จบตั้งแต่หน้าจอง พร้อมยิง LINE Arrival Sync แจ้งฟร้อนท์รีสอร์ตอัตโนมัติ",
-        "Pier fee and pontoon longtail (฿50/pax) are 100% cashless and included, with automatic LINE Arrival Sync to your resort front desk.",
+        "ค่าท่าเรือและเรือหางยาวหน้าโป๊ะรวมในราคาจองแล้ว ไม่ต้องจ่ายเพิ่มหน้างาน (ยกเว้นค่าอุทยาน) ถ้ามีอะไรเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp",
+        "The pier fee and pontoon longtail are in the booking price — nothing more to pay on the day except the park fee. If anything changes, the SEATOO team tells you on WhatsApp.",
       ),
     },
   ];
@@ -113,7 +108,7 @@ export function RouteLegs({ t }: { t: T }) {
                     <div className="absolute inset-0 bg-gradient-to-t from-brand-900/70 via-transparent to-transparent" />
                   </>
                 ) : (
-                  <ArrivalsBoard code={leg.code ?? ""} />
+                  <ArrivalsBoard code={leg.code ?? ""} icon={leg.icon} />
                 )}
                 <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-sm">
                   <Icon className="h-3.5 w-3.5 text-brand-700" />
@@ -149,51 +144,18 @@ function RouteArrow({ className }: { className: string }) {
   );
 }
 
-/** Leg 1 visual: a flight-board tile in brand navy (no stock airport photo). */
-function ArrivalsBoard({ code }: { code: string }) {
+/** Legs 1–2 visual: a departures-board tile in brand navy (no stock airport / pier photo of the real place yet). */
+function ArrivalsBoard({ code, icon: Icon = Plane }: { code: string; icon?: LucideIcon }) {
   return (
     <div className="flex h-full w-full flex-col justify-center bg-[radial-gradient(120%_90%_at_80%_10%,var(--color-brand-500)_0%,var(--color-brand-800)_55%,var(--color-brand-900)_100%)] px-6">
-      <Plane className="h-10 w-10 -rotate-12 text-white/25" aria-hidden />
-      <p className="mt-2 font-mono text-6xl font-bold tracking-[0.12em] text-white/90">{code}</p>
+      <Icon className={`h-10 w-10 text-white/25 ${Icon === Plane ? "-rotate-12" : ""}`} aria-hidden />
+      <p className={`mt-2 font-mono font-bold tracking-[0.12em] text-white/90 ${code.length > 4 ? "text-4xl" : "text-6xl"}`}>{code}</p>
       <div aria-hidden className="mt-3 flex gap-1.5">
         {Array.from({ length: 9 }, (_, i) => (
           <span key={i} className="h-1.5 w-5 rounded-full bg-white/15" />
         ))}
       </div>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Partner resorts — v3 stay cards, transfer price only (no rooms)     */
-/* ------------------------------------------------------------------ */
-
-export function ResortCards({ lang, t }: { lang: Lang; t: T }) {
-  return (
-    // Phones: a swipeable row (peek of the next card) instead of eight full-width cards; a grid from `sm`.
-    <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
-      {PARTNER_RESORT_CARDS.map((r) => (
-        <li key={r.slug} className="w-[78%] shrink-0 snap-start scroll-ml-4 sm:w-auto">
-          <Link href={`/r/${encodeURIComponent(r.slug)}`} className="group block" data-resort-card={r.slug}>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-linen">
-              <Img src={r.image} alt={r.name} className="h-full w-full transition duration-700 ease-out group-hover:scale-105" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-neutral-800 shadow-sm">
-                <MapPin className="h-3 w-3 text-brand-700" />
-                {loc(r.beach, lang)}
-              </span>
-            </div>
-            <div className="mt-3.5 space-y-1">
-              <h3 className="truncate text-base font-semibold text-neutral-900 group-hover:text-brand-700">{r.name}</h3>
-              <p className="line-clamp-1 text-xs text-neutral-500">{loc(r.summary, lang)}</p>
-              <p className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-coral-600 tabular">
-                {t(`จองรับส่ง ${thb(CONCIERGE.pricePerPerson)} / คน`, `Book transfer ${thb(CONCIERGE.pricePerPerson)} / person`)}
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </p>
-            </div>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 

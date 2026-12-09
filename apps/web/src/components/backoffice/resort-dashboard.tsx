@@ -22,6 +22,8 @@ import { useAuthModal, useT, useToast } from "@/components/shared/providers";
 import { Badge, Button, Card, EmptyState, cn } from "@/components/shared/ui";
 import { bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { bookingLabel, guaranteeLabel } from "@/components/backoffice/status";
+import { LoadErrorCard } from "@/components/backoffice/views/load-error";
+import { kpiText } from "@/components/backoffice/views/load-state";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 
 /** Row shape of GET /api/v1/resort/arrivals (see docs/pm/CONTRACTS.md). */
@@ -56,7 +58,7 @@ export function ResortDashboard({
   const toast = useToast();
 
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
-  const [commissionTotal, setCommissionTotal] = useState(0);
+  const [commissionTotal, setCommissionTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -75,7 +77,8 @@ export function ResortDashboard({
       }
       setError(null);
       setArrivals(d.arrivals ?? []);
-      setCommissionTotal(d.commissionTotal ?? 0);
+      // R-12: the commission comes from the server; a missing number is shown as unknown, not ฿0.
+      setCommissionTotal(typeof d.commissionTotal === "number" ? d.commissionTotal : null);
     } catch {
       setError("offline");
     } finally {
@@ -126,6 +129,7 @@ export function ResortDashboard({
   }
 
   const resortLink = `${PUBLIC_ORIGIN}/r/${resortSlug}`;
+  const unavailable = t("ไม่ทราบ (โหลดไม่สำเร็จ)", "Unavailable (load failed)");
   const upcoming = (arrivals ?? []).filter(
     (a) => (a.status === "confirmed" || a.status === "completed") && (a.boatDate || a.date) >= today,
   );
@@ -157,26 +161,38 @@ export function ResortDashboard({
         <Kpi
           icon={<Users className="h-4 w-4" />}
           label={t("แขกที่จะมาถึง", "Upcoming guests")}
-          value={arrivals ? `${upcomingPax}` : "…"}
+          value={kpiText(arrivals, error, () => `${upcomingPax}`)}
           sub={
-            pendingCount > 0
-              ? t(`${upcoming.length} ยืนยัน · ${pendingCount} รอชำระ`, `${upcoming.length} confirmed · ${pendingCount} unpaid`)
-              : t(`${upcoming.length} การจอง`, `${upcoming.length} bookings`)
+            error
+              ? unavailable
+              : !arrivals
+                ? undefined
+                : pendingCount > 0
+                  ? t(`${upcoming.length} ยืนยัน · ${pendingCount} รอชำระ`, `${upcoming.length} confirmed · ${pendingCount} unpaid`)
+                  : t(`${upcoming.length} การจอง`, `${upcoming.length} bookings`)
           }
         />
         <Kpi
           icon={<Wallet className="h-4 w-4" />}
           label={t("ค่าคอมมิชชัน", "Commission earned")}
-          value={arrivals ? thb(commissionTotal) : "…"}
-          sub={t("10% ของยอดที่ชำระแล้ว", "10% of paid bookings")}
+          value={kpiText(arrivals, error, () => (commissionTotal === null ? "—" : thb(commissionTotal)))}
+          sub={error ? unavailable : t("10% ของยอดที่ชำระแล้ว", "10% of paid bookings")}
           valueClass="text-emerald-700"
         />
         <Kpi
           icon={<ShieldCheck className="h-4 w-4" />}
           label={t("เคสการันตี", "Guarantee cases")}
-          value={arrivals ? `${openIssues}` : "…"}
-          sub={openIssues ? t("SEATOO กำลังดูแล", "SEATOO is handling") : t("ทุกอย่างปกติ", "All on track")}
-          valueClass={openIssues ? "text-amber-700" : undefined}
+          value={kpiText(arrivals, error, () => `${openIssues}`)}
+          sub={
+            error
+              ? unavailable
+              : !arrivals
+                ? undefined
+                : openIssues
+                  ? t("SEATOO กำลังดูแล", "SEATOO is handling")
+                  : t("ทุกอย่างปกติ", "All on track")
+          }
+          valueClass={!error && openIssues ? "text-amber-700" : undefined}
         />
       </div>
 
@@ -194,10 +210,9 @@ export function ResortDashboard({
         </div>
 
         {error ? (
-          <p className="p-5 text-sm text-red-700">
-            {error === "offline" ? t("สัญญาณขาด — กดรีเฟรช", "No connection — tap refresh") : t("โหลดข้อมูลไม่สำเร็จ", "Could not load arrivals")}{" "}
-            ({error})
-          </p>
+          <div className="p-4">
+            <LoadErrorCard error={error} onRetry={() => void load()} what={t("โหลดรายชื่อแขกไม่สำเร็จ", "Could not load arrivals")} />
+          </div>
         ) : arrivals === null ? (
           <p className="p-5 text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
         ) : groups.length === 0 ? (

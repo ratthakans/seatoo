@@ -150,6 +150,7 @@ export async function assignDispatch(
     if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
 
     const drv = input.driverId ? db.drivers.find((d) => d.id === input.driverId) : undefined;
+    if (drv && drv.active === false) throw new BookingError("driver_inactive", 409); // R-3
     const driverName = (input.driverName ?? drv?.name ?? b.dispatch?.driverName ?? "").trim();
     const vanPlate = (input.vanPlate ?? drv?.vanPlate ?? b.dispatch?.vanPlate ?? "").trim();
     if (!driverName || !vanPlate) throw new BookingError("invalid_contact");
@@ -238,18 +239,31 @@ export async function getDriverMagicRun(token: string) {
   };
 }
 
+/**
+ * R-14: a step saved offline is sent later with the time it was tapped. Accept it only if it is
+ * a real time within the last 48 h and not in the future (2 min clock skew); otherwise use server time.
+ */
+export function tapTime(at: string | undefined, nowMs = Date.now()): string | undefined {
+  if (!at) return undefined;
+  const t = Date.parse(at);
+  if (Number.isNaN(t) || t > nowMs + 2 * 60_000 || t < nowMs - MAGIC_TTL_MS) return undefined;
+  return new Date(t).toISOString();
+}
+
 export async function recordDriverEvent(
   bookingCode: string,
   event: DriverEventKind,
   actor: string,
+  at?: string,
 ): Promise<{ booking: ConciergeBooking; pierWelcomeSent: boolean }> {
   if (!DRIVER_EVENTS.includes(event)) throw new BookingError("invalid_dispatch_event");
+  const tappedAt = tapTime(at);
   const { booking, sendPierWelcome } = await mutateDb((db) => {
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
     if (!b) throw new BookingError("not_found", 404);
     if (b.status !== "confirmed" && b.status !== "completed") throw new BookingError("booking_not_confirmed", 409);
 
-    const now = nowIso();
+    const now = tappedAt ?? nowIso();
     b.dispatch ??= {
       driverName: actor,
       vanPlate: "-",

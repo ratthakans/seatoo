@@ -23,6 +23,9 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   bool _loading = true;
   final Set<String> _busy = {};
 
+  /// Set when the list on screen is the copy saved on the phone (no signal): when it was loaded.
+  DateTime? _cachedAt;
+
   @override
   void dispose() {
     _search.dispose();
@@ -39,16 +42,28 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
     final app = AppScope.of(context);
     setState(() => _loading = true);
     await app.queue.flush();
+    final date = _date;
     try {
-      final page = await app.api.opsBookings(date: _date);
-      if (!mounted) return;
+      final page = await app.api.opsBookings(date: date);
+      if (!mounted || date != _date) return;
       setState(() {
         _page = page;
         _error = null;
+        _cachedAt = null;
       });
+      await app.hostCache.save(date, page);
     } on ApiException catch (e) {
       if (e.isUnauthorized) return app.handleUnauthorized();
-      if (mounted) setState(() => _error = e);
+      // No signal: show the last list saved on this phone (today / tomorrow only), with its time.
+      final cached = e.isNetwork ? await app.hostCache.load(date) : null;
+      if (!mounted || date != _date) return;
+      setState(() {
+        _error = e;
+        if (cached != null) {
+          _page = cached.page;
+          _cachedAt = cached.savedAt;
+        }
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -57,18 +72,30 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   Future<void> _checkIn(OpsBooking b, CheckInPoint p) async {
     hapticTap();
     final app = AppScope.of(context);
+    // Beach check-in closes the trip for the guest: confirm first (big buttons, one guest at a time).
+    if (p == CheckInPoint.beach && !await _confirmBeach(app, b)) return;
+    if (!mounted) return;
     final key = '${b.code}|${p.name}';
     setState(() => _busy.add(key));
     try {
       final r = await app.queue.checkIn(b.code, p);
       if (!mounted) return;
       if (r == null) {
-        showSnack(context, 'ไม่มีสัญญาณ — บันทึกไว้แล้ว จะส่งให้อัตโนมัติ', error: true);
+        // Saved on the phone — not an error. The queue sends it when the signal is back.
+        showSnack(
+          context,
+          app.t(
+            'บันทึกแล้ว · ${b.contactName} — ไม่มีสัญญาณ จะส่งให้อัตโนมัติ',
+            'Saved · ${b.contactName} — no signal, it will send automatically',
+          ),
+        );
       } else {
         _replace(r.booking);
         showSnack(
           context,
-          r.alreadyCheckedIn ? 'เช็กอินไว้แล้วก่อนหน้านี้' : 'เช็กอิน${_pointLabel(p)}แล้ว · ${b.contactName}',
+          r.alreadyCheckedIn
+              ? app.t('เช็กอินไว้แล้วก่อนหน้านี้', 'Already checked in')
+              : '${app.t('เช็กอินแล้ว', 'Checked in')}: ${_pointLabel(p, app.thai)} · ${b.contactName}',
         );
       }
     } on ApiException catch (e) {
@@ -76,6 +103,67 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
     } finally {
       if (mounted) setState(() => _busy.remove(key));
     }
+  }
+
+  Future<bool> _confirmBeach(AppState app, OpsBooking b) async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: SeaColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.beach_access, color: SeaColors.navy),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${_pointLabel(CheckInPoint.beach, app.thai)}?',
+                      style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${b.contactName} · ${b.pax} ${app.t('ท่าน', 'pax')} · ${b.code}',
+                style: SeaType.style(SeaType.body, weight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                app.t('กดเมื่อแขกขึ้นฝั่งหลีเป๊ะแล้วเท่านั้น', 'Only when the guests are ashore on Koh Lipe.'),
+                style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 56,
+                child: FilledButton(
+                  key: const Key('beach-confirm'),
+                  style: FilledButton.styleFrom(backgroundColor: SeaColors.navy),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(seaLabel('action.confirm', thai: app.thai)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 48,
+                child: TextButton(
+                  key: const Key('beach-cancel'),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(seaLabel('action.back', thai: app.thai)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ok == true;
   }
 
   Future<void> _arrivalSync(OpsBooking b) async {
@@ -100,14 +188,15 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   void _replace(OpsBooking updated) {
     final page = _page;
     if (page == null) return;
-    setState(() {
-      _page = OpsBookingsPage(
-        rows: [for (final r in page.rows) r.booking.code == updated.code ? OpsBookingRow(updated, r.trip) : r],
-        bookings: page.bookings,
-        pax: page.pax,
-        lateRefunds: page.lateRefunds,
-      );
-    });
+    final next = OpsBookingsPage(
+      rows: [for (final r in page.rows) r.booking.code == updated.code ? OpsBookingRow(updated, r.trip) : r],
+      bookings: page.bookings,
+      pax: page.pax,
+      lateRefunds: page.lateRefunds,
+    );
+    setState(() => _page = next);
+    // Keep the saved copy in step with what the server just told us (keeps its original time if offline).
+    AppScope.of(context).hostCache.save(_date, next, at: _cachedAt);
   }
 
   @override
@@ -147,6 +236,8 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
             setState(() {
               _date = d;
               _page = null;
+              _error = null;
+              _cachedAt = null;
             });
             _load();
           },
@@ -173,6 +264,7 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
           ),
         ),
         const Divider(height: 1),
+        if (_cachedAt != null && page != null) _CachedBanner(savedAt: _cachedAt!, onRetry: _load),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -213,6 +305,7 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
                             isPending: (p) => app.queue.isPending(r.booking.code, p),
                             isBusy: (p) => _busy.contains('${r.booking.code}|${p.name}'),
                             syncing: _busy.contains('${r.booking.code}|sync'),
+                            points: _pointsFor(app.user?.role),
                             onCheckIn: (p) => _checkIn(r.booking, p),
                             onArrivalSync: () => _arrivalSync(r.booking),
                           ),
@@ -242,7 +335,47 @@ class _HostTodayScreenState extends State<HostTodayScreen> {
   }
 }
 
-String _pointLabel(CheckInPoint p) => seaLabel('checkin.${p.name}', thai: true);
+String _pointLabel(CheckInPoint p, [bool thai = true]) => seaLabel('checkin.${p.name}', thai: thai);
+
+/// Steps the Host does, in order. The pier Host only checks guests in at the pier and the beach
+/// (Gate 4 is the driver's link); admin keeps the airport step for support.
+List<CheckInPoint> _pointsFor(UserRole? role) => role == UserRole.pier
+    ? const [CheckInPoint.pier, CheckInPoint.beach]
+    : const [CheckInPoint.airport, CheckInPoint.pier, CheckInPoint.beach];
+
+class _CachedBanner extends StatelessWidget {
+  const _CachedBanner({required this.savedAt, required this.onRetry});
+  final DateTime savedAt;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Material(
+      key: const Key('cached-banner'),
+      color: SeaColors.warn.withValues(alpha: 0.12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(SeaSpace.md, 4, 4, 4),
+        child: Row(
+          children: [
+            const Icon(Icons.cloud_off, size: 18, color: SeaColors.warn),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                app.t('ไม่มีสัญญาณ · ข้อมูลเมื่อ ${hhmm(savedAt)} น.', 'No signal · data from ${hhmm(savedAt)}'),
+                style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.warn),
+              ),
+            ),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(seaLabel('action.retry', thai: app.thai)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 IconData _pointIcon(CheckInPoint p) => switch (p) {
   CheckInPoint.airport => Icons.flight_land,
@@ -333,6 +466,7 @@ class _BookingCard extends StatelessWidget {
     required this.isPending,
     required this.isBusy,
     required this.syncing,
+    required this.points,
     required this.onCheckIn,
     required this.onArrivalSync,
   });
@@ -340,6 +474,7 @@ class _BookingCard extends StatelessWidget {
   final bool Function(CheckInPoint) isPending;
   final bool Function(CheckInPoint) isBusy;
   final bool syncing;
+  final List<CheckInPoint> points;
   final void Function(CheckInPoint) onCheckIn;
   final VoidCallback onArrivalSync;
 
@@ -424,17 +559,22 @@ class _BookingCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                for (final p in CheckInPoint.values) ...[
+                for (final p in points) ...[
                   Expanded(
                     child: _CheckInButton(
                       point: p,
                       mark: b.checkIn[p],
                       pending: isPending(p),
                       busy: isBusy(p),
+                      // In order: beach only after the pier step is done (or saved offline).
+                      locked:
+                          p == CheckInPoint.beach &&
+                          b.checkIn[CheckInPoint.pier] == null &&
+                          !isPending(CheckInPoint.pier),
                       onTap: () => onCheckIn(p),
                     ),
                   ),
-                  if (p != CheckInPoint.beach) const SizedBox(width: 6),
+                  if (p != points.last) const SizedBox(width: 6),
                 ],
               ],
             ),
@@ -451,35 +591,39 @@ class _CheckInButton extends StatelessWidget {
     required this.mark,
     required this.pending,
     required this.busy,
+    required this.locked,
     required this.onTap,
   });
   final CheckInPoint point;
   final CheckInMark? mark;
   final bool pending;
   final bool busy;
+  final bool locked;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     final done = mark != null;
-    final color = done
+    // Saved offline counts as done for the Host (green, not red); the queue sends it later.
+    final color = done || pending
         ? SeaColors.ok
-        : pending
-        ? SeaColors.coral
+        : locked
+        ? SeaColors.muted
         : SeaColors.navy;
     final label = done
-        ? '${_pointLabel(point)} ${hhmm(mark!.at)}'
+        ? '${_pointLabel(point, app.thai)} ${hhmm(mark!.at)}'
         : pending
-        ? 'รอส่ง · แตะซ้ำ'
-        : _pointLabel(point);
+        ? app.t('บันทึกแล้ว · รอส่ง', 'Saved · sending')
+        : _pointLabel(point, app.thai);
     return SizedBox(
-      height: 52,
+      height: 56,
       child: OutlinedButton(
         key: Key('checkin-${point.name}'),
-        onPressed: done || busy ? null : onTap,
+        onPressed: done || pending || busy || locked ? null : onTap,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          backgroundColor: done ? SeaColors.ok.withValues(alpha: 0.08) : null,
+          backgroundColor: done || pending ? SeaColors.ok.withValues(alpha: 0.08) : null,
           side: BorderSide(color: color.withValues(alpha: 0.6)),
           padding: const EdgeInsets.symmetric(horizontal: 4),
           disabledForegroundColor: color,

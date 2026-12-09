@@ -71,3 +71,35 @@ describe("MarketplaceExplorer non-bookable islands", () => {
     expect(html).toContain('data-testid="island-waitlist"');
   });
 });
+
+describe("borrowed photos (R-10)", async () => {
+  const { createHash } = await import("node:crypto");
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { BORROWED_STAY_PHOTOS, catalogPhoto, lipePhoto, stayPhoto } = await import("./island-status");
+  const dir = join(__dirname, "../../../public/images");
+  const groups = new Map<string, string[]>();
+  for (const f of readdirSync(dir)) {
+    const h = createHash("md5")
+      .update(readFileSync(join(dir, f)))
+      .digest("hex");
+    groups.set(h, [...(groups.get(h) ?? []), `/images/${f}`]);
+  }
+  const copies = [...groups.values()].filter((g) => g.length > 1);
+
+  it("every stay photo that is a byte-identical copy of another file is marked borrowed", () => {
+    for (const group of copies) {
+      for (const src of group.filter((s) => s.startsWith("/images/stay-"))) expect(BORROWED_STAY_PHOTOS.has(src), src).toBe(true);
+    }
+  });
+
+  it("stay cards show no borrowed photo; Koh Lipe content never shows another island", () => {
+    for (const src of BORROWED_STAY_PHOTOS) expect(stayPhoto(src)).toBeNull();
+    expect(lipePhoto("/images/dest-koh-kood.jpg")).toBe("/images/hero-lipe.jpg");
+    expect(lipePhoto("/images/stay-akira.jpg")).toBe("/images/hero-lipe.jpg");
+    expect(lipePhoto("/images/dest-koh-lipe.jpg")).toBe("/images/dest-koh-lipe.jpg");
+    expect(catalogPhoto({ routeId: "lipe", kind: "stay" }, "/images/stay-akira.jpg")).toBeNull();
+    expect(catalogPhoto({ routeId: "lipe", kind: "activity" }, "/images/dest-koh-kood.jpg")).toBe("/images/hero-lipe.jpg");
+    expect(catalogPhoto({ routeId: "kood", kind: "activity" }, "/images/dest-koh-kood.jpg")).toBe("/images/dest-koh-kood.jpg");
+  });
+});

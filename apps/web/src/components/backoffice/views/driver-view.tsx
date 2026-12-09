@@ -1,16 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Plane, RefreshCw, ShieldAlert, Ship, Users, WifiOff } from "lucide-react";
-import { label } from "@seatoo/design-tokens";
+import { CheckCircle2, Link2, Plane, RefreshCw, ShieldAlert, Ship, Users, WifiOff } from "lucide-react";
+import { errorText, label } from "@seatoo/design-tokens";
 import { fmtDate } from "@seatoo/domain/format";
 import type { User } from "@seatoo/domain/types";
-import { useAuthModal, useT, useToast } from "@/components/shared/providers";
+import { useAuthModal, useT } from "@/components/shared/providers";
 import { Button, Card, EmptyState, Input } from "@/components/shared/ui";
 import { addDays, bangkokToday } from "@/components/backoffice/guarantee-cases";
 import { apiErrorText } from "@/components/backoffice/status";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 import { callApi } from "@/components/backoffice/views/api";
+import { kpiText } from "@/components/backoffice/views/load-state";
 import {
   driverRunsUrl,
   guaranteeStatusText,
@@ -22,14 +23,16 @@ import {
 type T = (th: string, en: string) => string;
 
 /**
- * X-2 · Driver (role `driver`) — phone-first, read-only list of the day's van runs from
- * GET /api/v1/driver/runs: HDY airport → Pak Bara per boat, then Pak Bara → HDY airport.
- * First name, pax, flight and airport check-in only (no phone, IDs or money).
+ * X-2 / R-3 · Driver view. Owner decision 2026-12-09: a Gate 4 driver works ONLY from the magic link
+ * `/driver/run/[token]` sent at dispatch (one trip per link). A signed-in driver here just sees a
+ * short "you'll get a link for each trip" screen. Admin may open `?view=driver` read-only: the day's
+ * runs from GET /api/v1/driver/runs (pier/admin) — first name, pax, flight and airport check-in, no buttons.
  */
 export function DriverView({ user }: { user: User | null }) {
   const { lang, t } = useT();
   const { openAuth } = useAuthModal();
-  const allowed = Boolean(user && (user.role === "driver" || user.role === "admin"));
+  const isDriver = user?.role === "driver";
+  const allowed = Boolean(user && (user.role === "pier" || user.role === "admin"));
 
   const today = bangkokToday();
   const [date, setDate] = useState(today);
@@ -55,13 +58,15 @@ export function DriverView({ user }: { user: User | null }) {
     void load(date);
   }, [allowed, date, load]);
 
+  if (isDriver) return <DriverUseLink />;
+
   if (!allowed) {
     return (
       <EmptyState
         icon={<ShieldAlert className="h-6 w-6" />}
         title={t("งานรับส่งของคนขับ", "Driver runs")}
-        body={t("เข้าสู่ระบบด้วยบัญชีคนขับเพื่อดูงานรับส่งของวัน", "Sign in with a driver account to see the day's runs.")}
-        action={<Button onClick={() => openAuth("/dashboard")}>{t("เข้าสู่ระบบคนขับ", "Driver sign in")}</Button>}
+        body={t("หน้านี้สำหรับทีม SEATOO (ดูอย่างเดียว)", "This page is for the SEATOO team (read-only).")}
+        action={<Button onClick={() => openAuth("/dashboard")}>{label("action.sign_in", lang)}</Button>}
       />
     );
   }
@@ -75,9 +80,9 @@ export function DriverView({ user }: { user: User | null }) {
         <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">{label("role.driver", lang)}</p>
         <h1 className="mt-1 text-2xl font-bold">{fmtDate(date, lang, { weekday: true })}</h1>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <Stat label={t("ผู้โดยสาร", "Travellers")} value={shown ? String(shown.pax) : "…"} />
-          <Stat label={t("ไปท่าเรือ", "To the pier")} value={shown ? String(toPier.length) : "…"} />
-          <Stat label={t("ไปสนามบิน", "To the airport")} value={shown ? String(toAirport.length) : "…"} />
+          <Stat label={t("ผู้โดยสาร", "Travellers")} value={kpiText(shown, error, (d) => String(d.pax))} />
+          <Stat label={t("ไปท่าเรือ", "To the pier")} value={kpiText(shown, error, () => String(toPier.length))} />
+          <Stat label={t("ไปสนามบิน", "To the airport")} value={kpiText(shown, error, () => String(toAirport.length))} />
         </div>
       </div>
 
@@ -134,7 +139,7 @@ export function DriverView({ user }: { user: User | null }) {
                 {t("สนามบินหาดใหญ่ → ท่าเรือปากบารา", "HDY airport → Pak Bara pier")}
               </h2>
               {toPier.map((run) => (
-                <RunCard key={`p-${run.boat}`} run={run} t={t} lang={lang} onUpdated={() => void load(date)} />
+                <RunCard key={`p-${run.boat}`} run={run} t={t} lang={lang} />
               ))}
             </section>
           )}
@@ -144,7 +149,7 @@ export function DriverView({ user }: { user: User | null }) {
                 {t("ท่าเรือปากบารา → สนามบินหาดใหญ่", "Pak Bara pier → HDY airport")}
               </h2>
               {toAirport.map((run) => (
-                <RunCard key={`a-${run.boat ?? "none"}`} run={run} t={t} lang={lang} onUpdated={() => void load(date)} />
+                <RunCard key={`a-${run.boat ?? "none"}`} run={run} t={t} lang={lang} />
               ))}
             </section>
           )}
@@ -163,30 +168,14 @@ function Stat({ label: text, value }: { label: string; value: string }) {
   );
 }
 
-function RunCard({ run, t, lang, onUpdated }: { run: DriverRun; t: T; lang: "th" | "en"; onUpdated: () => void }) {
-  const toast = useToast();
-  const [busy, setBusy] = useState<string | null>(null);
+/** Read-only run card (R-3: steps are recorded only through the driver's magic link). */
+function RunCard({ run, t, lang }: { run: DriverRun; t: T; lang: "th" | "en" }) {
   const toPier = run.direction === "to_pier";
   const title = toPier
     ? t(`เรือ ${run.boat ?? "—"}`, `Boat ${run.boat ?? "—"}`)
     : run.boat
       ? t(`เรือออกจากหลีเป๊ะ ${run.boat} (ถึงปากบารา +1.5 ชม.)`, `Boat leaves Lipe ${run.boat} (arr. Pak Bara +1.5h)`)
       : t("แขกยังไม่ได้เลือกเรือกลับ", "Return boat not chosen yet");
-
-  async function sendEvent(code: string, event: "at_gate_4" | "picked_up" | "arrived_pier") {
-    setBusy(`${code}:${event}`);
-    const r = await callApi<{ ok: boolean }>("/api/v1/driver/events", {
-      method: "POST",
-      body: { bookingCode: code, event },
-    });
-    setBusy(null);
-    if (r.ok) {
-      toast("success", `${code} · ${label(`dispatch.${event}`, lang)} ✓`);
-      onUpdated();
-    } else {
-      toast("error", apiErrorText(r.error, lang));
-    }
-  }
 
   return (
     <Card className="overflow-hidden" data-testid="driver-run" data-direction={run.direction}>
@@ -227,49 +216,32 @@ function RunCard({ run, t, lang, onUpdated }: { run: DriverRun; t: T; lang: "th"
                   </StatusBadge>
                 )}
               </div>
-              {toPier && (
-                <div className="grid grid-cols-3 gap-1.5 pt-1">
-                  {(() => {
-                    const st = b.dispatch?.status;
-                    const step1Done = st === "at_gate_4" || st === "picked_up" || st === "arrived_pier" || b.checkedIn;
-                    const step2Done = st === "picked_up" || st === "arrived_pier" || b.checkedIn;
-                    const step3Done = st === "arrived_pier";
-                    const steps = [
-                      { ev: "at_gate_4" as const, text: t("1. ถึง Gate 4", "1. At Gate 4"), done: step1Done, enabled: !step1Done },
-                      {
-                        ev: "picked_up" as const,
-                        text: t("2. รับขึ้นรถแล้ว", "2. Picked up"),
-                        done: step2Done,
-                        enabled: step1Done && !step2Done,
-                      },
-                      {
-                        ev: "arrived_pier" as const,
-                        text: t("3. ถึงท่าเรือ", "3. At Pier"),
-                        done: step3Done,
-                        enabled: step2Done && !step3Done,
-                      },
-                    ];
-                    return steps.map(({ ev, text, done, enabled }) => (
-                      <Button
-                        key={ev}
-                        size="sm"
-                        variant={done ? "ghost" : enabled ? "primary" : "outline"}
-                        className="min-h-11"
-                        loading={busy === `${b.code}:${ev}`}
-                        disabled={busy !== null || !enabled}
-                        onClick={() => void sendEvent(b.code, ev)}
-                      >
-                        {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
-                        {text}
-                      </Button>
-                    ));
-                  })()}
-                </div>
+              {toPier && b.dispatch && (
+                <p className="text-xs text-slate-600" data-testid="driver-run-step">
+                  {label(`dispatch.${b.dispatch.status}`, lang)}
+                </p>
               )}
             </li>
           );
         })}
       </ul>
     </Card>
+  );
+}
+
+/** R-3 · What a signed-in driver sees: work comes by link, one per trip. */
+function DriverUseLink() {
+  const { lang, t } = useT();
+  return (
+    <div data-testid="driver-use-link">
+      <EmptyState
+        icon={<Link2 className="h-6 w-6" />}
+        title={t("งานของคุณมาทางลิงก์", "Your trips come by link")}
+        body={`${errorText("use_driver_link", lang)} ${t(
+          "เปิดลิงก์จากข้อความเพื่อดูงานและกดแต่ละขั้น ไม่ต้องเข้าสู่ระบบที่นี่",
+          "Open the link in the message to see the trip and tap each step — no need to sign in here.",
+        )}`}
+      />
+    </div>
   );
 }

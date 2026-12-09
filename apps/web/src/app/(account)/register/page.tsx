@@ -30,7 +30,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           title: t("บัญชีเดียว ใช้ได้ทั้งเว็บและแอป SEATOO", "One account for the website and the SEATOO App"),
           points: [
             t("ดูทริปทั้งหมดที่จองด้วยเบอร์นี้", "See every trip booked with this number"),
-            t("ตั๋ว QR และสถานะการเดินทางแบบเรียลไทม์", "QR ticket and live journey status"),
+            t("ตั๋ว QR และสถานะการเดินทาง", "QR ticket and journey status"),
             t("ใช้เบอร์เดียวกันเข้าสู่ระบบในแอป SEATOO", "Sign in to the SEATOO App with the same number"),
           ],
         }}

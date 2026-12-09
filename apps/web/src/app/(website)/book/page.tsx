@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Direct Booking · Hat Yai (HDY) → Koh Lipe",
   description:
-    "Book SEATOO Auto-Ops Airport-to-Beach Concierge directly from Hat Yai airport (HDY) Gate 4 via Pak Bara pier to any stay on Koh Lipe.",
+    "Book the SEATOO transfer from Hat Yai airport (HDY) Gate 4 via Pak Bara pier to any stay on Koh Lipe, booked with your flight.",
 };
 
 export default async function DirectBookPage(props: {
@@ -43,8 +43,8 @@ export default async function DirectBookPage(props: {
           <p className="mt-1 text-sm text-brand-100">
             {keepWords(
               t(
-                `รถตู้ Gate 4 Auto-Dispatch + สปีดโบ๊ท + หางยาว Cashless ไป–กลับ ${thb(CONCIERGE.pricePerPerson)} ต่อท่าน`,
-                `Gate 4 Auto-Dispatch van + speedboat + cashless longtail, round trip, ${thb(CONCIERGE.pricePerPerson)} per person`,
+                `รถตู้จาก Gate 4 + สปีดโบ๊ท + หางยาวหน้าโป๊ะ ไป–กลับ ${thb(CONCIERGE.pricePerPerson)} ต่อท่าน`,
+                `Van from Gate 4 + speedboat + pontoon longtail, round trip, ${thb(CONCIERGE.pricePerPerson)} per person`,
               ),
             )}
           </p>

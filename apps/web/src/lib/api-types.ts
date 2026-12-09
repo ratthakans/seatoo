@@ -722,7 +722,7 @@ export interface paths {
         };
         /**
          * The day's van runs
-         * @description Roles: driver, admin. Confirmed/completed Concierge bookings only.
+         * @description Roles: pier, admin (R-3 — drivers use their magic link). Confirmed/completed Concierge bookings only.
          *     `to_pier` runs (airport → Pak Bara) are grouped by the speedboat the guests must catch (after any
          *     guarantee rebooking); `to_airport` runs by the return boat (`boat: null` while the guest hasn't picked one).
          *     Data minimisation: lead guest first name, head count, flight and airport check-in — no phone, IDs or money.
@@ -748,8 +748,8 @@ export interface paths {
         put?: never;
         /**
          * Record a 1-tap driver milestone (Gate 4 → Picked up → Arrived pier)
-         * @description Accepts either an authenticated `driver`/`pier`/`admin` session OR a 48-hour signed `magicToken`
-         *     from LINE. Records route telemetry and triggers automated Pier Host / WhatsApp notifications (v8.0).
+         * @description Drivers use the 48-hour signed `magicToken` from dispatch (one booking per link). A `pier`/`admin`
+         *     session may also record a step; a `driver` session gets 403 `use_driver_link` (R-3). Records route telemetry and triggers automated Pier Host / WhatsApp notifications (v8.0).
          */
         post: operations["recordDriverEvent"];
         delete?: never;
@@ -2971,6 +2971,11 @@ export interface operations {
                 "application/json": {
                     bookingCode?: string;
                     magicToken?: string;
+                    /**
+                     * Format: date-time
+                     * @description When the step was tapped (for steps saved offline and sent later). Ignored if older than 48 h or in the future (R-14).
+                     */
+                    at?: string;
                     /** @enum {string} */
                     event: "at_gate_4" | "picked_up" | "arrived_pier";
                 };

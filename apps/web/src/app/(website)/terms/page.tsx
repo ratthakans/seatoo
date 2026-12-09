@@ -86,8 +86,8 @@ export default async function TermsPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               {t(
-                `ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ รวมรถตู้ Auto-Dispatch รับที่ Gate 4 สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา, สปีดโบ๊ทปากบารา ↔ เกาะหลีเป๊ะ, เรือหางยาวส่งหน้าหาดจากโป๊ะ (50฿/คน — 100% Cashless), ค่าเข้าท่าเรือ, กระเป๋าเดินทาง และ SEATOO Pier Host ที่ท่าเรือปากบารา ไม่มีค่าใช้จ่ายแอบแฝงอื่น`,
-                `The price of ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip, includes the Auto-Dispatch van at Hat Yai airport Gate 4 ↔ Pak Bara pier, the speedboat between Pak Bara and Koh Lipe, the pontoon beach longtail (฿50/pax — 100% cashless), the pier fee, your luggage, and our SEATOO Pier Host at Pak Bara pier. There are no other hidden charges.`,
+                `ราคา ฿${PRODUCT.priceThb.toLocaleString()} ต่อคน ไป–กลับ รวมรถตู้รับที่ Gate 4 สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา, สปีดโบ๊ทปากบารา ↔ เกาะหลีเป๊ะ, เรือหางยาวส่งหน้าหาดจากโป๊ะ (50฿/คน รวมในราคา), ค่าเข้าท่าเรือ, กระเป๋าเดินทาง และ SEATOO Pier Host ที่ท่าเรือปากบารา ไม่มีค่าใช้จ่ายแอบแฝงอื่น`,
+                `The price of ฿${PRODUCT.priceThb.toLocaleString()} per person, round trip, includes the van at Hat Yai airport Gate 4 ↔ Pak Bara pier, the speedboat between Pak Bara and Koh Lipe, the pontoon beach longtail (฿50/pax, included), the pier fee, your luggage, and our SEATOO Pier Host at Pak Bara pier. There are no other hidden charges.`,
               )}
             </li>
             <li>
@@ -98,8 +98,8 @@ export default async function TermsPage() {
             </li>
             <li>
               {t(
-                "ผู้โดยสารทุกคนต้องระบุชื่อ-นามสกุลจริงและเลขบัตรประชาชนหรือหมายเลขหนังสือเดินทาง (Passport) ให้ตรงกับเอกสารตัวจริง เพื่อใช้ยื่นบัญชีรายชื่อผู้โดยสาร (Passenger Manifest) ต่อกรมเจ้าท่าและทำประกันอุบัติเหตุทางน้ำ",
-                "Every passenger must give their real full name and national ID or passport number exactly as on the document. We use it for the passenger manifest filed with the Marine Department and for marine accident insurance.",
+                "ผู้โดยสารทุกคนต้องระบุชื่อ-นามสกุลจริงและเลขบัตรประชาชนหรือหมายเลขหนังสือเดินทาง (Passport) ให้ตรงกับเอกสารตัวจริง เพื่อใช้ยื่นบัญชีรายชื่อผู้โดยสาร (Passenger Manifest) ต่อกรมเจ้าท่า",
+                "Every passenger must give their real full name and national ID or passport number exactly as on the document. We use it for the passenger manifest filed with the Marine Department.",
               )}
             </li>
           </ul>

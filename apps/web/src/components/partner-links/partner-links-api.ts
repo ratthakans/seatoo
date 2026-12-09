@@ -39,7 +39,7 @@ export const partnerLinksApi = {
       telemetry: Record<string, string | undefined>;
       guaranteeStatus: string | null;
     }>(`/api/v1/driver/magic/${encodeURIComponent(token)}`),
-  driverMagicEvent: (body: { magicToken: string; event: "at_gate_4" | "picked_up" | "arrived_pier" }) =>
+  driverMagicEvent: (body: { magicToken: string; event: "at_gate_4" | "picked_up" | "arrived_pier"; at?: string }) =>
     call<{ ok: boolean; bookingCode: string; status: string; pierWelcomeSent: boolean }>("/api/v1/driver/events", {
       method: "POST",
       body: JSON.stringify(body),

@@ -122,4 +122,13 @@ describe("Master Edition v8.0 Auto-Ops", () => {
     expect(t.configured.cutoff).toBe("09:15");
     expect(t.dynamicRecommendation.recommendedCutoff).toBe("09:15");
   });
+
+  it("R-14: accepts an offline tap time within 48 h, ignores future or stale ones", () => {
+    const now = Date.parse("2026-12-09T10:00:00.000Z");
+    expect(autoOps.tapTime("2026-12-09T09:40:00.000Z", now)).toBe("2026-12-09T09:40:00.000Z");
+    expect(autoOps.tapTime("2026-12-09T10:30:00.000Z", now)).toBeUndefined();
+    expect(autoOps.tapTime("2026-12-06T10:00:00.000Z", now)).toBeUndefined();
+    expect(autoOps.tapTime("not-a-date", now)).toBeUndefined();
+    expect(autoOps.tapTime(undefined, now)).toBeUndefined();
+  });
 });

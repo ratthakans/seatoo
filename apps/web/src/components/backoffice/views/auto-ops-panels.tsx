@@ -1,26 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, CarFront, CheckCircle2, Compass, Copy, Gauge, Plus, RefreshCw, Send, TrendingUp } from "lucide-react";
+import { Activity, CarFront, CheckCircle2, Compass, Copy, Gauge, Link2, Plus, RefreshCw, Send, TrendingUp } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
 import { thb } from "@seatoo/domain/format";
 import { ROUTES } from "@seatoo/domain/routes";
 import type { DriverProfile } from "@seatoo/domain/types";
 import { useT, useToast } from "@/components/shared/providers";
-import { Button, Card, Input, Select } from "@/components/shared/ui";
+import { Button, Card, Input, Modal, Select } from "@/components/shared/ui";
 import { addDays, bangkokToday } from "@/components/backoffice/guarantee-cases";
+import { apiErrorText } from "@/components/backoffice/status";
 import { callApi } from "./api";
+import {
+  activeDrivers,
+  chosenDriverId,
+  defaultVanTime,
+  dispatchPreview,
+  dispatchQueue,
+  isVanTime,
+  type DispatchFilter,
+  type DispatchPreview,
+} from "./dispatch";
+import { LoadErrorCard } from "./load-error";
 import type { OpsRow } from "./ops-bookings";
-
-/** Default HDY Gate 4 van pickup time = scheduled flight arrival + 45 min baggage/deplane buffer. */
-function defaultVanTime(arrival: string): string {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(arrival.trim());
-  if (!m) return arrival;
-  const total = Number(m[1]) * 60 + Number(m[2]) + 45;
-  const hh = String(Math.floor(total / 60) % 24).padStart(2, "0");
-  const mm = String(total % 60).padStart(2, "0");
-  return `${hh}:${mm}`;
-}
 
 interface GateMetrics {
   paymentProvider: string;
@@ -80,6 +82,11 @@ export function AutoOpsOverviewPanel() {
   const [metrics, setMetrics] = useState<GateMetrics | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetryData | null>(null);
   const [waitlist, setWaitlist] = useState<WaitlistData | null>(null);
+  const [errors, setErrors] = useState<{ metrics: string | null; telemetry: string | null; waitlist: string | null }>({
+    metrics: null,
+    telemetry: null,
+    waitlist: null,
+  });
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -89,9 +96,11 @@ export function AutoOpsOverviewPanel() {
       callApi<TelemetryData>("/api/v1/ops/telemetry"),
       callApi<WaitlistData>("/api/v1/ops/waitlist"),
     ]);
-    if (m.ok) setMetrics(m.data);
-    if (tel.ok) setTelemetry(tel.data);
-    if (wl.ok) setWaitlist(wl.data);
+    // R-12: a failed load clears the old numbers and shows an error card — never stale or ฿0.
+    setMetrics(m.ok ? m.data : null);
+    setTelemetry(tel.ok ? tel.data : null);
+    setWaitlist(wl.ok ? wl.data : null);
+    setErrors({ metrics: m.ok ? null : m.error, telemetry: tel.ok ? null : tel.error, waitlist: wl.ok ? null : wl.error });
     setLoading(false);
   }, []);
 
@@ -116,6 +125,31 @@ export function AutoOpsOverviewPanel() {
           {t("รีเฟรช", "Refresh")}
         </Button>
       </div>
+
+      {errors.metrics && (
+        <LoadErrorCard
+          error={errors.metrics}
+          onRetry={() => void load()}
+          what={t("โหลดตัวเลข Gate 2 ไม่สำเร็จ", "Could not load Gate 2 numbers")}
+        />
+      )}
+      {errors.telemetry && (
+        <LoadErrorCard
+          error={errors.telemetry}
+          onRetry={() => void load()}
+          what={t("โหลด Route Telemetry ไม่สำเร็จ", "Could not load route telemetry")}
+        />
+      )}
+      {errors.waitlist && (
+        <LoadErrorCard
+          error={errors.waitlist}
+          onRetry={() => void load()}
+          what={t("โหลดยอดลงชื่อรอไม่สำเร็จ", "Could not load the waitlist")}
+        />
+      )}
+      {!metrics && !telemetry && !waitlist && !errors.metrics && !errors.telemetry && !errors.waitlist && (
+        <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
+      )}
 
       {metrics && (
         <div className="space-y-4">
@@ -164,26 +198,10 @@ export function AutoOpsOverviewPanel() {
             />
           </div>
 
-          <Card className="grid gap-3 p-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
+          <Card className="grid gap-3 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-xs text-slate-500">{t("รายได้รวม (Gross)", "Gross Revenue")}</p>
               <p className="font-bold text-slate-900 tabular">{thb(metrics.grossRevenueThb)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">{t("ต้นทุนรถ–เรือ–หางยาว (COGS)", "Est. Van/Boat COGS")}</p>
-              <p className="font-bold text-slate-900 tabular">
-                -
-                {thb(
-                  Math.max(
-                    0,
-                    metrics.grossRevenueThb -
-                      metrics.totalStripeFeesThb -
-                      metrics.totalCommissionThb -
-                      metrics.totalGuaranteeCostAbsorbedThb -
-                      metrics.totalContributionThb,
-                  ),
-                )}
-              </p>
             </div>
             <div>
               <p className="text-xs text-slate-500">{t("ค่าธรรมเนียม Stripe", "Est. Stripe Fees")}</p>
@@ -290,12 +308,23 @@ export function AutoOpsOverviewPanel() {
 }
 
 /**
- * Admin tab: Zero Staff at Airport → Gate 4 Auto-Dispatch manager + 1-Tap Driver Magic Link generator.
+ * Admin tab: HDY Gate 4 dispatch (R-3). Ops must choose an active driver, check exactly what the
+ * guest will get (driver, plate, time, Gate 4) and then either send it to the guest or save without
+ * messaging. The driver's magic link (`/driver/run/[token]`) comes from the dispatch response.
  */
-export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; onReload: () => void }) {
+export function AutoDispatchPanel({
+  rows,
+  error: rowsError,
+  onReload,
+}: {
+  rows: OpsRow[] | null;
+  error: string | null;
+  onReload: () => void;
+}) {
   const { t, lang } = useT();
   const toast = useToast();
-  const [drivers, setDrivers] = useState<DriverProfile[]>([]);
+  const [drivers, setDrivers] = useState<DriverProfile[] | null>(null);
+  const [driversError, setDriversError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newPlate, setNewPlate] = useState("");
@@ -305,18 +334,29 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
   const [roomNumber, setRoomNumber] = useState<Record<string, string>>({});
   const today = bangkokToday();
   const tomorrow = addDays(today, 1);
-  const [dateFilter, setDateFilter] = useState<"today" | "tomorrow" | "all">("all");
+  const [dateFilter, setDateFilter] = useState<DispatchFilter>("today");
   const [magicLinks, setMagicLinks] = useState<Record<string, string>>({});
   const [busyCode, setBusyCode] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ row: OpsRow; driver: DriverProfile; vanTime: string; room: string | undefined } | null>(
+    null,
+  );
 
   const loadDrivers = useCallback(async () => {
     const r = await callApi<{ drivers: DriverProfile[] }>("/api/v1/ops/drivers");
-    if (r.ok) setDrivers(r.data.drivers);
+    if (r.ok) {
+      setDrivers(r.data.drivers);
+      setDriversError(null);
+    } else {
+      setDriversError(r.error);
+    }
   }, []);
 
   useEffect(() => {
     void loadDrivers();
   }, [loadDrivers]);
+
+  const active = activeDrivers(drivers ?? []);
+  const hiddenCount = (drivers?.length ?? 0) - active.length;
 
   async function addDriver(e: React.FormEvent) {
     e.preventDefault();
@@ -333,59 +373,113 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
       toast("success", t("เพิ่มคนขับแล้ว", "Driver added"));
       void loadDrivers();
     } else {
-      toast("error", r.error);
+      toast("error", apiErrorText(r.error, lang));
     }
   }
 
-  async function assign(b: OpsRow["booking"]) {
-    const driverId = selectedDriver[b.code] || b.dispatch?.driverId || drivers[0]?.id;
-    if (!driverId) {
-      toast("error", t("กรุณาเลือกคนขับก่อน", "Select a driver first"));
+  /** Step 1: check the row, then open the confirm step. Nothing is sent yet. */
+  function review(row: OpsRow) {
+    const b = row.booking;
+    const driverId = chosenDriverId(selectedDriver[b.code], b.dispatch?.driverId, drivers ?? []);
+    const driver = active.find((d) => d.id === driverId);
+    if (!driver) {
+      toast("error", t("กรุณาเลือกคนขับก่อน", "Choose a driver first"));
       return;
     }
-    setBusyCode(b.code);
-    const r = await callApi<{ magicUrl: string; notified: boolean }>(`/api/v1/ops/bookings/${encodeURIComponent(b.code)}/dispatch`, {
-      method: "PATCH",
-      body: {
-        driverId,
-        vanTime: vanTime[b.code] || b.dispatch?.vanTime || defaultVanTime(b.flight.scheduledArrival),
-        roomNumber: roomNumber[b.code] ?? b.roomNumber,
-        notifyGuest: true,
-      },
-    });
-    setBusyCode(null);
-    if (r.ok) {
-      setMagicLinks((m) => ({ ...m, [b.code]: r.data.magicUrl }));
-      toast(
-        "success",
-        r.data.notified
-          ? t("จัดคิวรถ + ส่ง WhatsApp Gate 4 ให้แขกแล้ว", "Dispatched + WhatsApp Gate 4 sent")
-          : t("จัดคิวรถ + สร้างลิงก์คนขับแล้ว", "Dispatched + driver magic link ready"),
-      );
-      onReload();
-    } else {
-      toast("error", r.error);
+    const time = (vanTime[b.code] ?? b.dispatch?.vanTime ?? defaultVanTime(b.flight.scheduledArrival)).trim();
+    if (!isVanTime(time)) {
+      toast("error", t("ใส่เวลารถตู้แบบ 08:50", "Enter the van time like 08:50"));
+      return;
     }
+    setConfirming({ row, driver, vanTime: time, room: roomNumber[b.code] });
   }
 
-  const activeBookings = (rows ?? [])
-    .filter((r) => r.booking.status === "confirmed" || r.booking.status === "completed")
-    .filter((r) => (dateFilter === "today" ? r.trip.date === today : dateFilter === "tomorrow" ? r.trip.date === tomorrow : true));
+  /** Step 2: PATCH dispatch. `notifyGuest: false` saves without messaging the guest. */
+  async function send(notifyGuest: boolean) {
+    if (!confirming) return;
+    const { row, driver, vanTime: time, room } = confirming;
+    const code = row.booking.code;
+    setBusyCode(code);
+    const r = await callApi<{ magicUrl: string; notified: boolean }>(`/api/v1/ops/bookings/${encodeURIComponent(code)}/dispatch`, {
+      method: "PATCH",
+      body: { driverId: driver.id, vanTime: time, ...(room !== undefined ? { roomNumber: room } : {}), notifyGuest },
+    });
+    setBusyCode(null);
+    if (!r.ok) {
+      toast("error", apiErrorText(r.error, lang));
+      return;
+    }
+    setConfirming(null);
+    setMagicLinks((m) => ({ ...m, [code]: r.data.magicUrl }));
+    if (!notifyGuest) {
+      toast("success", t("บันทึกคิวรถแล้ว (ยังไม่ได้ส่งข้อความหาแขก)", "Van saved (guest not messaged)"));
+    } else if (r.data.notified) {
+      toast("success", t("จัดรถแล้ว + ส่งข้อความ Gate 4 ให้แขกแล้ว", "Van assigned + Gate 4 message sent to the guest"));
+    } else {
+      toast(
+        "error",
+        t("บันทึกคิวรถแล้ว แต่ส่งข้อความหาแขกไม่สำเร็จ — โทรหรือส่งเอง", "Van saved, but the guest message did not go out — call or message them"),
+      );
+    }
+    onReload();
+  }
+
+  /** Re-issue the driver link for an already-dispatched booking without messaging the guest. */
+  async function getLink(code: string) {
+    setBusyCode(code);
+    const r = await callApi<{ magicUrl: string }>(`/api/v1/ops/bookings/${encodeURIComponent(code)}/dispatch`, {
+      method: "PATCH",
+      body: { notifyGuest: false },
+    });
+    setBusyCode(null);
+    if (r.ok) setMagicLinks((m) => ({ ...m, [code]: r.data.magicUrl }));
+    else toast("error", apiErrorText(r.error, lang));
+  }
+
+  function copyLink(url: string) {
+    if (!navigator.clipboard) {
+      toast("error", t("คัดลอกไม่สำเร็จ", "Copy failed"));
+      return;
+    }
+    navigator.clipboard.writeText(url).then(
+      () => toast("success", t("คัดลอกลิงก์คนขับแล้ว", "Driver link copied")),
+      () => toast("error", t("คัดลอกไม่สำเร็จ", "Copy failed")),
+    );
+  }
+
+  const queue = rows ? dispatchQueue(rows, dateFilter, today, tomorrow) : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="dispatch-panel">
       <Card className="space-y-3 p-5">
         <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <CarFront className="h-4 w-4 text-brand-700" />
-          {t("รายชื่อคนขับรถตู้ HDY Gate 4", "HDY Gate 4 Van Drivers")} ({drivers.length})
+          {t("คนขับรถตู้ HDY Gate 4", "HDY Gate 4 van drivers")}
+          {drivers && !driversError && <span className="tabular">({active.length})</span>}
         </h3>
-        <div className="flex flex-wrap gap-2">
-          {drivers.map((d) => (
-            <span key={d.id} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800">
-              {d.name} · <span className="font-mono text-brand-800">{d.vanPlate}</span>
-            </span>
-          ))}
-        </div>
+        {driversError ? (
+          <LoadErrorCard
+            error={driversError}
+            onRetry={() => void loadDrivers()}
+            what={t("โหลดรายชื่อคนขับไม่สำเร็จ", "Could not load drivers")}
+          />
+        ) : drivers === null ? (
+          <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {active.map((d) => (
+                <span key={d.id} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800">
+                  {d.name} · <span className="font-mono text-brand-800">{d.vanPlate}</span>
+                </span>
+              ))}
+              {active.length === 0 && <p className="text-sm text-slate-500">{t("ยังไม่มีคนขับที่ใช้งานอยู่", "No active drivers yet.")}</p>}
+            </div>
+            {hiddenCount > 0 && (
+              <p className="text-xs text-slate-500">{t(`ซ่อนคนขับที่ปิดใช้งาน ${hiddenCount} คน`, `${hiddenCount} inactive driver(s) hidden`)}</p>
+            )}
+          </>
+        )}
         <form onSubmit={addDriver} className="grid gap-2 pt-2 sm:grid-cols-4">
           <Input placeholder={t("ชื่อคนขับ", "Driver name")} value={newName} onChange={(e) => setNewName(e.target.value)} required />
           <Input placeholder={t("เบอร์โทร", "Phone")} value={newPhone} onChange={(e) => setNewPhone(e.target.value)} required />
@@ -404,94 +498,195 @@ export function AutoDispatchPanel({ rows, onReload }: { rows: OpsRow[] | null; o
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
-          <h3 className="text-base font-bold text-slate-900">
-            {t("จัดคิว Auto-Dispatch & สร้างลิงก์คนขับ (1-Tap LINE)", "Auto-Dispatch Queue & 1-Tap Driver Magic Links")}
-          </h3>
+          <h3 className="text-base font-bold text-slate-900">{t("จัดรถ Gate 4 (การจองที่ยืนยันแล้ว)", "Gate 4 vans (confirmed bookings)")}</h3>
           <div className="flex gap-1.5">
             {(
               [
                 ["today", t("วันนี้", "Today")],
                 ["tomorrow", t("พรุ่งนี้", "Tomorrow")],
-                ["all", t("ทั้งหมด", "All")],
+                ["upcoming", t("ทุกวันถัดไป", "All upcoming")],
               ] as const
             ).map(([k, lbl]) => (
-              <Button key={k} size="sm" variant={dateFilter === k ? "primary" : "outline"} onClick={() => setDateFilter(k)}>
+              <Button
+                key={k}
+                size="sm"
+                variant={dateFilter === k ? "primary" : "outline"}
+                aria-pressed={dateFilter === k}
+                onClick={() => setDateFilter(k)}
+              >
                 {lbl}
               </Button>
             ))}
           </div>
         </div>
-        {activeBookings.length === 0 ? (
-          <p className="p-5 text-sm text-slate-500">{t("ยังไม่มีการจองที่ยืนยันแล้ว", "No confirmed bookings yet.")}</p>
+        {rowsError ? (
+          <div className="p-4">
+            <LoadErrorCard error={rowsError} onRetry={onReload} what={t("โหลดการจองไม่สำเร็จ", "Could not load bookings")} />
+          </div>
+        ) : rows === null ? (
+          <p className="p-5 text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
+        ) : queue.length === 0 ? (
+          <p className="p-5 text-sm text-slate-500" data-testid="dispatch-empty">
+            {dateFilter === "today"
+              ? t("วันนี้ไม่มีการจองที่ยืนยันแล้ว", "No confirmed bookings today.")
+              : dateFilter === "tomorrow"
+                ? t("พรุ่งนี้ไม่มีการจองที่ยืนยันแล้ว", "No confirmed bookings tomorrow.")
+                : t("ไม่มีการจองที่ยืนยันแล้วในวันถัดไป", "No upcoming confirmed bookings.")}
+          </p>
         ) : (
           <div className="divide-y divide-slate-100">
-            {activeBookings.map(({ booking: b, trip }) => (
-              <div key={b.code} className="space-y-3 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">
-                      <span className="font-mono">{b.code}</span> · {b.contact.name} ({b.quote.pax} {t("ท่าน", "pax")})
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {trip.date} · {b.flight.code} ({b.flight.scheduledArrival}) → {t("เรือ", "Boat")} {trip.boat}
-                    </p>
+            {queue.map((row) => {
+              const { booking: b, trip } = row;
+              const picked = chosenDriverId(selectedDriver[b.code], b.dispatch?.driverId, drivers ?? []);
+              const link = magicLinks[b.code];
+              return (
+                <div key={b.code} className="space-y-3 p-4" data-testid="dispatch-row">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">
+                        <span className="font-mono">{b.code}</span> · {b.contact.name} ({b.quote.pax} {t("ท่าน", "pax")})
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {trip.date} · {b.flight.code} ({b.flight.scheduledArrival}) → {t("เรือ", "Boat")} {trip.boat}
+                        {b.dispatch && ` · ${b.dispatch.driverName} (${b.dispatch.vanPlate}) ${b.dispatch.vanTime}`}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
+                      {label(`dispatch.${b.dispatch?.status ?? "unassigned"}`, lang)}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
-                    {label(`dispatch.${b.dispatch?.status ?? "unassigned"}`, lang)}
-                  </span>
-                </div>
 
-                <div className="grid gap-2 sm:grid-cols-4">
-                  <Select
-                    value={selectedDriver[b.code] ?? b.dispatch?.driverId ?? drivers[0]?.id ?? ""}
-                    onChange={(e) => setSelectedDriver((s) => ({ ...s, [b.code]: e.target.value }))}
-                    aria-label={t("เลือกคนขับ", "Select driver")}
-                  >
-                    {drivers.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.vanPlate})
-                      </option>
-                    ))}
-                  </Select>
-                  <Input
-                    placeholder={t("เวลารถตู้ (เช่น 08:50)", "Van time")}
-                    value={vanTime[b.code] ?? b.dispatch?.vanTime ?? defaultVanTime(b.flight.scheduledArrival)}
-                    onChange={(e) => setVanTime((s) => ({ ...s, [b.code]: e.target.value }))}
-                  />
-                  <Input
-                    placeholder={t("ห้อง/วิลล่า (สำหรับ LINE Sync)", "Villa / Room")}
-                    value={roomNumber[b.code] ?? b.roomNumber ?? ""}
-                    onChange={(e) => setRoomNumber((s) => ({ ...s, [b.code]: e.target.value }))}
-                  />
-                  <Button loading={busyCode === b.code} onClick={() => void assign(b)}>
-                    <Send className="h-4 w-4" />
-                    {b.dispatch ? t("อัปเดตคิว & ส่ง", "Reassign & send") : t("จัดรถ & ส่ง Gate 4", "Dispatch Gate 4")}
-                  </Button>
-                </div>
-
-                {magicLinks[b.code] && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
-                    <span className="font-semibold text-emerald-900">{t("ลิงก์คนขับ (ส่งใน LINE):", "Driver 1-tap link (LINE):")}</span>
-                    <code className="min-w-0 flex-1 truncate font-mono text-emerald-800">{magicLinks[b.code]}</code>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(magicLinks[b.code]);
-                        toast("success", t("คัดลอกลิงก์คนขับแล้ว", "Driver link copied"));
-                      }}
+                  <div className="grid gap-2 sm:grid-cols-4">
+                    <Select
+                      value={picked}
+                      onChange={(e) => setSelectedDriver((s) => ({ ...s, [b.code]: e.target.value }))}
+                      aria-label={t("เลือกคนขับ", "Choose driver")}
+                      disabled={!drivers || Boolean(driversError)}
                     >
-                      <Copy className="h-3.5 w-3.5" />
-                      {t("คัดลอก", "Copy")}
+                      <option value="">{t("— เลือกคนขับ —", "— Choose driver —")}</option>
+                      {active.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({d.vanPlate})
+                        </option>
+                      ))}
+                    </Select>
+                    <Input
+                      placeholder={t("เวลารถตู้ (เช่น 08:50)", "Van time (e.g. 08:50)")}
+                      aria-label={t("เวลารถตู้", "Van time")}
+                      value={vanTime[b.code] ?? b.dispatch?.vanTime ?? defaultVanTime(b.flight.scheduledArrival)}
+                      onChange={(e) => setVanTime((s) => ({ ...s, [b.code]: e.target.value }))}
+                    />
+                    <Input
+                      placeholder={t("ห้อง/วิลล่า (ไม่บังคับ)", "Villa / room (optional)")}
+                      aria-label={t("ห้อง/วิลล่า", "Villa / room")}
+                      value={roomNumber[b.code] ?? b.roomNumber ?? ""}
+                      onChange={(e) => setRoomNumber((s) => ({ ...s, [b.code]: e.target.value }))}
+                    />
+                    <Button disabled={!picked || busyCode !== null} onClick={() => review(row)}>
+                      <Send className="h-4 w-4" />
+                      {b.dispatch ? t("เปลี่ยนคิวรถ…", "Change van…") : t("จัดรถ Gate 4…", "Assign Gate 4 van…")}
                     </Button>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {link ? (
+                    <div
+                      className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs"
+                      data-testid="driver-link"
+                    >
+                      <span className="font-semibold text-emerald-900">
+                        {t("ลิงก์คนขับ (ส่งให้คนขับ):", "Driver link (send to the driver):")}
+                      </span>
+                      <code className="min-w-0 flex-1 truncate font-mono text-emerald-800">{link}</code>
+                      <Button size="sm" variant="outline" onClick={() => copyLink(link)}>
+                        <Copy className="h-3.5 w-3.5" />
+                        {t("คัดลอกลิงก์", "Copy link")}
+                      </Button>
+                    </div>
+                  ) : (
+                    b.dispatch && (
+                      <Button size="sm" variant="ghost" loading={busyCode === b.code} onClick={() => void getLink(b.code)}>
+                        <Link2 className="h-3.5 w-3.5" />
+                        {t("ขอลิงก์คนขับ (ไม่ส่งข้อความหาแขก)", "Get driver link (guest not messaged)")}
+                      </Button>
+                    )
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </Card>
+
+      {confirming && (
+        <DispatchConfirmDialog
+          preview={dispatchPreview(confirming.row, confirming.driver, confirming.vanTime)}
+          code={confirming.row.booking.code}
+          busy={busyCode === confirming.row.booking.code}
+          onClose={() => setConfirming(null)}
+          onSend={(notify) => void send(notify)}
+        />
+      )}
     </div>
+  );
+}
+
+/** R-3 · Confirm step: exactly what the guest will get, before any message is sent. */
+function DispatchConfirmDialog({
+  preview: p,
+  code,
+  busy,
+  onClose,
+  onSend,
+}: {
+  preview: DispatchPreview;
+  code: string;
+  busy: boolean;
+  onClose: () => void;
+  onSend: (notifyGuest: boolean) => void;
+}) {
+  const { t, lang } = useT();
+  return (
+    <Modal open onClose={busy ? () => {} : onClose} title={t("ตรวจก่อนส่งให้แขก", "Check before sending to the guest")} size="sm">
+      <div className="space-y-4 text-sm" data-testid="dispatch-confirm">
+        <p className="text-slate-600">
+          {t(`แขกจะได้รับข้อความนี้ทาง WhatsApp (${p.sendTo}):`, `The guest will get this on WhatsApp (${p.sendTo}):`)}
+        </p>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl bg-slate-50 p-3">
+          <dt className="text-slate-500">{t("การจอง", "Booking")}</dt>
+          <dd className="font-mono font-semibold text-slate-900">{code}</dd>
+          <dt className="text-slate-500">{t("แขก", "Guest")}</dt>
+          <dd className="font-medium text-slate-900">{p.guestName}</dd>
+          <dt className="text-slate-500">{t("คนขับ", "Driver")}</dt>
+          <dd className="font-semibold text-slate-900" data-testid="confirm-driver">
+            {p.driverName}
+          </dd>
+          <dt className="text-slate-500">{t("ทะเบียนรถ", "Plate")}</dt>
+          <dd className="font-mono font-semibold text-slate-900" data-testid="confirm-plate">
+            {p.vanPlate}
+          </dd>
+          <dt className="text-slate-500">{t("เวลา", "Time")}</dt>
+          <dd className="font-semibold text-slate-900 tabular" data-testid="confirm-time">
+            {p.vanTime}
+          </dd>
+          <dt className="text-slate-500">{t("จุดรับ", "Pickup")}</dt>
+          <dd className="font-semibold text-slate-900" data-testid="confirm-pickup">
+            {p.pickupPoint}
+          </dd>
+        </dl>
+        <div className="flex flex-col gap-2">
+          <Button loading={busy} onClick={() => onSend(true)}>
+            <Send className="h-4 w-4" />
+            {t("ยืนยันและส่งให้แขก", "Confirm and send to the guest")}
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={() => onSend(false)}>
+            {t("บันทึกโดยไม่ส่งข้อความหาแขก", "Save without messaging the guest")}
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
+            {label("action.back", lang)}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

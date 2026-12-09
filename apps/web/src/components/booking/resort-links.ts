@@ -1,41 +1,9 @@
 /**
- * Links into the resort booking page `/r/[slug]` (W-4).
- * The resort list is the partner stays on Koh Lipe from @seatoo/domain — the same list `/r/[slug]`
- * resolves with `findStay()`. No eligibility here: `/r/[slug]` re-checks the flight with the API.
+ * Booking links and `?flight=&date=&pax=` prefill for `/book` (W-4, W-6).
+ * R-10: no resort is a signed SEATOO partner yet, so nothing here names a resort or links to `/r/<resort>`
+ * (that route now redirects to `/book`). No eligibility here: `/book` checks the flight with the API.
  */
 import { CONCIERGE } from "@seatoo/domain/concierge";
-import { RESORTS } from "@seatoo/domain/resorts";
-import type { LText } from "@seatoo/domain/types";
-
-export interface PartnerResort {
-  slug: string;
-  name: string;
-  beach: LText;
-}
-
-/** Partner resorts a guest can book through (only public fields — no cost or commission). */
-export const PARTNER_RESORTS: PartnerResort[] = RESORTS.filter((s) => s.destination === "koh-lipe").map((s) => ({
-  slug: s.slug,
-  name: s.name,
-  beach: s.beach,
-}));
-
-/**
- * What a resort photo card on the home page shows (W-5). Public fields only — no room price, cost or commission,
- * and no star rating (GL-1: we have no verified resort reviews, so we show none).
- */
-export interface PartnerResortCard extends PartnerResort {
-  summary: LText;
-  image: string;
-}
-
-export const PARTNER_RESORT_CARDS: PartnerResortCard[] = RESORTS.filter((s) => s.destination === "koh-lipe").map((s) => ({
-  slug: s.slug,
-  name: s.name,
-  beach: s.beach,
-  summary: s.summary,
-  image: s.image,
-}));
 
 export interface BookingPrefill {
   flight: string;
@@ -84,21 +52,6 @@ export function parsePrefill(params: { flight?: Param; date?: Param; pax?: Param
   };
 }
 
-/** `/r/<slug>` with the flight, date and travellers carried over when we have them. */
-export function resortBookingHref(slug: string, prefill?: Partial<BookingPrefill>): string {
-  const clean = parsePrefill({ flight: prefill?.flight, date: prefill?.date });
-  const pax = prefill?.pax == null ? null : readPax(prefill.pax);
-  const q = new URLSearchParams();
-  if (clean.flight) q.set("flight", clean.flight);
-  if (clean.date) q.set("date", clean.date);
-  if (pax) q.set("pax", String(pax));
-  const qs = q.toString();
-  return `/r/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
-}
-
-/** Value representing a direct booking for any non-partner stay on Koh Lipe (routes to `/book`). */
-export const DIRECT_RESORT_VALUE = "__direct__";
-
 /** `/book` with the flight, date and travellers carried over when we have them. */
 export function directBookingHref(prefill?: Partial<BookingPrefill>): string {
   const clean = parsePrefill({ flight: prefill?.flight, date: prefill?.date });
@@ -111,13 +64,7 @@ export function directBookingHref(prefill?: Partial<BookingPrefill>): string {
   return `/book${qs ? `?${qs}` : ""}`;
 }
 
-/**
- * Where the home booking bar sends the guest (W-5): `/r/<resort>?flight=…&date=…&pax=…`,
- * `/book?...` for other Koh Lipe stays, or `null` until a stay is picked.
- */
-export function bookingBarHref(values: { resort: string; flight?: string; date?: string; pax?: number }): string | null {
-  const slug = values.resort.trim();
-  if (slug === DIRECT_RESORT_VALUE) return directBookingHref({ flight: values.flight, date: values.date, pax: values.pax });
-  if (!PARTNER_RESORTS.some((r) => r.slug === slug)) return null;
-  return resortBookingHref(slug, { flight: values.flight, date: values.date, pax: values.pax });
+/** Where the home booking bar sends the guest (W-5): always `/book?flight=…&date=…&pax=…` (R-10). */
+export function bookingBarHref(values: { flight?: string; date?: string; pax?: number }): string {
+  return directBookingHref({ flight: values.flight, date: values.date, pax: values.pax });
 }

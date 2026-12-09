@@ -4,6 +4,7 @@ import { JOURNAL_ARTICLES, type JournalCategory } from "@seatoo/domain/journal";
 import { loc } from "@seatoo/domain/format";
 import type { Lang } from "@seatoo/domain/types";
 import { Img } from "@/components/shared/ui";
+import { lipePhoto } from "./island-status";
 import { keepWords } from "./keep-words";
 import { SEA_CATEGORIES, seaCategoryHref } from "./sea-categories";
 
@@ -80,7 +81,8 @@ export function IslandTopics({ lang, t }: { lang: Lang; t: T }) {
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {ISLAND_TOPICS.map((topic) => {
         const cat = SEA_CATEGORIES.find((c) => c.id === topic.id)!;
-        const image = JOURNAL_ARTICLES.find((a) => a.category === topic.id)?.image ?? "/images/hero-lipe.jpg";
+        // R-10: the topics are about Koh Lipe — never show another island's photo here.
+        const image = lipePhoto(JOURNAL_ARTICLES.find((a) => a.category === topic.id)?.image ?? "/images/hero-lipe.jpg");
         const Icon = topic.icon;
         return (
           <Link key={topic.id} href={seaCategoryHref(topic.id)} className="group flex flex-col">

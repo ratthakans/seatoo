@@ -34,7 +34,7 @@ const thai = localFont({
 export const metadata: Metadata = {
   title: { default: "SEATOO — Hat Yai airport to Koh Lipe, door to beach", template: "%s · SEATOO" },
   description:
-    "Hat Yai (HDY) airport → Pak Bara → Koh Lipe in one booking: Gate 4 Auto-Dispatch van, Pak Bara Pier Host, 100% cashless beach longtail, and the Seamless Arrival Guarantee. 3,400 THB per person, round trip.",
+    "Hat Yai (HDY) airport → Pak Bara → Koh Lipe in one booking: van from HDY Gate 4, Pak Bara Pier Host, beach longtail, and the Seamless Arrival Guarantee. 3,400 THB per person, round trip.",
 };
 
 export const viewport: Viewport = {

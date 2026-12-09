@@ -16,7 +16,7 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
-import { CHECK_IN_POINTS, type CheckInPoint, type ConciergeBooking } from "@seatoo/domain/concierge";
+import type { CheckInPoint, ConciergeBooking } from "@seatoo/domain/concierge";
 import { findResort } from "@seatoo/domain/resorts";
 import { label } from "@seatoo/design-tokens";
 import { fmtDate } from "@seatoo/domain/format";
@@ -34,6 +34,9 @@ import {
 import { apiErrorText, checkInLabel, guaranteeLabel } from "@/components/backoffice/status";
 import { StatusBadge } from "@/components/backoffice/status-badge";
 import { HostReturns } from "@/components/backoffice/views/host-returns";
+import { beachConfirmText, needsConfirm, visibleCheckInPoints } from "@/components/backoffice/views/host-checkin";
+import { LoadErrorCard } from "@/components/backoffice/views/load-error";
+import { kpiText } from "@/components/backoffice/views/load-state";
 import { callApi } from "@/components/backoffice/views/api";
 import { postCheckIn, useOpsBookings, type OpsRow } from "@/components/backoffice/views/ops-bookings";
 
@@ -51,6 +54,8 @@ export function HostView({ user }: { user: User | null }) {
   const { lang, t } = useT();
   const { openAuth } = useAuthModal();
   const allowed = Boolean(user && (user.role === "pier" || user.role === "admin"));
+  // Airport check-in is for ops only: the airport has no SEATOO staff (Gate 4 drivers use their link).
+  const points = visibleCheckInPoints(user?.role);
 
   const today = bangkokToday();
   const [date, setDate] = useState(today);
@@ -127,9 +132,13 @@ export function HostView({ user }: { user: User | null }) {
         </div>
         <h1 className="mt-1 text-2xl font-bold">{fmtDate(date, lang, { weekday: true })}</h1>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <Stat label={t("ผู้โดยสาร", "Travellers")} value={rows ? String(pax) : "…"} />
-          <Stat label={t("เช็กอินท่าเรือ", "Checked in at pier")} value={rows ? `${atPier}/${pax}` : "…"} />
-          <Stat label={guaranteeLabel("at_risk", lang)} value={cases ? String(atRisk) : "…"} danger={atRisk > 0} />
+          <Stat label={t("ผู้โดยสาร", "Travellers")} value={kpiText(rows, error, () => String(pax))} />
+          <Stat label={t("เช็กอินท่าเรือ", "Checked in at pier")} value={kpiText(rows, error, () => `${atPier}/${pax}`)} />
+          <Stat
+            label={guaranteeLabel("at_risk", lang)}
+            value={kpiText(cases, casesError, () => String(atRisk))}
+            danger={!casesError && atRisk > 0}
+          />
         </div>
       </div>
 
@@ -185,7 +194,7 @@ export function HostView({ user }: { user: User | null }) {
         </Card>
       )}
 
-      {rows === null && !error ? (
+      {rows === null && error ? null : rows === null ? (
         <div className="space-y-3" aria-busy="true">
           <Card className="space-y-3 p-5">
             <Skeleton className="h-5 w-36" />
@@ -198,7 +207,9 @@ export function HostView({ user }: { user: User | null }) {
           {query.trim() ? t("ไม่พบแขกที่ตรงกับคำค้นหา", "No matching guests found.") : t("ไม่มีผู้โดยสารในวันนี้", "No travellers on this date.")}
         </Card>
       ) : (
-        boats.map(([boat, list]) => <BoatCard key={boat} boat={boat} date={date} rows={list} t={t} onUpdated={updateBooking} />)
+        boats.map(([boat, list]) => (
+          <BoatCard key={boat} boat={boat} date={date} rows={list} points={points} t={t} onUpdated={updateBooking} />
+        ))
       )}
 
       {movedAway.length > 0 && (
@@ -221,12 +232,13 @@ export function HostView({ user }: { user: User | null }) {
       <div className="space-y-3">
         <CasesHeader
           title={t("เคสการันตีที่เปิดอยู่", "Open guarantee cases")}
-          count={openCases.length}
+          count={casesError ? undefined : openCases.length}
           loading={casesLoading}
           onReload={reloadCases}
         />
-        {casesError && <p className="text-sm text-red-700">{apiErrorText(casesError, lang)}</p>}
-        {cases === null && !casesError ? (
+        {casesError ? (
+          <LoadErrorCard error={casesError} onRetry={reloadCases} what={t("โหลดเคสการันตีไม่สำเร็จ", "Could not load guarantee cases")} />
+        ) : cases === null ? (
           <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
         ) : (
           <GuaranteeCaseList
@@ -247,12 +259,14 @@ function BoatCard({
   boat,
   date,
   rows,
+  points,
   t,
   onUpdated,
 }: {
   boat: string;
   date: string;
   rows: OpsRow[];
+  points: readonly CheckInPoint[];
   t: T;
   onUpdated: (b: ConciergeBooking) => void;
 }) {
@@ -279,14 +293,24 @@ function BoatCard({
       </div>
       <div className="divide-y divide-slate-100">
         {rows.map((r) => (
-          <GuestRow key={r.booking.code} row={r} t={t} onUpdated={onUpdated} />
+          <GuestRow key={r.booking.code} row={r} points={points} t={t} onUpdated={onUpdated} />
         ))}
       </div>
     </Card>
   );
 }
 
-function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: ConciergeBooking) => void }) {
+function GuestRow({
+  row,
+  points,
+  t,
+  onUpdated,
+}: {
+  row: OpsRow;
+  points: readonly CheckInPoint[];
+  t: T;
+  onUpdated: (b: ConciergeBooking) => void;
+}) {
   const { lang } = useT();
   const toast = useToast();
   const b = row.booking;
@@ -318,6 +342,8 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
   }
 
   async function checkIn(point: CheckInPoint) {
+    // Beach check-in completes the booking — ask first (R-11 / owner 2026-12-09).
+    if (needsConfirm(point) && !window.confirm(beachConfirmText(b, t))) return;
     setPending(point);
     const r = await postCheckIn(b.code, point);
     setPending(null);
@@ -385,8 +411,8 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
           </StatusBadge>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {CHECK_IN_POINTS.map((point) => {
+      <div className={cn("grid gap-2", points.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {points.map((point) => {
           const done = b.checkIn?.[point];
           const err = failed[point];
           const Icon = POINT_ICON[point];
@@ -394,6 +420,7 @@ function GuestRow({ row, t, onUpdated }: { row: OpsRow; t: T; onUpdated: (b: Con
             <button
               key={point}
               type="button"
+              data-testid={`checkin-${point}`}
               disabled={Boolean(done) || pending !== null}
               onClick={() => checkIn(point)}
               className={cn(

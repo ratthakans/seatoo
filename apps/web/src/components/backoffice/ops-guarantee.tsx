@@ -16,6 +16,8 @@ import {
   useSortedCases,
 } from "@/components/backoffice/guarantee-cases";
 import { apiErrorText, guaranteeLabel } from "@/components/backoffice/status";
+import { LoadErrorCard } from "@/components/backoffice/views/load-error";
+import { kpiText } from "@/components/backoffice/views/load-state";
 
 /** Minimal booking row the admin page passes in for the force-majeure picker. */
 export interface FmBookingRow {
@@ -30,7 +32,7 @@ export interface FmBookingRow {
 
 /** R-3: open guarantee cases (same actions as the Host portal). */
 export function OpsGuaranteeCases({ refreshKey, onChanged }: { refreshKey?: number; onChanged?: () => void }) {
-  const { lang, t } = useT();
+  const { t } = useT();
   const { cases, error, loading, reload } = useGuaranteeCases();
   const sorted = useSortedCases(cases);
 
@@ -40,9 +42,15 @@ export function OpsGuaranteeCases({ refreshKey, onChanged }: { refreshKey?: numb
 
   return (
     <div className="space-y-3">
-      <CasesHeader title={t("เคสการันตีที่เปิดอยู่", "Open guarantee cases")} count={sorted.length} loading={loading} onReload={reload} />
-      {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
-      {cases === null && !error ? (
+      <CasesHeader
+        title={t("เคสการันตีที่เปิดอยู่", "Open guarantee cases")}
+        count={error || !cases ? undefined : sorted.length}
+        loading={loading}
+        onReload={reload}
+      />
+      {error ? (
+        <LoadErrorCard error={error} onRetry={reload} what={t("โหลดเคสการันตีไม่สำเร็จ", "Could not load guarantee cases")} />
+      ) : cases === null ? (
         <p className="text-sm text-slate-500">{t("กำลังโหลด…", "Loading…")}</p>
       ) : (
         <GuaranteeCaseList
@@ -247,19 +255,19 @@ export function DelayLogPanel() {
       <div className="grid grid-cols-3 gap-3">
         <Card className="p-4">
           <p className="text-xs text-slate-500">{t("ไฟลต์ที่บันทึก", "Observed")}</p>
-          <p className="mt-1 text-2xl font-bold tabular">{summary?.observed ?? "…"}</p>
+          <p className="mt-1 text-2xl font-bold tabular">{kpiText(summary, error, (s) => String(s.observed))}</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-slate-500">{t("ดีเลย์ ≥15 นาที", "Delayed ≥15 min")}</p>
-          <p className="mt-1 text-2xl font-bold text-amber-700 tabular">{summary?.delayed15 ?? "…"}</p>
+          <p className="mt-1 text-2xl font-bold text-amber-700 tabular">{kpiText(summary, error, (s) => String(s.delayed15))}</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-slate-500">{t("อัตราดีเลย์", "Delay rate")}</p>
-          <p className="mt-1 text-2xl font-bold tabular">{summary ? `${pct}%` : "…"}</p>
+          <p className="mt-1 text-2xl font-bold tabular">{kpiText(summary, error, () => `${pct}%`)}</p>
         </Card>
       </div>
 
-      {error && <p className="text-sm text-red-700">{apiErrorText(error, lang)}</p>}
+      {error && <LoadErrorCard error={error} onRetry={() => void load()} />}
 
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
@@ -274,10 +282,10 @@ export function DelayLogPanel() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rows === null ? (
+            {rows === null || error ? (
               <tr>
                 <td colSpan={6} className="px-3 py-4 text-slate-500">
-                  {t("กำลังโหลด…", "Loading…")}
+                  {error ? "—" : t("กำลังโหลด…", "Loading…")}
                 </td>
               </tr>
             ) : rows.length === 0 ? (

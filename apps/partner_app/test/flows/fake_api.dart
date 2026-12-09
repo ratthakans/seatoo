@@ -81,10 +81,20 @@ Map<String, dynamic> opsRow(Map<String, dynamic> booking, {String? boat, String?
   'trip': {'boat': boat ?? booking['boat'], 'date': date ?? booking['date'], 'guarantee': ?g},
 };
 
-/// Clean device: no saved session (or [token]), empty offline queue.
-void resetDevice({String? token}) {
-  SharedPreferences.setMockInitialValues({});
-  FlutterSecureStorage.setMockInitialValues({'seatoo_token': ?token});
+/// Clean device: no saved session (or [token], optionally with the [user] saved next to it — R-4),
+/// empty offline queue (or [prefs]), plus any other [secure] values (e.g. the Host list cache).
+void resetDevice({
+  String? token,
+  Map<String, dynamic>? user,
+  Map<String, Object> prefs = const {},
+  Map<String, String> secure = const {},
+}) {
+  SharedPreferences.setMockInitialValues(prefs);
+  FlutterSecureStorage.setMockInitialValues({
+    'seatoo_token': ?token,
+    if (user != null) 'seatoo_user': jsonEncode(user),
+    ...secure,
+  });
 }
 
 /// Boots the real app against [server] and waits for the first screen.

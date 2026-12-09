@@ -139,11 +139,23 @@ test("dashboard fits the screen with no sideways page scroll (admin, Host, resor
   await apiSignIn(page, ADMIN);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "SEATOO Operations" })).toBeVisible();
+  // Gate 4 Vans is the first (default) tab.
+  await expect(page.getByTestId("dispatch-panel")).toBeVisible();
+  await page.getByRole("button", { name: "Guarantee cases" }).click();
   await expect(page.getByText("Force majeure (sailings suspended)")).toBeVisible();
   expect(await pageWidth(page)).toBeLessThanOrEqual(1280);
 
   // Every tab of the console, not only the first one.
-  for (const name of ["Refunds due", "Bookings", "Partner applications", "Staff & partner accounts", "Delay log"]) {
+  for (const name of [
+    "Gate 4 Vans",
+    "Bookings",
+    "Refunds due",
+    "Auto-Ops & Gate 2",
+    "Catalog & Quotas",
+    "Partner applications",
+    "Staff & partner accounts",
+    "Delay log",
+  ]) {
     await page.getByRole("button", { name, exact: false }).first().click();
     expect(await pageWidth(page), `tab "${name}"`).toBeLessThanOrEqual(1280);
   }
@@ -230,7 +242,7 @@ test("X-2: cut portal URLs are gone", async ({ page }) => {
   }
 });
 
-test("X-2: a driver sees the day's runs from /api/v1/driver/runs (first name, pax, flight)", async ({ page }) => {
+test("R-3: a signed-in driver is sent to the trip link; runs are pier/admin only; admin sees them read-only", async ({ page }) => {
   const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   const date = ymd(6);
   const returnDate = ymd(9);
@@ -255,14 +267,31 @@ test("X-2: a driver sees the day's runs from /api/v1/driver/runs (first name, pa
   expect(pay.ok(), "PAYMENTS_SANDBOX=1 must be set for smoke").toBeTruthy();
   expect(((await pay.json()) as { status: string }).status).toBe("successful");
 
+  // Driver: no runs list and no step buttons — just "your trips come by link".
   const user = await apiSignIn(page, DRIVER);
   expect(user.role).toBe("driver");
+  expect((await page.request.get(`/api/v1/driver/runs?date=${date}`)).status()).toBe(403);
+  const ev = await page.request.post("/api/v1/driver/events", { data: { bookingCode: code, event: "at_gate_4" } });
+  expect(ev.status()).toBe(403);
+  expect(((await ev.json()) as { error: string }).error).toBe("use_driver_link");
   await page.goto("/dashboard");
-  await expect(page.getByTestId("driver-view")).toBeVisible();
-  // A driver has no ops console and no earnings / actions.
+  await expect(page.getByTestId("driver-use-link")).toBeVisible();
+  await expect(page.getByTestId("driver-use-link")).toContainText("link SEATOO sends for that trip");
+  await expect(page.getByTestId("driver-run")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Staff & partner accounts" })).toHaveCount(0);
   await expect(page.getByText(/earnings/i)).toHaveCount(0);
 
+  // Pier Host may read the runs.
+  await signOut(page);
+  await apiSignIn(page, PIER);
+  expect((await page.request.get(`/api/v1/driver/runs?date=${date}`)).status()).toBe(200);
+
+  // Admin opens the driver view read-only.
+  await signOut(page);
+  await apiSignIn(page, ADMIN);
+  expect((await page.request.get(`/api/v1/driver/runs?date=${date}`)).status()).toBe(200);
+  await page.goto("/dashboard?view=driver");
+  await expect(page.getByTestId("driver-view")).toBeVisible();
   await page.getByLabel("Date").fill(date);
   const toPier = page.locator('[data-testid="driver-run"][data-direction="to_pier"]');
   const party = toPier.getByTestId("driver-run-booking").filter({ hasText: code });
@@ -271,6 +300,7 @@ test("X-2: a driver sees the day's runs from /api/v1/driver/runs (first name, pa
   await expect(party).not.toContainText("Rider");
   await expect(party).toContainText("3 pax");
   await expect(party).toContainText("FD3102");
+  await expect(page.getByRole("button", { name: /At Gate 4|Picked up|At Pier/ })).toHaveCount(0);
 
   // Return day: the guest hasn't picked a return boat yet.
   await page.getByLabel("Date").fill(returnDate);
@@ -281,6 +311,142 @@ test("X-2: a driver sees the day's runs from /api/v1/driver/runs (first name, pa
   // A day with nothing booked.
   await page.getByLabel("Date").fill(ymd(200));
   await expect(page.getByTestId("driver-no-runs")).toBeVisible();
+});
+
+test("R-3: Gate 4 dispatch needs a chosen active driver and a confirm step; save without messaging gives the driver link", async ({
+  page,
+}) => {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const created = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3102",
+      date: ymd(12),
+      returnDate: ymd(15),
+      resortSlug: "akira-lipe",
+      contact: { name: "Dispatch Guest", phone: "0879990001" },
+      passengers: [{ fullName: "Dispatch Guest", idNumber: "AB1357913", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { code } = ((await created.json()) as { booking: { code: string } }).booking;
+  const pay = await page.request.post(`/api/v1/bookings/${code}/pay`, { data: { method: "promptpay" } });
+  expect(pay.ok(), "PAYMENTS_SANDBOX=1 must be set for smoke").toBeTruthy();
+
+  await apiSignIn(page, ADMIN);
+  const on = await page.request.post("/api/v1/ops/drivers", {
+    data: { name: "Smoke Vandriver", phone: "0812345678", vanPlate: "SMK 1111" },
+  });
+  expect(on.status()).toBe(201);
+  const off = await page.request.post("/api/v1/ops/drivers", {
+    data: { name: "Retired Vandriver", phone: "0812345679", vanPlate: "OLD 9999", active: false },
+  });
+  expect(off.status()).toBe(201);
+
+  await page.goto("/dashboard");
+  const panel = page.getByTestId("dispatch-panel");
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "All upcoming" }).click();
+  const row = panel.getByTestId("dispatch-row").filter({ hasText: code });
+  await expect(row).toBeVisible();
+
+  // No default driver: must choose. Inactive drivers are not offered.
+  const picker = row.getByRole("combobox", { name: "Choose driver" });
+  await expect(picker).toHaveValue("");
+  await expect(row.getByRole("button", { name: /Assign Gate 4 van/ })).toBeDisabled();
+  await expect(picker.locator("option", { hasText: "Retired Vandriver" })).toHaveCount(0);
+  await expect(panel).not.toContainText("Retired Vandriver");
+  await picker.selectOption({ label: "Smoke Vandriver (SMK 1111)" });
+  await row.getByRole("textbox", { name: "Van time" }).fill("09:15");
+  await row.getByRole("button", { name: /Assign Gate 4 van/ }).click();
+
+  // Confirm step shows exactly what the guest will get; nothing sent yet.
+  const dialog = page.getByTestId("dispatch-confirm");
+  await expect(dialog.getByTestId("confirm-driver")).toHaveText("Smoke Vandriver");
+  await expect(dialog.getByTestId("confirm-plate")).toHaveText("SMK 1111");
+  await expect(dialog.getByTestId("confirm-time")).toHaveText("09:15");
+  await expect(dialog.getByTestId("confirm-pickup")).toHaveText("Gate 4");
+  await dialog.getByRole("button", { name: "Save without messaging the guest" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(row.getByTestId("driver-link")).toContainText("/driver/run/");
+  await expect(row.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(row).toContainText("Smoke Vandriver (SMK 1111) 09:15");
+});
+
+test("R-12: a failed load shows an error card with retry, never 0", async ({ page }) => {
+  await apiSignIn(page, ADMIN);
+  await page.route("**/api/v1/ops/bookings**", (route) => route.fulfill({ status: 500, body: JSON.stringify({ error: "server_error" }) }));
+  await page.route("**/api/v1/ops/drivers", (route) => route.fulfill({ status: 500, body: JSON.stringify({ error: "server_error" }) }));
+  await page.goto("/dashboard");
+  const panel = page.getByTestId("dispatch-panel");
+  await expect(panel.getByTestId("load-error")).toHaveCount(2);
+  await expect(panel.getByRole("button", { name: "Try again" }).first()).toBeVisible();
+  await expect(panel).not.toContainText("Drivers (0)");
+  await expect(panel.getByTestId("dispatch-empty")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Bookings" }).click();
+  await expect(page.getByTestId("load-error")).toBeVisible();
+  await expect(page.getByText("No bookings found.")).toHaveCount(0);
+
+  await page.route("**/api/v1/resort/arrivals**", (route) =>
+    route.fulfill({ status: 500, body: JSON.stringify({ error: "server_error" }) }),
+  );
+  await page.goto("/dashboard?view=resort");
+  await expect(page.getByTestId("load-error")).toBeVisible();
+  await expect(page.getByText("฿0")).toHaveCount(0);
+  await expect(page.getByText("All on track")).toHaveCount(0);
+  await expect(page.getByText("0 bookings")).toHaveCount(0);
+});
+
+test("Host view: no airport check-in for the pier Host; beach check-in asks first", async ({ page }) => {
+  const ymd = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const created = await page.request.post("/api/v1/bookings", {
+    data: {
+      flightCode: "FD3100",
+      date: ymd(0),
+      returnDate: ymd(3),
+      resortSlug: "akira-lipe",
+      contact: { name: "Beach Guest", phone: "0879990002" },
+      passengers: [{ fullName: "Beach Guest", idNumber: "AB2468135", nationality: "INTL" }],
+      pdpaAccepted: true,
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { code } = ((await created.json()) as { booking: { code: string } }).booking;
+  const pay = await page.request.post(`/api/v1/bookings/${code}/pay`, { data: { method: "promptpay" } });
+  expect(pay.ok(), "PAYMENTS_SANDBOX=1 must be set for smoke").toBeTruthy();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await apiSignIn(page, PIER);
+  await page.goto("/dashboard");
+  await expect(page.getByText("Checked in at pier")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search today's guests" }).fill(code);
+  const beach = page.getByTestId("checkin-beach");
+  await expect(beach).toHaveCount(1);
+  await expect(page.getByTestId("checkin-pier")).toHaveCount(1);
+  await expect(page.getByTestId("checkin-airport")).toHaveCount(0);
+
+  // Dismissing the confirm sends nothing.
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("completed");
+    void d.dismiss();
+  });
+  await beach.click();
+  await expect(beach).toBeEnabled();
+  await expect(beach).toContainText("Check in");
+
+  // Accepting it checks the guest in at the beach.
+  page.once("dialog", (d) => void d.accept());
+  await beach.click();
+  await expect(beach).toBeDisabled();
+
+  // Admin still has airport check-in in the Host view.
+  await signOut(page);
+  await apiSignIn(page, ADMIN);
+  await page.goto("/dashboard?view=pier");
+  await page.getByRole("searchbox", { name: "Search today's guests" }).fill(code);
+  await expect(page.getByTestId("checkin-airport")).toHaveCount(1);
 });
 
 test("P-20: admin refunds a paid booking from the Bookings tab; a second refund is refused", async ({ page }) => {

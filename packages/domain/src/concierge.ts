@@ -45,20 +45,20 @@ export const CONCIERGE = {
   /** Included in the price: Gate 4 Auto-Dispatch van, speedboat, 100% cashless pontoon longtail, pier fee, luggage, Pier Host. */
   included: [
     {
-      th: "รถตู้ Auto-Dispatch รับที่ Gate 4 สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา (ส่งรูปคนขับ+ทะเบียนทาง WhatsApp)",
-      en: "Auto-Dispatch van at HDY Gate 4 ↔ Pak Bara pier (driver photo & plate via WhatsApp)",
+      th: "รถตู้รับที่ Gate 4 สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา (ทีม SEATOO ส่งชื่อคนขับ+ทะเบียนทาง WhatsApp)",
+      en: "Van from HDY Gate 4 ↔ Pak Bara pier (SEATOO sends driver name & plate on WhatsApp)",
     },
     {
       th: "สปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ พร้อม SEATOO Host ที่ท่าเรือ (Counter B)",
       en: "Speedboat Pak Bara ↔ Koh Lipe with SEATOO Pier Host (Counter B)",
     },
     {
-      th: "เรือหางยาวหน้าโป๊ะ (฿50/คน) + ค่าท่าเรือ + กระเป๋า — จ่ายจบ 100% Cashless",
-      en: "Pontoon longtail (฿50/pax), pier fee & luggage — 100% cashless handover",
+      th: "เรือหางยาวหน้าโป๊ะ (฿50/คน) + ค่าท่าเรือ + กระเป๋า — รวมในราคาแล้ว",
+      en: "Pontoon longtail (฿50/pax), pier fee & luggage — included in the price",
     },
     {
-      th: "ติดตามเที่ยวบินอัตโนมัติ + ประสานงานรับส่งถึงหน้าหาด (พร้อม LINE แจ้งฟร้อนท์รีสอร์ตพาร์ทเนอร์ล่วงหน้า 15 นาที)",
-      en: "Live flight tracking + beach arrival coordination (with 15-min LINE Arrival Sync for partner resorts)",
+      th: "ทีม SEATOO ดูเที่ยวบินของคุณ + ประสานงานรับส่งถึงหน้าหาด",
+      en: "The SEATOO team watches your flight + coordinates your beach arrival",
     },
     {
       th: "Seamless Arrival Guarantee (เลื่อนเรือฟรี / ที่พักทดแทนเมื่อไฟล์ทดีเลย์)",

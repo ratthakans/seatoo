@@ -46,7 +46,7 @@ void main() {
     expect(checkIns, isEmpty);
     expect(state.queue.isPending('ST-A1', CheckInPoint.pier), isTrue);
     expect(find.text('รอส่ง 1'), findsOneWidget); // app bar badge
-    expect(find.text('รอส่ง · แตะซ้ำ'), findsOneWidget); // the button itself
+    expect(find.text('บันทึกแล้ว · รอส่ง'), findsOneWidget); // the button shows it as saved, not an error
     await tester.pump(const Duration(seconds: 5)); // let the snack bar go
 
     // Still offline: the 20 s retry keeps it queued.

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return {
-    title: t("ตะกร้าทริป & ชำระเงินครั้งเดียว", "Unified Trip Cart & Checkout"),
+    title: t("ตะกร้าทริป", "Trip cart"),
     description: t(
       "ตะกร้าสำหรับที่พักและทริปทะเล · รถ+เรือ HDY → ปากบารา → เกาะหลีเป๊ะ จองที่หน้าจอง",
       "Trip Cart for stays and sea trips · book the HDY → Pak Bara → Koh Lipe transfer on the booking page.",

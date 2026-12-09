@@ -1,4 +1,5 @@
 import { CalendarClock, MapPin, PlaneLanding, ShieldCheck } from "lucide-react";
+import { label } from "@seatoo/design-tokens";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
 import { keepWords } from "@/components/website/keep-words";
@@ -9,27 +10,27 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "How it works",
   description:
-    "Hat Yai airport to Koh Lipe with SEATOO: Gate 4 Auto-Dispatch, Pak Bara Pier Host, LINE Arrival Sync to your resort and a confirmed return pickup.",
+    "Hat Yai airport to Koh Lipe with SEATOO: van at Gate 4, Pak Bara Pier Host, longtail to your beach, updates from the SEATOO team on WhatsApp and a confirmed return pickup.",
 };
 
 export default async function HowItWorksPage() {
-  const { t } = await getT();
+  const { lang, t } = await getT();
 
   const moments = [
     {
       icon: PlaneLanding,
-      kicker: t("ช่วงที่ 1 · สนามบินหาดใหญ่ (Auto-Dispatch Gate 4)", "MOMENT 1 · HAT YAI AIRPORT (GATE 4 AUTO-DISPATCH)"),
-      title: t("ส่งข้อมูลคนขับและจุดนัด Gate 4 อัตโนมัติ — ดีเลย์ก็สลับคิวให้ทันที", "Driver, plate & Gate 4 pin via WhatsApp — auto-reassigned on delay"),
+      kicker: t("ช่วงที่ 1 · สนามบินหาดใหญ่ (Gate 4)", "MOMENT 1 · HAT YAI AIRPORT (GATE 4)"),
+      title: t("ชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp", "Driver, plate & Gate 4 meeting point on WhatsApp"),
       body: t(
-        "ระบบติดตามเที่ยวบินแบบเรียลไทม์และส่งชื่อคนขับ ทะเบียนรถ พร้อมปักหมุด Gate 4 ทาง WhatsApp หากไฟล์ทดีเลย์ ระบบสลับคิวรถตู้และแจ้งคุณอัตโนมัติก่อนเครื่องลงจอด",
-        "Live flight tracking sends your driver's name, van plate and Gate 4 pin on WhatsApp. If your flight slips, our system reassigns your van and updates you before landing.",
+        "ทีม SEATOO แจ้งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ให้คุณทาง WhatsApp ถ้าเที่ยวบินเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp ว่ารถรอบไหนรอรับ",
+        "The SEATOO team sends your driver's name, van plate and Gate 4 meeting point on WhatsApp. If your flight changes, the SEATOO team tells you on WhatsApp which van will meet you.",
       ),
       chat: {
-        from: "SEATOO Auto-Ops",
+        from: "SEATOO",
         time: "08:52",
         text: t(
-          "Hi Alex, ไฟล์ท FD3102 ล่าช้า 40 นาที เราสลับคุณไปรถตู้รอบ 11:30 น. เรียบร้อยแล้ว คนขับคุณสมชาย (ทะเบียน กข-1234) รอรับพร้อมป้าย SEATOO ที่ Gate 4 ครับ",
-          "Hi Alex, flight FD3102 is delayed 40 mins. We've auto-moved you to the 11:30 van. Driver Somchai (Plate กข-1234) will meet you at Gate 4 with a SEATOO sign.",
+          "สวัสดีครับคุณ Alex คนขับของคุณคือคุณสมชาย (ทะเบียน กข-1234) รอรับพร้อมป้าย SEATOO ที่ Gate 4 ครับ",
+          "Hi Alex, your driver is Somchai (plate กข-1234). He'll meet you at Gate 4 with a SEATOO sign.",
         ),
       },
     },
@@ -38,38 +39,32 @@ export default async function HowItWorksPage() {
       kicker: t("ช่วงที่ 2 · ท่าเรือปากบารา (Counter B)", "MOMENT 2 · PAK BARA PIER (COUNTER B)"),
       title: t("SEATOO Pier Host ต้อนรับพร้อมบอร์ดดิ้งพาสที่ออกรอไว้แล้ว", "Your Pier Host welcomes you at Counter B with boarding passes ready"),
       body: t(
-        "เมื่อรถตู้ใกล้ถึงท่าเรือ 15 นาที ระบบแจ้งเตือน SEATOO Host ล่วงหน้า เพื่อออกบอร์ดดิ้งพาสและเตรียมผ้าเย็นรอที่ Counter B คุณเดินลงรถแล้วรอขึ้นเรือได้เลย",
-        "15 minutes before your van arrives, our system alerts the SEATOO Pier Host so your boarding passes and cold towels are waiting at Counter B.",
+        "SEATOO Host รอที่ Counter B ท่าเรือปากบารา พร้อมบอร์ดดิ้งพาสของคุณ คุณเดินลงรถแล้วรอขึ้นเรือได้เลย",
+        "Our SEATOO Pier Host waits at Counter B, Pak Bara pier, with your boarding passes. Step off the van and wait for the boat.",
       ),
       chat: {
         from: "SEATOO Pier Host",
         time: "12:40",
         text: t(
-          "ยินดีต้อนรับสู่ปากบาราครับ มองหา SEATOO Host เสื้อลินินสีกรมท่าที่ Counter B บอร์ดดิ้งพาสและผ้าเย็นพร้อมแล้วครับ",
-          "Welcome to Pak Bara! Look for our SEATOO Host in the navy linen shirt at Counter B. Your boarding passes and cold towels are ready.",
+          "ยินดีต้อนรับสู่ปากบาราครับ มองหา SEATOO Host ที่ Counter B บอร์ดดิ้งพาสของคุณพร้อมแล้วครับ",
+          "Welcome to Pak Bara! Look for our SEATOO Host at Counter B. Your boarding passes are ready.",
         ),
       },
     },
     {
       icon: ShieldCheck,
-      kicker: t(
-        `ช่วงที่ 3 · โป๊ะหาดพัทยา (${PRODUCT.arrivalSyncMinutes} นาทีก่อนถึง)`,
-        `MOMENT 3 · KOH LIPE PONTOON (${PRODUCT.arrivalSyncMinutes} MIN OUT)`,
-      ),
-      title: t(
-        "LINE Arrival Sync แจ้งฟร้อนท์รีสอร์ตอัตโนมัติ + หางยาว Cashless 100%",
-        "Auto LINE Arrival Sync to resort + 100% cashless pontoon handover",
-      ),
+      kicker: t("ช่วงที่ 3 · โป๊ะหาดพัทยา เกาะหลีเป๊ะ", "MOMENT 3 · KOH LIPE PONTOON"),
+      title: t("ต่อเรือหางยาวหน้าโป๊ะไปหาดที่คุณพัก — รวมในราคาแล้ว", "Pontoon longtail to your beach — already included"),
       body: t(
-        `ประมาณ ${PRODUCT.arrivalSyncMinutes} นาทีก่อนเรือเทียบท่าโป๊ะ ระบบยิงแจ้งเตือนเข้ากลุ่ม LINE ฟร้อนท์โรงแรมอัตโนมัติ พร้อมรวบค่าเรือหางยาวหน้าโป๊ะ (50฿/คน) จบตั้งแต่หน้าจอง`,
-        `About ${PRODUCT.arrivalSyncMinutes} minutes before the pontoon, we automatically notify your resort's LINE front-desk group — and the ฿50 pontoon longtail is already 100% cashless.`,
+        "สปีดโบ๊ทเทียบโป๊ะหาดพัทยา แล้วต่อเรือหางยาวไปหาดที่คุณพัก ค่าเรือหางยาวหน้าโป๊ะรวมในราคาจองแล้ว ถ้ามีอะไรเปลี่ยน ทีม SEATOO แจ้งคุณทาง WhatsApp",
+        "The speedboat docks at the Pattaya Beach pontoon, then a longtail takes you to your beach. The pontoon longtail is in your booking price. If anything changes, the SEATOO team tells you on WhatsApp.",
       ),
       chat: {
-        from: t("SEATOO → LINE กลุ่มฟร้อนท์โรงแรม", "SEATOO → Resort LINE group"),
+        from: "SEATOO",
         time: "12:45",
         text: t(
-          `[SEATOO Sync] แขกคุณ Alex (Villa 4 · 2 ท่าน) เทียบท่าโป๊ะหาดพัทยาใน ${PRODUCT.arrivalSyncMinutes} นาที (12:45 น.) — พร้อมเตรียม Welcome Drink และเรือรับหน้าหาดครับ`,
-          `[SEATOO Sync] Guest Alex (Villa 4 · 2 pax) arriving at Pattaya pontoon in ${PRODUCT.arrivalSyncMinutes} mins (12:45) — ready for welcome drink & beach transfer.`,
+          "ใกล้ถึงโป๊ะหาดพัทยาแล้วครับ แจ้งชื่อ SEATOO กับคนเรือหางยาวหน้าโป๊ะ ค่าเรือจ่ายไว้แล้วครับ",
+          "Almost at the Pattaya Beach pontoon. Give the longtail crew your SEATOO name — the fare is already paid.",
         ),
       },
     },
@@ -78,14 +73,14 @@ export default async function HowItWorksPage() {
   return (
     <SiteShell>
       <PageHero
-        image="/images/dest-koh-kood.jpg"
-        imageAlt={t("ท่าเรือไม้ริมทะเล", "A wooden pier over clear water")}
+        image="/images/hero-lipe.jpg"
+        imageAlt={t("เกาะหลีเป๊ะ ทะเลอันดามัน", "Koh Lipe, Andaman Sea")}
         imageClassName="object-[center_65%]"
         kicker={t("ทำงานอย่างไร", "HOW IT WORKS")}
         title={t("สามข้อความ แล้วคุณก็ถึงเกาะ", "Three messages, and you're on the island")}
         lead={t(
-          "จากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงรีสอร์ตบนเกาะหลีเป๊ะ — เราดูแลทุกจุดต่อ และบอกคุณทาง WhatsApp เฉพาะตอนที่สำคัญ",
-          "Hat Yai airport, Pak Bara pier, your resort on Koh Lipe — we handle every hand-off and only message you on WhatsApp when it matters.",
+          "จากสนามบินหาดใหญ่ ผ่านท่าเรือปากบารา ถึงหาดที่คุณพักบนเกาะหลีเป๊ะ — ทีม SEATOO แจ้งคุณทาง WhatsApp เฉพาะตอนที่สำคัญ",
+          "Hat Yai airport, Pak Bara pier, your beach on Koh Lipe — the SEATOO team messages you on WhatsApp only when it matters.",
         )}
       >
         <CtaLink href="/guarantee">{t("การรับประกัน", "The guarantee")}</CtaLink>
@@ -166,12 +161,15 @@ export default async function HowItWorksPage() {
           </p>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
             {t(
-              `รวมทุกอย่าง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาที่ชำระหน้างาน (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) จองผ่านลิงก์ SEATOO ในอีเมลยืนยันจากรีสอร์ตพาร์ทเนอร์ของคุณ`,
-              `Everything included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}). Book through the SEATOO link in your partner resort's confirmation email.`,
+              `รวมทุกอย่าง ยกเว้นค่าธรรมเนียมอุทยานแห่งชาติตะรุเตาที่ชำระหน้างาน (ต่างชาติ ฿${PRODUCT.parkFeeForeignThb} / คนไทย ฿${PRODUCT.parkFeeThaiThb}) จองได้ที่หน้าจองของ SEATOO`,
+              `Everything included except the Tarutao National Park fee, paid on site (foreign visitors ฿${PRODUCT.parkFeeForeignThb} / Thai ฿${PRODUCT.parkFeeThaiThb}). Book on the SEATOO booking page.`,
             )}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <CtaLink href="/guarantee">{t("อ่านการรับประกัน", "Read the guarantee")}</CtaLink>
+            <CtaLink href="/book">{label("action.book_now", lang)}</CtaLink>
+            <CtaLink href="/guarantee" variant="ghost">
+              {t("อ่านการรับประกัน", "Read the guarantee")}
+            </CtaLink>
             <CtaLink href="/for-resorts" variant="ghost">
               {t("สำหรับรีสอร์ต", "For resorts")}
             </CtaLink>

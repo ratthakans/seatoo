@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * V-12 flight suggestions + V-8 sea widget on /planner and /r/[slug].
+ * V-12 flight suggestions + V-8 sea widget on /planner and /book.
  * Throwaway DB → every flight has its full pilot quota. The sea forecast may be unavailable offline;
  * the widget then still shows the season and the disclaimer.
  */
@@ -38,9 +38,9 @@ test("V-12: /planner date → flights that make the boat with seats + airline li
   await expect(home.getByRole("link", { name: "จองกับสายการบิน" }).first()).toHaveAttribute("target", "_blank");
 });
 
-test("V-12: /r/[slug] date → pick a flight from the list fills the booking form", async ({ page }) => {
+test("V-12: /book date → pick a flight from the list fills the booking form", async ({ page }) => {
   const date = inAWeek();
-  await page.goto(`/r/akira-lipe?date=${date}`);
+  await page.goto(`/book?date=${date}`);
   const picker = page.getByRole("region", { name: `เที่ยวบินที่ลงหาดใหญ่ทันเรือ วันที่ ${date}` });
   const row = picker.locator('li[data-flight="VZ320"]');
   await expect(row).toContainText(/เหลือ \d+ ที่/, { timeout: 15_000 });
@@ -57,7 +57,7 @@ test("V-12: /r/[slug] date → pick a flight from the list fills the booking for
 });
 
 test("V-8: sea widget shows the season and the guidance-only disclaimer", async ({ page }) => {
-  for (const path of ["/planner", "/r/akira-lipe"]) {
+  for (const path of ["/planner", "/book"]) {
     await page.goto(path);
     const widget = page.getByRole("region", { name: "ทะเลหลีเป๊ะช่วงนี้" });
     await expect(widget).toBeVisible({ timeout: 15_000 });

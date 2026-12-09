@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
-  CheckCircle2,
   CreditCard,
   Info,
   Minus,
@@ -21,7 +20,6 @@ import {
 } from "lucide-react";
 import { addDays } from "@seatoo/domain/clock";
 import { loc, thb } from "@seatoo/domain/format";
-import { calculatePointsEarned } from "@seatoo/domain/loyalty";
 import type { CatalogKind } from "@seatoo/domain/marketplace";
 import { evaluateCart } from "@seatoo/domain/orders";
 import type { Lang } from "@seatoo/domain/types";
@@ -91,9 +89,8 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
   // Totals, discounts and conflicts for the payable lines only — computed by the domain, not by this screen.
   const evaluation = useMemo(() => evaluateCart(payable), [payable]);
 
-  // GL-3: points can't be redeemed for now (POINTS_REDEMPTION_ENABLED = false) — guests still earn them.
+  // GL-3 / R-9: points are neither redeemed nor shown here (no published programme terms yet).
   const payableThb = Math.max(0, evaluation.totalThb);
-  const pointsToEarn = calculatePointsEarned(payableThb);
   const bundleUpsell = showBundleUpsell(evaluation.nextBundleHint);
   const upsellSnorkel = upsellIfBookable("lipe-4-island-inner-snorkel");
   const bookTransferHref = directBookingHref({ date: evaluation.lines[0]?.date ?? defaultDate, pax: evaluation.lines[0]?.pax });
@@ -315,7 +312,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
         <h1 className="mt-5 text-2xl font-extrabold text-brand-900 sm:text-3xl">
           {bookingFlow.length > 0 || stale.length > 0
             ? t("ไม่มีรายการที่ชำระในตะกร้าได้", "Nothing in your cart to pay for here")
-            : t("ตะกร้าทริปของคุณยังว่างอยู่", "Your Unified Trip Cart is empty")}
+            : t("ตะกร้าทริปของคุณยังว่างอยู่", "Your trip cart is empty")}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
           {t(
@@ -347,9 +344,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
-            {t("ตะกร้าทริปเดียวครบทั้งเกาะ", "UNIFIED TRIP CART · 1 CHECKOUT")}
-          </p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">{t("ตะกร้าทริป", "TRIP CART")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-brand-900 sm:text-3xl">
             {t(`แผนเดินทางของคุณ (${evaluation.lines.length} รายการ)`, `Your Island Trip (${evaluation.lines.length} items)`)}
           </h1>
@@ -365,26 +360,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
           {bookingFlowNotice}
           {staleNotice}
 
-          {/* Smart Park-Fee Deduplication Banner */}
-          {evaluation.parkPassDedup.applies && (
-            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-950">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-              <div>
-                <p className="font-extrabold">
-                  {t(
-                    `หักซ้ำค่าอุทยาน 5 วันให้อัตโนมัติ! ครอบคลุม ${evaluation.parkPassDedup.coveredItemCount} รายการ`,
-                    `Smart Park-Fee Dedup Active! Covers ${evaluation.parkPassDedup.coveredItemCount} items`,
-                  )}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
-                  {t(
-                    `ค่าอุทยานแห่งชาติตะรุเตาจ่ายครั้งเดียว (${evaluation.parkPassDedup.firstDate} – ${evaluation.parkPassDedup.validUntil}) ใช้เข้าทริปดำน้ำทั้งหมดในตะกร้าได้ฟรี ประหยัดซ้ำ ${thb(evaluation.parkPassDedup.savedThaiPerPax)} (ไทย) / ${thb(evaluation.parkPassDedup.savedIntlPerPax)} (ต่างชาติ) ต่อท่าน`,
-                    `Pay the Tarutao National Park fee once (${evaluation.parkPassDedup.firstDate} – ${evaluation.parkPassDedup.validUntil}) and reuse it across all trips here — saving ${thb(evaluation.parkPassDedup.savedIntlPerPax)}/intl guest (${thb(evaluation.parkPassDedup.savedThaiPerPax)}/Thai).`,
-                  )}
-                </p>
-              </div>
-            </div>
-          )}
+          {/* R-9: no park-fee "pay once / 5-day pass" banner — the park rule is not verified. */}
 
           {/* Time-Conflict Guard Banner with 1-Click Auto-Fix */}
           {evaluation.conflicts.map((c, idx) => {
@@ -538,11 +514,9 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
             onSubmit={handleCheckout}
             className="space-y-5 rounded-3xl border border-stone-hairline bg-white p-6 shadow-card lg:sticky lg:top-24"
           >
-            <h2 className="text-lg font-extrabold text-brand-900">
-              {t("กรอกชื่อครั้งเดียว · ชำระเงินครั้งเดียว", "1 Checkout for Your Whole Trip")}
-            </h2>
+            <h2 className="text-lg font-extrabold text-brand-900">{t("ข้อมูลผู้เดินทางและการชำระเงิน", "Traveller details & payment")}</h2>
 
-            {/* Price Breakdown (points are earned only — redemption is off, GL-3) */}
+            {/* Price Breakdown. R-9: no "+N pts" — the points programme has no published terms yet. */}
             <div className="space-y-2 rounded-2xl bg-linen p-4 text-sm">
               <div className="flex justify-between text-neutral-600">
                 <span>{t(`ยอดรวม (${evaluation.lines.length} รายการ)`, `Subtotal (${evaluation.lines.length} items)`)}</span>
@@ -571,10 +545,6 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   )}
                 </div>
               </div>
-              <p className="flex items-center justify-between pt-1 text-[11px] font-bold text-brand-700">
-                <span>{t("คะแนนที่จะได้รับจากทริปนี้", "SEATOO Points earned")}</span>
-                <span>+{pointsToEarn.toLocaleString()} pts</span>
-              </p>
             </div>
 
             {/* Guest Contact */}
@@ -618,7 +588,7 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
               <div className="grid items-end gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-1 block truncate text-xs font-semibold text-neutral-500">
-                    {t("พาสปอร์ต / บัตร ปชช. (ประกัน)", "Passport / ID (Insurance)")}
+                    {t("เลขพาสปอร์ต / บัตร ปชช.", "Passport / ID number")}
                   </span>
                   <input
                     type="text"
@@ -629,16 +599,14 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block truncate text-xs font-semibold text-neutral-500">
-                    {t("สัญชาติ (สิทธิ์ค่าอุทยาน)", "Nationality (Park pass)")}
-                  </span>
+                  <span className="mb-1 block truncate text-xs font-semibold text-neutral-500">{t("สัญชาติ", "Nationality")}</span>
                   <select
                     value={nationality}
                     onChange={(e) => setNationality(e.target.value === "TH" ? "TH" : "INTL")}
                     className="h-10 w-full rounded-xl border border-stone-hairline bg-linen px-3 text-xs font-bold text-neutral-900 outline-none focus:border-brand-700 focus:bg-white"
                   >
-                    <option value="TH">{t("ไทย (ค่าอุทยาน ฿40)", "Thai (Park fee ฿40)")}</option>
-                    <option value="INTL">{t("ต่างชาติ (ค่าอุทยาน ฿200)", "International (Park fee ฿200)")}</option>
+                    <option value="TH">{t("ไทย", "Thai")}</option>
+                    <option value="INTL">{t("ต่างชาติ", "International")}</option>
                   </select>
                 </label>
               </div>

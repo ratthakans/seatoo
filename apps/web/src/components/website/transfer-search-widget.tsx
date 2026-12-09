@@ -14,11 +14,11 @@ import { EnquireOnWhatsApp } from "./enquire-whatsapp";
 type NodeId = "hdy" | "pakbara" | "lipe" | "lanta_phiphi";
 
 const NODES: Array<{ id: NodeId; label: { th: string; en: string }; sub: { th: string; en: string } }> = [
-  { id: "hdy", label: { th: "สนามบินหาดใหญ่ (HDY)", en: "Hat Yai Airport (HDY)" }, sub: { th: "Gate 4 · รถตู้ VIP", en: "Gate 4 · VIP Van" } },
+  { id: "hdy", label: { th: "สนามบินหาดใหญ่ (HDY)", en: "Hat Yai Airport (HDY)" }, sub: { th: "Gate 4 · รถตู้", en: "Gate 4 · Van" } },
   {
     id: "pakbara",
     label: { th: "ท่าเรือปากบารา (สตูล)", en: "Pak Bara Pier (Satun)" },
-    sub: { th: "Counter B · Fast-Track", en: "Counter B · Fast-Track" },
+    sub: { th: "Counter B · SEATOO Host", en: "Counter B · SEATOO Host" },
   },
   {
     id: "lipe",

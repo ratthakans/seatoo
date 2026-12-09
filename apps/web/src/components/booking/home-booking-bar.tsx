@@ -2,23 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Hotel, Plane, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Plane, Ship, Users } from "lucide-react";
 import { label } from "@seatoo/design-tokens";
 import { CONCIERGE, guestTotal } from "@seatoo/domain/concierge";
 import { thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { cn } from "@/components/shared/ui";
-import { bookingBarHref, DIRECT_RESORT_VALUE, PARTNER_RESORTS } from "./resort-links";
+import { bookingBarHref } from "./resort-links";
 
 /**
- * W-5: the v3-style booking bar in the home hero. Resort + flight + landing date + travellers → `/r/<resort>`,
- * where the API checks the flight and takes the booking. A white card on phones, one pill row from `lg`.
+ * W-5: the v3-style booking bar in the home hero. Flight + landing date + travellers → `/book` (R-10: no resort
+ * picker — no resort is a signed partner yet), where the API checks the flight and takes the booking. A white card on phones, one pill row from `lg`.
  * No eligibility or pricing rules here: the total comes from `guestTotal()`.
  */
 export function HomeBookingBar({ minDate, className }: { minDate: string; className?: string }) {
   const router = useRouter();
-  const { t, l, lang } = useT();
-  const [resort, setResort] = useState("");
+  const { t, lang } = useT();
   const [flight, setFlight] = useState("");
   const [date, setDate] = useState("");
   const [pax, setPax] = useState(2);
@@ -26,8 +25,7 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const href = bookingBarHref({ resort, flight, date, pax });
-    if (href) router.push(href);
+    router.push(bookingBarHref({ flight, date, pax }));
   }
 
   return (
@@ -37,34 +35,18 @@ export function HomeBookingBar({ minDate, className }: { minDate: string; classN
       className={cn("rounded-3xl border border-stone-hairline bg-white p-2.5 shadow-pill lg:rounded-full lg:p-2", className)}
     >
       <div className="grid gap-1 sm:grid-cols-2 lg:flex lg:items-center lg:gap-0">
-        <BarField
-          icon={Hotel}
-          htmlFor="bar-resort"
-          label={t("รีสอร์ตที่คุณพัก", "Your resort")}
-          className="sm:col-span-2 lg:min-w-0 lg:flex-[1.5]"
+        <div
+          className="flex items-center gap-2 rounded-2xl px-4 py-2 sm:col-span-2 lg:min-w-0 lg:flex-[1.3] lg:px-5"
+          data-testid="bar-route"
         >
-          <select
-            id="bar-resort"
-            name="resort"
-            required
-            value={resort}
-            onChange={(e) => setResort(e.target.value)}
-            className={cn(
-              "mt-0.5 w-full truncate bg-transparent text-sm font-semibold focus:outline-none",
-              resort ? "text-neutral-900" : "text-neutral-400",
-            )}
-          >
-            <option value="" disabled>
-              {t("เลือกรีสอร์ตบนเกาะหลีเป๊ะ", "Pick your Koh Lipe resort")}
-            </option>
-            {PARTNER_RESORTS.map((r) => (
-              <option key={r.slug} value={r.slug}>
-                {r.name} · {l(r.beach)}
-              </option>
-            ))}
-            <option value={DIRECT_RESORT_VALUE}>{t("ที่พักอื่นบนเกาะหลีเป๊ะ (จองตรงกับ SEATOO)", "Other Koh Lipe stay (book direct)")}</option>
-          </select>
-        </BarField>
+          <Ship className="h-4 w-4 shrink-0 text-brand-600" />
+          <span className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-500">{t("เส้นทาง", "Route")}</span>
+            <span className="block truncate text-sm font-semibold text-neutral-900">
+              {t("หาดใหญ่ (HDY) → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai (HDY) → Pak Bara → Koh Lipe")}
+            </span>
+          </span>
+        </div>
 
         <BarField icon={Plane} htmlFor="bar-flight" label={t("เที่ยวบินขาเข้า HDY", "Flight into HDY")} divided className="lg:w-[160px]">
           <input
