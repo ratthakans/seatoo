@@ -178,7 +178,7 @@
 
 `/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี) · `/api/payments/webhook` (alias ของ Omise) ลบแล้ว (S-10)
 
-## Route status `info` (L-4, 2026-12-09)
+## Route status `info` (GL-4, 2026-12-09)
 
 - `IslandRoute.status`: `live` (จองได้) · `soon` (อยู่ในแผนเปิด: ข้อมูล + ลงชื่อรอ) · `info` (ข้อมูลการเดินทางอย่างเดียว ไม่มีคลื่น ไม่รับลงชื่อรอ — เกาะช้าง)
 - `wave` ไม่มีสำหรับ `info` · `POST /api/v1/waitlist` กับเกาะ `info` → 409 `waitlist_closed` · Wave 2 Insights / `counts` นับเฉพาะ `soon`

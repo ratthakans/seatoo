@@ -18,7 +18,10 @@
     "ci:backoffice": "scripts/ci.sh backoffice",
     "ci:seatoo-app": "scripts/ci.sh seatoo-app",
     "ci:partner-app": "scripts/ci.sh partner-app",
-    "ci:platform": "scripts/ci.sh platform"
+    "ci:platform": "scripts/ci.sh platform",
+    "ci:all": "for p in platform website backoffice seatoo-app partner-app; do scripts/ci.sh $p || exit 1; done",
+    "deploy:check": "scripts/deploy-check.sh",
+    "agents": "node scripts/sync-agents.mjs"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
