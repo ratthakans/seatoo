@@ -74,10 +74,13 @@ ThemeData seaTheme() => ThemeData(
   ),
   chipTheme: ChipThemeData(
     backgroundColor: SeaColors.surface,
-    selectedColor: SeaColors.seaLight,
+    selectedColor: SeaColors.navy,
+    checkmarkColor: Colors.white,
     side: const BorderSide(color: SeaColors.hairline),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SeaRadius.pill)),
     labelStyle: SeaType.style(SeaType.small, weight: FontWeight.w600, color: SeaColors.ink),
+    secondaryLabelStyle: SeaType.style(SeaType.small, weight: FontWeight.w700, color: Colors.white),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
   ),
 );
 

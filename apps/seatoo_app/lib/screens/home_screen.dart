@@ -622,7 +622,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: NavigationBar(
             selectedIndex: _tab,
             backgroundColor: SeaColors.surface,
-            indicatorColor: SeaColors.seaLight,
+            indicatorColor: const Color(0xFFF3ECE2),
             elevation: 0,
             onDestinationSelected: (i) {
               hapticTap();
@@ -694,47 +694,6 @@ class _HomeScreenState extends State<HomeScreen> {
             onToggleLang: () => app.setThai(!app.thai),
             onAccount: _openAccount,
           ),
-          // Compact ticket lookup card (immediately accessible for returning guests & automated tests).
-          Card(
-            margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('find-code'),
-                      controller: _code,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        labelText: t('Have a booking code?', 'มีรหัสการจองแล้ว?'),
-                        hintText: 'ST-XXXXXX',
-                        prefixIcon: const Icon(Icons.confirmation_number_outlined, size: 20),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) {
-                        if (_codeValue.isNotEmpty) _find();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    key: const Key('find-btn'),
-                    style: seaPrimaryButton().copyWith(minimumSize: const WidgetStatePropertyAll(Size(68, 46))),
-                    onPressed: (_codeValue.isEmpty || _finding) ? null : _find,
-                    child: _finding
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : Text(t('Find', 'ค้นหา')),
-                  ),
-                ],
-              ),
-            ),
-          ),
           // Next upcoming trip banner right on Explore if the user has one!
           if (upcoming.isNotEmpty) ...[
             _SectionHeader(
@@ -744,35 +703,45 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             _TripCard(booking: upcoming.first, onTap: () => _open(upcoming.first.code)),
           ],
-          // STEP 1: Choose Your Island (photo-backed selector — drives the entire Explore + Sea Guide screen!)
-          _SectionHeader(
-            title: t('1 · Choose your island', '1 · เลือกเกาะที่อยากไป'),
-            subtitle: t(
-              'Pick an island first to browse its transfers, resorts & live sea conditions',
-              'เลือกเกาะก่อน เพื่อดูแพ็กเกจ โรงแรม และสภาพทะเลของเกาะนั้น',
+          // STEP 1: Choose Your Island (photo-backed selector — compact rhythm so packages appear above the fold!)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Row(
+              children: [
+                Text(
+                  t('Choose your island', 'เลือกเกาะที่อยากไป'),
+                  style: SeaType.style(SeaType.lead, weight: FontWeight.w800, color: SeaColors.navy),
+                ),
+                const Spacer(),
+                Text(
+                  t('8 Thai islands', '8 เกาะไทย'),
+                  style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.muted),
+                ),
+              ],
             ),
           ),
           _islandCardPicker(app),
           // STEP 2: Island Zone / Beach selector (e.g. Pattaya / Sunrise / Sunset on Koh Lipe; White Sand / Kai Bae on Koh Chang)
           if (island.zones.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: Text(
                 t(
-                  '2 · Zones & beaches on ${island.nameEn}',
-                  '2 · เลือกโซน / หาดบน${island.nameTh}',
+                  'Zones on ${island.nameEn}',
+                  'โซน / หาดบน${island.nameTh}',
                 ),
-                style: SeaType.style(SeaType.caption, weight: FontWeight.w800, color: SeaColors.navy),
+                style: SeaType.style(SeaType.caption, weight: FontWeight.w700, color: SeaColors.muted),
               ),
             ),
             SizedBox(
-              height: 40,
+              height: 36,
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
                 children: [
                   ChoiceChip(
                     key: const Key('zone-all'),
+                    showCheckmark: false,
                     label: Text(t('All zones', 'ทุกโซน')),
                     selected: _beachFilter == 'all',
                     onSelected: (_) {
@@ -784,6 +753,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   for (final z in island.zones) ...[
                     ChoiceChip(
                       key: Key('zone-${z.id}'),
+                      showCheckmark: false,
                       label: Text(app.thai ? z.nameTh : z.nameEn),
                       selected: _beachFilter == z.id,
                       onSelected: (_) {
@@ -800,20 +770,21 @@ class _HomeScreenState extends State<HomeScreen> {
           if (island.live) ...[
             // Category Tabs (Klook-grade 3 pillars: Transfers · Diving & Boats · Stays)
             SizedBox(
-              height: 52,
+              height: 44,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 scrollDirection: Axis.horizontal,
                 children: [
                   for (final (key, icon, label) in [
                     ('all', Icons.explore_outlined, t('All', 'ทั้งหมด')),
-                    ('transfer', Icons.directions_boat_outlined, t('Transfers & Boats', 'ตั๋วรถ–เรือ')),
-                    ('activity', Icons.scuba_diving, t('Diving & Sea Trips', 'ดำน้ำ & ล่องเรือ')),
-                    ('stay', Icons.hotel_outlined, t('Island Stays', 'ที่พักติดหาด')),
+                    ('transfer', Icons.directions_boat_outlined, t('Transfers', 'ตั๋วรถ–เรือ')),
+                    ('activity', Icons.scuba_diving, t('Diving & Boats', 'ดำน้ำ & เรือ')),
+                    ('stay', Icons.hotel_outlined, t('Stays', 'ที่พักติดหาด')),
                   ]) ...[
                     ChoiceChip(
                       key: Key('cat-$key'),
-                      avatar: Icon(icon, size: 16, color: _categoryFilter == key ? SeaColors.navy : SeaColors.muted),
+                      showCheckmark: false,
+                      avatar: Icon(icon, size: 15, color: _categoryFilter == key ? Colors.white : SeaColors.muted),
                       label: Text(label),
                       selected: _categoryFilter == key,
                       onSelected: (_) {
@@ -1103,7 +1074,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _islandCardPicker(AppState app) {
     final t = app.t;
     return SizedBox(
-      height: 132,
+      height: 108,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
@@ -1113,7 +1084,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final d = seatooIslandsRoadmap[i];
           final active = d.routeId == _selectedIslandId;
           return SizedBox(
-            width: 144,
+            width: 136,
             child: InkWell(
               key: Key('island-${d.routeId}'),
               borderRadius: BorderRadius.circular(SeaRadius.lg),
@@ -1227,6 +1198,47 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.only(top: 12, bottom: 32),
           children: [
+            // Ticket lookup card belongs inside My Trips so Explore stays clean & conversion-focused.
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('find-code'),
+                        controller: _code,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: InputDecoration(
+                          labelText: t('Have a booking code?', 'มีรหัสการจองแล้ว?'),
+                          hintText: 'ST-XXXXXX',
+                          prefixIcon: const Icon(Icons.confirmation_number_outlined, size: 20),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) {
+                          if (_codeValue.isNotEmpty) _find();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      key: const Key('find-btn'),
+                      style: seaPrimaryButton().copyWith(minimumSize: const WidgetStatePropertyAll(Size(68, 46))),
+                      onPressed: (_codeValue.isEmpty || _finding) ? null : _find,
+                      child: _finding
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : Text(t('Find', 'ค้นหา')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             if (_loading && trips.isEmpty) ...const [SeaSkeletonCard(), SeaSkeletonCard()],
             if (_error != null)
               Padding(
@@ -1512,17 +1524,17 @@ class _PhotoHero extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   stops: const [0.0, 0.35, 0.72, 1.0],
                   colors: [
-                    SeaColors.navy.withValues(alpha: 0.72),
-                    SeaColors.navy.withValues(alpha: 0.30),
-                    SeaColors.navy.withValues(alpha: 0.78),
-                    SeaColors.navy.withValues(alpha: 0.94),
+                    SeaColors.navy.withValues(alpha: 0.80),
+                    SeaColors.navy.withValues(alpha: 0.42),
+                    SeaColors.navy.withValues(alpha: 0.82),
+                    SeaColors.navy.withValues(alpha: 0.95),
                   ],
                 ),
               ),
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(18, topPad + 8, 18, 18),
+            padding: EdgeInsets.fromLTRB(18, topPad + 6, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1595,7 +1607,7 @@ class _PhotoHero extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 if (island.routeId == 'lipe')
                   RouteStrip(thai: app.thai, light: true)
                 else
@@ -1603,31 +1615,39 @@ class _PhotoHero extends StatelessWidget {
                     '${app.thai ? island.airportTh : island.airportEn}  →  ${app.thai ? island.nameTh : island.nameEn}',
                     style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   island.live
-                      ? t('Hat Yai to Koh Lipe,\ndoor to beach.', 'หาดใหญ่ถึงเกาะหลีเป๊ะ\nครบจบในใบเดียว')
-                      : t('${island.nameEn},\ncoming soon.', '${island.nameTh}\nเปิดให้บริการเร็วๆ นี้'),
-                  style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w800, height: 1.15),
+                      ? t('Koh Lipe, sorted.', 'เกาะหลีเป๊ะ ครบจบในแอปเดียว')
+                      : t('${island.nameEn}, coming soon.', '${island.nameTh} เปิดเร็วๆ นี้'),
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.15),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
-                  app.thai ? island.summaryTh : island.summaryEn,
+                  island.live
+                      ? t(
+                          'Transfers, beachfront stays & vetted diving — one seamless trip.',
+                          'รถ–เรือสนามบิน ที่พักติดหาด และทริปดำน้ำคัดพิเศษ จองครบในใบเดียว',
+                        )
+                      : (app.thai ? island.summaryTh : island.summaryEn),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35),
+                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
                     key: const Key('book-cta'),
-                    style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: SeaColors.coral,
+                      minimumSize: const Size(64, 46),
+                    ),
                     onPressed: onPrimaryAction,
-                    icon: Icon(island.live ? Icons.directions_boat : Icons.notifications_active_outlined),
+                    icon: Icon(island.live ? Icons.directions_boat : Icons.notifications_active_outlined, size: 18),
                     label: Text(
                       island.live
-                          ? t('Book Koh Lipe · ฿3,400 Round Trip', 'จองเกาะหลีเป๊ะ · ฿3,400 ไป–กลับ')
+                          ? t('Book Transfer · ฿3,400 Round Trip', 'จองรถ–เรือ · ฿3,400 ไป–กลับ')
                           : t('Notify me when ${island.nameEn} opens', 'แจ้งเตือนเมื่อเปิดจอง${island.nameTh}'),
                     ),
                   ),

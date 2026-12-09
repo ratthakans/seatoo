@@ -8,11 +8,18 @@ import 'fake_api.dart';
 
 /// Main guest flows against a fake API: find a booking, book, ineligible flight, API error text.
 void main() {
+  Future<void> openMyTripsTab(WidgetTester tester) async {
+    final en = find.text('My Trips');
+    await tester.tap(en.evaluate().isNotEmpty ? en : find.text('ทริปของฉัน'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('find a booking by code → trip screen shows Confirmed + QR ticket', (tester) async {
     final fake = FakeApi({
       'GET /bookings/ST-ABC123': {'booking': bookingJson('ST-ABC123')},
     });
     final app = await pumpApp(tester, fake);
+    await openMyTripsTab(tester);
 
     await tester.enterText(find.byKey(const Key('find-code')), 'st-abc123');
     await tester.pump();
@@ -34,6 +41,7 @@ void main() {
       },
     });
     await pumpApp(tester, fake);
+    await openMyTripsTab(tester);
     await tester.enterText(find.byKey(const Key('find-code')), 'ST-RISK01');
     await tester.pump();
     await tester.tap(find.byKey(const Key('find-btn')));
@@ -131,6 +139,7 @@ void main() {
       'GET /bookings/ST-OFFLINE': 'NETWORK',
     });
     final app = await pumpApp(tester, fake);
+    await openMyTripsTab(tester);
 
     Future<void> find0(String code) async {
       await tester.enterText(find.byKey(const Key('find-code')), code);
@@ -159,6 +168,7 @@ void main() {
       'GET /eligibility': {'flights': []},
     });
     await pumpApp(tester, fake);
+    await openMyTripsTab(tester);
 
     FilledButton findBtn() => tester.widget<FilledButton>(find.byKey(const Key('find-btn')));
     expect(findBtn().onPressed, isNull);
@@ -181,6 +191,8 @@ void main() {
     expect(snack.backgroundColor, SeaColors.danger);
     expect(find.widgetWithText(SnackBar, seaErrorText('not_found', thai: false)), findsOneWidget);
 
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('book-cta')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('flight')), findsOneWidget);
@@ -188,6 +200,7 @@ void main() {
   });
 
   Future<void> openTrip(WidgetTester tester, String code) async {
+    await openMyTripsTab(tester);
     await tester.enterText(find.byKey(const Key('find-code')), code);
     await tester.pump();
     await tester.tap(find.byKey(const Key('find-btn')));
