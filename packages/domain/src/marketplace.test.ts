@@ -83,4 +83,17 @@ describe("launch guards (GL-1, GL-2)", () => {
     expect([...BOOKABLE_SLUGS]).toEqual(["hdy-lipe-roundtrip"]);
     expect(MARKETPLACE_CATALOG.filter((i) => i.bookable).map((i) => i.slug)).toEqual(["hdy-lipe-roundtrip"]);
   });
+
+  it("items guests can't book never promise an instant confirmation", () => {
+    for (const item of MARKETPLACE_CATALOG.filter((i) => !i.bookable)) {
+      expect(
+        item.badges.some((b) => /instant confirm/i.test(b.en)),
+        item.slug,
+      ).toBe(false);
+      expect(
+        item.options.some((o) => o.tag && /instant confirm/i.test(o.tag.en)),
+        item.slug,
+      ).toBe(false);
+    }
+  });
 });

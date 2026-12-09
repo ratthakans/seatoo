@@ -948,10 +948,19 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
   },
 ];
 
-export const MARKETPLACE_CATALOG: CatalogItem[] = [...TRANSFER_ITEMS, ...STAY_ITEMS, ...ACTIVITY_ITEMS].map((item) => ({
-  ...item,
-  bookable: BOOKABLE_SLUGS.has(item.slug),
-}));
+/** Badges/tags that promise an instant booking — wrong on an item guests can't book yet (GL-2). */
+const isInstantPromise = (t: LText) => /instant confirm/i.test(t.en);
+
+export const MARKETPLACE_CATALOG: CatalogItem[] = [...TRANSFER_ITEMS, ...STAY_ITEMS, ...ACTIVITY_ITEMS].map((draft) => {
+  const bookable = BOOKABLE_SLUGS.has(draft.slug);
+  if (bookable) return { ...draft, bookable };
+  return {
+    ...draft,
+    bookable,
+    badges: draft.badges.filter((b) => !isInstantPromise(b)),
+    options: draft.options.map((o) => (o.tag && isInstantPromise(o.tag) ? { ...o, tag: undefined } : o)),
+  };
+});
 
 export function isBookable(slug: string): boolean {
   return BOOKABLE_SLUGS.has(slug);
