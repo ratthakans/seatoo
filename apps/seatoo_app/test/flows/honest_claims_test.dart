@@ -44,7 +44,14 @@ void main() {
   });
 
   testWidgets('R-9: Explore shows no licence, 100%, VIP, Fast-Track or insurance claims', (tester) async {
-    await pumpApp(tester, FakeApi({}));
+    await pumpApp(
+      tester,
+      FakeApi({
+        'GET /catalog': {
+          'items': [coreTransferJson()],
+        },
+      }),
+    );
     for (final claim in ['TAT', '100%', 'VIP', 'Fast-Track', 'peace of mind', 'covered']) {
       expect(find.textContaining(claim), findsNothing, reason: claim);
     }
@@ -75,6 +82,18 @@ void main() {
       'seatooResortBundles',
       'seatooExperiences',
       'Add-ons',
+      // W6 / W5 copy rules (the guarantee name comes only from `seaLabel('guarantee.name')`).
+      'Seamless',
+      'seamless',
+      'Cashless',
+      'Pier Host',
+      'Concierge',
+      'Auto-Dispatch',
+      'meets you at arrivals',
+      'insurance',
+      'ประกันภัย',
+      '≥48',
+      '฿3,400',
     ];
     final files = Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
     for (final f in files) {
@@ -100,12 +119,15 @@ void main() {
       '/images/dest-koh-kood.jpg',
       '/images/dest-koh-lanta.jpg',
       '/images/stay-mali.jpg',
+      // byte copies of the Koh Kood / Koh Lanta photos, not photos of those resorts (R-10, same as the website)
+      '/images/stay-akira.jpg',
+      '/images/stay-castaway.jpg',
       '/images/gear-snorkel.jpg',
       '/images/nowhere.jpg',
     ]) {
       expect(catalogAssetPath(gone), isNull, reason: gone);
     }
-    for (final p in ['/images/dest-koh-lipe.jpg', '/images/exp-snorkel.jpg', '/images/stay-akira.jpg']) {
+    for (final p in ['/images/dest-koh-lipe.jpg', '/images/exp-snorkel.jpg', '/images/stay-irene.jpg']) {
       final asset = catalogAssetPath(p);
       expect(asset, isNotNull, reason: p);
       expect(File(asset!).existsSync(), isTrue, reason: asset);
@@ -130,5 +152,110 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog-photo-neutral')), findsOneWidget);
     expect(find.byType(Image), findsNothing);
+  });
+
+  group('W6: no banned words in the text guests see (EN + TH)', () {
+    const banned = [
+      'Seamless',
+      'Cashless',
+      'ไร้เงินสด',
+      'VIP',
+      '100%',
+      'Pier Host',
+      'Concierge',
+      'Auto-Dispatch',
+      'Host meets you',
+      'meets you at arrivals',
+      'insurance',
+      'ประกันภัย',
+      'Best seller',
+    ];
+
+    /// Every piece of text on screen, minus the guarantee's official name (a design token).
+    List<String> shown(WidgetTester tester) => tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((r) => r.text.toPlainText())
+        .map(
+          (t) => t
+              .replaceAll(seaLabel('guarantee.name', thai: false), '')
+              .replaceAll(seaLabel('guarantee.name', thai: true), ''),
+        )
+        .toList();
+
+    void expectClean(WidgetTester tester, String where) {
+      for (final text in shown(tester)) {
+        for (final b in banned) {
+          expect(text.toLowerCase().contains(b.toLowerCase()), isFalse, reason: '$where shows "$b": $text');
+        }
+      }
+    }
+
+    for (final thai in [false, true]) {
+      testWidgets('Explore: live, soon and info islands (${thai ? 'TH' : 'EN'})', (tester) async {
+        final fake = FakeApi({
+          'GET /catalog': {
+            'items': [coreTransferJson(), catalogItemJson('reef-snorkel')],
+          },
+        });
+        final app = await pumpApp(tester, fake, thai: thai);
+        expectClean(tester, 'Explore Koh Lipe');
+        // The guarantee name shown is the token, never typed by hand.
+        expect(find.textContaining(seaLabel('guarantee.name', thai: thai)), findsWidgets);
+        for (final id in ['tao', 'chang']) {
+          await tester.scrollUntilVisible(
+            find.byKey(Key('island-$id')),
+            200,
+            scrollable: find.byType(Scrollable).at(1),
+          );
+          await tester.tap(find.byKey(Key('island-$id')));
+          await tester.pumpAndSettle();
+          expectClean(tester, 'Explore $id');
+        }
+        await tester.tap(find.text(app.t('My Trips', 'ทริปของฉัน')));
+        await tester.pumpAndSettle();
+        expectClean(tester, 'My Trips');
+        await tester.tap(find.text(app.t('Sea Guide', 'คู่มือทะเล')));
+        await tester.pumpAndSettle();
+        expectClean(tester, 'Sea Guide');
+      });
+
+      testWidgets('Trip screen: pending, confirmed with driver + guarantee (${thai ? 'TH' : 'EN'})', (tester) async {
+        final fake = FakeApi({
+          'GET /bookings/ST-PEND00001': {
+            'booking': {...bookingJson('ST-PEND00001', status: 'pending_payment'), 'holdSecondsLeft': 600},
+            'access': 'owner',
+          },
+          'GET /bookings/ST-CONF00001': {
+            'booking': {
+              ...bookingJson('ST-CONF00001'),
+              'dispatch': {
+                'driverName': 'Somchai',
+                'vanPlate': 'กข 1234',
+                'vanTime': '08:30',
+                'pickupPoint': 'Gate 4',
+                'status': 'assigned',
+              },
+            },
+            'guarantee': {'status': 'overnight_provided', 'newBoat': '09:30', 'newBoatDate': '2026-12-13'},
+            'access': 'public',
+          },
+        });
+        final app = await pumpApp(tester, fake, thai: thai);
+        await tester.tap(find.text(app.t('My Trips', 'ทริปของฉัน')));
+        await tester.pumpAndSettle();
+        for (final code in ['ST-PEND00001', 'ST-CONF00001']) {
+          await tester.enterText(find.byKey(const Key('find-code')), code);
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('find-btn')));
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.widgetWithText(AppBar, code), findsOneWidget);
+          expect(find.byKey(Key(code == 'ST-PEND00001' ? 'hold-countdown' : 'dispatch-card')), findsOneWidget);
+          expectClean(tester, code);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+      });
+    }
   });
 }

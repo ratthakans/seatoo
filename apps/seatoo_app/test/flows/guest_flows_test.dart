@@ -375,52 +375,56 @@ void main() {
     });
     final app = await pumpApp(tester, fake);
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('island-chang')),
+      200,
+      scrollable: find.byType(Scrollable).at(1),
+    );
     expect(tester.widget<Text>(find.byKey(const Key('island-badge-chang'))).data, seaLabel('route.info', thai: false));
     await tester.ensureVisible(find.byKey(const Key('island-chang')));
     await tester.tap(find.byKey(const Key('island-chang')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('info-route-chang')), findsOneWidget);
-    expect(find.text('Koh Chang travel info'), findsOneWidget);
+    final info = find.byKey(const Key('info-route-chang'));
+    expect(info, findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('island-hero-name'))).data, 'Koh Chang');
+    expect(tester.widget<Text>(find.byKey(const Key('island-hero-badge'))).data, seaLabel('route.info', thai: false));
     expect(
-      find.descendant(of: find.byKey(const Key('info-route-chang')), matching: find.text('Trat (TDX)')),
+      find.descendant(of: info, matching: find.textContaining('SEATOO does not sell trips to this island')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: find.byKey(const Key('info-route-chang')), matching: find.text('Best Nov–May')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('info-zone-white-sand')), findsOneWidget);
-    // Neutral visual instead of a misleading photo of another island.
+    expect(find.text('Fly into Trat (TDX)'), findsOneWidget);
+    expect(find.textContaining('Boat times and operators are not confirmed yet'), findsOneWidget);
+    expect(find.textContaining('Nov–Apr'), findsOneWidget);
+    expect(find.byKey(const Key('island-zone-white-sand')), findsOneWidget);
+    // Sea gradient instead of a misleading photo of another island.
     expect(find.byKey(const Key('island-visual-neutral')), findsWidgets);
-    // No waitlist, no notify-me CTA, no "coming soon", nothing bookable.
+    // Info only: no waitlist, no notify, no WhatsApp, nothing bookable, no trips.
     expect(find.byKey(const Key('soon-route-chang')), findsNothing);
     expect(find.byKey(const Key('waitlist-input-chang')), findsNothing);
+    expect(find.byKey(const Key('island-whatsapp')), findsNothing);
     expect(find.byKey(const Key('book-cta')), findsNothing);
     expect(find.byKey(const Key('pkg-flagship')), findsNothing);
-    expect(find.textContaining('Notify me'), findsNothing);
-    // (other islands' cards may say "Coming soon"; Chang's own card and page never do)
-    expect(
-      find.descendant(of: find.byKey(const Key('info-route-chang')), matching: find.textContaining('oming soon')),
-      findsNothing,
-    );
-    expect(
-      find
-          .byKey(const Key('island-badge-chang'))
-          .evaluate()
-          .every((e) => !((e.widget as Text).data ?? '').contains('oming soon')),
-      isTrue,
-    );
+    expect(find.descendant(of: info, matching: find.byType(ButtonStyleButton)), findsNothing);
+    expect(find.textContaining('Tell me when'), findsNothing);
+    expect(find.descendant(of: info, matching: find.textContaining('oming soon')), findsNothing);
     expect(fake.last('POST', '/waitlist'), isNull);
+    expect(fake.last('GET', '/catalog'), isNotNull, reason: 'loaded for Koh Lipe only');
+    expect(fake.requests.where((r) => r.url.path == '/api/v1/catalog').length, 1);
 
     app.setThai(true);
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('island-badge-chang'))).data, seaLabel('route.info', thai: true));
-    expect(find.textContaining('แจ้งเตือน'), findsNothing);
+    expect(find.text('บินลงตราด (TDX)'), findsOneWidget);
+    expect(find.textContaining('แจ้งฉัน'), findsNothing);
   });
 
-  testWidgets('L-4: coming-soon island (Koh Kood) keeps Soon badge, notify CTA and waitlist', (tester) async {
-    final fake = FakeApi({});
+  testWidgets('L-4: coming-soon island (Koh Kood) keeps Soon badge, waitlist and WhatsApp; no price', (tester) async {
+    final fake = FakeApi({
+      'GET /catalog': {
+        'items': [coreTransferJson()],
+      },
+    });
     await pumpApp(tester, fake);
 
     await tester.ensureVisible(find.byKey(const Key('island-kood')));
@@ -428,10 +432,170 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<Text>(find.byKey(const Key('island-badge-kood'))).data, seaLabel('route.soon', thai: false));
-    expect(find.byKey(const Key('soon-route-kood')), findsOneWidget);
+    final box = find.byKey(const Key('soon-route-kood'));
+    expect(box, findsOneWidget);
     expect(find.byKey(const Key('info-route-kood')), findsNothing);
-    expect(find.text('Notify me when Koh Kood opens'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('waitlist-input-kood')));
+    expect(find.descendant(of: box, matching: find.text('Not open for booking yet')), findsOneWidget);
+    expect(
+      find.descendant(of: box, matching: find.textContaining("we'll tell you when Koh Kood opens")),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('waitlist-input-kood')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('island-whatsapp')),
+        matching: find.text(seaLabel('action.ask_whatsapp', thai: false)),
+      ),
+      findsOneWidget,
+    );
+    // Not live → no price, no Book, no trips, no times, no guarantee.
+    expect(find.byKey(const Key('book-cta')), findsNothing);
+    expect(find.textContaining('฿'), findsNothing);
+    expect(find.byKey(const Key('catalog-hdy-lipe-roundtrip')), findsNothing);
+    expect(find.byKey(const Key('guarantee-summary')), findsNothing);
+    expect(find.textContaining('Speedboat'), findsNothing);
+    expect(find.byKey(const Key('island-visual-neutral')), findsWidgets);
+  });
+
+  testWidgets('W6: Koh Lipe live — website order, price from the catalog, Book, trips with "See all"', (tester) async {
+    final fake = FakeApi({
+      'GET /catalog': {
+        'items': [for (var i = 0; i < 5; i++) catalogItemJson('trip-$i', titleEn: 'Trip $i'), coreTransferJson()],
+      },
+      'GET /eligibility': {'flights': []},
+    });
+    await pumpApp(tester, fake);
+
+    // Header: name, province, sea, badge, summary.
+    expect(tester.widget<Text>(find.byKey(const Key('island-hero-name'))).data, 'Koh Lipe');
+    expect(tester.widget<Text>(find.byKey(const Key('island-hero-badge'))).data, seaLabel('route.live', thai: false));
+    expect(find.text('Koh Lipe province · Sea: Andaman'), findsOneWidget);
+    expect(find.text('Koh Lipe summary.'), findsOneWidget);
+    // Picker order: live → soon → info.
+    final xs = [
+      for (final id in ['lipe', 'tao', 'kood']) tester.getTopLeft(find.byKey(Key('island-$id'))).dx,
+    ];
+    expect([...xs]..sort(), xs);
+
+    // Sections in the website order.
+    double y(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+    final order = [
+      'island-getting-there-lipe',
+      'island-zones-lipe',
+      'island-season-lipe',
+      'pkg-flagship',
+      'island-trips-lipe',
+      'guarantee-summary',
+    ];
+    for (final k in order) {
+      await tester.ensureVisible(find.byKey(Key(k)));
+    }
+    await tester.pumpAndSettle();
+    final ys = [for (final k in order) y(k)];
+    expect([...ys]..sort(), ys);
+
+    expect(find.text('Fly into Hat Yai (HDY)'), findsOneWidget);
+    expect(find.text('Van, ~1 h 45 min'), findsOneWidget);
+    expect(find.text('Speedboat, ~1 h 15 min'), findsOneWidget);
+    expect(find.byKey(const Key('island-zone-sunrise')), findsOneWidget);
+    expect(find.textContaining('Tarutao National Park, paid on site'), findsOneWidget);
+    // Price from the API catalog item, not a hard-coded number.
+    expect(tester.widget<Text>(find.byKey(const Key('island-price'))).data, '฿3,400');
+
+    // Trips: the bookable transfer + 3, then "See all trips (6)".
+    expect(find.byKey(const Key('island-trip-book-hdy-lipe-roundtrip')), findsOneWidget);
+    for (final i in [0, 1, 2]) {
+      expect(find.byKey(Key('catalog-trip-$i')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('catalog-trip-3')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('island-trips-more')));
+    expect(find.text('See all trips (6)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('island-trips-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog-trip-3')), findsOneWidget);
+    expect(find.byKey(const Key('catalog-trip-4')), findsOneWidget);
+    expect(find.byKey(const Key('island-trips-more')), findsNothing);
+
+    // Guarantee wording from the brief; flights never included; park fee on site.
+    final g = find.byKey(const Key('guarantee-summary'));
+    expect(
+      find.descendant(of: g, matching: find.textContaining(seaLabel('guarantee.name', thai: false))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: g, matching: find.textContaining('Hat Yai → Koh Lipe on eligible flights')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: g,
+        matching: find.textContaining(
+          'arrange or reimburse one night near Pak Bara pier, up to ฿1,500 per room (keep the receipt)',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: g, matching: find.textContaining('never included')), findsOneWidget);
+    expect(find.descendant(of: g, matching: find.textContaining('park fee is paid on site')), findsOneWidget);
+
+    // The bookable transfer row and the main button both open the booking screen.
+    await tester.ensureVisible(find.byKey(const Key('island-trip-book-hdy-lipe-roundtrip')));
+    await tester.tap(find.byKey(const Key('island-trip-book-hdy-lipe-roundtrip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('flight')), findsOneWidget);
+  });
+
+  testWidgets('W6: island status comes from the API, not the app (Lipe soon → waitlist; Tao live → Book)', (
+    tester,
+  ) async {
+    final routes = routesJson(lipeStatus: 'soon');
+    routes[2] = {...routes[2], 'status': 'live', 'wave': 1}; // tao
+    final fake = FakeApi({
+      'GET /routes': {'routes': routes},
+      'GET /catalog': {
+        'items': [coreTransferJson()],
+      },
+    });
+    await pumpApp(tester, fake);
+
+    // The live island (Tao) is listed first and opened first.
+    expect(tester.widget<Text>(find.byKey(const Key('island-hero-name'))).data, 'Koh Tao');
+    expect(tester.widget<Text>(find.byKey(const Key('island-badge-tao'))).data, seaLabel('route.live', thai: false));
+    expect(tester.widget<Text>(find.byKey(const Key('island-badge-lipe'))).data, seaLabel('route.soon', thai: false));
+    expect(find.byKey(const Key('pkg-flagship')), findsOneWidget);
+    expect(find.byKey(const Key('book-cta')), findsOneWidget);
+    // No signed product for Tao in the catalog → Book, but no price and no made-up times.
+    expect(find.byKey(const Key('island-price')), findsNothing);
+    expect(find.textContaining('Speedboat,'), findsNothing);
+    expect(fake.last('GET', '/catalog')!.url.queryParameters['route'], 'tao');
+
+    await tester.ensureVisible(find.byKey(const Key('island-lipe')));
+    await tester.tap(find.byKey(const Key('island-lipe')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('soon-route-lipe')), findsOneWidget);
+    expect(find.byKey(const Key('waitlist-input-lipe')), findsOneWidget);
+    expect(find.byKey(const Key('book-cta')), findsNothing);
+    expect(find.byKey(const Key('guarantee-summary')), findsNothing);
+    expect(find.textContaining('฿'), findsNothing);
+  });
+
+  testWidgets('W6: islands fail to load → network error + retry, no bundled island list', (tester) async {
+    var online = false;
+    final fake = FakeApi({
+      'GET /routes': (dynamic _) => online ? {'routes': routesJson()} : 'NETWORK',
+    });
+    await pumpApp(tester, fake);
+
+    expect(find.byKey(const Key('routes-error')), findsOneWidget);
+    expect(find.text(seaErrorText('network', thai: false)), findsOneWidget);
+    expect(find.byKey(const Key('island-lipe')), findsNothing);
+    expect(find.byKey(const Key('book-cta')), findsNothing);
+
+    online = true;
+    await tester.tap(find.byKey(const Key('routes-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('routes-error')), findsNothing);
+    expect(find.byKey(const Key('island-lipe')), findsOneWidget);
+    expect(find.byKey(const Key('book-cta')), findsOneWidget);
   });
 }

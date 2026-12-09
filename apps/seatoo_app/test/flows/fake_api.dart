@@ -68,7 +68,9 @@ class FakeApi {
 }
 
 /// Starts the real app with [fake] behind `SeatooApi` (English, nobody signed in, empty storage).
+/// `GET /routes` answers [routesJson] unless the test sets its own.
 Future<AppState> pumpApp(WidgetTester tester, FakeApi fake, {bool thai = false}) async {
+  fake.routes.putIfAbsent('GET /routes', () => {'routes': routesJson()});
   await initializeDateFormatting('en');
   await initializeDateFormatting('th');
   FlutterSecureStorage.setMockInitialValues({});
@@ -144,6 +146,7 @@ Map<String, Object?> catalogItemJson(
   double? rating,
   int? reviews,
   int priceFrom = 950,
+  bool? arrivalGuarantee,
 }) => {
   'slug': slug,
   'routeId': 'lipe',
@@ -157,6 +160,7 @@ Map<String, Object?> catalogItemJson(
   'priceFrom': priceFrom,
   'unit': 'person',
   'bookable': bookable,
+  'arrivalGuarantee': ?arrivalGuarantee,
   'rating': ?rating,
   'reviews': ?reviews,
   'duration': {'en': 'Full day', 'th': 'เต็มวัน'},
@@ -179,4 +183,65 @@ Map<String, Object?> coreTransferJson() => catalogItemJson(
   titleTh: 'หาดใหญ่ → หลีเป๊ะ ไป–กลับ',
   bookable: true,
   priceFrom: 3400,
+  arrivalGuarantee: true,
 );
+
+/// One island as `GET /api/v1/routes` sends it (IslandRoute).
+Map<String, Object?> routeJson(
+  String id, {
+  required String en,
+  required String th,
+  required String status,
+  String region = 'andaman',
+  List<String> airports = const ['HDY'],
+  List<(String, String, String)> zones = const [],
+}) => {
+  'id': id,
+  'island': {'en': en, 'th': th},
+  'province': {'en': '$en province', 'th': 'จังหวัด$th'},
+  'region': region,
+  if (status != 'info') 'wave': status == 'live' ? 1 : 2,
+  'status': status,
+  'airports': [
+    for (final a in airports)
+      {
+        'code': a,
+        'name': {'en': a, 'th': a},
+      },
+  ],
+  'pier': {'en': '$en pier', 'th': 'ท่าเรือ$th'},
+  'summary': {'en': '$en summary.', 'th': 'สรุป$th'},
+  'zones': [
+    for (final (zid, zen, zth) in zones)
+      {
+        'id': zid,
+        'name': {'en': zen, 'th': zth},
+        'vibe': {'en': '$zen vibe', 'th': '$zth บรรยากาศ'},
+      },
+  ],
+  'seaCoords': {'latitude': 6.5, 'longitude': 99.3},
+};
+
+/// The island list the app gets from the API: Koh Lipe live, Koh Chang info only, the rest soon.
+/// Order is the API's (not live-first) so the app's own ordering is tested.
+List<Map<String, Object?>> routesJson({String lipeStatus = 'live'}) => [
+  routeJson(
+    'lipe',
+    en: 'Koh Lipe',
+    th: 'เกาะหลีเป๊ะ',
+    status: lipeStatus,
+    zones: const [('pattaya', 'Pattaya Beach', 'หาดพัทยา'), ('sunrise', 'Sunrise Beach', 'หาดซันไรส์')],
+  ),
+  routeJson(
+    'chang',
+    en: 'Koh Chang',
+    th: 'เกาะช้าง',
+    status: 'info',
+    region: 'east',
+    airports: const ['TDX'],
+    zones: const [('white-sand', 'White Sand Beach', 'หาดทรายขาว')],
+  ),
+  routeJson('tao', en: 'Koh Tao', th: 'เกาะเต่า', status: 'soon', region: 'gulf', airports: const ['CJM', 'USM']),
+  routeJson('kood', en: 'Koh Kood', th: 'เกาะกูด', status: 'soon', region: 'east', airports: const ['TDX']),
+  routeJson('phiphi', en: 'Koh Phi Phi', th: 'เกาะพีพี', status: 'soon', airports: const ['HKT', 'KBV']),
+];

@@ -508,7 +508,7 @@ class _BriefingCard extends StatelessWidget {
               launchUrl(Uri.parse(voucher.briefing.conciergeWhatsapp), mode: LaunchMode.externalApplication);
             },
             icon: const Icon(Icons.chat_bubble_outline, size: 16),
-            label: Text(t('Message SEATOO Concierge', 'ติดต่อ SEATOO Concierge')),
+            label: Text(t('Message SEATOO on WhatsApp', 'ติดต่อ SEATOO ทาง WhatsApp')),
           ),
         ],
       ),

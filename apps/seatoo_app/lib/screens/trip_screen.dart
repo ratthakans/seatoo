@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -6,11 +8,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../enquire.dart';
+import '../ticket_rules.dart';
 import '../ui.dart';
 import 'home_screen.dart' show statusOf;
+import 'login_sheet.dart';
 import 'trip_info.dart';
 
-/// One trip: QR ticket, journey timeline from Host check-ins, guarantee status, payment.
+/// One trip: refund notice, payment (hold countdown from the server), QR ticket, van pickup, return boat,
+/// journey timeline from Host check-ins, guarantee status. Same rules and words as the website ticket page.
 class TripScreen extends StatefulWidget {
   const TripScreen({super.key, required this.code});
   final String code;
@@ -23,6 +28,12 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   ApiException? _error;
   bool _offline = false;
   DateTime? _cachedAt;
+
+  /// The view came from the network now (not the phone cache) — only then is `holdSecondsLeft` current.
+  bool _fresh = false;
+
+  /// Masked view: the phone the guest typed to prove the booking is theirs (kept for this screen only).
+  String? _proofPhone;
 
   @override
   void initState() {
@@ -67,13 +78,17 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
           _view = v;
           _error = null;
           _offline = false;
+          _fresh = true;
           _cachedAt = DateTime.now();
         });
       }
     } on ApiException catch (e) {
       if (mounted) {
         if (_view != null) {
-          setState(() => _offline = true);
+          setState(() {
+            _offline = true;
+            _fresh = false;
+          });
         } else {
           setState(() => _error = e);
         }
@@ -96,6 +111,8 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final v = _view;
+    final notice = v == null ? null : ticketNotice(v.booking, thai: app.thai);
+    final proof = (phone: _proofPhone, onPhone: (String p) => setState(() => _proofPhone = p));
     return Scaffold(
       appBar: AppBar(title: Text(widget.code)),
       body: RefreshIndicator(
@@ -146,7 +163,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                             Expanded(
                               child: Text(
                                 app.t(
-                                  'Offline Boarding Pass${_cachedAt != null ? ' · Saved ${hhmm(_cachedAt!)}' : ''} — your QR works without signal. Pull down to refresh when online.',
+                                  'Offline ticket${_cachedAt != null ? ' · Saved ${hhmm(_cachedAt!)}' : ''} — your QR works without signal. Pull down to refresh when online.',
                                   'โหมดออฟไลน์${_cachedAt != null ? ' · บันทึกเมื่อ ${hhmm(_cachedAt!)} น.' : ''} — แสดง QR ขึ้นรถ–เรือได้โดยไม่ต้องใช้เน็ต ดึงลงเพื่ออัปเดตเมื่อมีสัญญาณ',
                                 ),
                                 style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
@@ -155,15 +172,36 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                           ],
                         ),
                       ),
-                    if (!v.isOwner) const _PublicViewHint(),
-                    if (v.booking.refundDue) const _RefundDueCard(),
-                    if (v.booking.isPending) _PayCard(booking: v.booking, onPay: _pay, onRefresh: _load),
+                    if (!v.isOwner || looksMasked(v.booking))
+                      _MaskedNotice(
+                        code: v.booking.code,
+                        phone: _proofPhone,
+                        onPhone: proof.onPhone,
+                        onSignedIn: _load,
+                      ),
+                    if (notice != null) _TicketNoticeCard(notice: notice),
+                    if (v.booking.isPending)
+                      _PayCard(
+                        booking: v.booking,
+                        // Only a fresh server answer carries a current `holdSecondsLeft` (never the phone clock).
+                        holdSecondsLeft: _fresh ? v.booking.holdSecondsLeft : null,
+                        syncKey: v,
+                        onPay: _pay,
+                        onRefresh: _load,
+                      ),
                     if (v.booking.isConfirmed) _Ticket(view: v),
-                    if (v.booking.isConfirmed) _DispatchCard(booking: v.booking, isOwner: v.isOwner, onRefresh: _load),
+                    if (v.booking.isConfirmed)
+                      _DispatchCard(view: v, proofPhone: _proofPhone, onPhone: proof.onPhone, onRefresh: _load),
                     if (v.booking.isConfirmed) const _WayfindingCard(),
                     if ((v.booking.isConfirmed || v.booking.isPending) &&
                         v.booking.returnDate.compareTo(bangkokToday()) >= 0)
-                      _ReturnBoatCard(booking: v.booking, isOwner: v.isOwner, onRefresh: _load),
+                      _ReturnBoatCard(
+                        booking: v.booking,
+                        isOwner: v.isOwner,
+                        proofPhone: _proofPhone,
+                        onPhone: proof.onPhone,
+                        onRefresh: _load,
+                      ),
                     if (v.guarantee != null) _GuaranteeCard(view: v),
                     if (v.booking.isConfirmed) _Timeline(view: v),
                     _Details(booking: v.booking),
@@ -191,17 +229,19 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
 }
 
 /// R-18 proof for a guest action: the saved guest key, else the signed-in owner's session,
-/// else the contact phone the guest types now. Never the phone read from `GET /bookings` (it may be masked).
-/// Returns null when the guest cancels.
+/// else the phone the guest typed in the masked notice, else ask for it now. Never the phone read from
+/// `GET /bookings` (it may be masked). Returns null when the guest cancels.
 Future<({String? guestKey, String? phone})?> _guestProof(
   BuildContext context,
   GuestBooking booking, {
   required bool isOwner,
+  String? typedPhone,
 }) async {
   final app = AppScope.of(context);
   final key = app.guestKeyFor(booking.code) ?? booking.guestKey;
   if (key != null) return (guestKey: key, phone: null);
   if (app.user != null && isOwner) return (guestKey: null, phone: null);
+  if (typedPhone != null && typedPhone.isNotEmpty) return (guestKey: null, phone: typedPhone);
   final phone = await _askContactPhone(context);
   if (phone == null) return null;
   return (guestKey: null, phone: phone);
@@ -252,32 +292,119 @@ Future<String?> _askContactPhone(BuildContext context) {
   );
 }
 
-/// R-18: opened with the code only (no guest key on this phone) → names and phone are masked.
-class _PublicViewHint extends StatelessWidget {
-  const _PublicViewHint();
+/// R-18 / A2: opened with the code only (no key on this phone, not signed in as the owner) → some details are
+/// hidden. Explains how to unlock: sign in, or type the phone you booked with (used as proof for actions).
+class _MaskedNotice extends StatefulWidget {
+  const _MaskedNotice({required this.code, required this.phone, required this.onPhone, required this.onSignedIn});
+  final String code;
+  final String? phone;
+  final ValueChanged<String> onPhone;
+  final Future<void> Function() onSignedIn;
+
+  @override
+  State<_MaskedNotice> createState() => _MaskedNoticeState();
+}
+
+class _MaskedNoticeState extends State<_MaskedNotice> {
+  late final _ctrl = TextEditingController(text: widget.phone ?? '');
+
+  @override
+  void didUpdateWidget(covariant _MaskedNotice old) {
+    super.didUpdateWidget(old);
+    // The server rejected the typed phone → empty the field too.
+    if ((widget.phone ?? '').isEmpty && (old.phone ?? '').isNotEmpty) _ctrl.clear();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final v = _ctrl.text.trim();
+    if (v.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    widget.onPhone(v);
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final t = app.t;
+    final saved = widget.phone != null && widget.phone!.isNotEmpty;
     return Container(
       key: const Key('public-view-hint'),
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SeaColors.seaLight,
+        color: SeaColors.surface,
         borderRadius: BorderRadius.circular(SeaRadius.md),
-        border: Border.all(color: SeaColors.sea.withValues(alpha: 0.3)),
+        border: Border.all(color: SeaColors.hairline),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.lock_outline, size: 18, color: SeaColors.sea),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              app.t(
-                'Names and phone are hidden. To see everything, open the link from your booking message or sign in with the booking phone.',
-                'ซ่อนชื่อและเบอร์โทรไว้ ถ้าต้องการดูทั้งหมด เปิดลิงก์จากข้อความยืนยันการจอง หรือเข้าสู่ระบบด้วยเบอร์ที่ใช้จอง',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.lock_outline, size: 18, color: SeaColors.sea),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  t(
+                    'Some details are hidden for privacy. Sign in to see everything, or type the phone you booked with to manage your trip.',
+                    'เพื่อความเป็นส่วนตัว เราซ่อนรายละเอียดบางส่วนไว้ เข้าสู่ระบบเพื่อดูทั้งหมด หรือกรอกเบอร์โทรที่ใช้จองเพื่อจัดการทริปของคุณ',
+                  ),
+                  style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
+                ),
               ),
-              style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('masked-phone'),
+                  controller: _ctrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: t('Phone you booked with', 'เบอร์โทรที่ใช้จอง'),
+                    hintText: '+66…',
+                    isDense: true,
+                  ),
+                  onSubmitted: (_) => _save(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const Key('masked-phone-save'),
+                onPressed: _save,
+                child: Text(seaLabel('action.confirm', thai: app.thai)),
+              ),
+            ],
+          ),
+          if (saved)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                t('We\'ll use this phone to confirm your changes.', 'เราจะใช้เบอร์นี้ยืนยันการเปลี่ยนแปลงของคุณ'),
+                key: const Key('masked-phone-saved'),
+                style: SeaType.style(SeaType.caption, color: SeaColors.muted),
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('masked-sign-in'),
+              onPressed: () async {
+                await showLoginSheet(context);
+                await widget.onSignedIn();
+              },
+              icon: const Icon(Icons.login, size: 16),
+              label: Text(seaLabel('action.sign_in', thai: app.thai)),
             ),
           ),
         ],
@@ -286,44 +413,50 @@ class _PublicViewHint extends StatelessWidget {
   }
 }
 
-/// R-22: the server says money is owed back to the guest (paid twice, or paid after the hold lapsed).
-class _RefundDueCard extends StatelessWidget {
-  const _RefundDueCard();
+/// A2: refund / cancellation card from `payment.refundReason` + `refundDueThb` (and `cancelReason: too_late_today`).
+class _TicketNoticeCard extends StatelessWidget {
+  const _TicketNoticeCard({required this.notice});
+  final TicketNotice notice;
+
   @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    return Container(
-      key: const Key('refund-due'),
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: SeaColors.warn.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(SeaRadius.md),
-        border: Border.all(color: SeaColors.warn.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.currency_exchange, size: 18, color: SeaColors.warn),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              app.t(
-                'A refund is coming. We received a payment we have to give back — SEATOO will return it to the way you paid. You don’t need to do anything.',
-                'มีเงินคืนให้คุณ เราได้รับเงินที่ต้องคืน SEATOO จะคืนเงินกลับไปช่องทางที่คุณจ่าย คุณไม่ต้องทำอะไรเพิ่ม',
+  Widget build(BuildContext context) => Container(
+    key: Key(notice.kind == 'cancelled_too_late' ? 'cancelled-too-late' : 'refund-due'),
+    margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: SeaColors.surface,
+      borderRadius: BorderRadius.circular(SeaRadius.md),
+      border: Border.all(color: notice.color),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.receipt_long_outlined, size: 20, color: notice.color),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            key: Key('refund-reason-${notice.kind}'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                notice.title,
+                style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: notice.color),
               ),
-              style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.ink),
-            ),
+              const SizedBox(height: 2),
+              Text(notice.body, style: SeaType.style(SeaType.caption, color: SeaColors.ink)),
+            ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class _DispatchCard extends StatefulWidget {
-  const _DispatchCard({required this.booking, required this.isOwner, required this.onRefresh});
-  final GuestBooking booking;
-  final bool isOwner;
+  const _DispatchCard({required this.view, required this.proofPhone, required this.onPhone, required this.onRefresh});
+  final BookingView view;
+  final String? proofPhone;
+  final ValueChanged<String> onPhone;
   final Future<void> Function() onRefresh;
 
   @override
@@ -333,23 +466,36 @@ class _DispatchCard extends StatefulWidget {
 class _DispatchCardState extends State<_DispatchCard> {
   bool _busy = false;
 
+  GuestBooking get _b => widget.view.booking;
+
   Future<void> _send(String feedback) async {
     hapticTap();
     final app = AppScope.of(context);
-    final proof = await _guestProof(context, widget.booking, isOwner: widget.isOwner);
-    if (proof == null || !mounted) return;
+    final key = app.guestKeyFor(_b.code) ?? _b.guestKey;
+    // A2: "can't find my driver" needs only the code on the trip day — never ask for a phone first.
+    var proof = gateFeedbackProof(feedback, guestKey: key, phone: widget.proofPhone);
+    if (proof == null) {
+      // met_driver without key / typed phone: the signed-in owner's session, else ask for the phone.
+      final p = await _guestProof(context, _b, isOwner: widget.view.isOwner);
+      if (p == null || !mounted) return;
+      proof = p;
+    }
     setState(() => _busy = true);
     try {
-      await app.api.gateFeedback(widget.booking.code, feedback, guestKey: proof.guestKey, phone: proof.phone);
+      await app.api.gateFeedback(_b.code, feedback, guestKey: proof.guestKey, phone: proof.phone);
       if (!mounted) return;
       showSnack(
         context,
         feedback == 'met_driver'
-            ? app.t('Confirmed — have a smooth ride!', 'บันทึกแล้ว ขอให้เดินทางปลอดภัยครับ')
-            : app.t('Ops alerted — reaching out on WhatsApp now.', 'แจ้งทีมด่วนแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที'),
+            ? app.t('Confirmed — have a smooth ride to Pak Bara!', 'บันทึกเรียบร้อย ขอให้เดินทางปลอดภัย')
+            : app.t(
+                'Our team has been alerted and will contact you on WhatsApp now.',
+                'แจ้งทีมแล้ว ทีมจะติดต่อกลับทาง WhatsApp ทันที',
+              ),
       );
       await widget.onRefresh();
     } on ApiException catch (e) {
+      if (e.code == 'phone_mismatch') widget.onPhone(''); // never reuse a phone the server rejected
       if (mounted) showSnack(context, errorText(e, app), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -359,9 +505,20 @@ class _DispatchCardState extends State<_DispatchCard> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final d = widget.booking.dispatch;
+    final t = app.t;
+    final d = _b.dispatch;
     final status = d?.status ?? 'unassigned';
+    final met = _b.guestMetDriverAt != null;
+    final today = bangkokToday();
+    final tripDay = _b.date == today || widget.view.effectiveDate == today;
+    final helpButton = OutlinedButton.icon(
+      key: const Key('cant-find-driver'),
+      onPressed: _busy ? null : () => _send('needs_help'),
+      icon: Icon(Icons.warning_amber, size: 16, color: seaTone('guarantee', 'at_risk')),
+      label: Text(t("Can't find driver", 'ยังไม่เจอคนขับ')),
+    );
     return Card(
+      key: const Key('dispatch-card'),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -369,11 +526,11 @@ class _DispatchCardState extends State<_DispatchCard> {
           children: [
             Row(
               children: [
-                const Icon(Icons.directions_bus, size: 18, color: SeaColors.navy),
+                const Icon(Icons.airport_shuttle_outlined, size: 18, color: SeaColors.navy),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    app.t('Auto-Dispatch · HDY Gate 4', 'Auto-Dispatch · สนามบินหาดใหญ่ Gate 4'),
+                    t('Van · HDY airport pickup', 'รถตู้ · จุดรับสนามบินหาดใหญ่'),
                     style: SeaType.style(SeaType.body, weight: FontWeight.w700),
                   ),
                 ),
@@ -391,33 +548,24 @@ class _DispatchCardState extends State<_DispatchCard> {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: SeaColors.navy,
-                      child: Text(
-                        d.driverName.isNotEmpty ? d.driverName.characters.first : 'D',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // A2: the masked view has no driver name / plate — show only what we have.
+                          if (d.driverName.isNotEmpty)
+                            Text(
+                              d.driverName,
+                              style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
+                            ),
                           Text(
-                            d.driverName,
-                            style: SeaType.style(SeaType.body, weight: FontWeight.w800, color: SeaColors.navy),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            d.vanPlate,
+                            '${d.vanPlate.isNotEmpty ? '${t('Plate', 'ทะเบียนรถ')}: ${d.vanPlate} · ' : ''}${t('Van', 'รอบรถ')}: ${d.vanTime}',
                             style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.sea),
                           ),
-                          const SizedBox(height: 2),
                           Text(
-                            app.t(
-                              'Meet at ${d.pickupPoint} (${d.vanTime}) — SEATOO sign',
-                              'จุดนัดพบ ${d.pickupPoint} (รอบรถ ${d.vanTime}) — ป้าย SEATOO',
+                            t(
+                              'Meet at ${d.pickupPoint}, Arrivals (look for the SEATOO sign)',
+                              'จุดนัดพบ: ${d.pickupPoint} อาคารผู้โดยสารขาเข้า (มองหาป้าย SEATOO)',
                             ),
                             style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                           ),
@@ -426,7 +574,7 @@ class _DispatchCardState extends State<_DispatchCard> {
                     ),
                     if (d.driverPhone != null && d.driverPhone!.isNotEmpty)
                       IconButton.outlined(
-                        tooltip: app.t('Call driver', 'โทรหาคนขับ'),
+                        tooltip: t('Call driver', 'โทรหาคนขับ'),
                         onPressed: () async {
                           hapticTap();
                           final tel = Uri(scheme: 'tel', path: d.driverPhone);
@@ -435,7 +583,7 @@ class _DispatchCardState extends State<_DispatchCard> {
                             Clipboard.setData(ClipboardData(text: d.driverPhone!));
                             showSnack(
                               context,
-                              app.t('Copied driver phone: ${d.driverPhone}', 'คัดลอกเบอร์คนขับแล้ว: ${d.driverPhone}'),
+                              t('Copied driver phone: ${d.driverPhone}', 'คัดลอกเบอร์คนขับแล้ว: ${d.driverPhone}'),
                             );
                           }
                         },
@@ -450,33 +598,29 @@ class _DispatchCardState extends State<_DispatchCard> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: (_busy || widget.booking.guestMetDriverAt != null) ? null : () => _send('met_driver'),
+                    key: const Key('met-driver'),
+                    onPressed: (_busy || met) ? null : () => _send('met_driver'),
                     icon: Icon(
-                      widget.booking.guestMetDriverAt != null ? Icons.check_circle : Icons.check_circle_outline,
+                      met ? Icons.check_circle : Icons.check_circle_outline,
                       size: 16,
-                      color: widget.booking.guestMetDriverAt != null ? SeaColors.ok : null,
+                      color: met ? SeaColors.ok : null,
                     ),
-                    label: Text(
-                      widget.booking.guestMetDriverAt != null
-                          ? app.t('Driver met ✓', 'เจอคนขับแล้ว ✓')
-                          : app.t('Met driver', 'เจอคนขับแล้ว'),
-                    ),
+                    label: Text(met ? t('Driver met', 'เจอคนขับแล้ว') : t('Met driver', 'เจอคนขับแล้ว')),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _send('needs_help'),
-                    icon: const Icon(Icons.warning_amber, size: 16, color: SeaColors.warn),
-                    label: Text(app.t("Can't find driver", 'ยังไม่เจอคนขับ')),
-                  ),
+                  helpButton,
                 ],
               ),
-            ] else
+            ] else ...[
               Text(
-                app.t(
-                  'Driver name, van plate & Gate 4 pickup details will arrive here and on WhatsApp before you land. Meet our SEATOO Host at Pak Bara Counter B.',
-                  'ระบบจะส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp และหน้านี้ก่อนเครื่องลง ที่ท่าเรือปากบาราพบ SEATOO Host ที่ Counter B',
+                t(
+                  'We\'ll send your driver\'s name, van plate and Gate 4 pickup pin on WhatsApp and here before you land. At Pak Bara pier, meet the SEATOO Host at Counter B.',
+                  'เราจะส่งชื่อคนขับ ทะเบียนรถ และจุดนัด Gate 4 ทาง WhatsApp และหน้านี้ก่อนเครื่องลง ที่ท่าเรือปากบาราพบเจ้าหน้าที่ SEATOO ที่ Counter B',
                 ),
                 style: SeaType.style(SeaType.small, color: SeaColors.muted),
               ),
+              // A2: on the trip day the code alone is enough to call for help.
+              if (tripDay) ...[const SizedBox(height: 10), helpButton],
+            ],
           ],
         ),
       ),
@@ -485,9 +629,17 @@ class _DispatchCardState extends State<_DispatchCard> {
 }
 
 class _ReturnBoatCard extends StatefulWidget {
-  const _ReturnBoatCard({required this.booking, required this.isOwner, required this.onRefresh});
+  const _ReturnBoatCard({
+    required this.booking,
+    required this.isOwner,
+    required this.proofPhone,
+    required this.onPhone,
+    required this.onRefresh,
+  });
   final GuestBooking booking;
   final bool isOwner;
+  final String? proofPhone;
+  final ValueChanged<String> onPhone;
   final Future<void> Function() onRefresh;
 
   @override
@@ -501,7 +653,7 @@ class _ReturnBoatCardState extends State<_ReturnBoatCard> {
   Future<void> _pick(String boat) async {
     hapticTap();
     final app = AppScope.of(context);
-    final proof = await _guestProof(context, widget.booking, isOwner: widget.isOwner);
+    final proof = await _guestProof(context, widget.booking, isOwner: widget.isOwner, typedPhone: widget.proofPhone);
     if (proof == null || !mounted) return;
     setState(() => _busy = true);
     try {
@@ -510,6 +662,7 @@ class _ReturnBoatCardState extends State<_ReturnBoatCard> {
       showSnack(context, app.t('Return boat saved: $boat', 'บันทึกเรือขากลับรอบ $boat แล้ว'));
       await widget.onRefresh();
     } on ApiException catch (e) {
+      if (e.code == 'phone_mismatch') widget.onPhone(''); // never reuse a phone the server rejected
       if (mounted) showSnack(context, errorText(e, app), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -534,8 +687,8 @@ class _ReturnBoatCardState extends State<_ReturnBoatCard> {
             const SizedBox(height: 4),
             Text(
               app.t(
-                'Inbound cutoff: pick a boat that gives 6 h to your HDY flight.',
-                'มาตรฐานขากลับ (Inbound Cutoff): เลือกรอบเรือให้เผื่อเวลาอย่างน้อย 6 ชม. ก่อนไฟล์ทออก',
+                'Pick a boat that leaves at least 6 h before your flight out of Hat Yai.',
+                'เลือกรอบเรือที่ออกก่อนเที่ยวบินขาออกจากหาดใหญ่อย่างน้อย 6 ชม.',
               ),
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
@@ -583,7 +736,10 @@ class _Header extends StatelessWidget {
             style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
           ),
           Text(
-            '${b.flightCode} ${app.t('lands', 'ลง')} ${b.scheduledArrival} · ${app.t('guaranteed if it lands by', 'รับประกันถ้าลงจอดไม่เกิน')} ${b.cutoff}',
+            app.t(
+              '${b.flightCode} lands ${b.scheduledArrival} · cutoff ${b.cutoff}',
+              '${b.flightCode} ลง ${b.scheduledArrival} · เวลาตัดรับ ${b.cutoff}',
+            ),
             style: const TextStyle(color: Colors.white70),
           ),
         ],
@@ -593,10 +749,21 @@ class _Header extends StatelessWidget {
 }
 
 class _PayCard extends StatelessWidget {
-  const _PayCard({required this.booking, required this.onPay, required this.onRefresh});
+  const _PayCard({
+    required this.booking,
+    required this.holdSecondsLeft,
+    required this.syncKey,
+    required this.onPay,
+    required this.onRefresh,
+  });
   final GuestBooking booking;
+
+  /// `booking.holdSecondsLeft` from a fresh API answer (A2); null = not sent / cached view.
+  final int? holdSecondsLeft;
+  final Object syncKey;
   final VoidCallback onPay;
   final Future<void> Function() onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -613,13 +780,15 @@ class _PayCard extends StatelessWidget {
               '${t('Total', 'ยอดชำระ')} ${baht(booking.total)}',
               style: SeaType.style(SeaType.title, weight: FontWeight.w800),
             ),
-            if (hold != null)
+            if (holdSecondsLeft != null)
+              HoldCountdown(secondsLeft: holdSecondsLeft!, syncKey: syncKey, onExpired: onRefresh)
+            else if (hold != null)
               Text(
                 t(
                   'Seats held until ${hhmm(hold)} — pay to confirm.',
                   'กันที่นั่งไว้ถึง ${hhmm(hold)} น. — ชำระเพื่อยืนยัน',
                 ),
-                style: const TextStyle(color: SeaColors.warn),
+                style: TextStyle(color: seaTone('booking', 'pending_payment')),
               ),
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -627,26 +796,27 @@ class _PayCard extends StatelessWidget {
               style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
               onPressed: onPay,
               icon: const Icon(Icons.lock),
-              label: Text('${seaLabel('action.pay', thai: app.thai)} · ${t('card / PromptPay', 'บัตร / PromptPay')}'),
+              label: Text('${seaLabel('action.pay', thai: app.thai)} · ${t('card / PromptPay', 'บัตร / พร้อมเพย์')}'),
             ),
             const SizedBox(height: 6),
             Text(
               t(
-                'Opens Stripe Checkout on SEATOO web. Return here after paying — your QR boarding pass appears automatically.',
-                'เปิดหน้าชำระเงิน Stripe ของ SEATOO เมื่อจ่ายเสร็จสลับกลับมาที่แอปนี้ ตั๋ว QR จะขึ้นอัตโนมัติ',
+                'Opens the Stripe payment page on seatoo.co. Come back here after paying — your QR ticket appears.',
+                'เปิดหน้าชำระเงิน Stripe บน seatoo.co จ่ายเสร็จแล้วกลับมาที่แอป ตั๋ว QR จะขึ้นที่นี่',
               ),
               style: SeaType.style(SeaType.caption, color: SeaColors.muted),
             ),
             const SizedBox(height: 6),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.verified_user_outlined, size: 14, color: SeaColors.ok),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     t(
-                      'Free date change ≥48 h prior · Arrival guarantee for eligible flights (terms on seatoo.co)',
-                      'เลื่อนวันฟรีล่วงหน้า ≥48 ชม. · การันตีต่อเรือสำหรับไฟลท์ที่เข้าเงื่อนไข (ดูเงื่อนไขที่ seatoo.co)',
+                      'Free cancellation up to 48 hours before · ${seaLabel('guarantee.name', thai: false)} on eligible flights (terms on seatoo.co)',
+                      'ยกเลิกฟรีล่วงหน้า 48 ชั่วโมง · ${seaLabel('guarantee.name', thai: true)}สำหรับเที่ยวบินที่เข้าเงื่อนไข (ดูเงื่อนไขที่ seatoo.co)',
                     ),
                     style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.navy),
                   ),
@@ -663,6 +833,102 @@ class _PayCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// R-22 / A2 pay step: "Pay within 14:32 to keep your seats". Counts down from the server's `holdSecondsLeft`
+/// with a monotonic [Stopwatch] (never the phone clock) and restarts whenever [syncKey] changes (a refetch).
+/// At zero it calls [onExpired] once — the API then reports the booking as cancelled / payment_timeout.
+class HoldCountdown extends StatefulWidget {
+  const HoldCountdown({super.key, required this.secondsLeft, required this.syncKey, this.onExpired});
+  final int secondsLeft;
+  final Object syncKey;
+  final Future<void> Function()? onExpired;
+
+  @override
+  State<HoldCountdown> createState() => _HoldCountdownState();
+}
+
+class _HoldCountdownState extends State<HoldCountdown> {
+  final _watch = Stopwatch()..start();
+  Timer? _timer;
+  bool _expiredSent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  @override
+  void didUpdateWidget(covariant HoldCountdown old) {
+    super.didUpdateWidget(old);
+    if (old.secondsLeft != widget.secondsLeft || !identical(old.syncKey, widget.syncKey)) {
+      _watch
+        ..reset()
+        ..start();
+      _expiredSent = false;
+    }
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    setState(() {});
+    final left = holdLeftFromServer(widget.secondsLeft, _watch.elapsed);
+    if ((left?.expired ?? false) && !_expiredSent) {
+      _expiredSent = true;
+      widget.onExpired?.call();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final left = holdLeftFromServer(widget.secondsLeft, _watch.elapsed)!;
+    final color = left.expired ? seaTone('booking', 'pending_payment') : SeaColors.navy;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        key: const Key('hold-countdown'),
+        children: [
+          Icon(Icons.timer_outlined, size: 16, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: left.expired
+                ? Text(
+                    app.t(
+                      'Your seat hold has ended. Refresh to see the latest status.',
+                      'หมดเวลากันที่นั่งแล้ว กดรีเฟรชเพื่อดูสถานะล่าสุด',
+                    ),
+                    style: SeaType.style(SeaType.small, weight: FontWeight.w600, color: color),
+                  )
+                : Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: app.t('Pay within ', 'ชำระเงินภายใน ')),
+                        TextSpan(
+                          text: left.text,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        TextSpan(text: app.t(' to keep your seats', ' เพื่อเก็บที่นั่งของคุณไว้')),
+                      ],
+                    ),
+                    key: const Key('hold-countdown-text'),
+                    style: SeaType.style(SeaType.small, color: color),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -716,8 +982,8 @@ class _Ticket extends StatelessWidget {
               children: [
                 Text(
                   t(
-                    'Show this QR to your driver & Pak Bara Host',
-                    'แสดง QR นี้ให้คนขับรถตู้และ SEATOO Host ที่ท่าเรือ',
+                    'Show this QR to your driver and the SEATOO Host at Pak Bara',
+                    'แสดง QR นี้ให้คนขับรถตู้และเจ้าหน้าที่ SEATOO ที่ท่าเรือปากบารา',
                   ),
                   style: SeaType.style(SeaType.small, weight: FontWeight.w700, color: SeaColors.navy),
                   textAlign: TextAlign.center,
@@ -800,23 +1066,23 @@ class _GuaranteeCard extends StatelessWidget {
     final g = view.guarantee!;
     final text = switch (g.status) {
       'at_risk' => t(
-        'Your flight looks delayed. Your Host is on it — we’ll message you with the plan.',
-        'ไฟลท์ของคุณอาจล่าช้า Host กำลังดูแลและจะแจ้งแผนให้ทราบ',
+        'Your flight may be delayed. Our team is watching it and will update you on WhatsApp.',
+        'เที่ยวบินของคุณอาจล่าช้า ทีมงานกำลังติดตามและจะแจ้งคุณทาง WhatsApp',
       ),
       'rebooked' => t(
-        'We moved you to the ${g.newBoat} boat on ${prettyDate(g.newBoatDate ?? '', thai: app.thai)} — no extra cost.',
-        'เลื่อนให้เป็นเรือรอบ ${g.newBoat} วันที่ ${prettyDate(g.newBoatDate ?? '', thai: true)} แล้ว ไม่มีค่าใช้จ่ายเพิ่ม',
+        'We\'ve moved you to the ${g.newBoat ?? ''} boat${g.newBoatDate != null ? ' on ${prettyDate(g.newBoatDate!)}' : ''}.',
+        'เราเลื่อนรอบเรือให้คุณแล้ว: ${g.newBoat ?? ''}${g.newBoatDate != null ? ' วันที่ ${prettyDate(g.newBoatDate!, thai: true)}' : ''}',
       ),
       'overnight_provided' => t(
-        'Tonight you stay at ${g.overnight ?? 'a partner hotel'} near the pier, then the ${g.newBoat} boat on ${prettyDate(g.newBoatDate ?? '', thai: app.thai)}.',
-        'คืนนี้พักที่ ${g.overnight ?? 'ที่พักพาร์ทเนอร์'} ใกล้ท่าเรือ แล้วขึ้นเรือรอบ ${g.newBoat} วันที่ ${prettyDate(g.newBoatDate ?? '', thai: true)}',
+        'We\'ve arranged one night near the pier${g.overnight != null ? ' at ${g.overnight}' : ''} and the morning boat${g.newBoat != null ? ' at ${g.newBoat}' : ''}${g.newBoatDate != null ? ' on ${prettyDate(g.newBoatDate!)}' : ''}.',
+        'เราจัดที่พักใกล้ท่าเรือให้ 1 คืน${g.overnight != null ? ' ที่ ${g.overnight}' : ''} และเรือรอบเช้า${g.newBoat != null ? ' ${g.newBoat}' : ''}${g.newBoatDate != null ? ' วันที่ ${prettyDate(g.newBoatDate!, thai: true)}' : ''}',
       ),
       'force_majeure' => t(
-        'The Marine Department has suspended sailings. We’ll rebook you free of charge; accommodation is at your own cost.',
-        'กรมเจ้าท่าประกาศงดเดินเรือ เราจะเลื่อนรอบให้ฟรี ค่าที่พักผู้เดินทางชำระเอง',
+        'Boats are suspended by the authorities. We\'ll rebook your van and boat for free; accommodation is paid by guests. Our team will contact you.',
+        'มีประกาศงดเดินเรือ เราจะเลื่อนรอบรถ–เรือให้โดยไม่มีค่าใช้จ่าย ค่าที่พักผู้เดินทางชำระเอง ทีมงานจะติดต่อคุณ',
       ),
-      'resolved' => t('Resolved — enjoy Koh Lipe!', 'เรียบร้อยแล้ว — เที่ยวให้สนุก!'),
-      _ => t('Your trip is on track.', 'ทริปของคุณเป็นไปตามแผน'),
+      'resolved' => t('This has been resolved.', 'เรื่องนี้ได้รับการดูแลเรียบร้อยแล้ว'),
+      _ => t('Your flight is on track.', 'เที่ยวบินของคุณเป็นไปตามกำหนด'),
     };
     return Card(
       key: const Key('guarantee'),
@@ -825,8 +1091,11 @@ class _GuaranteeCard extends StatelessWidget {
         leading: const Icon(Icons.verified_user, color: SeaColors.sea),
         title: Row(
           children: [
-            const Flexible(
-              child: Text('Seamless Arrival Guarantee', style: TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(
+              child: Text(
+                seaLabel('guarantee.name', thai: app.thai),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
             if (seaLabel('guarantee.${g.status}', thai: app.thai) case final word
                 when word != 'guarantee.${g.status}') ...[
@@ -862,14 +1131,17 @@ class _Timeline extends StatelessWidget {
         CheckInPoint.airport,
         Icons.flight_land,
         airportDone,
-        t('Picked up at HDY Gate 4 (Auto-Dispatch)', 'รับที่สนามบินหาดใหญ่ Gate 4 (Auto-Dispatch)'),
-        t('Van to Pak Bara (~2 h)', 'รถตู้ไปปากบารา (~2 ชม.)'),
+        t('Picked up at HDY Gate 4', 'รับที่สนามบินหาดใหญ่ Gate 4'),
+        t('Van to Pak Bara', 'รถตู้ไปท่าเรือปากบารา'),
       ),
       (
         CheckInPoint.pier,
         Icons.anchor,
         pierDone,
-        t('Welcomed by Pier Host at Pak Bara (Counter B)', 'SEATOO Host ต้อนรับที่ท่าเรือปากบารา (Counter B)'),
+        t(
+          'Check in with the SEATOO Host at Pak Bara (Counter B)',
+          'เช็กอินกับเจ้าหน้าที่ SEATOO ที่ท่าเรือปากบารา (Counter B)',
+        ),
         t('Speedboat at ${view.effectiveBoat}', 'สปีดโบ๊ทรอบ ${view.effectiveBoat}'),
       ),
       (
@@ -1056,7 +1328,7 @@ class _WayfindingCard extends StatelessWidget {
               title: t('Hat Yai Airport (HDY) · Gate 4', 'สนามบินหาดใหญ่ (HDY) · ประตู 4'),
               badge: t('Stop 1', 'จุดที่ 1'),
               directions: t(
-                'Collect baggage, walk out Domestic Arrivals Hall and turn right toward Exit Gate 4. Your SEATOO driver holds a navy SEATOO sign by the outer curb.',
+                'Collect your bags, walk out of the domestic arrivals hall and turn right to Exit Gate 4. Your driver holds a SEATOO sign by the outer curb.',
                 'รับกระเป๋าแล้วเดินออกโถงผู้โดยสารขาเข้า เลี้ยวขวาไปทางประตู 4 (Gate 4) คนขับจะถือป้าย SEATOO สีกรมท่ารอรับริมถนนด้านนอก',
               ),
               mapQuery: 'Hat Yai International Airport',
@@ -1068,8 +1340,8 @@ class _WayfindingCard extends StatelessWidget {
               title: t('Pak Bara Pier · SEATOO Counter B', 'ท่าเรือปากบารา · SEATOO Counter B'),
               badge: t('Stop 2', 'จุดที่ 2'),
               directions: t(
-                'Your van stops in front of Pak Bara Terminal. Meet the SEATOO Pier Host at Counter B on the right and show your QR code to check in.',
-                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบ SEATOO Pier Host ที่ Counter B ด้านขวา แล้วแสดง QR เพื่อเช็กอิน',
+                'Your van stops in front of the Pak Bara terminal. Meet the SEATOO Host at Counter B on the right and show your QR code to check in.',
+                'รถตู้จะจอดส่งหน้าอาคารท่าเรือปากบารา พบเจ้าหน้าที่ SEATOO ที่ Counter B ด้านขวา แล้วแสดง QR เพื่อเช็กอิน',
               ),
               mapQuery: 'Pak Bara Pier Satun',
               mapLabel: t('Open Pak Bara Pier in Maps', 'เปิดแผนที่ท่าเรือปากบารา'),

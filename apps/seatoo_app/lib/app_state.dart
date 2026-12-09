@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
@@ -127,8 +126,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// English first (most guests are international); Thai if the phone is set to Thai.
-  bool thai = PlatformDispatcher.instance.locale.languageCode == 'th';
+  /// The SEATOO App starts in English (W6 / product rule); the guest's own EN/TH choice is saved and restored.
+  bool thai = false;
 
   /// Multi-currency display (`THB`, `USD`, `EUR`, `SGD`, `AUD`) — Stripe settles in THB.
   static const supportedCurrencies = ['THB', 'USD', 'EUR', 'SGD', 'AUD'];

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../enquire.dart';
+import '../ticket_rules.dart';
 import '../ui.dart';
 import 'book_screen.dart';
 import 'order_wallet_screen.dart';
@@ -35,6 +36,9 @@ class _CartScreenState extends State<CartScreen> {
   /// Set when the server answered `409 item_not_bookable` / `use_booking_flow` without naming the lines;
   /// cleared when the cart changes.
   bool _serverSaysNotBookable = false;
+
+  /// A2: after `pay_in_progress` the pay button stays off for a moment.
+  DateTime? _payPausedUntil;
 
   /// R-1: book a transfer line on BookScreen (flight-based); on success drop the line and open the ticket.
   Future<void> _bookTransfer(AppState app, CartLineDraft line) async {
@@ -105,7 +109,7 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<void> _checkout() async {
     final app = AppScope.of(context);
-    if (app.cart.isEmpty || !app.cartPayable || _serverSaysNotBookable) return;
+    if (app.cart.isEmpty || !app.cartPayable || _serverSaysNotBookable || _payPausedUntil != null) return;
     if (_name.text.trim().length < 2 || _phone.text.replaceAll(RegExp(r'\D'), '').length < 8) {
       showSnack(
         context,
@@ -172,6 +176,16 @@ class _CartScreenState extends State<CartScreen> {
           setState(() => _serverSaysNotBookable = true);
         }
         showSnack(context, notBookableText(app), error: true);
+      } else if (e.code == 'pay_in_progress' || e.code == 'owner_only' || e.code == 'previous_checkout_open') {
+        // A2: shared words; `pay_in_progress` keeps the pay button off for a moment before a retry.
+        final view = payErrorView(e.code, thai: app.thai);
+        showSnack(context, view.text, error: true);
+        if (view.retryAfter > Duration.zero) {
+          setState(() => _payPausedUntil = DateTime.now().add(view.retryAfter));
+          Future<void>.delayed(view.retryAfter, () {
+            if (mounted) setState(() => _payPausedUntil = null);
+          });
+        }
       } else {
         showSnack(context, errorText(e, app), error: true);
       }
@@ -502,7 +516,7 @@ class _CartScreenState extends State<CartScreen> {
                           FilledButton(
                             key: const Key('cart-checkout-btn'),
                             style: FilledButton.styleFrom(backgroundColor: SeaColors.coral),
-                            onPressed: _busy || !canPay ? null : _checkout,
+                            onPressed: _busy || !canPay || _payPausedUntil != null ? null : _checkout,
                             child: Text(
                               _busy
                                   ? t('Confirming...', 'กำลังออก QR Wallet...')

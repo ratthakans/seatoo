@@ -350,8 +350,8 @@ class _BookScreenState extends State<BookScreen> {
                 Expanded(
                   child: Text(
                     t(
-                      '฿3,400 round trip: HDY Gate 4 van, Pak Bara speedboat & Koh Lipe longtail. Arrival guarantee for eligible flights — terms on seatoo.co.',
-                      '฿3,400 ไป–กลับ: รถตู้ Gate 4 + สปีดโบ๊ทปากบารา + หางยาวหลีเป๊ะ · การันตีต่อเรือสำหรับไฟลท์ที่เข้าเงื่อนไข ดูเงื่อนไขที่ seatoo.co',
+                      'Round trip: HDY Gate 4 van, Pak Bara speedboat and Koh Lipe longtail. ${seaLabel('guarantee.name', thai: false)} on eligible flights — terms on seatoo.co.',
+                      'ไป–กลับ: รถตู้ Gate 4 + สปีดโบ๊ทปากบารา + หางยาวหลีเป๊ะ · ${seaLabel('guarantee.name', thai: true)}สำหรับเที่ยวบินที่เข้าเงื่อนไข ดูเงื่อนไขที่ seatoo.co',
                     ),
                     style: SeaType.style(SeaType.caption, weight: FontWeight.w600, color: SeaColors.navy),
                   ),
@@ -725,8 +725,8 @@ class _BookScreenState extends State<BookScreen> {
                     const SizedBox(height: 6),
                     Text(
                       t(
-                        'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site. Free date change ≥48 h prior.',
-                        'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน · เลื่อนวันฟรีล่วงหน้า ≥48 ชม.',
+                        'Tarutao park fee (${baht(_quote!.parkFeeDueOnSite)} for this group) is paid on site. Free cancellation up to 48 hours before.',
+                        'ค่าอุทยานตะรุเตา (${baht(_quote!.parkFeeDueOnSite)} สำหรับกลุ่มนี้) ชำระหน้างาน · ยกเลิกฟรีล่วงหน้า 48 ชั่วโมง',
                       ),
                       style: SeaType.style(SeaType.caption, color: SeaColors.muted),
                     ),

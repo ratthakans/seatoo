@@ -9,7 +9,8 @@ import 'cart_screen.dart';
 
 /// Maps web catalog image paths (`/images/foo.jpg`) to our bundled Flutter asset path.
 /// Null when we don't bundle that photo — the UI then draws a neutral placeholder
-/// ([CatalogPhoto]), never another island's photo (R-10).
+/// ([CatalogPhoto]), never another island's photo (R-10). `stay-akira` / `stay-castaway` are byte copies of the
+/// Koh Kood / Koh Lanta photos (not photos of those resorts), so they are not mapped (same as the website).
 String? catalogAssetPath(String imagePath) {
   const bundled = {
     '/images/hero-lipe.jpg',
@@ -21,8 +22,6 @@ String? catalogAssetPath(String imagePath) {
     '/images/stay-idyllic.jpg',
     '/images/stay-irene.jpg',
     '/images/stay-ten-moons.jpg',
-    '/images/stay-akira.jpg',
-    '/images/stay-castaway.jpg',
     '/images/stay-serendipity.jpg',
     '/images/stay-bulow-casa.jpg',
     '/images/exp-longtail.jpg',
@@ -254,7 +253,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               borderRadius: BorderRadius.circular(SeaRadius.pill),
                             ),
                             child: Text(
-                              t('Arrival guarantee (eligible flights)', 'การันตีต่อเรือ (ตามเงื่อนไข)'),
+                              '${seaLabel('guarantee.name', thai: app.thai)} · ${t('eligible flights', 'เที่ยวบินที่เข้าเงื่อนไข')}',
                               style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
                             ),
                           ),
@@ -568,7 +567,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             const Icon(Icons.verified_user_outlined, size: 17, color: SeaColors.sea),
                             const SizedBox(width: 8),
                             Text(
-                              t('Weather & Arrival Promise', 'การรับประกันสภาพอากาศและต่อเรือ'),
+                              t('Weather and cancellation', 'สภาพอากาศและการยกเลิก'),
                               style: SeaType.style(SeaType.small, weight: FontWeight.w800, color: SeaColors.navy),
                             ),
                           ],

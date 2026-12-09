@@ -230,7 +230,7 @@ const Map<String, ({String en, String th})> _strings = {
   'dispatch.picked_up': (en: 'On the way to Pak Bara pier', th: 'กำลังเดินทางไปท่าเรือปากบารา'),
   'dispatch.arrived_pier': (en: 'Arrived at Pak Bara pier', th: 'ถึงท่าเรือปากบาราแล้ว'),
   'pontoon.resort_boat': (en: 'Resort boat meets at pontoon', th: 'เรือรีสอร์ตรับหน้าโป๊ะ'),
-  'pontoon.longtail_taxi': (en: 'Cashless longtail included (฿50 covered)', th: 'เรือหางยาว Cashless รวมแล้ว (50฿)'),
+  'pontoon.longtail_taxi': (en: 'Beach longtail included (฿50 covered)', th: 'รวมเรือหางยาวเข้าหาดแล้ว (50฿)'),
   'error.invalid_dispatch_event': (en: 'Invalid driver update.', th: 'สถานะคนขับไม่ถูกต้อง'),
   'error.invalid_magic_token': (en: 'This driver link is invalid or has expired.', th: 'ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว'),
   'route.live': (en: 'Bookable', th: 'จองได้'),
