@@ -367,6 +367,8 @@ void main() {
     final routes = await api.routes();
     expect(routes.single.id, 'kood');
     expect(routes.single.isLive, isFalse);
+    expect(routes.single.takesWaitlist, isTrue);
+    expect(routes.single.isInfoOnly, isFalse);
     expect(routes.single.airports, ['TDX']);
     expect(routes.single.island.of('en'), 'Koh Kood');
     final sea = await api.sea(route: 'tao');

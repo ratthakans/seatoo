@@ -209,7 +209,7 @@ export interface paths {
          *     `website` is a honeypot: if non-empty the server returns 201 but stores nothing.
          *     Rate limited to 10 requests per hour per IP.
          *     Error codes: `invalid_json`, `unknown_route`, `consent_required`, `contact_required` (400),
-         *     `route_is_live` (409 — book it instead), `rate_limited` (429).
+         *     `route_is_live` (409 — book it instead), `waitlist_closed` (409 — information-only island), `rate_limited` (429).
          */
         post: operations["joinWaitlist"];
         delete?: never;
@@ -1622,13 +1622,16 @@ export interface components {
             province: components["schemas"]["LText"];
             /** @enum {string} */
             region: "andaman" | "gulf" | "east";
-            /** @enum {integer} */
-            wave: 1 | 2;
             /**
-             * @description Only `live` can be booked. `soon` = information + waitlist.
+             * @description Launch wave. Missing for `info` routes.
+             * @enum {integer}
+             */
+            wave?: 1 | 2;
+            /**
+             * @description Only `live` can be booked. `soon` = on the launch plan, information + waitlist. `info` = travel information only (no waitlist, no wave) — Koh Chang.
              * @enum {string}
              */
-            status: "live" | "soon";
+            status: "live" | "soon" | "info";
             airports: {
                 /** @description IATA code. */
                 code: string;
@@ -2261,7 +2264,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
-            /** @description `route_is_live`: the island is open — book it. */
+            /** @description `route_is_live`: the island is open — book it. `waitlist_closed`: information-only island. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -1,6 +1,10 @@
 /**
  * Island routes (plan v9, I-1): one system, many routes. Each island is data, not a separate product.
  *
+ * Status: `live` = bookable · `soon` = on the launch plan, information + waitlist · `info` = travel
+ * information only, not on the launch plan and no waitlist (Koh Chang — owner 2026-12-09: you can drive
+ * onto it, so it is not the problem SEATOO solves).
+ *
  * Only `status: "live"` routes can be booked. A route goes live only after the on-site checklist in
  * plan v9 §4 is done (boat contract + real timetable, driver, Host, verified flight schedule, ...).
  * Until then a route is general information + a waitlist — never add timetables, prices or partner
@@ -13,7 +17,7 @@ import type { LText } from "./types";
 
 export type RouteId = "lipe" | "chang" | "phangan" | "tao" | "kood" | "mak" | "phiphi" | "yaonoi";
 export type Region = "andaman" | "gulf" | "east";
-export type RouteStatus = "live" | "soon";
+export type RouteStatus = "live" | "soon" | "info";
 
 /** Distinct beach / area zone on an island (e.g. Pattaya Beach on Koh Lipe, Kai Bae / White Sand on Koh Chang). */
 export interface IslandZone {
@@ -28,8 +32,8 @@ export interface IslandRoute {
   island: LText;
   province: LText;
   region: Region;
-  /** Launch wave (plan v9 §2). */
-  wave: 1 | 2;
+  /** Launch wave (plan v9 §2). None for `info` routes. */
+  wave?: 1 | 2;
   status: RouteStatus;
   /** Airport(s) guests usually fly into (IATA). */
   airports: { code: string; name: LText }[];
@@ -91,8 +95,7 @@ export const ROUTES: IslandRoute[] = [
     island: { th: "เกาะช้าง", en: "Koh Chang" },
     province: { th: "ตราด", en: "Trat" },
     region: "east",
-    wave: 2,
-    status: "soon",
+    status: "info",
     airports: [{ code: "TDX", name: { th: "ตราด", en: "Trat" } }],
     pier: { th: "ท่าเรืออ่าวธรรมชาติ / เซ็นเตอร์พอยท์ (ตราด)", en: "Ao Thammachat / Centerpoint ferry pier (Trat)" },
     summary: {

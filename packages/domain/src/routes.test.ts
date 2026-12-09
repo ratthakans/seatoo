@@ -4,7 +4,9 @@ import { DEFAULT_ROUTE, ROUTES, isRouteId, parseRoute, routeById, zoneById } fro
 describe("island routes & zones (I-1 / v10.2)", () => {
   it("has Koh Lipe live and wave-2 islands (including Koh Chang) coming soon", () => {
     expect(ROUTES.filter((r) => r.status === "live").map((r) => r.id)).toEqual(["lipe"]);
-    expect(ROUTES.filter((r) => r.wave === 2).map((r) => r.id)).toEqual(["chang", "phangan", "tao", "kood", "mak", "phiphi", "yaonoi"]);
+    expect(ROUTES.filter((r) => r.wave === 2).map((r) => r.id)).toEqual(["phangan", "tao", "kood", "mak", "phiphi", "yaonoi"]);
+    expect(ROUTES.filter((r) => r.status === "info").map((r) => r.id)).toEqual(["chang"]);
+    expect(ROUTES.filter((r) => r.status === "soon").every((r) => r.wave === 2)).toBe(true);
     expect(DEFAULT_ROUTE).toBe("lipe");
   });
 

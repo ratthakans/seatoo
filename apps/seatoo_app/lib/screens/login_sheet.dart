@@ -143,10 +143,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                   alignment: WrapAlignment.spaceBetween,
                   spacing: 8,
                   children: [
-                    TextButton(
-                      onPressed: _busy ? null : _resend,
-                      child: Text(t('Resend code', 'ส่งรหัสใหม่')),
-                    ),
+                    TextButton(onPressed: _busy ? null : _resend, child: Text(t('Resend code', 'ส่งรหัสใหม่'))),
                     TextButton(
                       onPressed: _busy
                           ? null

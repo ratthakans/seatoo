@@ -327,7 +327,7 @@ paths:
         `website` is a honeypot: if non-empty the server returns 201 but stores nothing.
         Rate limited to 10 requests per hour per IP.
         Error codes: `invalid_json`, `unknown_route`, `consent_required`, `contact_required` (400),
-        `route_is_live` (409 — book it instead), `rate_limited` (429).
+        `route_is_live` (409 — book it instead), `waitlist_closed` (409 — information-only island), `rate_limited` (429).
       security: []
       requestBody:
         required: true
@@ -345,7 +345,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "409":
-          description: "`route_is_live`: the island is open — book it."
+          description: "`route_is_live`: the island is open — book it. `waitlist_closed`: information-only island."
           content:
             application/json:
               schema:
@@ -3233,7 +3233,7 @@ components:
 
     IslandRoute:
       type: object
-      required: [id, island, province, region, wave, status, airports, pier, summary, zones, seaCoords]
+      required: [id, island, province, region, status, airports, pier, summary, zones, seaCoords]
       properties:
         id:
           $ref: "#/components/schemas/RouteId"
@@ -3247,10 +3247,11 @@ components:
         wave:
           type: integer
           enum: [1, 2]
+          description: Launch wave. Missing for `info` routes.
         status:
           type: string
-          enum: [live, soon]
-          description: Only `live` can be booked. `soon` = information + waitlist.
+          enum: [live, soon, info]
+          description: Only `live` can be booked. `soon` = on the launch plan, information + waitlist. `info` = travel information only (no waitlist, no wave) — Koh Chang.
         airports:
           type: array
           items:

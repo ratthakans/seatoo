@@ -363,4 +363,59 @@ void main() {
     expect(body['email'], 'guest@example.com');
     expect(body['consent'], true);
   });
+
+  testWidgets('L-4: Koh Chang is travel info only — badge, route info, no waitlist / notify / booking', (tester) async {
+    final fake = FakeApi({
+      'POST /waitlist': (dynamic _) => (409, {'error': 'waitlist_closed'}),
+    });
+    final app = await pumpApp(tester, fake);
+
+    expect(tester.widget<Text>(find.byKey(const Key('island-badge-chang'))).data, seaLabel('route.info', thai: false));
+    await tester.ensureVisible(find.byKey(const Key('island-chang')));
+    await tester.tap(find.byKey(const Key('island-chang')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('info-route-chang')), findsOneWidget);
+    expect(find.text('Koh Chang travel info'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('info-route-chang')), matching: find.text('Trat (TDX)')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('info-route-chang')), matching: find.text('Best Nov–May')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('info-zone-white-sand')), findsOneWidget);
+    // Neutral visual instead of a misleading photo of another island.
+    expect(find.byKey(const Key('island-visual-neutral')), findsWidgets);
+    // No waitlist, no notify-me CTA, no "coming soon", nothing bookable.
+    expect(find.byKey(const Key('soon-route-chang')), findsNothing);
+    expect(find.byKey(const Key('waitlist-input-chang')), findsNothing);
+    expect(find.byKey(const Key('book-cta')), findsNothing);
+    expect(find.byKey(const Key('pkg-flagship')), findsNothing);
+    expect(find.textContaining('Notify me'), findsNothing);
+    expect(find.textContaining('oming soon'), findsNothing);
+    expect(fake.last('POST', '/waitlist'), isNull);
+
+    app.setThai(true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('island-badge-chang'))).data, seaLabel('route.info', thai: true));
+    expect(find.textContaining('แจ้งเตือน'), findsNothing);
+  });
+
+  testWidgets('L-4: coming-soon island (Koh Kood) keeps Soon badge, notify CTA and waitlist', (tester) async {
+    final fake = FakeApi({});
+    await pumpApp(tester, fake);
+
+    await tester.ensureVisible(find.byKey(const Key('island-kood')));
+    await tester.tap(find.byKey(const Key('island-kood')));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(find.byKey(const Key('island-badge-kood'))).data, seaLabel('route.soon', thai: false));
+    expect(find.byKey(const Key('soon-route-kood')), findsOneWidget);
+    expect(find.byKey(const Key('info-route-kood')), findsNothing);
+    expect(find.text('Notify me when Koh Kood opens'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('waitlist-input-kood')));
+    expect(find.byKey(const Key('waitlist-input-kood')), findsOneWidget);
+  });
 }

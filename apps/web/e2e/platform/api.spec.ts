@@ -45,8 +45,11 @@ test("island guide has the 4 sections (V-4)", async ({ request }) => {
 test("routes: Koh Lipe live, wave-2 islands soon; other islands can't be booked yet (I-1)", async ({ request }) => {
   const { routes } = await (await request.get("/api/v1/routes")).json();
   expect(routes.find((r: { id: string }) => r.id === "lipe").status).toBe("live");
-  expect(routes.filter((r: { wave: number }) => r.wave === 2)).toHaveLength(7);
-  expect(routes.find((r: { id: string }) => r.id === "chang")?.zones.map((z: { id: string }) => z.id)).toContain("kai-bae");
+  expect(routes.filter((r: { wave: number }) => r.wave === 2)).toHaveLength(6);
+  const chang = routes.find((r: { id: string }) => r.id === "chang");
+  expect(chang?.status).toBe("info");
+  expect(chang?.wave).toBeUndefined();
+  expect(chang?.zones.map((z: { id: string }) => z.id)).toContain("kai-bae");
   expect((await request.get("/api/v1/eligibility?route=kood")).status()).toBe(409);
   expect((await request.get("/api/v1/eligibility?route=samui")).status()).toBe(400);
   const sea = await (await request.get("/api/v1/sea?route=tao")).json();
@@ -59,6 +62,9 @@ test("waitlist: joins a soon island, refuses a live one, admin sees counts (I-2)
   expect(ok.status()).toBe(201);
   expect((await request.post("/api/v1/waitlist", { data: { route: "lipe", phone: "0891112222", consent: true } })).status()).toBe(409);
   expect((await request.post("/api/v1/waitlist", { data: { route: "kood", phone: "0891112222" } })).status()).toBe(400);
+  const closed = await request.post("/api/v1/waitlist", { data: { route: "chang", phone: "0891112222", consent: true } });
+  expect(closed.status()).toBe(409);
+  expect((await closed.json()).error).toBe("waitlist_closed");
   expect((await request.get("/api/v1/ops/waitlist")).status()).toBe(401);
   const { token } = await signIn(request, "0800000000");
   const report = await (await request.get("/api/v1/ops/waitlist", { headers: { Authorization: `Bearer ${token}` } })).json();

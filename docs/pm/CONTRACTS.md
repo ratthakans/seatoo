@@ -145,16 +145,16 @@
 
 ## API v1 — Master Edition v8.0 Auto-Ops, Driver Magic Link & Telemetry
 
-| Method | Path | Role | Body / Query | Response |
-| --- | --- | --- | --- | --- |
-| GET / POST | `/api/v1/ops/drivers` | admin, pier | `{ id?, name, phone, vanPlate, vehicle?, photoUrl?, active? }` | `{ drivers }` / `{ driver }` — ทะเบียนคนขับรถตู้ Gate 4 |
-| PATCH | `/api/v1/ops/bookings/:code/dispatch` | admin, pier | `{ driverId?, driverName?, vanPlate?, vanTime?, pickupPoint?, roomNumber?, notifyGuest? }` | `{ booking, magicToken, magicUrl, notified }` — จัดคิวรถ Gate 4 + ส่ง WhatsApp `seatoo_driver_dispatch` + สร้างลิงก์ 1-tap สำหรับคนขับ |
-| POST | `/api/v1/ops/bookings/:code/arrival-sync` | admin, pier | `{ etaHHMM? }` | `{ sent, provider, message, booking }` — ยิง LINE Arrival Sync เข้ากลุ่มฟร้อนท์รีสอร์ต (รวม roomNumber + pontoonProtocol) |
-| POST | `/api/v1/driver/events` | driver/pier/admin หรือ `magicToken` | `{ bookingCode?, magicToken?, event: "at_gate_4"\|"picked_up"\|"arrived_pier" }` | `{ ok, bookingCode, status, telemetry, pierWelcomeSent }` — เก็บ Route Telemetry + ยิง `pier_welcome` อัตโนมัติ |
-| GET | `/api/v1/driver/magic/:token` | public (signed 48h token) | — | `{ code, date, boat, leadName, pax, flight, dispatch, telemetry }` — หน้า `/driver/run/[token]` (PDPA: ไม่มีเบอร์/ID/เงิน) |
-| POST | `/api/v1/bookings/:code/gate-feedback` | guest (owner หรือเบอร์ตรง) | `{ feedback: "met_driver"\|"needs_help", phone? }` | `{ booking }` — Safety net กรณี 0 คนประจำสนามบิน (`needs_help` ยิง LINE ด่วนเข้า Ops) |
-| GET | `/api/v1/ops/telemetry` | admin, pier | — | `{ configured, observed, dynamicRecommendation, airlines }` — Route Telemetry & Dynamic Cutoff Engine |
-| GET | `/api/v1/ops/metrics` | admin | — | `{ paymentProvider: "stripe", paidPax, avgContributionPerPaxThb, completionRatePct, leanBreakEvenPax, gate2 }` |
+| Method     | Path                                      | Role                               | Body / Query                                                                               | Response                                                                                                                       |
+| ---------- | ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET / POST | `/api/v1/ops/drivers`                     | admin, pier                        | `{ id?, name, phone, vanPlate, vehicle?, photoUrl?, active? }`                             | `{ drivers }` / `{ driver }` — ทะเบียนคนขับรถตู้ Gate 4                                                                            |
+| PATCH      | `/api/v1/ops/bookings/:code/dispatch`     | admin, pier                        | `{ driverId?, driverName?, vanPlate?, vanTime?, pickupPoint?, roomNumber?, notifyGuest? }` | `{ booking, magicToken, magicUrl, notified }` — จัดคิวรถ Gate 4 + ส่ง WhatsApp `seatoo_driver_dispatch` + สร้างลิงก์ 1-tap สำหรับคนขับ |
+| POST       | `/api/v1/ops/bookings/:code/arrival-sync` | admin, pier                        | `{ etaHHMM? }`                                                                             | `{ sent, provider, message, booking }` — ยิง LINE Arrival Sync เข้ากลุ่มฟร้อนท์รีสอร์ต (รวม roomNumber + pontoonProtocol)              |
+| POST       | `/api/v1/driver/events`                   | driver/pier/admin หรือ `magicToken` | `{ bookingCode?, magicToken?, event: "at_gate_4"\|"picked_up"\|"arrived_pier" }`           | `{ ok, bookingCode, status, telemetry, pierWelcomeSent }` — เก็บ Route Telemetry + ยิง `pier_welcome` อัตโนมัติ                     |
+| GET        | `/api/v1/driver/magic/:token`             | public (signed 48h token)          | —                                                                                          | `{ code, date, boat, leadName, pax, flight, dispatch, telemetry }` — หน้า `/driver/run/[token]` (PDPA: ไม่มีเบอร์/ID/เงิน)          |
+| POST       | `/api/v1/bookings/:code/gate-feedback`    | guest (owner หรือเบอร์ตรง)           | `{ feedback: "met_driver"\|"needs_help", phone? }`                                         | `{ booking }` — Safety net กรณี 0 คนประจำสนามบิน (`needs_help` ยิง LINE ด่วนเข้า Ops)                                               |
+| GET        | `/api/v1/ops/telemetry`                   | admin, pier                        | —                                                                                          | `{ configured, observed, dynamicRecommendation, airlines }` — Route Telemetry & Dynamic Cutoff Engine                          |
+| GET        | `/api/v1/ops/metrics`                     | admin                              | —                                                                                          | `{ paymentProvider: "stripe", paidPax, avgContributionPerPaxThb, completionRatePct, leanBreakEvenPax, gate2 }`                 |
 
 - **Inbound Cutoff (v8.0):** `inboundMinFlightTime("09:30")` = `"15:30"` (`11:30` → `"17:30"`, `13:30` → `"19:30"`) · `RETURN_FLIGHTS` ทุกไฟลท์ผ่านเกณฑ์แล้ว
 - **Stripe Checkout Active:** `packages/server/src/quote.ts` คำนวณต้นทุน Stripe Thailand จริง (`estimateStripeFee`) แยก PromptPay vs Card/Intl และ `publicBooking()` ส่ง `payment.refund` ให้แขกเห็นครบทั้งคืนเต็มและคืนบางส่วน
@@ -177,3 +177,10 @@
 ## API เดิม (legacy) · `/api/auth/*` ลบแล้ว (S-3) · search / trips / splits / flights / misc / advisory / admin / payments/promptpay ลบแล้ว (X-1, smoke `platform` ตรวจว่า 404)
 
 `/api/partner` + trip model ลบแล้ว (X-2). ที่ยังเหลือ: `/api/cron/flight-watch` (Vercel cron: บันทึกเวลาลงจอด + เปิดเคสการันตี) · `/api/payments/webhook` (alias ของ Omise) ลบแล้ว (S-10)
+
+## Route status `info` (L-4, 2026-12-09)
+
+- `IslandRoute.status`: `live` (จองได้) · `soon` (อยู่ในแผนเปิด: ข้อมูล + ลงชื่อรอ) · `info` (ข้อมูลการเดินทางอย่างเดียว ไม่มีคลื่น ไม่รับลงชื่อรอ — เกาะช้าง)
+- `wave` ไม่มีสำหรับ `info` · `POST /api/v1/waitlist` กับเกาะ `info` → 409 `waitlist_closed` · Wave 2 Insights / `counts` นับเฉพาะ `soon`
+- Dart: `IslandRoute.wave` เป็น `int?`, เพิ่ม `takesWaitlist`, `isInfoOnly`
+- UI: `info` ต้องไม่มีคำว่า "เร็วๆ นี้" ไม่มีฟอร์มลงชื่อรอ ไม่มีราคา/ปุ่มจอง และห้ามใช้รูปของเกาะอื่น

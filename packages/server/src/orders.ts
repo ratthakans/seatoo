@@ -422,7 +422,7 @@ export interface Wave2IslandInsight {
   islandTh: string;
   islandEn: string;
   provinceEn: string;
-  wave: number;
+  wave?: number;
   status: string;
   signups: number;
   launchTarget: number;
@@ -440,7 +440,7 @@ export async function getOpsMarketplaceDashboard() {
   const counts = new Map<string, number>();
   for (const w of db.waitlist) counts.set(w.route, (counts.get(w.route) ?? 0) + 1);
   const launchTarget = 50;
-  const wave2Insights: Wave2IslandInsight[] = ROUTES.filter((r) => r.status !== "live")
+  const wave2Insights: Wave2IslandInsight[] = ROUTES.filter((r) => r.status === "soon")
     .map((r) => {
       const signups = counts.get(r.id) ?? 0;
       return {
@@ -455,7 +455,7 @@ export async function getOpsMarketplaceDashboard() {
         readinessPct: Math.min(100, Math.round((signups / launchTarget) * 100)),
       };
     })
-    .sort((a, b) => b.signups - a.signups || a.wave - b.wave);
+    .sort((a, b) => b.signups - a.signups || (a.wave ?? 9) - (b.wave ?? 9));
 
   return { orders, ledger, slaAlerts, manifestCsv, wave2Insights };
 }

@@ -24,10 +24,15 @@ describe("island waitlist (I-2)", () => {
     expect(entries).toHaveLength(3);
     expect(counts).toMatchObject({ kood: 2, tao: 1, phangan: 0 });
     expect(counts.lipe).toBeUndefined();
+    expect(counts.chang).toBeUndefined();
   });
 
   it("refuses bad input", async () => {
     await expect(joinWaitlist({ route: "samui", phone: "0812345678", consent: true })).rejects.toMatchObject({ code: "unknown_route" });
+    await expect(joinWaitlist({ route: "chang", phone: "0812345678", consent: true })).rejects.toMatchObject({
+      code: "waitlist_closed",
+      status: 409,
+    });
     await expect(joinWaitlist({ route: "lipe", phone: "0812345678", consent: true })).rejects.toMatchObject({
       code: "route_is_live",
       status: 409,

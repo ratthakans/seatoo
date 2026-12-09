@@ -467,5 +467,17 @@
   "error.invalid_magic_token": {
     "en": "This driver link is invalid or has expired.",
     "th": "ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว"
+  },
+  "route.live": {
+    "en": "Live",
+    "th": "เปิดจอง"
+  },
+  "route.soon": {
+    "en": "Soon",
+    "th": "เร็วๆ นี้"
+  },
+  "route.info": {
+    "en": "Travel info",
+    "th": "ข้อมูลการเดินทาง"
   }
 }

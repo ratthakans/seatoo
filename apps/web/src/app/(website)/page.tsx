@@ -88,7 +88,7 @@ export default async function HomePage() {
       <JsonLd data={faqLd(HOME_FAQS, lang)} />
 
       {/* Hero — v3 composition: full-bleed photo, headline, booking bar (W-5) */}
-      <section className="relative isolate overflow-hidden bg-brand-900">
+      <section data-testid="home-hero" className="relative isolate overflow-hidden bg-brand-900">
         <Img priority src="/images/hero-lipe.jpg" alt="Koh Lipe, Andaman Sea" className="absolute inset-0 -z-10 h-full w-full" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-900/90 via-brand-900/35 to-brand-900/20" />
 

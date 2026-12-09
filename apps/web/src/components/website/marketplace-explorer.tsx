@@ -26,18 +26,8 @@ import { ROUTES, type RouteId } from "@seatoo/domain/routes";
 import type { Lang } from "@seatoo/domain/types";
 import { useCurrency } from "@/components/shared/providers";
 import { Img, Rating } from "@/components/shared/ui";
+import { ISLAND_PHOTOS, groupRoutes, hasWaitlist, islandStatusLabel, islandStatusStyles } from "./island-status";
 import { TransferSearchWidget } from "./transfer-search-widget";
-
-const ISLAND_PHOTOS: Record<RouteId, string> = {
-  lipe: "/images/dest-koh-lipe.jpg",
-  chang: "/images/dest-koh-kood.jpg",
-  phangan: "/images/dest-koh-lanta.jpg",
-  tao: "/images/dest-koh-tao.jpg",
-  kood: "/images/dest-koh-kood.jpg",
-  mak: "/images/dest-koh-kood.jpg",
-  phiphi: "/images/dest-phi-phi.jpg",
-  yaonoi: "/images/dest-koh-lanta.jpg",
-};
 
 const ISLAND_SEASON: Record<RouteId, { th: string; en: string }> = {
   lipe: { th: "สวย พ.ย.–เม.ย.", en: "Best Nov–Apr" },
@@ -115,8 +105,11 @@ export function MarketplaceExplorer({
   }, [openMenu]);
 
   const selected = ROUTES.find((r) => r.id === selectedId) ?? ROUTES[0];
-  const liveRoutes = ROUTES.filter((r) => r.status === "live");
-  const soonRoutes = ROUTES.filter((r) => r.status !== "live");
+  const { live: liveRoutes, soon: soonRoutes, info: infoRoutes } = groupRoutes(ROUTES);
+  const badge = islandStatusStyles(selected.status);
+  const statusText = islandStatusLabel(selected.status, lang);
+  const photo = ISLAND_PHOTOS[selected.id];
+  const waitlistOpen = hasWaitlist(selected.status);
   const activeZoneObj = selected.zones.find((z) => z.id === zone) ?? null;
   const activeZoneId = activeZoneObj ? activeZoneObj.id : "all";
 
@@ -426,17 +419,15 @@ export function MarketplaceExplorer({
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-500">{t("เกาะ", "Island")}</p>
                 <p className="mt-0.5 flex items-center gap-2 truncate text-sm font-bold text-neutral-900">
-                  <span
-                    aria-hidden
-                    className={`h-2 w-2 shrink-0 rounded-full ${selected.status === "live" ? "bg-emerald-500" : "bg-amber-400"}`}
-                  />
+                  <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={badge.dot} />
                   <span className="truncate">{loc(selected.island, lang)}</span>
                   <span
-                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                      selected.status === "live" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-                    }`}
+                    data-testid="island-status-badge"
+                    data-status={selected.status}
+                    className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                    style={badge.pill}
                   >
-                    {selected.status === "live" ? t("เปิดจอง", "Live") : t("เร็วๆ นี้", "Soon")}
+                    {statusText}
                   </span>
                 </p>
               </div>
@@ -520,6 +511,38 @@ export function MarketplaceExplorer({
                     );
                   })}
                 </div>
+
+                {infoRoutes.length > 0 && (
+                  <>
+                    <p className="mt-3 border-t border-stone-hairline px-2 pb-1.5 pt-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
+                      {islandStatusLabel("info", lang)}
+                    </p>
+                    <div className="grid grid-cols-2 gap-1">
+                      {infoRoutes.map((route) => {
+                        const active = route.id === selected.id;
+                        return (
+                          <button
+                            key={route.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(route.id);
+                              setZone("all");
+                              setQuery("");
+                              setError(null);
+                              setOpenMenu(null);
+                            }}
+                            className={`rounded-xl px-2.5 py-2 text-left transition ${active ? "bg-brand-800 text-white" : "hover:bg-linen"}`}
+                          >
+                            <p className="truncate text-xs font-bold">{loc(route.island, lang)}</p>
+                            <p className={`truncate text-[10px] ${active ? "text-white/75" : "text-neutral-500"}`}>
+                              {loc(route.province, lang)}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -720,14 +743,30 @@ export function MarketplaceExplorer({
           )}
         </div>
       ) : (
-        /* Coming Soon Island View: Route preview + Zone cards + real Waitlist */
-        <div className="grid overflow-hidden rounded-3xl border border-stone-hairline bg-white shadow-card lg:grid-cols-12">
-          <div className="relative min-h-[240px] lg:col-span-5">
-            <Img src={ISLAND_PHOTOS[selected.id]} alt={loc(selected.island, lang)} className="h-full w-full" />
+        /* Not bookable: `soon` = route preview + zones + real waitlist · `info` = travel information only (L-4) */
+        <div
+          data-testid="island-preview"
+          data-status={selected.status}
+          className="grid overflow-hidden rounded-3xl border border-stone-hairline bg-white shadow-card lg:grid-cols-12"
+        >
+          <div className="relative min-h-[240px] bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 lg:col-span-5">
+            {photo ? (
+              <Img src={photo} alt={loc(selected.island, lang)} className="h-full w-full" />
+            ) : (
+              <div aria-hidden className="absolute inset-0 flex items-center justify-center text-white/25">
+                <Compass className="h-20 w-20" />
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-brand-900/80 via-brand-900/20 to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-white">
               <span className="rounded-full bg-white/20 px-3 py-1 backdrop-blur-md">{loc(ISLAND_SEASON[selected.id], lang)}</span>
-              <span className="rounded-full bg-amber-500/90 px-3 py-1 text-white">{t("เปิดให้บริการเร็วๆ นี้", "Coming soon")}</span>
+              {waitlistOpen ? (
+                <span className="rounded-full bg-amber-500/90 px-3 py-1 text-white">{t("เปิดให้บริการเร็วๆ นี้", "Coming soon")}</span>
+              ) : (
+                <span className="rounded-full bg-white/90 px-3 py-1" style={{ color: badge.pill.color }}>
+                  {statusText}
+                </span>
+              )}
             </div>
           </div>
           <div className="space-y-5 p-6 sm:p-8 lg:col-span-7">
@@ -756,13 +795,26 @@ export function MarketplaceExplorer({
             </div>
             <div className="space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-brand-700">
-                {t(
-                  `โซน / หาดหลักบน${loc(selected.island, lang)} (เลือกโซนที่สนใจได้)`,
-                  `Key zones on ${loc(selected.island, lang)} (pick your favorite)`,
-                )}
+                {waitlistOpen
+                  ? t(
+                      `โซน / หาดหลักบน${loc(selected.island, lang)} (เลือกโซนที่สนใจได้)`,
+                      `Key zones on ${loc(selected.island, lang)} (pick your favorite)`,
+                    )
+                  : t(`โซน / หาดหลักบน${loc(selected.island, lang)}`, `Key zones on ${loc(selected.island, lang)}`)}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {selected.zones.map((z) => {
+                  if (!waitlistOpen) {
+                    return (
+                      <div key={z.id} className="rounded-xl border border-stone-hairline bg-white p-3">
+                        <p className="flex items-center gap-1.5 text-xs font-bold text-neutral-900">
+                          <MapPin className="h-3.5 w-3.5 text-brand-700" />
+                          {loc(z.name, lang)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">{loc(z.vibe, lang)}</p>
+                      </div>
+                    );
+                  }
                   const chosen = activeZoneId === z.id;
                   return (
                     <button
@@ -783,7 +835,17 @@ export function MarketplaceExplorer({
                 })}
               </div>
             </div>
-            {doneRoute === selected.id ? (
+            {!waitlistOpen ? (
+              <p
+                data-testid="island-info-note"
+                className="rounded-2xl border border-stone-hairline bg-linen p-4 text-xs leading-relaxed text-neutral-700"
+              >
+                {t(
+                  `หน้านี้เป็นข้อมูลการเดินทางสู่${loc(selected.island, lang)}เท่านั้น — SEATOO ไม่มีบริการจองสำหรับเกาะนี้`,
+                  `This page is travel information about ${loc(selected.island, lang)} only — SEATOO does not take bookings for this island.`,
+                )}
+              </p>
+            ) : doneRoute === selected.id ? (
               <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
                 <span>
@@ -794,7 +856,7 @@ export function MarketplaceExplorer({
                 </span>
               </div>
             ) : (
-              <form onSubmit={submitWaitlist} className="space-y-2.5">
+              <form onSubmit={submitWaitlist} data-testid="island-waitlist" className="space-y-2.5">
                 <p className="text-xs font-semibold text-neutral-700">
                   {t(
                     "แพ็กเกจรถ–เรือ ที่พัก และดำน้ำจะเปิดจองเมื่อทีมหน้างานพร้อม — ฝากอีเมลหรือเบอร์ไว้รับแจ้งเตือนก่อนใคร",

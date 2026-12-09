@@ -1,6 +1,7 @@
 /// Curated Thai island destinations, Koh Lipe resort + transfer bundles, experiences & reviews.
 /// Matches `packages/domain/src/routes.ts` and `packages/domain/src/resorts.ts`.
-/// Only `live: true` routes show pricing & booking; `soon` routes show route info, live sea forecast & waitlist.
+/// Only `live` routes show pricing & booking; `soon` routes show route info, live sea forecast & waitlist;
+/// `info` routes (Koh Chang) are travel information only — no booking and no waitlist.
 class ResortBundle {
   const ResortBundle({
     required this.slug,
@@ -106,7 +107,7 @@ class IslandDestination {
     required this.summaryTh,
     required this.heroAsset,
     required this.cardAsset,
-    required this.live,
+    required this.status,
     this.zones = const [],
   });
 
@@ -123,10 +124,23 @@ class IslandDestination {
   final String bestSeasonTh;
   final String summaryEn;
   final String summaryTh;
-  final String heroAsset;
-  final String cardAsset;
-  final bool live;
+
+  /// Null when we have no honest photo of the island — the UI draws a neutral SeaColors block instead.
+  final String? heroAsset;
+  final String? cardAsset;
+
+  /// Same values as the API `IslandRoute.status`: `live` | `soon` | `info`.
+  final String status;
   final List<IslandZoneInfo> zones;
+
+  /// Bookable now.
+  bool get live => status == 'live';
+
+  /// On the launch plan: guests can join the waitlist (`IslandRoute.takesWaitlist`).
+  bool get takesWaitlist => status == 'soon';
+
+  /// Travel information only — no booking, no waitlist (`IslandRoute.isInfoOnly`).
+  bool get isInfoOnly => status == 'info';
 }
 
 const seatooIslandsRoadmap = <IslandDestination>[
@@ -146,7 +160,7 @@ const seatooIslandsRoadmap = <IslandDestination>[
     summaryTh: 'ทะเลใสและแนวปะการังปลายสุดอันดามัน รถตู้ VIP สปีดโบ๊ท และเรือหางยาวไร้เงินสดครบในใบเดียว',
     heroAsset: 'assets/images/hero-lipe.jpg',
     cardAsset: 'assets/images/dest-koh-lipe.jpg',
-    live: true,
+    status: 'live',
     zones: [
       IslandZoneInfo(
         id: 'pattaya',
@@ -186,15 +200,15 @@ const seatooIslandsRoadmap = <IslandDestination>[
     provinceTh: 'ตราด · ฝั่งตะวันออก',
     airportEn: 'Trat (TDX)',
     airportTh: 'ตราด (TDX)',
-    pierEn: 'Ao Thammachat Ferry',
-    pierTh: 'ท่าเรืออ่าวธรรมชาติ',
+    pierEn: 'Ao Thammachat / Centerpoint ferry pier (Trat)',
+    pierTh: 'ท่าเรืออ่าวธรรมชาติ / เซ็นเตอร์พอยท์ (ตราด)',
     bestSeasonEn: 'Best Nov–May',
     bestSeasonTh: 'สวย พ.ย.–พ.ค.',
     summaryEn: 'Flagship east-coast island from White Sand and Klong Prao to Kai Bae, waterfalls and Koh Rang reefs.',
     summaryTh: 'เกาะใหญ่ฝั่งตะวันออก ครบทั้งหาดทรายขาว คลองพร้าว ไก่แบ้ ดำน้ำหมู่เกาะรังและน้ำตก',
-    heroAsset: 'assets/images/dest-koh-kood.jpg',
-    cardAsset: 'assets/images/dest-koh-kood.jpg',
-    live: false,
+    heroAsset: null, // no Koh Chang photo bundled — never show another island's photo
+    cardAsset: null,
+    status: 'info',
     zones: [
       IslandZoneInfo(
         id: 'white-sand',
@@ -242,7 +256,7 @@ const seatooIslandsRoadmap = <IslandDestination>[
     summaryTh: 'ศูนย์กลางดำน้ำและอ่าวเล็กน้ำใสแห่งอ่าวไทย ลงชื่อรับแจ้งเตือนก่อนใครเมื่อเปิดเส้นทาง',
     heroAsset: 'assets/images/dest-koh-tao.jpg',
     cardAsset: 'assets/images/dest-koh-tao.jpg',
-    live: false,
+    status: 'soon',
   ),
   IslandDestination(
     routeId: 'kood',
@@ -260,7 +274,7 @@ const seatooIslandsRoadmap = <IslandDestination>[
     summaryTh: 'เกาะเงียบสงบ น้ำตก หาดยาว และรีสอร์ตบูติก ลงชื่อด้านล่างเพื่อรับแจ้งเตือนวันเปิดจอง',
     heroAsset: 'assets/images/dest-koh-kood.jpg',
     cardAsset: 'assets/images/dest-koh-kood.jpg',
-    live: false,
+    status: 'soon',
   ),
   IslandDestination(
     routeId: 'phiphi',
@@ -278,7 +292,7 @@ const seatooIslandsRoadmap = <IslandDestination>[
     summaryTh: 'ผาหินปูนและลากูนสีมรกตระดับโลก ลงชื่อรอรับสิทธิ์จองล่วงหน้าก่อนเปิดเส้นทาง',
     heroAsset: 'assets/images/dest-phi-phi.jpg',
     cardAsset: 'assets/images/dest-phi-phi.jpg',
-    live: false,
+    status: 'soon',
   ),
   IslandDestination(
     routeId: 'phangan',
@@ -294,9 +308,9 @@ const seatooIslandsRoadmap = <IslandDestination>[
     bestSeasonTh: 'สวย มี.ค.–ก.ย.',
     summaryEn: 'Quiet northern bays, wellness retreats & long stays in the Gulf of Thailand.',
     summaryTh: 'หาดเงียบฝั่งเหนือ สายพักผ่อน โยคะ และทำงานริมทะเลในอ่าวไทย',
-    heroAsset: 'assets/images/dest-koh-lanta.jpg',
-    cardAsset: 'assets/images/dest-koh-lanta.jpg',
-    live: false,
+    heroAsset: null, // no Koh Phangan photo bundled — never show another island's photo
+    cardAsset: null,
+    status: 'soon',
   ),
 ];
 

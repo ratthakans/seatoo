@@ -108,6 +108,11 @@ const Map<String, Map<String, Color>> _tones = {
     'shoulder': SeaColors.warn,
     'monsoon': SeaColors.danger,
   },
+  'route': {
+    'live': SeaColors.ok,
+    'soon': SeaColors.warn,
+    'info': SeaColors.muted,
+  },
 };
 
 const Map<String, ({String en, String th})> _strings = {
@@ -228,6 +233,9 @@ const Map<String, ({String en, String th})> _strings = {
   'pontoon.longtail_taxi': (en: 'Cashless longtail included (฿50 covered)', th: 'เรือหางยาว Cashless รวมแล้ว (50฿)'),
   'error.invalid_dispatch_event': (en: 'Invalid driver update.', th: 'สถานะคนขับไม่ถูกต้อง'),
   'error.invalid_magic_token': (en: 'This driver link is invalid or has expired.', th: 'ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว'),
+  'route.live': (en: 'Live', th: 'เปิดจอง'),
+  'route.soon': (en: 'Soon', th: 'เร็วๆ นี้'),
+  'route.info': (en: 'Travel info', th: 'ข้อมูลการเดินทาง'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

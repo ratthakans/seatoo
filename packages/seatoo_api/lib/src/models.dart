@@ -863,7 +863,9 @@ class IslandRoute {
   final LText island;
   final LText province;
   final String region;
-  final int wave;
+
+  /// Launch wave; null for information-only islands (`status == 'info'`).
+  final int? wave;
   final String status;
   final List<String> airports;
   final LText pier;
@@ -882,12 +884,18 @@ class IslandRoute {
     this.zones = const [],
   });
   bool get isLive => status == 'live';
+
+  /// On the launch plan: guests can join the waitlist.
+  bool get takesWaitlist => status == 'soon';
+
+  /// Travel information only — no booking, no waitlist (Koh Chang).
+  bool get isInfoOnly => status == 'info';
   factory IslandRoute.fromJson(Json j) => IslandRoute(
         _s(j, 'id'),
         LText.fromJson(_o(j, 'island')),
         LText.fromJson(_o(j, 'province')),
         _s(j, 'region'),
-        (j['wave'] as num?)?.toInt() ?? 1,
+        (j['wave'] as num?)?.toInt(),
         _s(j, 'status', 'soon'),
         _l(j, 'airports').map((a) => _s(a, 'code')).toList(),
         LText.fromJson(_o(j, 'pier')),

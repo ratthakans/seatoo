@@ -38,7 +38,8 @@ const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slic
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Errors: unknown_route 400, route_is_live 409 (book it instead), consent_required 400,
+ * Errors: unknown_route 400, route_is_live 409 (book it instead), waitlist_closed 409 (information-only
+ * island, not on the launch plan), consent_required 400,
  * contact_required 400 (a phone with 9+ digits or a valid email). Returns null for a honeypot hit.
  * Signing up twice for the same island returns the existing entry.
  */
@@ -47,6 +48,7 @@ export async function joinWaitlist(input: WaitlistInput): Promise<WaitlistEntry 
   const route = routeById(clip(input.route, 20));
   if (!route) throw new BookingError("unknown_route");
   if (route.status === "live") throw new BookingError("route_is_live", 409);
+  if (route.status !== "soon") throw new BookingError("waitlist_closed", 409);
   if (input.consent !== true) throw new BookingError("consent_required");
   const phoneDigits = clip(input.phone, 40).replace(/\D/g, "");
   const phone = phoneDigits.length >= 9 && phoneDigits.length <= 15 ? phoneDigits : undefined;
@@ -90,7 +92,7 @@ export async function joinWaitlist(input: WaitlistInput): Promise<WaitlistEntry 
 /** Admin: every entry (newest first) + count per island, in route order. */
 export async function waitlistReport() {
   const entries = (await readDb()).waitlist;
-  const counts = Object.fromEntries(ROUTES.filter((r) => r.status !== "live").map((r) => [r.id, 0])) as Record<string, number>;
+  const counts = Object.fromEntries(ROUTES.filter((r) => r.status === "soon").map((r) => [r.id, 0])) as Record<string, number>;
   for (const e of entries) counts[e.route] = (counts[e.route] ?? 0) + 1;
   return { entries, counts };
 }

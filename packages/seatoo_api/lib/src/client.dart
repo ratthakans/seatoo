@@ -262,8 +262,8 @@ extension GuestApi on SeatooApi {
 
   /// Sea & Island Marketplace catalog (v10.1 / v10.2): transfers, coastal stays & sea activities.
   Future<List<CatalogItem>> catalog({String? route, String? kind, String? zone, String? beach, String? q}) async =>
-      ((await _send('GET', '/catalog', query: {'route': route, 'kind': kind, 'zone': zone, 'beach': beach, 'q': q}))['items']
-                  as List? ??
+      ((await _send('GET', '/catalog',
+                  query: {'route': route, 'kind': kind, 'zone': zone, 'beach': beach, 'q': q}))['items'] as List? ??
               const [])
           .whereType<Map>()
           .map((e) => CatalogItem.fromJson(Map<String, dynamic>.from(e)))

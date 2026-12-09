@@ -206,9 +206,27 @@ async function createBooking(page: Page, days: number) {
 
 test("D-1: home hero image loads eagerly (above the fold)", async ({ page }) => {
   await page.goto("/");
-  const hero = page.locator('main img[src="/images/hero-lipe.jpg"]');
+  // The same photo is also the flagship HDY ↔ Koh Lipe transfer card further down the page — only the hero is eager.
+  const hero = page.getByTestId("home-hero").locator('img[src="/images/hero-lipe.jpg"]');
   await expect(hero).toHaveAttribute("loading", "eager");
   await expect(hero).toHaveAttribute("fetchpriority", "high");
+  await expect(page.locator('main img[src="/images/hero-lipe.jpg"][loading="eager"]')).toHaveCount(1);
+});
+
+test("L-4: an info-only island (Koh Chang) shows travel info, no waitlist; a soon island keeps the waitlist", async ({ page }) => {
+  await page.goto("/explore?route=chang");
+  const preview = page.getByTestId("island-preview");
+  await expect(preview).toHaveAttribute("data-status", "info");
+  await expect(page.getByTestId("island-status-badge")).toHaveText(/ข้อมูลการเดินทาง|Travel info/);
+  await expect(preview).toContainText(/เกาะช้าง|Koh Chang/);
+  await expect(page.getByTestId("island-waitlist")).toHaveCount(0);
+  await expect(preview).not.toContainText(/เร็วๆ นี้|Coming soon/);
+  await expect(preview.locator('img[src="/images/dest-koh-kood.jpg"]')).toHaveCount(0);
+
+  await page.goto("/explore?route=tao");
+  await expect(page.getByTestId("island-preview")).toHaveAttribute("data-status", "soon");
+  await expect(page.getByTestId("island-status-badge")).toHaveText(/เร็วๆ นี้|Soon/);
+  await expect(page.getByTestId("island-waitlist")).toBeVisible();
 });
 
 test("D-1: a paid ticket shows a QR of the booking code; an unpaid one doesn't", async ({ page }) => {

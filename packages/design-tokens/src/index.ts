@@ -61,6 +61,11 @@ export const tones = {
     "high": "ok",
     "shoulder": "warn",
     "monsoon": "danger"
+  },
+  "route": {
+    "live": "ok",
+    "soon": "warn",
+    "info": "muted"
   }
 } as const;
 /** D-5: brand font families (loaded by apps/web/src/app/layout.tsx from the repo). */
@@ -579,6 +584,18 @@ export const strings = {
   "error.invalid_magic_token": {
     "en": "This driver link is invalid or has expired.",
     "th": "ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว"
+  },
+  "route.live": {
+    "en": "Live",
+    "th": "เปิดจอง"
+  },
+  "route.soon": {
+    "en": "Soon",
+    "th": "เร็วๆ นี้"
+  },
+  "route.info": {
+    "en": "Travel info",
+    "th": "ข้อมูลการเดินทาง"
   }
 } as const;
 export type StringKey = keyof typeof strings;
