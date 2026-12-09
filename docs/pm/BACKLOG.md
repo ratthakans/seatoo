@@ -348,4 +348,4 @@
 | W4     | `/book?island=` · 3 ขั้นชัด · ตั๋ว/คืนเงิน/นับเวลาจาก server · ตะกร้าเก่า                                                          | website-dev                     | in progress  |
 | W5     | ข้อความทุกหน้า TH/EN สั้นลง · รูปเกาะจริง                                                                                       | website-dev + เจ้าของ (รูป)       | todo         |
 | W6     | แอปแขก: เลือกเกาะ + หน้าเกาะแบบเดียวกัน · ใช้ `refundReason`/`holdSecondsLeft`                                                | seatoo-app-dev                  | done         |
-| W6-API | `/routes` ส่ง `offer` + `highSeasonMonths` · gate-feedback ส่งสถานะแจ้งทีม · Dart `pay(guestKey)` → แอปเลิกเก็บราคา/เวลา/ฤดูเอง | PM + seatoo-app-dev             | in progress  |
+| W6-API | `/routes` ส่ง `offer` + `highSeasonMonths` · gate-feedback ส่งสถานะแจ้งทีม · Dart `pay(guestKey)` → แอปเลิกเก็บราคา/เวลา/ฤดูเอง | PM + seatoo-app-dev             | done         |
