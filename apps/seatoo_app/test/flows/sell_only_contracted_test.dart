@@ -101,7 +101,7 @@ void main() {
     // WhatsApp link: SEATOO support with the item title prefilled.
     final uri = seatooWhatsAppUri('Hi SEATOO, I’d like to ask about "Reef Snorkel Trip".');
     expect(uri.host, 'wa.me');
-    expect(uri.path, '/6621147788');
+    expect(uri.path, '/66923905464');
     expect(uri.queryParameters['text'], contains('Reef Snorkel Trip'));
 
     await app.setThai(true);

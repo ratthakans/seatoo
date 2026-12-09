@@ -7,7 +7,7 @@ import 'ui.dart';
 
 /// SEATOO support WhatsApp — the same number as the website's `SUPPORT_WHATSAPP`
 /// (`packages/domain/src/contact.ts`).
-const seatooWhatsAppNumber = '6621147788';
+const seatooWhatsAppNumber = '66923905464'; // 092-390-5464 (owner 2026-12-09)
 
 /// `wa.me` link to SEATOO support with [text] prefilled.
 Uri seatooWhatsAppUri(String text) =>

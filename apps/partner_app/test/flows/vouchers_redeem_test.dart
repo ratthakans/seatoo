@@ -65,7 +65,7 @@ void main() {
               'pickupSpot': {'th': 'หน้าหาด', 'en': 'Beach'},
               'checklist': <Object>[],
               'conciergePhone': '0619645369',
-              'conciergeWhatsapp': 'https://wa.me/66619645369',
+              'conciergeWhatsapp': 'https://wa.me/66923905464',
               'operatorNote': {'th': 'OK', 'en': 'OK'},
             },
           },
