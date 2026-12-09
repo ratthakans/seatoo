@@ -2,19 +2,21 @@
  * GL-2 / GL-3 rules for the Trip Cart page (tested in cart-rules.test.ts). The domain decides what is bookable
  * and what the bundle discount is; these helpers only decide what the cart shows.
  */
-import { findCatalogItem, MARKETPLACE_CATALOG, type CatalogItem } from "@seatoo/domain/marketplace";
+import { findGuestCatalogItem, MARKETPLACE_CATALOG, type CatalogItem } from "@seatoo/domain/marketplace";
 import type { CartLineInput } from "@seatoo/domain/orders";
 
 /**
  * Lines that can't be paid for (unknown items count as not bookable). `rejected` = the `notBookable` slugs from a
  * 409 `item_not_bookable` — the server has the final say, so those lines are flagged even if the local catalog disagrees.
+ * A2 / R-24: items come from the guest view (`findGuestCatalogItem`), so an unsigned stay is `undefined` here — and the
+ * cart shows stale lines as "no longer available" with no name or price at all.
  */
 export function staleCartItems(
   items: CartLineInput[],
   rejected: readonly string[] = [],
 ): { input: CartLineInput; item: CatalogItem | undefined }[] {
   return items
-    .map((input) => ({ input, item: findCatalogItem(input.itemSlug) }))
+    .map((input) => ({ input, item: findGuestCatalogItem(input.itemSlug) }))
     .filter(({ input, item }) => !item || item.bookable !== true || rejected.includes(input.itemSlug));
 }
 
@@ -36,7 +38,7 @@ export function showBundleUpsell(hint: unknown, catalog: CatalogItem[] = MARKETP
 
 /** Upsell buttons may only add items guests can pay for in the cart (never the transfer — that's `/book`, R-1). */
 export function upsellIfBookable(slug: string): CatalogItem | undefined {
-  const item = findCatalogItem(slug);
+  const item = findGuestCatalogItem(slug);
   return item && item.bookable === true && item.kind !== "transfer" ? item : undefined;
 }
 
@@ -50,7 +52,7 @@ export function bookingFlowCartItems(
   useBookingFlow: readonly string[] = [],
 ): { input: CartLineInput; item: CatalogItem | undefined }[] {
   return items
-    .map((input) => ({ input, item: findCatalogItem(input.itemSlug) }))
+    .map((input) => ({ input, item: findGuestCatalogItem(input.itemSlug) }))
     .filter(({ input, item }) => item?.kind === "transfer" || useBookingFlow.includes(input.itemSlug));
 }
 

@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           title: t("ดูตั๋วและสถานะการเดินทางได้ในที่เดียว", "Your tickets and journey status in one place"),
           points: [
             t("ตั๋ว QR สำหรับรถ เรือ และ Host", "QR ticket for the van, boat and Host"),
-            t("สถานะ Seamless Arrival Guarantee", "Seamless Arrival Guarantee status"),
+            t("สถานะการันตีถึงเกาะ", "Seamless Arrival Guarantee status"),
             t("รีสอร์ต, Host และคนขับใช้หน้านี้เข้าสู่ระบบเช่นกัน", "Resorts, Hosts and drivers sign in here too"),
           ],
         }}

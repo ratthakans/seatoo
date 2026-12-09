@@ -11,7 +11,7 @@
 export type SendResult = { sent: boolean; provider: string; error?: string };
 
 export const WHATSAPP_TEMPLATES = {
-  /** {{1}} name, {{2}} booking code, {{3}} flight, {{4}} boat time */
+  /** {{1}} name, {{2}} booking code, {{3}} flight, {{4}} boat time, {{5}} ticket link path `CODE?k=KEY` (R-18, A2) */
   booking_confirmed: "seatoo_booking_confirmed",
   /** {{1}} name, {{2}} driverName, {{3}} vanPlate, {{4}} vanTime, {{5}} pickupPoint (v8.0 Gate 4 Auto-Dispatch) */
   driver_dispatch: "seatoo_driver_dispatch",

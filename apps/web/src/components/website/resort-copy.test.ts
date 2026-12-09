@@ -13,8 +13,15 @@ describe("resort partner copy (R-24)", () => {
     expect(text).not.toMatch(/seatoo\.co\/r\//);
   });
 
-  it("invites resorts to talk to us about partnering", () => {
+  it("invites resorts to talk to us about partnering on /for-resorts", () => {
+    const page = readFileSync(`${SRC}/app/(website)/for-resorts/page.tsx`, "utf8");
+    expect(page).toContain("Talk to us about partnering");
+  });
+
+  it("W-3: home has no resort section — the footer links to /for-resorts", () => {
     const home = readFileSync(`${SRC}/app/(website)/page.tsx`, "utf8");
-    expect(home).toContain("Talk to us about partnering");
+    expect(home).not.toMatch(/for-resorts|register\/partner/);
+    const shell = readFileSync(`${SRC}/components/shared/shell.tsx`, "utf8");
+    expect(shell).toContain('href="/for-resorts"');
   });
 });

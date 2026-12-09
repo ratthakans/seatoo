@@ -10,19 +10,19 @@ import { publicBooking } from "../serialize";
  * The code is on the QR, so it is not a secret: without proof the booking comes back masked
  * (`access: "public"`: short names, •••• phone/email). Proof = signed-in owner, or the guest key
  * (`?k=` / `X-Booking-Key`) from the guest's own link → `access: "owner"` + `guestKey` to keep.
- * 30 unknown codes per IP per hour → 429 rate_limited.
+ * 30 unknown codes per IP per hour → 429 rate_limited — never for a caller with proof (A2).
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
   const { code } = await ctx.params;
   const ip = clientIp(req);
-  if (await lookupBlocked(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const booking = await getBooking(code);
+  const user = await requestUser(req);
+  const owner = !!booking && ownsBooking(booking, { userId: user?.id, userPhone: user?.phone, key: guestKeyFrom(req) });
+  if (!owner && (await lookupBlocked(ip))) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   if (!booking) {
     await recordLookupMiss(ip);
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const user = await requestUser(req);
-  const owner = ownsBooking(booking, { userId: user?.id, userPhone: user?.phone, key: guestKeyFrom(req) });
   const guarantee = booking.guaranteeCaseId ? (await readDb()).guaranteeCases.find((c) => c.id === booking.guaranteeCaseId) : undefined;
   return NextResponse.json({
     booking: publicBooking(booking, owner),

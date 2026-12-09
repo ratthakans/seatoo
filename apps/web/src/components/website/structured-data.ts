@@ -2,6 +2,7 @@ import { CONCIERGE } from "@seatoo/domain/concierge";
 import { SUPPORT_PHONE } from "@seatoo/domain/contact";
 import { loc } from "@seatoo/domain/format";
 import { JOURNAL_CATEGORIES, type JournalArticle } from "@seatoo/domain/journal";
+import type { IslandRoute } from "@seatoo/domain/routes";
 import type { Lang } from "@seatoo/domain/types";
 import { verifiedRating } from "./catalog-display";
 import { lipePhoto } from "./island-status";
@@ -120,6 +121,30 @@ export function articleLd(article: JournalArticle, base: string, lang: Lang): Js
     publisher: { "@type": "Organization", "@id": orgId(base), name: BRAND, logo: abs(base, "/brand/seatoo-mark.svg") },
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     url,
+  };
+}
+
+/**
+ * W-2: an island page as a schema.org TouristDestination — only facts from `routes.ts` (name, province,
+ * summary, zones). No geo: `seaCoords` is open water for the forecast, not the island. No offer here: the bookable product has its own Product node.
+ */
+export function touristDestinationLd(route: IslandRoute, base: string, lang: Lang, image?: string | null): Json {
+  const url = abs(base, `/islands/${route.id}`);
+  return {
+    "@context": CONTEXT,
+    "@type": "TouristDestination",
+    "@id": `${url}#destination`,
+    name: loc(route.island, lang),
+    description: loc(route.summary, lang),
+    url,
+    inLanguage: langTag(lang),
+    ...(image ? { image: abs(base, image) } : {}),
+    containedInPlace: {
+      "@type": "AdministrativeArea",
+      name: loc(route.province, lang),
+      containedInPlace: { "@type": "Country", name: "Thailand" },
+    },
+    includesAttraction: route.zones.map((z) => ({ "@type": "TouristAttraction", name: loc(z.name, lang) })),
   };
 }
 

@@ -327,3 +327,24 @@
 | R-30 | Return boat: store return flight + server validation · confirm in app · cache list                                                           | PM → partner-app-dev                  | todo — Wave B                                                                                                                                |
 | R-31 | Web: header overflow 320–375 · offline ticket · payment countdown · `?ref` resort · privacy EN                                               | website-dev · PM                      | todo — Wave C                                                                                                                                |
 | R-32 | Day rollover · auto-refresh · at-risk KPI · date filter · prefetch tomorrow · sign-out with queue · manifest offline · driver steps in order | backoffice-dev · partner-app-dev      | todo — Wave C                                                                                                                                |
+
+## Wave A2 + Website pro (2026-12-09) — ดู [REVIEW-2026-12-09-deep.md](REVIEW-2026-12-09-deep.md) + [PLAN-website-pro.md](../PLAN-website-pro.md)
+
+เจ้าของสั่ง "รีวิว website ก่อน" → "ทำทั้งแผนเลย" (ทำระหว่าง freeze ได้ — เป็นงานหน้าเว็บ ไม่เปิดขายเกาะใหม่)
+
+| #    | งาน                                                                                          | เจ้าของ                          | สถานะ           |
+| ---- | -------------------------------------------------------------------------------------------- | ------------------------------- | --------------- |
+| A2-1 | ลิงก์ WhatsApp มีกุญแจ (`{{5}}`) · "หาคนขับไม่เจอ" ใช้รหัสอย่างเดียววันเดินทาง · เบอร์ต่างชาติเทียบ 9 หลักท้าย | PM (+ เจ้าของยื่น template ใหม่)    | server done     |
+| A2-2 | บล็อกไม่โดนเจ้าของ (มีกุญแจ/login) · หน้าตั๋วไม่ 404 ตอนโดนบล็อก · เบอร์ผิดนับต่อการจอง                    | PM · website-dev                | server done     |
+| A2-3 | อีเมลยืนยัน: Gate 4 + Host ปากบารา (ไม่ใช่ "รอที่ทางออกขาเข้า")                                      | PM                              | done            |
+| A2-4 | มุมมองสาธารณะตัดรีสอร์ต/คนขับ/ทะเบียน/ชื่อพนักงาน · เบอร์โชว์ 2 หลัก                                     | PM · website-dev                | server done     |
+| A2-5 | `/pay`: สลับวิธีจ่ายต้องเป็นเจ้าของ · ล็อกทีละคำขอ · Stripe ไม่ตอบ = ไม่เปิดหน้าใหม่ · นับรหัสผิด             | PM · website-dev                | server done     |
+| A2-6 | จ่ายช้าจนไม่ทันรถวันนี้ → ยกเลิก + คืนเงิน + LINE ops                                                  | PM                              | done            |
+| A2-7 | `SEATOO_GUEST_KEY_SECRET` บังคับทุก environment + deploy:check                                  | PM · เจ้าของตั้งค่า                 | code done       |
+| A2-8 | คำโฆษณา: ไร้เงินสด / 100% / Bundhaya / การันตีบนของที่ยังจองไม่ได้                                    | PM · website-dev                | catalog done    |
+| W1   | คอมโพเนนต์ shared + หัวเว็บ/เมนู/footer ใหม่ (แก้ R-31 header) · `?lang=`                          | website-dev (PM อนุญาตแก้ shared) | in progress     |
+| W2   | `/islands` + `/islands/[island]` จาก `routes.ts` · ลงชื่อรอ · SEO                              | website-dev                     | in progress     |
+| W3   | หน้าแรก 5 ส่วน · เลือกเกาะ · `/explore`, `/transfers` redirect                                  | website-dev                     | in progress     |
+| W4   | `/book?island=` · 3 ขั้นชัด · ตั๋ว/คืนเงิน/นับเวลาจาก server · ตะกร้าเก่า                              | website-dev                     | in progress     |
+| W5   | ข้อความทุกหน้า TH/EN สั้นลง · รูปเกาะจริง                                                           | website-dev + เจ้าของ (รูป)       | todo            |
+| W6   | แอปแขก: เลือกเกาะ + หน้าเกาะแบบเดียวกัน · ใช้ `refundReason`/`holdSecondsLeft`                    | seatoo-app-dev                  | todo — หลังเว็บนิ่ง |

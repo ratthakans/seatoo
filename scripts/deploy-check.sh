@@ -32,7 +32,7 @@ fi
 
 echo "▶ Vercel config"
 if node -e 'JSON.parse(require("fs").readFileSync("apps/web/vercel.json","utf8"))' 2>/dev/null; then ok "apps/web/vercel.json is valid"; else bad "apps/web/vercel.json is not valid JSON"; fi
-missing_example=$(for v in NEXT_PUBLIC_APP_URL DATABASE_URL CRON_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_API_KEY; do grep -q "^$v=" apps/web/.env.example || echo "$v"; done)
+missing_example=$(for v in NEXT_PUBLIC_APP_URL DATABASE_URL CRON_SECRET SEATOO_GUEST_KEY_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_API_KEY; do grep -q "^$v=" apps/web/.env.example || echo "$v"; done)
 [[ -z "$missing_example" ]] && ok "required env names listed in apps/web/.env.example (values are set in Vercel by the owner)" || bad "missing in .env.example: $missing_example"
 
 if [[ $run_ci == 1 ]]; then

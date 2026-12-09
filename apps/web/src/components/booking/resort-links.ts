@@ -4,6 +4,7 @@
  * (that route now redirects to `/book`). No eligibility here: `/book` checks the flight with the API.
  */
 import { CONCIERGE } from "@seatoo/domain/concierge";
+import { DEFAULT_ROUTE, routeById, type IslandRoute } from "@seatoo/domain/routes";
 
 export interface BookingPrefill {
   flight: string;
@@ -67,4 +68,25 @@ export function directBookingHref(prefill?: Partial<BookingPrefill>): string {
 /** Where the home booking bar sends the guest (W-5): always `/book?flight=…&date=…&pax=…` (R-10). */
 export function bookingBarHref(values: { flight?: string; date?: string; pax?: number }): string {
   return directBookingHref({ flight: values.flight, date: values.date, pax: values.pax });
+}
+
+/**
+ * W-4: `/book?island=` (from the home hero). Only a `live` route can be booked — Koh Lipe today; the route data in
+ * `@seatoo/domain/routes` decides. Missing → the default (Koh Lipe), so plain `/book` keeps working.
+ * - `live`: show the booking form for this island
+ * - `not_live`: a known island that isn't open yet → a short note linking to `/islands/<id>`
+ * - `unknown`: not one of our islands → a short note linking to `/islands`
+ */
+export type BookIsland = { kind: "live"; route: IslandRoute } | { kind: "not_live"; route: IslandRoute } | { kind: "unknown" };
+
+export function parseBookIsland(raw: Param): BookIsland {
+  const id = first(raw).trim().toLowerCase();
+  const route = routeById(id || DEFAULT_ROUTE);
+  if (!route) return { kind: "unknown" };
+  return route.status === "live" ? { kind: "live", route } : { kind: "not_live", route };
+}
+
+/** Where the "not open yet" note on `/book` points. */
+export function islandInfoHref(island: BookIsland): string {
+  return island.kind === "unknown" ? "/islands" : `/islands/${island.route.id}`;
 }

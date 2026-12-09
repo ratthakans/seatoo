@@ -228,13 +228,16 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
                   <p className="text-neutral-600">{loc(item.meetingPoint, lang)}</p>
                 </div>
               </div>
-              <div className="flex items-start gap-2.5 text-sm">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <div>
-                  <p className="font-bold text-neutral-900">{t("Weather & Arrival Promise", "Weather & Arrival Promise")}</p>
-                  <p className="text-neutral-600">{loc(item.weatherPromise, lang)}</p>
+              {/* A2: no signed partner = no promise — the weather terms show only on items guests can book. */}
+              {bookable && (
+                <div className="flex items-start gap-2.5 text-sm">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <div>
+                    <p className="font-bold text-neutral-900">{t("ถ้าอากาศไม่ดี", "If the weather turns")}</p>
+                    <p className="text-neutral-600">{loc(item.weatherPromise, lang)}</p>
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
 
             {/* Verified Post-Trip Guest Reviews (SEATOO v10.1 Phase 4) */}
@@ -261,7 +264,7 @@ export default async function CatalogItemPage(props: { params: Promise<{ slug: s
                       </div>
                       <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">{rev.comment}</p>
                       <p className="mt-2 text-[11px] font-semibold text-neutral-400">
-                        {rev.createdAt.slice(0, 10)} · Verified SEATOO Guest
+                        {rev.createdAt.slice(0, 10)} · {t("แขก SEATOO ที่เดินทางจริง", "Verified SEATOO guest")}
                       </p>
                     </div>
                   ))}

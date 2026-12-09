@@ -3,6 +3,8 @@
 import { cloneElement, forwardRef, isValidElement, useEffect, useId } from "react";
 import Link from "next/link";
 import { Loader2, Minus, Plus, Star, X } from "lucide-react";
+import { label, toneOf } from "@seatoo/design-tokens";
+import { SECTION_Y, SPACE, TYPE } from "./type-scale";
 
 export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
@@ -452,5 +454,114 @@ export function Img({ src, alt, className, priority = false }: { src: string; al
       fetchPriority={priority ? "high" : "auto"}
       className={cn("object-cover", className)}
     />
+  );
+}
+
+/* ---------------- Website design system (W-1, plan "website-pro" §6) ----------------
+ * Type: 5 sizes only — Display / H1 / H2 / Body / Small. Spacing: 8 / 16 / 24 / 48 px
+ * (Tailwind 2 / 4 / 6 / 12). Colours: the Tailwind theme tokens (brand = sea/navy, coral = primary button,
+ * linen, stone-hairline) and `toneOf()` for statuses — no other colours.
+ */
+export { SECTION_Y, SPACE, TYPE };
+
+/** Section heading: small eyebrow, title (H2) and an optional one-line sub. */
+export function SectionHeader({
+  eyebrow,
+  title,
+  sub,
+  center,
+  as: Heading = "h2",
+  className,
+  dark,
+}: {
+  eyebrow?: string;
+  title: string;
+  sub?: string;
+  center?: boolean;
+  as?: "h1" | "h2";
+  className?: string;
+  /** On navy / photo backgrounds. */
+  dark?: boolean;
+}) {
+  return (
+    <div className={cn("mb-6 max-w-2xl", center && "mx-auto text-center", className)}>
+      {eyebrow && <p className={cn(TYPE.small, "mb-2 font-semibold", dark ? "text-brand-200" : "text-brand-600")}>{eyebrow}</p>}
+      <Heading className={cn(Heading === "h1" ? TYPE.h1 : TYPE.h2, dark ? "text-white" : "text-slate-900")}>{title}</Heading>
+      {sub && <p className={cn(TYPE.body, "mt-2", dark ? "text-white/80" : "text-slate-600")}>{sub}</p>}
+    </div>
+  );
+}
+
+/** An island route's status. Kept structural so this file needs no domain import. */
+export type IslandStatus = "live" | "soon" | "info";
+
+/**
+ * Island status pill: live = bookable, soon = coming soon, info = travel info.
+ * Words and colours come from design tokens (`route.<status>` / `toneOf("route", status)`).
+ */
+export function StatusBadge({ status, lang, className }: { status: IslandStatus; lang: "th" | "en"; className?: string }) {
+  const color = toneOf("route", status);
+  return (
+    <span
+      data-testid="status-badge"
+      data-status={status}
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", className)}
+      style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, white)` }}
+    >
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      {label(`route.${status}`, lang)}
+    </span>
+  );
+}
+
+/**
+ * Island card (one card style for the whole website): 4:3 photo, name, airport line, status badge.
+ * `image: null` → a clean sea-tone gradient with the island's name. Never pass another island's photo.
+ */
+export function IslandCard({
+  id,
+  href,
+  name,
+  sub,
+  status,
+  lang,
+  image,
+  className,
+}: {
+  id: string;
+  href: string;
+  name: string;
+  sub: string;
+  status: IslandStatus;
+  lang: "th" | "en";
+  image: string | null;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      data-testid="island-card"
+      data-island={id}
+      data-status={status}
+      className={cn(
+        "group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-hairline bg-white shadow-card transition hover:shadow-pop focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
+        className,
+      )}
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-brand-800">
+        {image ? (
+          <Img src={image} alt={name} className="h-full w-full transition duration-500 group-hover:scale-105" />
+        ) : (
+          <div data-no-photo className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-500 to-brand-800 p-4">
+            <span className="text-center text-lg font-semibold text-white/90">{name}</span>
+          </div>
+        )}
+        <StatusBadge status={status} lang={lang} className="absolute left-2 top-2 shadow-sm" />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1 p-4">
+        <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-brand-700">{name}</h3>
+        <p className="truncate text-sm text-slate-500">{sub}</p>
+      </div>
+    </Link>
   );
 }

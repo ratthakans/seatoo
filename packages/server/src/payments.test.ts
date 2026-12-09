@@ -205,6 +205,23 @@ describe("Stripe Checkout (S-10)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it("A2: Stripe doesn't answer about the old page → no second page", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 502 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await reuseOrCreateCheckout({
+      amountThb: 3400,
+      method: "promptpay",
+      description: "SEATOO ST-1",
+      bookingCode: "ST-1",
+      successUrl: "https://seatoo.co/ok",
+      cancelUrl: "https://seatoo.co/cancel",
+      existingSessionId: "cs_test_card_1",
+      existingMethod: "card",
+    });
+    expect(r).toMatchObject({ status: "failed", failureMessage: "previous_checkout_open" });
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/checkout/sessions") && !String(u).includes("cs_test"))).toBe(false); // no new session
+  });
+
   it("sandbox only without a Stripe key", () => {
     expect(sandboxPayments()).toBe(true); // vitest is not production
     process.env.STRIPE_SECRET_KEY = "sk_test_x";

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   CarFront,
@@ -21,7 +22,7 @@ import { findResort } from "@seatoo/domain/resorts";
 import { fmtDate, thb } from "@seatoo/domain/format";
 import { useT } from "@/components/shared/providers";
 import { label, toneOf } from "@seatoo/design-tokens";
-import { Button, Card, Field, Input, Skeleton } from "@/components/shared/ui";
+import { Button, Card, Input, Skeleton } from "@/components/shared/ui";
 import { RouteGraphic } from "@/components/shared/route-graphic";
 import { ApiError, conciergeApi, errorText, type GuestBooking, type GuestBookingView, type GuestGuarantee } from "./concierge-api";
 import { forgetGuestKey, readGuestKey, saveGuestKey, takeKeyFromAddressBar } from "./guest-key";
@@ -33,6 +34,7 @@ import { IslandGuide } from "./island-guide";
 import { ReturnBoatCard } from "./return-boat-card";
 import { canChooseReturnBoat, returnBoatNeededSoon } from "./return-boat";
 import { bangkokToday } from "@/components/account/trips";
+import { gateFeedbackBody, looksMasked, ticketNotice, type GateFeedback } from "./ticket-rules";
 
 type Data = GuestBookingView;
 
@@ -46,6 +48,9 @@ export function BookingTicket({ code }: { code: string }) {
 
   // R-18: the guest key for this code (from our own booking, the WhatsApp/email `?k=` link, or a signed-in owner).
   const [guestKey, setGuestKey] = useState<string | undefined>(undefined);
+  // A2: without the key, the phone the guest types in the masked notice is the proof for met_driver / return boat.
+  const [proofPhone, setProofPhone] = useState("");
+  const phoneInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -66,6 +71,18 @@ export function BookingTicket({ code }: { code: string }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  /**
+   * A2: an action's `booking` is masked unless the API saw the owner. With the key we show it (it is full);
+   * otherwise — or if it came back masked anyway — fetch the ticket again rather than overwrite what we show.
+   */
+  const applyAction = useCallback(
+    (booking: GuestBooking) => {
+      if (guestKey && !looksMasked(booking)) setData((d) => (d ? { ...d, booking } : d));
+      else void load();
+    },
+    [guestKey, load],
+  );
 
   if (error && !data) {
     return (
@@ -107,48 +124,31 @@ export function BookingTicket({ code }: { code: string }) {
 
   const { booking: b, guarantee: g } = data;
   const masked = data.access === "public";
-  const resort = b.source.type === "resort" ? findResort(b.source.resortSlug) : undefined;
+  // A2: the masked view has no `source.resortSlug`.
+  const resort = b.source.type === "resort" && b.source.resortSlug ? findResort(b.source.resortSlug) : undefined;
+  const notice = ticketNotice(b, lang);
   const showQr = b.status === "confirmed" || b.status === "completed";
   const returnBoatCard = canChooseReturnBoat(b, bangkokToday()) && (
-    <ReturnBoatCard
-      key={b.returnBoat ?? ""}
-      booking={b}
-      guestKey={guestKey}
-      onSaved={(booking) => setData((d) => (d ? { ...d, booking } : d))}
-    />
+    <ReturnBoatCard key={b.returnBoat ?? ""} booking={b} guestKey={guestKey} proofPhone={proofPhone} onSaved={applyAction} />
   );
 
   return (
     <div className="space-y-5">
-      {masked && (
-        // R-18: the code alone (it is on the QR) shows a short version of the booking.
-        <p
-          data-testid="ticket-masked"
-          className="flex items-start gap-2 rounded-xl border border-stone-hairline bg-white px-4 py-3 text-sm text-slate-600"
-        >
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-          {t(
-            "เพื่อความเป็นส่วนตัว เราซ่อนชื่อและเบอร์ติดต่อบางส่วน เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณเพื่อดูรายละเอียดทั้งหมด",
-            "For privacy, names and contact details are partly hidden. Open the link from your WhatsApp or email to see full details.",
-          )}
-        </p>
-      )}
+      {masked && <MaskedNotice code={b.code} phone={proofPhone} onPhone={setProofPhone} inputRef={phoneInput} />}
 
-      {b.payment?.refundDue && (
-        // R-22: money is owed back (paid after the hold ended, or paid twice).
+      {notice && (
+        // R-22 / A2: money is owed back (paid twice → trip still on; paid too late → cancelled, full refund).
         <div
-          data-testid="refund-due"
-          className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+          role="status"
+          data-testid={notice.kind === "cancelled_too_late" ? "cancelled-too-late" : "refund-due"}
+          data-reason={notice.kind}
+          className="flex items-start gap-3 rounded-2xl border bg-white p-4 text-sm"
+          style={{ borderColor: notice.color, color: notice.color }}
         >
           <ReceiptText className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">{t("เรากำลังคืนเงินให้คุณ", "A refund is on its way")}</p>
-            <p className="mt-1">
-              {t(
-                "การจองนี้มียอดเงินที่เราต้องคืนให้คุณ ทีม SEATOO จะติดต่อคุณเรื่องการคืนเงิน ไม่ต้องทำอะไรเพิ่ม",
-                "We owe you money back for this booking. The SEATOO team will contact you about the refund — you don't need to do anything.",
-              )}
-            </p>
+            <p className="font-semibold">{notice.title}</p>
+            <p className="mt-1 text-slate-800">{notice.body}</p>
           </div>
         </div>
       )}
@@ -215,7 +215,15 @@ export function BookingTicket({ code }: { code: string }) {
         </dl>
       </Card>
 
-      {showQr && <AutoDispatchCard booking={b} guestKey={guestKey} onUpdated={(booking) => setData((d) => (d ? { ...d, booking } : d))} />}
+      {showQr && (
+        <AutoDispatchCard
+          booking={b}
+          guestKey={guestKey}
+          proofPhone={proofPhone}
+          onAskPhone={() => phoneInput.current?.focus()}
+          onUpdated={applyAction}
+        />
+      )}
 
       {b.status === "pending_payment" && (
         <Card className="space-y-4 p-5 sm:p-6">
@@ -228,7 +236,16 @@ export function BookingTicket({ code }: { code: string }) {
               </button>
             </p>
           </div>
-          <ConciergePay code={b.code} total={b.quote.total} holdExpiresAt={b.holdExpiresAt} onPaid={load} onHoldExpired={load} />
+          <ConciergePay
+            code={b.code}
+            total={b.quote.total}
+            holdExpiresAt={b.holdExpiresAt}
+            holdSecondsLeft={b.holdSecondsLeft}
+            syncKey={data}
+            guestKey={guestKey}
+            onPaid={load}
+            onHoldExpired={load}
+          />
         </Card>
       )}
 
@@ -324,36 +341,113 @@ function LiveJourneyStrip({ booking: b }: { booking: GuestBooking }) {
   );
 }
 
+/**
+ * A2: the code alone (it is on the QR) shows a short version of the booking. Signing in shows everything;
+ * the phone typed here is the proof for "met my driver" and the return boat (the API checks it).
+ */
+export function MaskedNotice({
+  code,
+  phone,
+  onPhone,
+  inputRef,
+}: {
+  code: string;
+  phone: string;
+  onPhone: (phone: string) => void;
+  inputRef?: React.Ref<HTMLInputElement>;
+}) {
+  const { t } = useT();
+  const [draft, setDraft] = useState(phone);
+  return (
+    <div
+      data-testid="ticket-masked"
+      className="space-y-3 rounded-xl border border-stone-hairline bg-white px-4 py-3 text-sm text-slate-600"
+    >
+      <p className="flex items-start gap-2">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+        <span>
+          {t(
+            "เพื่อความเป็นส่วนตัว เราซ่อนรายละเอียดบางส่วนไว้ เข้าสู่ระบบเพื่อดูทั้งหมด หรือกรอกเบอร์โทรที่ใช้จองเพื่อจัดการทริปของคุณ",
+            "Some details are hidden for privacy. Sign in to see everything, or type the phone you booked with to manage your trip.",
+          )}{" "}
+          <Link href={`/login?next=${encodeURIComponent(`/booking/${code}`)}`} className="font-semibold text-brand-800 underline">
+            {t("เข้าสู่ระบบ", "Sign in")}
+          </Link>
+        </span>
+      </p>
+      <form
+        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        data-testid="ticket-phone-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onPhone(draft.trim());
+        }}
+      >
+        <label className="min-w-0 flex-1 space-y-1">
+          <span className="block text-xs font-medium text-slate-700">{t("เบอร์โทรที่ใช้จอง", "Phone you booked with")}</span>
+          <Input
+            ref={inputRef}
+            type="tel"
+            autoComplete="tel"
+            name="ticket-proof-phone"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </label>
+        <Button type="submit" variant="outline" disabled={!draft.trim()}>
+          {t("ใช้เบอร์นี้", "Use this phone")}
+        </Button>
+      </form>
+      {phone && (
+        <p role="status" className="text-xs text-slate-600">
+          {t(
+            "เราจะใช้เบอร์นี้ยืนยันว่าเป็นคุณ เมื่อคุณเลือกเรือขากลับหรือกดว่าเจอคนขับแล้ว",
+            "We'll use this number to confirm it's you when you pick your return boat or tell us you met your driver.",
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function AutoDispatchCard({
   booking: b,
   guestKey,
+  proofPhone,
+  onAskPhone,
   onUpdated,
 }: {
   booking: GuestBooking;
-  /** R-18 proof. Without it the guest types the contact phone — we never send back the (masked) phone from the GET. */
+  /** R-18 proof. Without it, `met_driver` uses the phone typed in the masked notice — never the (masked) phone from the GET. */
   guestKey?: string;
+  proofPhone?: string;
+  /** Focus the phone field when `met_driver` needs proof we don't have. */
+  onAskPhone: () => void;
   onUpdated: (b: GuestBooking) => void;
 }) {
   const { t, lang } = useT();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const [phone, setPhone] = useState("");
-  const needPhone = !guestKey;
+  const [error, setError] = useState("");
   const d = b.dispatch;
   const status = d?.status ?? "unassigned";
 
-  async function sendFeedback(feedback: "met_driver" | "needs_help") {
+  async function sendFeedback(feedback: GateFeedback) {
     setNote("");
-    if (needPhone && !phone.trim()) {
-      setNote(t("กรอกเบอร์โทรที่ใช้จองก่อน", "Enter the phone number you booked with first."));
+    setError("");
+    // A2: "can't find my driver" needs only the code on the trip day — never ask for a phone first.
+    const body = gateFeedbackBody(feedback, { key: guestKey, phone: proofPhone });
+    if (!body) {
+      setError(t("กรอกเบอร์โทรที่ใช้จองด้านบนก่อน", "Type the phone you booked with above first."));
+      onAskPhone();
       return;
     }
     setBusy(true);
     try {
-      const res = await conciergeApi.gateFeedback(b.code, guestKey ? { feedback, key: guestKey } : { feedback, phone: phone.trim() });
+      const res = await conciergeApi.gateFeedback(b.code, body);
       onUpdated(res.booking);
       if (feedback === "met_driver") {
-        setNote(t("บันทึกเรียบร้อย ขอให้เดินทางปลอดภัยครับ", "Confirmed — have a smooth ride to Pak Bara!"));
+        setNote(t("บันทึกเรียบร้อย ขอให้เดินทางปลอดภัย", "Confirmed — have a smooth ride to Pak Bara!"));
       } else if (res.opsNotified) {
         setNote(
           res.alreadyAlerted
@@ -366,13 +460,13 @@ function AutoDispatchCard({
       } else {
         setNote(
           t(
-            "บันทึกคำขอแล้ว แต่ยังส่งแจ้งทีมอัตโนมัติไม่สำเร็จ — กรุณาโทรหรือทัก WhatsApp ทีมฉุกเฉินด้านล่างทันทีครับ",
+            "บันทึกคำขอแล้ว แต่ยังส่งแจ้งทีมอัตโนมัติไม่สำเร็จ กรุณาโทรหรือทัก WhatsApp ด้านล่างทันที",
             "Request recorded, but instant Ops alert could not be delivered — please call or message our WhatsApp desk below right away.",
           ),
         );
       }
     } catch (e) {
-      setNote(errorText(e instanceof ApiError ? e.code : "server_error", lang));
+      setError(errorText(e instanceof ApiError ? e.code : "server_error", lang));
     } finally {
       setBusy(false);
     }
@@ -390,21 +484,14 @@ function AutoDispatchCard({
         </span>
       </div>
 
-      {d && needPhone && (
-        <Field
-          label={t("เบอร์โทรที่ใช้จอง", "Phone number you booked with")}
-          hint={t("ใช้ยืนยันว่าเป็นผู้จองก่อนแจ้งทีมงาน", "So we know it's you before we alert the team.")}
-        >
-          <Input type="tel" autoComplete="tel" name="gate-feedback-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </Field>
-      )}
-
       {d ? (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <p className="text-sm font-bold text-slate-900">{d.driverName}</p>
+            {/* A2: the masked view has no driver name / plate — show only what we have. */}
+            {d.driverName && <p className="text-sm font-bold text-slate-900">{d.driverName}</p>}
             <p className="font-mono text-xs font-semibold text-brand-800">
-              {t("ทะเบียนรถ:", "Plate:")} {d.vanPlate} · {t("รอบรถ:", "Van:")} {d.vanTime}
+              {d.vanPlate ? `${t("ทะเบียนรถ:", "Plate:")} ${d.vanPlate} · ` : ""}
+              {t("รอบรถ:", "Van:")} {d.vanTime}
             </p>
             <p className="flex items-center gap-1 text-xs text-slate-600">
               <MapPin className="h-3.5 w-3.5 text-brand-700" />
@@ -425,7 +512,7 @@ function AutoDispatchCard({
               {b.telemetry?.guestMetDriverAt ? t("เจอคนขับแล้ว", "Driver met") : t("เจอคนขับแล้ว", "Met driver")}
             </Button>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => sendFeedback("needs_help")}>
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+              <AlertTriangle className="h-3.5 w-3.5" style={{ color: toneOf("guarantee", "at_risk") }} />
               {t("ยังไม่เจอคนขับ", "Can't find driver")}
             </Button>
           </div>
@@ -433,12 +520,21 @@ function AutoDispatchCard({
       ) : (
         <p className="text-sm text-slate-600">
           {t(
-            `ระบบจะส่งชื่อคนขับ ทะเบียนรถ และปักหมุดจุดนัด ${AUTO_OPS_CONFIG.pickupGate} ให้คุณทาง WhatsApp และหน้านี้ก่อนเครื่องลงจอด — ที่ท่าเรือปากบาราพบ SEATOO Host ที่ ${AUTO_OPS_CONFIG.pierCounter}`,
+            `ระบบจะส่งชื่อคนขับ ทะเบียนรถ และปักหมุดจุดนัด ${AUTO_OPS_CONFIG.pickupGate} ให้คุณทาง WhatsApp และหน้านี้ก่อนเครื่องลงจอด ที่ท่าเรือปากบาราพบ SEATOO Host ที่ ${AUTO_OPS_CONFIG.pierCounter}`,
             `We'll send your driver's name, van plate and ${AUTO_OPS_CONFIG.pickupGate} pickup pin via WhatsApp and here before you land. At Pak Bara pier, meet our SEATOO Host at ${AUTO_OPS_CONFIG.pierCounter}.`,
           )}
         </p>
       )}
-      {note && <p className="text-xs font-medium text-brand-800">{note}</p>}
+      {note && (
+        <p role="status" className="text-xs font-medium text-brand-800">
+          {note}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }
@@ -465,18 +561,15 @@ function GuaranteeStatusCard({ g }: { g: GuestGuarantee }) {
     ),
     resolved: t("เรื่องนี้ได้รับการดูแลเรียบร้อยแล้ว", "This has been resolved."),
   };
-  const tone =
-    g.status === "at_risk" || g.status === "force_majeure"
-      ? "border-amber-200 bg-amber-50 text-amber-900"
-      : "border-emerald-200 bg-emerald-50 text-emerald-900";
+  const color = toneOf("guarantee", g.status);
   return (
-    <div className={`rounded-2xl border p-4 text-sm ${tone}`}>
-      <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-        Seamless Arrival Guarantee
-        <span className="text-xs font-semibold" style={{ color: toneOf("guarantee", g.status) }}>
+    <div className="rounded-2xl border bg-white p-4 text-sm text-slate-800" style={{ borderColor: color }}>
+      <h2 className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-900">
+        {t("การันตีถึงเกาะ", "Seamless Arrival Guarantee")}
+        <span className="text-xs font-semibold" style={{ color }}>
           {label(`guarantee.${g.status}`, lang)}
         </span>
-      </p>
+      </h2>
       <p className="mt-1">{text[g.status]}</p>
     </div>
   );

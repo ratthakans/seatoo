@@ -1,3 +1,4 @@
+import { label } from "@seatoo/design-tokens";
 import Link from "next/link";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
@@ -30,7 +31,7 @@ export default async function TermsPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {t(
-              "เงื่อนไขการให้บริการ, Seamless Arrival Guarantee และนโยบายการยกเลิก",
+              `เงื่อนไขการให้บริการ, ${label("guarantee.name", "th")} และนโยบายการยกเลิก`,
               "Terms of Service, Seamless Arrival Guarantee & Cancellation Policy",
             )}
           </p>
@@ -49,7 +50,7 @@ export default async function TermsPage() {
               )}
             </li>
             <li>
-              <strong>{t("Seamless Arrival Guarantee (กรณีเที่ยวบินล่าช้า):", "Seamless Arrival Guarantee (flight delays):")}</strong>{" "}
+              <strong>{t(`${label("guarantee.name", "th")} (กรณีเที่ยวบินล่าช้า):`, `${label("guarantee.name", "en")} (flight delays):`)}</strong>{" "}
               {t(
                 `ใช้กับการจองที่ระบุเที่ยวบินขาเข้าสนามบินหาดใหญ่ (HDY) ซึ่งมีเวลาลงจอดตามตารางไม่เกินเวลาตัดรับ (Connection Cutoff) ที่แสดงตอนจอง หากเที่ยวบินดังกล่าวล่าช้าจนไม่ทันเรือรอบที่จองไว้ SEATOO จะจัดเลื่อนรถ–เรือไปรอบถัดไปที่มีที่นั่ง และหากไม่มีรอบในวันเดียวกัน จะจัดเรือรอบเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (วงเงินไม่เกิน ${cap} ต่อห้อง) โดยไม่มีค่าใช้จ่ายเพิ่ม`,
                 `Applies to bookings that name an inbound flight to Hat Yai airport (HDY) scheduled to land by the connection cutoff shown at booking. If that flight is delayed and you miss the booked boat, SEATOO moves you to the next van and boat with seats; if there are none the same day, we book the next-morning boat plus one night at a partner stay near the pier (up to ${cap} per room), at no extra cost.`,
@@ -58,7 +59,7 @@ export default async function TermsPage() {
             <li>
               <strong>{t("ลักษณะของการรับประกัน:", "Nature of the guarantee:")}</strong>{" "}
               {t(
-                "Seamless Arrival Guarantee เป็นบริการจัดหาการเดินทางและที่พักทดแทน (In-kind Service) ที่รวมอยู่ในค่าบริการ ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย ไม่ครอบคลุมเที่ยวบินที่ลงจอดตามตารางหลังเวลาตัดรับ การเปลี่ยนเที่ยวบินโดยผู้เดินทางเอง หรือกรณีที่ผู้เดินทางไม่มาตามนัด",
+                `${label("guarantee.name", "th")} เป็นบริการจัดหาการเดินทางและที่พักทดแทน (In-kind Service) ที่รวมอยู่ในค่าบริการ ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย ไม่ครอบคลุมเที่ยวบินที่ลงจอดตามตารางหลังเวลาตัดรับ การเปลี่ยนเที่ยวบินโดยผู้เดินทางเอง หรือกรณีที่ผู้เดินทางไม่มาตามนัด`,
                 "The Seamless Arrival Guarantee is an in-kind service (replacement transport and accommodation) included in the price. It is not insurance and there is no cash compensation. It does not cover flights scheduled to land after the cutoff, flight changes you make yourself, or no-shows.",
               )}
             </li>

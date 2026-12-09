@@ -155,7 +155,7 @@ const Map<String, ({String en, String th})> _strings = {
   'error.unauthorized': (en: 'Please sign in again.', th: 'กรุณาเข้าสู่ระบบอีกครั้ง'),
   'error.forbidden': (en: 'This account can\'t do that.', th: 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้'),
   'error.not_found': (en: 'Not found.', th: 'ไม่พบข้อมูล'),
-  'error.rate_limited': (en: 'Too many tries. Wait a moment and try again.', th: 'ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่'),
+  'error.rate_limited': (en: 'Too many tries from this network. Open the link from your WhatsApp or email, or try again in an hour.', th: 'ลองบ่อยเกินไปจากเครือข่ายนี้ เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณ หรือลองใหม่ในอีก 1 ชั่วโมง'),
   'error.server_error': (en: 'Something went wrong on our side. Try again.', th: 'ระบบขัดข้อง กรุณาลองใหม่'),
   'error.invalid_phone': (en: 'Enter a valid phone number.', th: 'กรุณากรอกเบอร์โทรให้ถูกต้อง'),
   'error.invalid_otp': (en: 'Incorrect code.', th: 'รหัสไม่ถูกต้อง'),
@@ -233,8 +233,8 @@ const Map<String, ({String en, String th})> _strings = {
   'pontoon.longtail_taxi': (en: 'Cashless longtail included (฿50 covered)', th: 'เรือหางยาว Cashless รวมแล้ว (50฿)'),
   'error.invalid_dispatch_event': (en: 'Invalid driver update.', th: 'สถานะคนขับไม่ถูกต้อง'),
   'error.invalid_magic_token': (en: 'This driver link is invalid or has expired.', th: 'ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว'),
-  'route.live': (en: 'Live', th: 'เปิดจอง'),
-  'route.soon': (en: 'Soon', th: 'เร็วๆ นี้'),
+  'route.live': (en: 'Bookable', th: 'จองได้'),
+  'route.soon': (en: 'Coming soon', th: 'เร็วๆ นี้'),
   'route.info': (en: 'Travel info', th: 'ข้อมูลการเดินทาง'),
   'error.item_not_bookable': (en: 'Some items in your cart can\'t be booked yet. Remove them, or ask us on WhatsApp.', th: 'บางรายการในตะกร้ายังจองไม่ได้ ลบรายการนั้นออก หรือสอบถามทาง WhatsApp'),
   'action.ask_whatsapp': (en: 'Ask on WhatsApp', th: 'สอบถามทาง WhatsApp'),
@@ -251,6 +251,13 @@ const Map<String, ({String en, String th})> _strings = {
   'error.unknown_route': (en: 'Unknown island.', th: 'ไม่พบเกาะนี้'),
   'error.invalid_method': (en: 'Choose card or PromptPay.', th: 'เลือกบัตรหรือพร้อมเพย์'),
   'error.previous_checkout_open': (en: 'Another payment page for this booking is still open. Finish or close it, then try again.', th: 'ยังมีหน้าจ่ายเงินของการจองนี้เปิดอยู่ จ่ายให้เสร็จหรือปิดหน้านั้นก่อน แล้วลองใหม่'),
+  'error.owner_only': (en: 'Open the link from your WhatsApp or email (or sign in) to change how you pay.', th: 'เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณ (หรือเข้าสู่ระบบ) เพื่อเปลี่ยนวิธีชำระเงิน'),
+  'error.pay_in_progress': (en: 'Your payment page is being prepared — try again in a few seconds.', th: 'กำลังเตรียมหน้าชำระเงิน ลองอีกครั้งในอีกสักครู่'),
+  'guarantee.name': (en: 'Seamless Arrival Guarantee', th: 'การันตีถึงเกาะ'),
+  'error.consent_required': (en: 'Please tick the box so we can contact you.', th: 'กรุณาติ๊กยินยอมเพื่อให้เราติดต่อกลับได้'),
+  'error.contact_required': (en: 'Add an email or phone number.', th: 'กรอกอีเมลหรือเบอร์โทร'),
+  'error.route_is_live': (en: 'This island is already open — you can book now.', th: 'เกาะนี้เปิดจองแล้ว จองได้เลย'),
+  'error.waitlist_closed': (en: 'The waitlist for this island is closed.', th: 'ปิดรับลงชื่อรอของเกาะนี้แล้ว'),
 };
 
 /// Text for a key; [thai] picks the language. Unknown keys return the key.

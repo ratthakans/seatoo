@@ -12,18 +12,20 @@ import { expect, test } from "@playwright/test";
  * cart there is no bookable cart item left (BOOKABLE_SLUGS has no override in the test DB). Bring it back once a
  * stay or sea trip is signed.
  */
-test("R-1: /transfers and the transfer PDP send guests to /book, never the cart", async ({ page }) => {
+test("R-1: /transfers (now the Koh Lipe trips) and the transfer PDP send guests to /book, never the cart", async ({ page }) => {
   await page.goto("/transfers");
-  await expect(page.getByText(/ค้นหาตั๋วรถ–เรือ|Point-to-Point Transfer Search/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /เพิ่มลงตะกร้า|Add to Cart/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /เที่ยวเดียว|One-way/ })).toHaveCount(0);
-  const bookLink = page.getByTestId("transfer-book-link");
+  await expect(page).toHaveURL(/\/islands\/lipe(#trips)?$/);
+  const trips = page.locator("#trips");
+  await expect(trips).toBeVisible();
+  await expect(trips.getByRole("button", { name: /เพิ่มลงตะกร้า|Add to Cart/ })).toHaveCount(0);
+  const bookLink = trips.getByTestId("island-trip-book");
   await expect(bookLink).toHaveCount(1);
-  await expect(bookLink).toHaveAttribute("href", /^\/book\?date=\d{4}-\d{2}-\d{2}&pax=2$/);
+  await expect(bookLink).toHaveAttribute("href", "/book?island=lipe");
 
-  // Transfer PDP: display currency still works; the only CTA is the /book link
+  // Transfer PDP: display currency still works (phone: it lives in the ☰ menu); the only CTA is the /book link
   await page.goto("/item/hdy-lipe-roundtrip");
-  const currencySelect = page.getByLabel(/สกุลเงินที่แสดง|Display currency/);
+  await page.getByRole("button", { name: /^(เมนู|Menu)$/ }).click();
+  const currencySelect = page.locator("#currency-mobile");
   await currencySelect.selectOption("USD");
   await expect(page.locator("main")).toContainText("≈ $");
   await currencySelect.selectOption("THB");
@@ -77,8 +79,8 @@ test("v10.1 Resort iCal Room Sync feed is valid RFC 5545", async ({ request }) =
   expect(icalText).toContain("END:VCALENDAR");
 });
 
-test("GL-2: /explore snorkel card is enquire-only (WhatsApp, no add-to-cart, no stars)", async ({ page }) => {
-  await page.goto("/explore?kind=activity");
+test("GL-2: the Koh Lipe page's snorkel card is enquire-only (WhatsApp, no add-to-cart, no stars)", async ({ page }) => {
+  await page.goto("/islands/lipe");
   const card = page.locator('[data-catalog-card="lipe-4-island-inner-snorkel"]');
   await expect(card).toBeVisible();
   const wa = card.getByTestId("enquire-whatsapp");
@@ -112,6 +114,21 @@ test("GL-2: an old cart with a sea trip flags it, keeps it out of the payment an
   await expect(page.getByTestId("cart-not-bookable")).toHaveCount(0);
 });
 
+test("A2: a hidden (unsigned) stay in an old cart shows 'no longer available' with no name or price", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "seatoo_trip_cart_v1",
+      JSON.stringify([{ id: "old-stay", itemSlug: "stay-idyllic-concept", optionId: "x", date: "2030-01-16", pax: 2 }]),
+    );
+  });
+  await page.goto("/cart");
+  const notice = page.getByTestId("cart-not-bookable");
+  await expect(notice).toBeVisible();
+  await expect(notice.getByTestId("cart-stale-line")).toContainText("ไม่มีให้จองแล้ว");
+  await expect(notice).not.toContainText(/Idyllic|stay-idyllic-concept|฿/i);
+  await expect(notice.getByTestId("enquire-whatsapp")).toBeVisible();
+});
+
 test("GL-2: the orders API refuses a non-bookable item with 409", async ({ request }) => {
   const res = await request.post("/api/v1/orders", {
     data: {
@@ -131,14 +148,13 @@ test("R-10: /r/[resort] doesn't present an unsigned resort as a partner — it s
   await expect(page.getByText(/แขกของ|For guests of|กิจกรรมแนะนำระหว่างพักที่|SEA EXPERIENCES FROM/)).toHaveCount(0);
 });
 
-test("R-24: unsigned stays are hidden — /explore has no stay tab or card and the stay page is a 404", async ({ page }) => {
-  // `?kind=stay` with no signed stay falls back to "All" — never an empty page.
-  await page.goto("/explore?kind=stay");
+test("R-24: unsigned stays are hidden — the Koh Lipe page lists no stay and the stay page is a 404", async ({ page }) => {
+  // /explore?kind=stay now redirects to /islands — the island page shows trips, never an unsigned stay.
+  await page.goto("/islands/lipe");
   await expect(page.locator("[data-catalog-card]").first()).toBeVisible();
   await expect(page.locator("main a[data-stay-card]")).toHaveCount(0);
   await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
   await expect(page.locator('main a[href^="/item/stay-"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^ที่พักติดหาด|^Stays/ })).toHaveCount(0);
 
   const res = await page.goto("/item/stay-idyllic-concept");
   expect(res?.status()).toBe(404);
@@ -146,7 +162,7 @@ test("R-24: unsigned stays are hidden — /explore has no stay tab or card and t
 });
 
 test("R-24: an unsigned sea trip shows no price, no confirmation time and no guide ratio", async ({ page }) => {
-  await page.goto("/explore?kind=activity");
+  await page.goto("/islands/lipe");
   const card = page.locator('[data-catalog-card="lipe-scuba-discover-fun-dive"]');
   await expect(card).toBeVisible();
   await expect(card).not.toContainText("฿");
@@ -165,16 +181,16 @@ test("R-24: an unsigned sea trip shows no price, no confirmation time and no gui
   await expect(main).not.toContainText(/\b\d:1\b|Confirm in 2 h|ยืนยันใน 2 ชม/);
 });
 
-test("R-9: home hero and /explore header lead with the transfer and make no unbacked claims", async ({ page }) => {
+test("R-9: home hero and the Koh Lipe hero make no unbacked claims", async ({ page }) => {
   for (const [path, id] of [
     ["/", "home-hero"],
-    ["/explore", "explore-head"],
+    ["/islands/lipe", "island-hero"],
   ] as const) {
     await page.goto(path);
-    const main = page.getByTestId(id);
-    await expect(main, path).toContainText(/หาดใหญ่.*ปากบารา.*เกาะหลีเป๊ะ|Hat Yai.*Pak Bara.*Koh Lipe/);
-    await expect(main, path).not.toContainText(
-      /VIP|Fast-Track|skip the line|Best seller|ยอดนิยม|Vetted|vetted|one cart, one checkout|UNIFIED TRIP CART|Maldives|verified driver|LIVE FLIGHT TRACKING|Arrival Sync|\+\d+ pts/,
+    const hero = page.getByTestId(id);
+    await expect(hero, path).toContainText(/เกาะหลีเป๊ะ|Koh Lipe/);
+    await expect(hero, path).not.toContainText(
+      /VIP|Fast-Track|skip the line|Best seller|ยอดนิยม|Vetted|vetted|one cart, one checkout|UNIFIED TRIP CART|Maldives|verified driver|LIVE FLIGHT TRACKING|Arrival Sync|\+\d+ pts|cashless|ไร้เงินสด|100%/,
     );
   }
 });

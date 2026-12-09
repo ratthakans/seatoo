@@ -36,6 +36,31 @@ describe("Master Edition v8.0 Auto-Ops", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("A2: 'can't find my driver' works with the code alone on the trip day; met_driver still needs proof", async () => {
+    const b = await createPaidBooking();
+    const help = await autoOps.recordGuestGateFeedback(b.code, "needs_help", {});
+    expect(help.owner).toBe(false);
+    expect((await bookings.getBooking(b.code))!.telemetry?.guestNeedsHelpAt).toBeTruthy();
+    await expect(autoOps.recordGuestGateFeedback(b.code, "met_driver", {})).rejects.toThrow("phone_mismatch");
+    expect((await autoOps.recordGuestGateFeedback(b.code, "met_driver", { phone: "+66 81 234 5678" })).owner).toBe(true);
+  });
+
+  it("A2: paid too late for today's van → not confirmed, refund flagged", async () => {
+    const b = await bookings.createConciergeBooking({
+      flightCode: "FD3102",
+      date: db.today(),
+      returnDate: "2027-01-10",
+      contact: { name: "Late Payer", phone: "0899999999" },
+      passengers: [{ fullName: "Late Payer", idNumber: "P5555555", nationality: "INTL" }],
+      pdpaAccepted: true,
+    });
+    vi.setSystemTime(new Date("2026-12-09T06:20:00+07:00")); // FD3102 lands 08:05 → under 2 h
+    const paid = (await bookings.markBookingPaid(b.code, "card", "pi_late"))!;
+    expect(paid.status).toBe("cancelled");
+    expect(paid.cancelReason).toBe("too_late_today");
+    expect(paid.payment).toMatchObject({ lateRefundRequired: true, refundReason: "too_late_today" });
+  });
+
   it("assigns Gate 4 Auto-Dispatch, verifies driver magic link, and captures route telemetry", async () => {
     const b = await createPaidBooking();
     const { booking, magicToken } = await autoOps.assignDispatch(

@@ -1,3 +1,4 @@
+import { label } from "@seatoo/design-tokens";
 import { CONCIERGE, RETURN_REMINDER_HOURS } from "@seatoo/domain/concierge";
 import { OVERNIGHT_CAP_PER_ROOM } from "@seatoo/domain/guarantee";
 import type { LText } from "@seatoo/domain/types";
@@ -36,7 +37,7 @@ export const HOME_FAQS: FaqItem[] = [
   {
     q: { th: "ถ้าเที่ยวบินลงหาดใหญ่ดีเลย์ จะตกเรือไหม?", en: "What if my flight into Hat Yai is delayed?" },
     a: {
-      th: `ถ้าเที่ยวบินเข้าเงื่อนไข (ลงจอดตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง) แล้วล่าช้าจนตกเรือ เราเลื่อนรถ–เรือรอบถัดไปให้ฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (ไม่เกิน ฿${cap}/ห้อง) ดูรายละเอียดที่หน้า Seamless Arrival Guarantee`,
+      th: `ถ้าเที่ยวบินเข้าเงื่อนไข (ลงจอดตามตารางไม่เกินเวลาตัดรับที่แสดงตอนจอง) แล้วล่าช้าจนตกเรือ เราเลื่อนรถ–เรือรอบถัดไปให้ฟรี หรือจัดเรือเช้าวันถัดไปพร้อมที่พักพาร์ทเนอร์ใกล้ท่าเรือ 1 คืน (ไม่เกิน ฿${cap}/ห้อง) ดูรายละเอียดที่หน้า${label("guarantee.name", "th")}`,
       en: `If your flight is eligible (scheduled to land by the connection cutoff shown at booking) and a delay makes you miss the boat, we rebook you on the next van and boat free — or the next-morning boat plus one night at a partner stay near the pier (up to ฿${cap}/room). See the Seamless Arrival Guarantee page.`,
     },
   },
@@ -68,4 +69,23 @@ export const HOME_FAQS: FaqItem[] = [
       en: `We confirm your pickup time on WhatsApp ${RETURN_REMINDER_HOURS} hours ahead, then bring you from the island back to Hat Yai airport: our van meets your boat at Pak Bara, and the team updates you on WhatsApp.`,
     },
   },
+];
+
+/** W-3: the five questions on the home page (the FAQPage JSON-LD on home uses the same five). */
+const OTHER_ISLANDS: FaqItem = {
+  q: { th: "ไปเกาะอื่นได้ไหม?", en: "Can I book other islands?" },
+  a: {
+    th: "วันนี้เปิดจองเส้นทางหาดใหญ่ → เกาะหลีเป๊ะ เกาะอื่นยังไม่เปิดจอง ลงชื่อที่หน้าเกาะนั้นไว้ แล้วเราจะแจ้งคุณเมื่อเปิด",
+    en: "Today you can book Hat Yai → Koh Lipe. Other islands aren't open yet — leave your contact on the island's page and we'll tell you when it opens.",
+  },
+};
+
+const byEn = (en: string) => HOME_FAQS.find((f) => f.q.en === en)!;
+
+export const HOME_FAQ_SHORT: FaqItem[] = [
+  HOME_FAQS[0],
+  byEn("What if my flight into Hat Yai is delayed?"),
+  byEn("What if sailings are cancelled for weather?"),
+  byEn("Do you sell flights or hotel rooms?"),
+  OTHER_ISLANDS,
 ];

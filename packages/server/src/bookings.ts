@@ -20,7 +20,7 @@ import {
 import { findPartner, findStay } from "@seatoo/domain/catalog";
 import { FLIGHTS, isReturnBoat } from "@seatoo/domain/schedule";
 import { canonicalPhone } from "@seatoo/domain/phone";
-import { ownsBooking, type GuestProof } from "./guest-access";
+import { guestKey, ownsBooking, type GuestProof } from "./guest-access";
 import { quoteConcierge } from "./quote";
 import {
   canTransition,
@@ -275,6 +275,7 @@ export function attachCharge(bookingCode: string, method: "card" | "promptpay", 
  */
 export async function markBookingPaid(bookingCode: string, method: "card" | "promptpay", chargeId?: string, payerEmail?: string) {
   let duplicate = false;
+  let tooLateAtPay = false;
   const { b, confirmedNow } = await mutateDb((db) => {
     expireIn(db);
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
@@ -293,7 +294,16 @@ export async function markBookingPaid(bookingCode: string, method: "card" | "pro
     const paid = { method, chargeId: chargeId ?? b.payment?.chargeId, paidAt: nowIso() };
     if (late && seatsLeftOnFlight(bookedPaxIn(db, b.date, b.flight.code, b.code)) < b.quote.pax) {
       // paid after the hold lapsed and the seats are gone: keep it cancelled and flag the refund for ops
-      b.payment = { ...paid, lateRefundRequired: true };
+      b.payment = { ...paid, lateRefundRequired: true, refundReason: "late_paid" };
+      return { b, confirmedNow: false };
+    }
+    // A2 (R-21 at payment): paid so late that today's van can't be arranged any more → don't confirm, refund
+    if (b.date === today() && tooLateToday(b.date, today(), bangkokNowHHMM(), b.flight.scheduledArrival, sameDayLeadMin())) {
+      b.payment = { ...paid, lateRefundRequired: true, refundReason: "too_late_today" };
+      b.status = "cancelled";
+      b.cancelReason = "too_late_today";
+      b.holdExpiresAt = undefined;
+      tooLateAtPay = true;
       return { b, confirmedNow: false };
     }
     b.status = "confirmed";
@@ -305,9 +315,16 @@ export async function markBookingPaid(bookingCode: string, method: "card" | "pro
   });
   if (b && duplicate)
     pushLine(process.env.OPS_LINE_TO, `[SEATOO] ${b.code} ถูกจ่ายซ้ำ (${method}) — คืนเงินรายการที่ 2 ใน Backoffice`).catch(() => {});
+  if (b && tooLateAtPay)
+    pushLine(
+      process.env.OPS_LINE_TO,
+      `[SEATOO] ${b.code} จ่ายแล้วแต่ไม่ทันจัดรถวันนี้ (ไฟลท์ ${b.flight.code} ${b.flight.scheduledArrival}) — โทรหาแขก + คืนเงินใน Backoffice`,
+    ).catch(() => {});
   if (!b || !confirmedNow) return b;
   const to = b.contact.whatsapp || b.contact.phone;
-  sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat]).catch(() => {});
+  sendWhatsAppTemplate(to, "booking_confirmed", [b.contact.name, b.code, b.flight.code, b.boat, `${b.code}?k=${guestKey(b.code)}`]).catch(
+    () => {},
+  );
   if (b.contact.email) {
     const mail = bookingConfirmedEmail(b, process.env.NEXT_PUBLIC_APP_URL || "https://seatoo.co");
     await sendBookingEmail(b.contact.email, mail.subject, mail.html).catch(() => {});

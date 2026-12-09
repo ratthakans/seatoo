@@ -274,8 +274,8 @@ export const strings = {
     "th": "ไม่พบข้อมูล"
   },
   "error.rate_limited": {
-    "en": "Too many tries. Wait a moment and try again.",
-    "th": "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่"
+    "en": "Too many tries from this network. Open the link from your WhatsApp or email, or try again in an hour.",
+    "th": "ลองบ่อยเกินไปจากเครือข่ายนี้ เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณ หรือลองใหม่ในอีก 1 ชั่วโมง"
   },
   "error.server_error": {
     "en": "Something went wrong on our side. Try again.",
@@ -586,11 +586,11 @@ export const strings = {
     "th": "ลิงก์คนขับไม่ถูกต้องหรือหมดอายุแล้ว"
   },
   "route.live": {
-    "en": "Live",
-    "th": "เปิดจอง"
+    "en": "Bookable",
+    "th": "จองได้"
   },
   "route.soon": {
-    "en": "Soon",
+    "en": "Coming soon",
     "th": "เร็วๆ นี้"
   },
   "route.info": {
@@ -656,6 +656,34 @@ export const strings = {
   "error.previous_checkout_open": {
     "en": "Another payment page for this booking is still open. Finish or close it, then try again.",
     "th": "ยังมีหน้าจ่ายเงินของการจองนี้เปิดอยู่ จ่ายให้เสร็จหรือปิดหน้านั้นก่อน แล้วลองใหม่"
+  },
+  "error.owner_only": {
+    "en": "Open the link from your WhatsApp or email (or sign in) to change how you pay.",
+    "th": "เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณ (หรือเข้าสู่ระบบ) เพื่อเปลี่ยนวิธีชำระเงิน"
+  },
+  "error.pay_in_progress": {
+    "en": "Your payment page is being prepared — try again in a few seconds.",
+    "th": "กำลังเตรียมหน้าชำระเงิน ลองอีกครั้งในอีกสักครู่"
+  },
+  "guarantee.name": {
+    "en": "Seamless Arrival Guarantee",
+    "th": "การันตีถึงเกาะ"
+  },
+  "error.consent_required": {
+    "en": "Please tick the box so we can contact you.",
+    "th": "กรุณาติ๊กยินยอมเพื่อให้เราติดต่อกลับได้"
+  },
+  "error.contact_required": {
+    "en": "Add an email or phone number.",
+    "th": "กรอกอีเมลหรือเบอร์โทร"
+  },
+  "error.route_is_live": {
+    "en": "This island is already open — you can book now.",
+    "th": "เกาะนี้เปิดจองแล้ว จองได้เลย"
+  },
+  "error.waitlist_closed": {
+    "en": "The waitlist for this island is closed.",
+    "th": "ปิดรับลงชื่อรอของเกาะนี้แล้ว"
   }
 } as const;
 export type StringKey = keyof typeof strings;

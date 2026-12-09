@@ -12,7 +12,7 @@ export function GuaranteeNote() {
   return (
     <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
       <h2 className="flex items-center gap-2 font-semibold text-slate-900">
-        <ShieldCheck className="h-4 w-4 text-emerald-600" /> Seamless Arrival Guarantee
+        <ShieldCheck className="h-4 w-4 text-emerald-600" /> {t("การันตีถึงเกาะ", "Seamless Arrival Guarantee")}
       </h2>
       <p>
         {t(
@@ -26,7 +26,7 @@ export function GuaranteeNote() {
       </p>
       <p className="text-xs text-slate-500">
         {t(
-          "เป็นบริการทดแทน (in-kind) ที่รวมอยู่ในราคา ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย กรณีเหตุสุดวิสัยหรือประกาศงดเดินเรือ เราเลื่อนรอบรถ–เรือให้ฟรี แต่ผู้เดินทางชำระค่าที่พักเอง",
+          "เป็นบริการทดแทนที่รวมอยู่ในราคา ไม่ใช่ประกันภัย และไม่มีการจ่ายเงินสดชดเชย กรณีเหตุสุดวิสัยหรือประกาศงดเดินเรือ เราเลื่อนรอบรถ–เรือให้ฟรี แต่ผู้เดินทางชำระค่าที่พักเอง",
           "It is an in-kind service included in the price — not insurance, and there is no cash compensation. In force majeure (e.g. boats suspended by the authorities) we rebook the van and boat for free, but guests pay for their own accommodation.",
         )}{" "}
         <Link href="/terms" className="font-medium text-brand-800 underline">

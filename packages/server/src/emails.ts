@@ -44,8 +44,8 @@ ${row("ผู้โดยสาร", "Passengers", esc(b.quote.pax))}
 ${row("ชำระแล้ว", "Paid", baht(b.quote.total))}
 </table>
 <a href="${esc(link)}" style="display:block;margin:20px 0;padding:14px;border-radius:12px;background:#0ea5a4;color:#fff;text-align:center;text-decoration:none;font-weight:600">ดูตั๋ว + QR · View ticket &amp; QR</a>
-<p style="font-size:14px;margin:0 0 8px"><b>เมื่อลงเครื่อง</b> เจ้าหน้าที่ SEATOO รอที่ทางออกผู้โดยสารขาเข้า แสดง QR ในหน้าตั๋ว<br>
-<b>When you land</b>, a SEATOO Host meets you at arrivals — show the QR on your ticket.</p>
+<p style="font-size:14px;margin:0 0 8px"><b>เมื่อลงเครื่อง</b> ไปที่รถตู้ SEATOO ที่ Gate 4 ทีม SEATOO ส่งชื่อคนขับและทะเบียนรถทาง WhatsApp · ที่ท่าเรือปากบารา SEATOO Host รอที่ Counter B แสดง QR ในหน้าตั๋ว<br>
+<b>When you land</b>, go to the SEATOO van at Gate 4 — we send the driver's name and plate on WhatsApp. At Pak Bara pier our SEATOO Host meets you at Counter B. Show the QR on your ticket.</p>
 <p style="font-size:14px;margin:0 0 8px">ค่าอุทยานจ่ายหน้างาน ${baht(b.quote.parkFeeDueOnSite)} (ไม่รวมในราคา)<br>
 National park fee paid on site: ${baht(b.quote.parkFeeDueOnSite)} (not included).</p>
 <p style="font-size:14px;margin:0">ไฟลท์ดีเลย์ไม่ต้องกังวล เราติดตามให้ และดูแลตาม Arrival Guarantee<br>

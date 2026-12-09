@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createConciergeBooking, type CreateBookingInput } from "@seatoo/server/bookings";
 import { apiError, readJson, requestUser } from "@/lib/api";
-import { guestKey } from "@seatoo/server/guest-access";
+import { guestKey, guestSecret } from "@seatoo/server/guest-access";
 import { publicBooking } from "./serialize";
 
 /**
@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
   if (!body) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   const idempotencyKey = req.headers.get("idempotency-key")?.trim() || body.idempotencyKey;
   try {
+    guestSecret(); // A2: no secret → fail before any seat is held
     const booking = await createConciergeBooking({ ...body, idempotencyKey, userId: (await requestUser(req))?.id });
     return NextResponse.json({ booking: publicBooking(booking), guestKey: guestKey(booking.code) }, { status: 201 });
   } catch (e) {

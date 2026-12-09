@@ -94,7 +94,7 @@ export function EligibilityResult({
     <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
       <p className="flex items-center gap-2 font-semibold">
         <CheckCircle2 className="h-4 w-4 shrink-0" />
-        {t(`${e.flightCode} เข้าเงื่อนไข Seamless Arrival Guarantee`, `${e.flightCode} is covered by the Seamless Arrival Guarantee`)}
+        {t(`${e.flightCode} เข้าเงื่อนไขการันตีถึงเกาะ`, `${e.flightCode} is covered by the Seamless Arrival Guarantee`)}
       </p>
       <dl className="grid grid-cols-3 gap-2 text-center">
         <Stat icon={<Plane className="h-4 w-4" />} label={t("ลงหาดใหญ่", "Lands HDY")} value={e.scheduledArrival ?? "—"} />

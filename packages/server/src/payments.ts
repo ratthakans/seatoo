@@ -122,6 +122,9 @@ export async function reuseOrCreateCheckout(
 ): Promise<CheckoutResult> {
   if (opts.existingSessionId && SESSION_ID.test(opts.existingSessionId)) {
     const existing = await retrieveCheckout(opts.existingSessionId);
+    // A2: Stripe didn't answer — we can't tell whether the old page is still payable, so don't open another
+    if (!existing)
+      return { provider: "stripe", sessionId: null, status: "failed", checkoutUrl: null, failureMessage: "previous_checkout_open" };
     if (existing) {
       if (existing.status === "successful") {
         return {
@@ -158,7 +161,7 @@ export async function reuseOrCreateCheckout(
               paymentIntentId: again.paymentIntentId,
               email: again.email,
             };
-          if (again?.status === "pending")
+          if (!again || again.status === "pending")
             return { provider: "stripe", sessionId: null, status: "failed", checkoutUrl: null, failureMessage: "previous_checkout_open" };
         }
       }

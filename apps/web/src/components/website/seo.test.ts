@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { JOURNAL_ARTICLES } from "@seatoo/domain/journal";
+import { ROUTES } from "@seatoo/domain/routes";
 import { DISALLOW, STATIC_PATHS, robots, siteUrl, sitemap } from "./seo";
 
 const APP = join(__dirname, "../../app");
@@ -50,6 +51,12 @@ describe("sitemap", () => {
     for (const p of STATIC_PATHS) expect(paths).toContain(p);
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.every((u) => u.startsWith("https://example.test"))).toBe(true);
+  });
+
+  it("W-2: lists /islands and every island page from routes.ts", () => {
+    expect(paths).toContain("/islands");
+    for (const r of ROUTES) expect(paths).toContain(`/islands/${r.id}`);
+    expect(noindex(join(APP, "(website)/islands/[island]/page.tsx"))).toBe(false);
   });
 
   it("lists no noindex page", () => {

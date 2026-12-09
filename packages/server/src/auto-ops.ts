@@ -353,12 +353,18 @@ export async function recordGuestGateFeedback(
   bookingCode: string,
   feedback: "met_driver" | "needs_help",
   proof: GuestProof,
-): Promise<{ booking: ConciergeBooking; opsNotified: boolean; alreadyAlerted: boolean }> {
+): Promise<{ booking: ConciergeBooking; opsNotified: boolean; alreadyAlerted: boolean; owner: boolean }> {
   if (feedback !== "met_driver" && feedback !== "needs_help") throw new BookingError("invalid_dispatch_event");
+  let owner = false;
   const { booking, shouldPush, alreadyAlerted } = await mutateDb((db) => {
     const b = db.bookings.find((x) => x.code === bookingCode.toUpperCase());
     if (!b) throw new BookingError("not_found", 404);
-    if (!ownsBooking(b, proof)) throw new BookingError("phone_mismatch", 403);
+    owner = ownsBooking(b, proof);
+    // A2: "can't find my driver" at Gate 4 must work with the code alone (QR on the phone, no key, typo in the phone).
+    // It only alerts ops, de-duplicated below — but only on the trip day (±1) for a paid booking.
+    const tripDay = Math.abs(Date.parse(`${b.date}T00:00:00+07:00`) - Date.parse(`${today()}T00:00:00+07:00`)) <= 86_400_000;
+    const codeOnlyHelp = feedback === "needs_help" && tripDay && b.status === "confirmed";
+    if (!owner && !codeOnlyHelp) throw new BookingError("phone_mismatch", 403);
     const now = nowIso();
     b.telemetry ??= {};
     if (feedback === "met_driver") {
@@ -379,7 +385,7 @@ export async function recordGuestGateFeedback(
     ).catch(() => ({ sent: false, provider: "error" }));
     opsNotified = res.sent;
   }
-  return { booking, opsNotified, alreadyAlerted };
+  return { booking, opsNotified, alreadyAlerted, owner };
 }
 
 // ---------------------------------------------------------------------------

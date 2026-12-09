@@ -323,13 +323,15 @@ export interface ConciergeBooking {
   /** While pending_payment: seats are released after this time (status → cancelled, reason payment_timeout). */
   holdExpiresAt?: string;
   /** `refunded`: ops refunded the full amount before the trip (P-20). */
-  cancelReason?: "payment_timeout" | "ops" | "refunded";
+  cancelReason?: "payment_timeout" | "ops" | "refunded" | "too_late_today";
   payment?: {
     method: "card" | "promptpay";
     chargeId?: string;
     paidAt?: string;
     /** Money arrived after the hold expired and the flight was already full: ops must refund. */
     lateRefundRequired?: boolean;
+    /** Why the refund is due (A2): paid after the hold and seats gone · paid too late for today's van. */
+    refundReason?: "late_paid" | "too_late_today";
     /** R-22: a second Checkout Session was paid for an already-paid booking — ops must refund it. */
     duplicateCharges?: { chargeId: string; method: "card" | "promptpay"; at: string }[];
     refund?: BookingRefund;
@@ -388,6 +390,17 @@ export interface PublicBookingRefund {
 export type PublicBooking = Omit<ConciergeBooking, "quote" | "payment" | "dispatch" | "automation"> & {
   quote: Omit<ConciergeQuote, "estimatedCost" | "estimatedContribution" | "resortCommission">;
   /** `refundDue` (R-22): money we must give back (paid after the hold lapsed, or paid twice) — tell the guest it is coming. */
-  payment?: { method: "card" | "promptpay"; paidAt?: string; refund?: PublicBookingRefund; refundDue?: boolean };
+  payment?: {
+    method: "card" | "promptpay";
+    paidAt?: string;
+    refund?: PublicBookingRefund;
+    refundDue?: boolean;
+    /** A2: `duplicate` = paid twice, trip still on · `late_paid` / `too_late_today` = trip cancelled, full refund. */
+    refundReason?: "duplicate" | "late_paid" | "too_late_today";
+    /** A2: what we will pay back, THB. */
+    refundDueThb?: number;
+  };
+  /** A2: seconds left to pay, from the server clock (don't trust the phone's clock). */
+  holdSecondsLeft?: number;
   dispatch?: PublicDispatch;
 };

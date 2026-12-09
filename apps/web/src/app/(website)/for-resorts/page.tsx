@@ -1,3 +1,4 @@
+import { label } from "@seatoo/design-tokens";
 import { BellRing, ClipboardCheck, Handshake, Link2, ShieldCheck, Star } from "lucide-react";
 import { getT } from "@/lib/session";
 import { SiteShell } from "@/components/shared/shell";
@@ -20,7 +21,7 @@ export default async function ForResortsPage() {
       icon: Star,
       title: t("ปกป้องคะแนนรีวิว", "Protect your review scores"),
       body: t(
-        "การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลด้วยรถตู้รับที่ Gate 4 + SEATOO Pier Host ที่ปากบารา + ค่าหางยาวหน้าโป๊ะรวมในราคา และ Seamless Arrival Guarantee",
+        `การเดินทางจากหาดใหญ่ไปหลีเป๊ะคือช่วงแรกของวันหยุดแขก ถ้าวุ่นวายหรือตกเรือ ความประทับใจแรกที่รีสอร์ตก็เสียไปด้วย SEATOO ดูแลด้วยรถตู้รับที่ Gate 4 + SEATOO Pier Host ที่ปากบารา + ค่าหางยาวหน้าโป๊ะรวมในราคา และ ${label("guarantee.name", "th")}`,
         "The Hat Yai-to-Lipe journey is the first part of your guest's holiday — if it goes wrong, their first impression of your resort goes with it. SEATOO runs the van from HDY Gate 4, a Pier Host at Pak Bara, the pontoon longtail included in the price, and the Seamless Arrival Guarantee.",
       ),
     },

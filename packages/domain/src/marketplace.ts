@@ -130,8 +130,8 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
       en: "Hat Yai Airport (HDY) ↔ Koh Lipe Seamless Round-Trip",
     },
     subtitle: {
-      th: "ตั๋วใบเดียวครบทุกต่อ · รับที่ Gate 4 · Pier Host ปากบารา · หางยาวไร้เงินสด",
-      en: "One ticket door to beach · HDY Gate 4 van · Pak Bara Host · Cashless longtail",
+      th: "ตั๋วใบเดียวครบทุกต่อ · รถตู้ Gate 4 · SEATOO Host ที่ท่าเรือปากบารา · รวมหางยาวถึงหาด",
+      en: "One ticket to the beach · Gate 4 van · SEATOO Host at Pak Bara · Longtail included",
     },
     summary: {
       th: "แพ็กเกจของ SEATOO เชื่อมไฟลท์เช้าหาดใหญ่ตรงถึงหน้าหาดรีสอร์ตบนเกาะหลีเป๊ะ พร้อม Seamless Arrival Guarantee (เที่ยวบินที่ร่วมโปรแกรม)",
@@ -148,7 +148,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     badges: [
       { th: "ยืนยันทันที", en: "Instant confirm" },
       { th: "รับประกันตกรอบเรือ", en: "Arrival Guarantee" },
-      { th: "จ่ายครั้งเดียว ไม่ต้องใช้เงินสดที่ท่าเรือ", en: "Pay once — no cash at the pier" },
+      { th: "จ่ายครั้งเดียว (ค่าอุทยานจ่ายที่ท่าเรือ)", en: "Pay once (park fee paid at the pier)" },
     ],
     highlights: [
       { th: "รถตู้รับที่ Gate 4 สนามบินหาดใหญ่ ตามเที่ยวบินของคุณ", en: "Van pickup at HDY Gate 4, matched to your flight" },
@@ -158,7 +158,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     included: [
       { th: "รถตู้ ไป–กลับ สนามบินหาดใหญ่ ↔ ท่าเรือปากบารา", en: "Round-trip van Hat Yai Airport ↔ Pak Bara Pier" },
       { th: "สปีดโบ๊ทไป–กลับ ปากบารา ↔ เกาะหลีเป๊ะ", en: "Round-trip speedboat Pak Bara ↔ Koh Lipe" },
-      { th: "ค่าเรือหางยาวรับ–ส่งหน้าหาด + ค่าท่าเรือปากบารา", en: "Cashless Koh Lipe longtail & Pak Bara pier fee" },
+      { th: "ค่าเรือหางยาวรับ–ส่งหน้าหาด + ค่าท่าเรือปากบารา", en: "Koh Lipe longtail to the beach & Pak Bara pier fee" },
       {
         th: "Seamless Arrival Guarantee (เลื่อนเรือ/ที่พักค้างคืนหากไฟลท์ดีเลย์)",
         en: "Seamless Arrival Guarantee (rebooking + overnight cover on flight delay)",
@@ -297,7 +297,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
     category: "boat",
     confirmation: "instant",
     title: {
-      th: "ตั๋วสปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ (+ หางยาวไร้เงินสด)",
+      th: "ตั๋วสปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ (+ หางยาวถึงหาด)",
       en: "Pak Bara Pier ↔ Koh Lipe Speedboat + Longtail",
     },
     subtitle: {
@@ -324,7 +324,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
         th: "เช็กอินกับ SEATOO Host ที่ Counter B",
         en: "Check in with the SEATOO Host at Pak Bara Counter B",
       },
-      { th: "รวมค่าเรือหางยาวจากโป๊ะส่งหน้าหาดเรียบร้อย ไม่ต้องพกเงินสด", en: "Pontoon longtail transfer to beach included — zero cash needed" },
+      { th: "รวมค่าเรือหางยาวจากโป๊ะส่งหน้าหาด", en: "Pontoon longtail transfer to the beach included" },
     ],
     included: [
       { th: "ตั๋วสปีดโบ๊ท ปากบารา ↔ เกาะหลีเป๊ะ", en: "Speedboat ticket Pak Bara ↔ Koh Lipe" },
@@ -421,7 +421,7 @@ const TRANSFER_ITEMS: CatalogDraft[] = [
         },
       },
     ],
-    meetingPoint: { th: "จุดเช็กอินหาดพัทยา เกาะหลีเป๊ะ (Bundhaya / จุด SEATOO)", en: "Pattaya Beach check-in desk, Koh Lipe" },
+    meetingPoint: { th: "จุดเช็กอินหาดพัทยา เกาะหลีเป๊ะ (จุดนัด SEATOO)", en: "Pattaya Beach check-in desk, Koh Lipe" },
     weatherPromise: WEATHER_PROMISE_SEA,
     cancellationPolicy: CANCEL_48H,
     options: [
@@ -728,7 +728,7 @@ const ACTIVITY_ITEMS: CatalogDraft[] = [
     unit: "boat",
     duration: { th: "3 ชม. · 15:30–18:30", en: "3 hours · 15:30–18:30" },
     badges: [
-      { th: "เรือส่วนตัว 100%", en: "100% Private" },
+      { th: "เรือส่วนตัว", en: "Private boat" },
       { th: "ยืนยันทันที", en: "Instant confirm" },
     ],
     highlights: [
@@ -972,6 +972,9 @@ export function guestCatalogView(item: CatalogItem): CatalogItem | null {
     priceOnRequest: true,
     priceFrom: 0,
     confirmation: "request",
+    // A2: no partner signed = no promises: no guarantee badge, no cancellation / weather refund terms
+    arrivalGuarantee: false,
+    cancellationPolicy: { th: "สอบถามเงื่อนไขทาง WhatsApp ก่อนจอง", en: "Ask us on WhatsApp for the terms before booking" },
     subtitle: dropPromises(item.subtitle),
     badges: item.badges.filter((b) => !isUnsignedPromise(b)),
     highlights: item.highlights.filter((h) => !isUnsignedPromise(h)),

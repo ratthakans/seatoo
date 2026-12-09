@@ -112,31 +112,26 @@ test("W-4/R-10: /r/[slug] redirects to /book and drops a bad ?flight / ?date", a
   await expect(page.locator('input[type="date"]')).not.toHaveValue("2001-01-01");
 });
 
-test("W-4/R-10: home page books the transfer or checks a flight — no resort partner links", async ({ page }) => {
+test("W-3/R-10: home leads to the islands — no resort partner links", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/^SEATOO — /);
   await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
-  await expect(page.locator('main a[href="/planner"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="/islands/lipe"]').first()).toBeVisible();
 });
 
-test("W-5/W-6/R-10: home booking bar submits to /book with flight, date and travellers", async ({ page }) => {
+test("W-3: home hero picker — Koh Lipe + date goes to /book, a coming-soon island to its page", async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   await page.goto("/");
-  const bar = page.getByRole("form", { name: "จองรถ–เรือไปเกาะหลีเป๊ะ" });
-  await expect(bar.getByTestId("bar-route")).toContainText("หาดใหญ่ (HDY) → ปากบารา → เกาะหลีเป๊ะ");
-  await expect(bar.locator("select#bar-resort")).toHaveCount(0);
-  await bar.getByLabel("เที่ยวบินขาเข้า HDY").fill("fd3102");
-  await bar.getByLabel("วันที่ลงจอด").fill(date);
-  await bar.getByLabel("ผู้เดินทาง").selectOption("3");
-  await expect(bar).toContainText("฿10,200");
-  await bar.getByRole("button", { name: "จองเลย" }).click();
+  const form = page.getByRole("form", { name: "เลือกเกาะและวันเดินทาง" });
+  await expect(form.getByLabel("เกาะ")).toHaveValue("lipe");
+  await form.getByLabel("วันที่ลงเครื่อง").fill(date);
+  await form.getByRole("button", { name: /ดูการเดินทาง/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/book\\?island=lipe&date=${date}$`));
 
-  // W-6: travellers are carried too, and /book starts its counter there.
-  await expect(page).toHaveURL(new RegExp(`/book\\?flight=FD3102&date=${date}&pax=3$`));
-  await expect(page.getByPlaceholder("FD3102")).toHaveValue("FD3102");
-  await expect(page.locator('input[type="date"]')).toHaveValue(date);
-  await expect(page.getByText("฿3,400 × 3 ท่าน")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("฿10,200", { exact: true })).toBeVisible();
+  await page.goto("/");
+  await form.getByLabel("เกาะ").selectOption("tao");
+  await form.getByRole("button", { name: /ดูเกาะนี้/ }).click();
+  await expect(page).toHaveURL(/\/islands\/tao$/);
 });
 
 test("W-6/R-10: an old /r/[slug]?pax=4 link lands on /book at 4 travellers and the matching total", async ({ page }) => {
@@ -156,12 +151,14 @@ test("W-6: a bad ?pax= starts at 2 travellers", async ({ page }) => {
   await expect(page.getByText("฿6,800", { exact: true })).toBeVisible();
 });
 
-test("R-10: home shows no partner-resort cards and no borrowed photo for Pak Bara", async ({ page }) => {
+test("R-10: home shows no partner-resort cards, and an island photo only on its own island card", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("main a[data-resort-card]")).toHaveCount(0);
   await expect(page.locator('main a[href^="/r/"]')).toHaveCount(0);
-  // dest-koh-kood.jpg is Koh Kood — it must not stand in for Pak Bara pier.
-  await expect(page.locator('main img[src="/images/dest-koh-kood.jpg"]')).toHaveCount(0);
+  // dest-koh-kood.jpg is Koh Kood — only the Koh Kood card may show it.
+  const kood = page.locator('main img[src="/images/dest-koh-kood.jpg"]');
+  await expect(kood).toHaveCount(1);
+  await expect(page.locator('[data-testid="island-card"][data-island="kood"] img[src="/images/dest-koh-kood.jpg"]')).toHaveCount(1);
 });
 
 test("R-6: /order/<unknown> is a 404", async ({ page }) => {
@@ -215,18 +212,17 @@ test("D-1: home hero image loads eagerly (above the fold)", async ({ page }) => 
 });
 
 test("L-4: an info-only island (Koh Chang) shows travel info, no waitlist; a soon island keeps the waitlist", async ({ page }) => {
-  await page.goto("/explore?route=chang");
-  const preview = page.getByTestId("island-preview");
-  await expect(preview).toHaveAttribute("data-status", "info");
-  await expect(page.getByTestId("island-status-badge")).toHaveText(/ข้อมูลการเดินทาง|Travel info/);
-  await expect(preview).toContainText(/เกาะช้าง|Koh Chang/);
+  await page.goto("/islands/chang");
+  const box = page.getByTestId("island-booking-box");
+  await expect(box).toHaveAttribute("data-status", "info");
+  await expect(box.getByTestId("status-badge")).toHaveText(/ข้อมูลการเดินทาง|Travel info/);
+  await expect(page.locator("h1")).toContainText(/เกาะช้าง|Koh Chang/);
   await expect(page.getByTestId("island-waitlist")).toHaveCount(0);
-  await expect(preview).not.toContainText(/เร็วๆ นี้|Coming soon/);
-  await expect(preview.locator('img[src="/images/dest-koh-kood.jpg"]')).toHaveCount(0);
+  await expect(box.locator("a, button")).toHaveCount(0);
+  await expect(page.locator('main img[src="/images/dest-koh-kood.jpg"]')).toHaveCount(0);
 
-  await page.goto("/explore?route=tao");
-  await expect(page.getByTestId("island-preview")).toHaveAttribute("data-status", "soon");
-  await expect(page.getByTestId("island-status-badge")).toHaveText(/เร็วๆ นี้|Soon/);
+  await page.goto("/islands/tao");
+  await expect(page.getByTestId("island-booking-box")).toHaveAttribute("data-status", "soon");
   await expect(page.getByTestId("island-waitlist")).toBeVisible();
 });
 
@@ -294,8 +290,8 @@ test("W-13: room details explain the actual arrival contact in Thai and English"
   const origin = baseURL ?? "http://127.0.0.1:3200";
 
   for (const sample of [
-    { lang: "th", path: "/book", hint: /ทีม SEATOO Ops ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ/ },
-    { lang: "en", path: "/book", hint: /The SEATOO Ops team uses this information to coordinate your arrival/ },
+    { lang: "th", path: "/book", hint: /ทีม SEATOO ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ/ },
+    { lang: "en", path: "/book", hint: /The SEATOO team uses this information to coordinate your arrival/ },
   ]) {
     await page.context().addCookies([{ name: "lang", value: sample.lang, url: origin }]);
     await page.goto(`${sample.path}${query}`);

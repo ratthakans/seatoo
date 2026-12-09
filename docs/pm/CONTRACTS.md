@@ -207,3 +207,16 @@
 - **R-22** Switching card ↔ PromptPay closes the old Stripe page first (if it can't be closed → `failureMessage: "previous_checkout_open"`) · a second payment on an already-paid booking is recorded in `payment.duplicateCharges` + LINE alert to ops · guests see `payment.refundDue`
 - **R-23** web `/book` and the app send `Idempotency-Key` (one per booking form)
 - **R-24** Catalog (API + `listCatalog()` + `findGuestCatalogItem()`): unsigned stays are hidden (404) · other unsigned items get `priceOnRequest: true`, price 0, `confirmation: "request"` → show "Ask on WhatsApp" with no price, no confirmation time and no partner name · Backoffice uses `listCatalog({ includeUnsigned: true })`
+
+### Wave A2 (review fixes, 9 Dec 2026)
+
+- **WhatsApp `booking_confirmed`**: new param `{{5}}` = `CODE?k=KEY` → ticket link opens the full view. Template must be re-submitted to Meta (GO-LIVE §2).
+- **Proof first**: GET `/bookings/{code}`, return-boat, gate-feedback and `/pay` never answer `rate_limited` to a caller with the key / sign-in. Only unknown codes count per IP (30/h). A wrong typed phone counts **per booking** (5/h → 429).
+- **Phone proof**: Thai rules as login, plus foreign numbers match on the last 9 digits. Masked phone shows 2 digits (`•••• 78`).
+- **`needs_help`** ("can't find my driver") works with the code alone on the trip day ±1 for a confirmed booking. `met_driver` and return-boat still need proof. Response `booking` is masked unless the caller proved ownership.
+- **Public (masked) view** drops `source.resortSlug`, driver name/photo/plate (dispatch keeps `status`, `vanTime`, `pickupPoint`), staff names in `checkIn`/`returnConfirmed`, `returnReminder`, `telemetry`.
+- **`/pay`**: 403 `owner_only` (switch method without proof), 409 `pay_in_progress`, 429. If Stripe can't confirm the old page is closed → `previous_checkout_open` (never a second page).
+- **Paid too late for today** (R-21 at payment): booking `cancelled` + `cancelReason: too_late_today`, `payment.refundReason: too_late_today`, LINE to ops.
+- **PublicBooking.payment** gains `refundReason` + `refundDueThb`; booking gains `holdSecondsLeft`.
+- **Secret**: `SEATOO_GUEST_KEY_SECRET` required on every Vercel environment (no fallback). POST /bookings fails before holding seats if missing.
+- **Catalog guest view** (unsigned items): `arrivalGuarantee: false`, cancellation policy → "ask on WhatsApp".

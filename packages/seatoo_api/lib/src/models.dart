@@ -590,6 +590,15 @@ class GuestBooking {
   /// R-22: money is owed back to the guest (paid after the hold lapsed, or paid twice).
   final bool refundDue;
 
+  /// A2: `duplicate` (paid twice, trip still on) · `late_paid` / `too_late_today` (cancelled, full refund).
+  final String? refundReason;
+
+  /// A2: amount we will pay back, THB.
+  final int? refundDueThb;
+
+  /// A2: seconds left to pay, from the server clock — count down from this, not the phone's clock.
+  final int? holdSecondsLeft;
+
   const GuestBooking({
     required this.code,
     required this.status,
@@ -617,6 +626,9 @@ class GuestBooking {
     this.guestMetDriverAt,
     this.guestKey,
     this.refundDue = false,
+    this.refundReason,
+    this.refundDueThb,
+    this.holdSecondsLeft,
   });
 
   /// Same booking with the guest key attached (R-18).
@@ -667,6 +679,9 @@ class GuestBooking {
       guestMetDriverAt: telemetry?['guestMetDriverAt'] as String?,
       guestKey: j['guestKey'] is String && (j['guestKey'] as String).isNotEmpty ? j['guestKey'] as String : null,
       refundDue: payment['refundDue'] == true,
+      refundReason: payment['refundReason'] as String?,
+      refundDueThb: payment['refundDueThb'] is num ? (payment['refundDueThb'] as num).toInt() : null,
+      holdSecondsLeft: j['holdSecondsLeft'] is num ? (j['holdSecondsLeft'] as num).toInt() : null,
     );
   }
 
@@ -694,6 +709,8 @@ class GuestBooking {
           'payment': {
             if (paidAt != null) 'paidAt': paidAt!.toUtc().toIso8601String(),
             if (refundDue) 'refundDue': true,
+            if (refundReason != null) 'refundReason': refundReason,
+            if (refundDueThb != null) 'refundDueThb': refundDueThb,
           },
         'checkIn': {for (final e in checkIn.entries) e.key.name: e.value.toJson()},
         if (dispatch != null) 'dispatch': dispatch!.toJson(),

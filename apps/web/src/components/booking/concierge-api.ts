@@ -127,8 +127,13 @@ export const conciergeApi = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
-  pay: (code: string, body: { method: PayMethod }) =>
-    call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, { method: "POST", body: JSON.stringify(body) }),
+  /** A2: the guest key goes in `X-Booking-Key` (switching card ↔ PromptPay needs it → else 403 `owner_only`). */
+  pay: (code: string, body: { method: PayMethod }, key?: string) =>
+    call<PayResult>(`/api/v1/bookings/${encodeURIComponent(code)}/pay`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: key ? { "X-Booking-Key": key } : undefined,
+    }),
   gateFeedback: (code: string, body: { feedback: "met_driver" | "needs_help" } & GuestProof) =>
     call<{ booking: GuestBooking; opsNotified?: boolean; alreadyAlerted?: boolean }>(
       `/api/v1/bookings/${encodeURIComponent(code)}/gate-feedback`,

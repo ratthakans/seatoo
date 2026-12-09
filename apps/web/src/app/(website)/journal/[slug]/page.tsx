@@ -1,3 +1,4 @@
+import { label } from "@seatoo/design-tokens";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -95,7 +96,7 @@ export default async function JournalArticlePage(props: { params: Promise<{ slug
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Seamless Arrival Guarantee</span>
+                  <span>{label("guarantee.name", lang)}</span>
                 </div>
                 <h3 className="text-lg font-bold text-neutral-900">
                   {keepWords(t("สนามบินหาดใหญ่ → ปากบารา → เกาะหลีเป๊ะ", "Hat Yai airport → Pak Bara → Koh Lipe"))}

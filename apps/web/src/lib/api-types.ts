@@ -354,6 +354,9 @@ export interface paths {
          *     Error codes:
          *     - 404: `not_found`
          *     - 409: `not_payable` (body also has `status`, the booking's current status)
+         *     - 409: `pay_in_progress` (A2: another pay request for this booking is running)
+         *     - 403: `owner_only` (A2: switching card ↔ PromptPay while a page is open needs the guest key / sign-in)
+         *     - 429: `rate_limited` (A2: unknown codes count toward the per-IP limit; never with proof)
          *     - 400: `invalid_method`
          *     - 503: `payments_unavailable` (no Stripe key in production without sandbox)
          */
@@ -1327,7 +1330,7 @@ export interface components {
         /** @enum {string} */
         ConciergeStatus: "pending_payment" | "confirmed" | "completed" | "cancelled";
         /** @enum {string} */
-        CancelReason: "payment_timeout" | "ops" | "refunded";
+        CancelReason: "payment_timeout" | "ops" | "refunded" | "too_late_today";
         /** @enum {string} */
         PaymentMethod: "card" | "promptpay";
         /** @enum {string} */
@@ -1396,7 +1399,16 @@ export interface components {
                 paidAt?: string;
                 /** @description R-22 — money is owed back (paid after the hold lapsed, or paid twice). Tell the guest a refund is coming. */
                 refundDue?: boolean;
+                /**
+                 * @description A2 — `duplicate` = paid twice, trip still on · `late_paid` / `too_late_today` = trip cancelled, full refund.
+                 * @enum {string}
+                 */
+                refundReason?: "duplicate" | "late_paid" | "too_late_today";
+                /** @description A2 — amount we will pay back. */
+                refundDueThb?: number;
             };
+            /** @description A2 — seconds left to pay, from the server clock. Count down from this, not from the phone's clock. */
+            holdSecondsLeft?: number;
             guaranteeCaseId?: string;
             checkIn?: components["schemas"]["CheckIns"];
         };

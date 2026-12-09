@@ -13,15 +13,19 @@ import { isReturnBoat } from "./return-boat";
 /**
  * Ticket page (B-2): pick or change the boat home from Koh Lipe.
  * Proof (R-18) is the guest key this browser holds (own booking, WhatsApp/email link, signed-in owner);
- * without one the guest types the contact phone. The API decides.
+ * without one the guest types the contact phone (here, or once in the ticket's masked notice → `proofPhone`).
+ * The API decides.
  */
 export function ReturnBoatCard({
   booking: b,
   guestKey,
+  proofPhone,
   onSaved,
 }: {
   booking: GuestBooking;
   guestKey?: string;
+  /** A2: the phone already typed in the ticket's masked notice — no need to ask again. */
+  proofPhone?: string;
   onSaved: (booking: GuestBooking) => void;
 }) {
   const { t, lang } = useT();
@@ -42,7 +46,7 @@ export function ReturnBoatCard({
     try {
       const { booking } = await conciergeApi.setReturnBoat(
         b.code,
-        guestKey ? { returnBoat: boat, key: guestKey } : { returnBoat: boat, phone: phone.trim() || undefined },
+        guestKey ? { returnBoat: boat, key: guestKey } : { returnBoat: boat, phone: (proofPhone || phone).trim() || undefined },
       );
       onSaved(booking);
       setEditing(false);
@@ -84,14 +88,8 @@ export function ReturnBoatCard({
       {editing && (
         <form onSubmit={save} className="space-y-4">
           <ReturnBoatPicker value={boat} onChange={setBoat} labelledBy="return-boat-title" />
-          {!guestKey && (
-            <Field
-              label={t("เบอร์โทรที่ใช้จอง", "Phone number you booked with")}
-              hint={t(
-                "ใช้ยืนยันว่าเป็นผู้จอง หรือเปิดลิงก์จาก WhatsApp / อีเมลของคุณแทน",
-                "So we know it's you — or open the link from your WhatsApp / email instead.",
-              )}
-            >
+          {!guestKey && !proofPhone && (
+            <Field label={t("เบอร์โทรที่ใช้จอง", "Phone number you booked with")} hint={t("ใช้ยืนยันว่าเป็นผู้จอง", "So we know it's you.")}>
               <Input
                 type="tel"
                 autoComplete="tel"

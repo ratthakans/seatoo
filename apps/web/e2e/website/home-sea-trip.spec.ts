@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * V-11 smoke: the SEATOO Trip home page — headline, CTA to /planner, the sea-category menu and
+ * V-11 / W-3 smoke: the home page — headline, five sections, ?lang=, the sea-category menu on /journal and
  * valid schema.org JSON-LD. Thai by default; English via the `lang` cookie.
  */
 
@@ -14,26 +14,31 @@ async function jsonLd(page: Page) {
   return raw.map((s) => JSON.parse(s) as Record<string, unknown>);
 }
 
-test("home (TH): headline, CTA to /planner, sea categories", async ({ page }) => {
+test("home (TH): headline, sub-line, island cards, five sections", async ({ page }) => {
   const res = await page.goto("/");
   expect(res?.ok()).toBeTruthy();
 
   await expect(page.locator("h1").first()).toContainText("ไปทะเล");
   await expect(page.locator("h1").first()).toContainText("ไม่ต้องคิดเอง");
-  await expect(page.getByRole("link", { name: "จองเลย" }).first()).toHaveAttribute("href", "/planner");
-
-  const nav = page.getByRole("navigation", { name: "หมวดทะเล" });
-  for (const name of CATEGORIES_TH) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "ดำน้ำ", exact: true })).toHaveAttribute("href", "/journal?cat=diving");
+  await expect(page.getByTestId("home-hero")).toContainText("ลงเครื่องแล้วถึงเกาะ ในตั๋วเดียว");
+  for (const id of ["home-hero", "home-islands", "home-how", "home-guarantee", "home-faq"])
+    await expect(page.getByTestId(id)).toBeVisible();
+  // The header Book button goes to /book.
+  await expect(page.getByTestId("header-book")).toHaveAttribute("href", "/book");
 });
 
-test("home (EN): headline and sea categories", async ({ page, context, baseURL }) => {
+test("home (EN): headline", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "lang", value: "en", url: baseURL! }]);
   await page.goto("/");
   await expect(page.locator("h1").first()).toContainText("The sea, sorted.");
-  await expect(page.getByRole("link", { name: "Book now" }).first()).toHaveAttribute("href", "/planner");
-  const nav = page.getByRole("navigation", { name: "Sea guides" });
-  for (const name of CATEGORIES_EN) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  await expect(page.getByTestId("header-book")).toHaveText("Book now");
+});
+
+test("W-1: ?lang=en switches the site to English", async ({ page }) => {
+  await page.goto("/?lang=en");
+  await expect(page.locator("h1").first()).toContainText("The sea, sorted.", { timeout: 15_000 });
+  await page.goto("/islands");
+  await expect(page.locator("h1")).toHaveText("All islands");
 });
 
 test("home JSON-LD parses: TravelAgency, Product offer in THB, FAQPage", async ({ page }) => {
@@ -62,4 +67,16 @@ test("sea category opens the filtered journal with Article JSON-LD on posts", as
   const article = docs.find((d) => d["@type"] === "Article");
   expect(article?.headline).toBeTruthy();
   expect(article?.datePublished).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("the sea-category menu lives on /journal (TH and EN)", async ({ page, context, baseURL }) => {
+  await page.goto("/journal");
+  const nav = page.getByRole("navigation", { name: "หมวดทะเล" });
+  for (const name of CATEGORIES_TH) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "ดำน้ำ", exact: true })).toHaveAttribute("href", "/journal?cat=diving");
+
+  await context.addCookies([{ name: "lang", value: "en", url: baseURL! }]);
+  await page.goto("/journal");
+  const en = page.getByRole("navigation", { name: "Sea guides" });
+  for (const name of CATEGORIES_EN) await expect(en.getByRole("link", { name, exact: true })).toBeVisible();
 });

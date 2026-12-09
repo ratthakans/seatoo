@@ -81,6 +81,7 @@ export function ResortBooking({
 
   // Step 3 — pay
   const [booking, setBooking] = useState<GuestBooking | null>(null);
+  const [guestKey, setGuestKey] = useState<string | undefined>(undefined);
 
   // V-12: flights that make the boat + seats left, for the chosen date.
   useEffect(() => {
@@ -193,6 +194,7 @@ export function ResortBooking({
       const { booking, guestKey } = await conciergeApi.createBooking(body, idempotencyKeyFor(body));
       // R-18: this browser made the booking — keep its key so the ticket opens with full details.
       saveGuestKey(booking.code, guestKey);
+      setGuestKey(guestKey);
       setBooking(booking);
       setStep("pay");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -216,7 +218,21 @@ export function ResortBooking({
     if (booking) router.push(`/booking/${booking.code}`);
   }, [booking, router]);
 
-  const steps = [t("เที่ยวบิน", "Flight"), t("ผู้เดินทาง", "Travellers"), t("ชำระเงิน", "Payment")];
+  // A2: the hold ran out on the pay step → ask the API what happened (it may have been paid in another tab,
+  // or released). Still unpaid → the countdown re-syncs; anything else → the ticket explains it.
+  const bookingCode = booking?.code;
+  const onHoldExpired = useCallback(async () => {
+    if (!bookingCode) return;
+    try {
+      const next = await conciergeApi.booking(bookingCode, guestKey);
+      if (next.booking.status === "pending_payment" && (next.booking.holdSecondsLeft ?? 0) > 0) setBooking(next.booking);
+      else router.push(`/booking/${bookingCode}`);
+    } catch {
+      router.push(`/booking/${bookingCode}`);
+    }
+  }, [bookingCode, guestKey, router]);
+
+  const steps = [t("เที่ยวบิน", "Flight"), t("ผู้เดินทาง", "Travellers"), t("ชำระเงิน", "Pay")];
   const stepIndex = step === "flight" ? 0 : step === "details" ? 1 : 2;
 
   return (
@@ -230,11 +246,11 @@ export function ResortBooking({
             <p className="mt-1 text-sm text-slate-600">
               {resortName
                 ? t(
-                    `รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา พาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
+                    `รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) มีเจ้าหน้าที่ SEATOO ดูแลที่ท่าเรือปากบารา พาไปถึง ${resortName} บนเกาะหลีเป๊ะ`,
                     `Van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to ${resortName} on Koh Lipe.`,
                   )
                 : t(
-                    "รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) พร้อม Host ท่าเรือปากบารา ส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
+                    "รถตู้รอรับที่ Gate 4 สนามบินหาดใหญ่ (HDY) มีเจ้าหน้าที่ SEATOO ดูแลที่ท่าเรือปากบารา ส่งถึงหน้าหาดบนเกาะหลีเป๊ะ",
                     "Van at Hat Yai airport (HDY) Gate 4 + Pak Bara Pier Host all the way to your beach on Koh Lipe.",
                   )}
             </p>
@@ -421,13 +437,13 @@ export function ResortBooking({
                       "ทีม SEATOO ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะกับฟร้อนท์รีสอร์ต",
                       "The SEATOO team uses this to coordinate your arrival with the resort front desk.",
                     )
-                  : t("ทีม SEATOO Ops ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ", "The SEATOO Ops team uses this information to coordinate your arrival.")
+                  : t("ทีม SEATOO ใช้ข้อมูลนี้ประสานการรับเมื่อถึงเกาะ", "The SEATOO team uses this information to coordinate your arrival.")
               }
             >
               <Input
                 value={roomNumber}
                 onChange={(e) => setRoomNumber(e.target.value.slice(0, 40))}
-                placeholder={resortName ? "Villa 4" : t("เช่น Sunrise Beach Resort / Villa 4", "e.g. Sunrise Beach Resort / Villa 4")}
+                placeholder={resortName ? t("เช่น ห้อง 4", "e.g. Villa 4") : t("เช่น ชื่อที่พัก / ห้อง 12", "e.g. your resort / room 12")}
               />
             </Field>
             <Field label={t("วันเดินทางกลับจากเกาะหลีเป๊ะ", "Return date from Koh Lipe")}>
@@ -523,7 +539,16 @@ export function ResortBooking({
           />
           <Card className="space-y-4 p-5 sm:p-6">
             <h2 className="text-lg font-bold text-slate-900">{t("ชำระเงิน", "Payment")}</h2>
-            <ConciergePay code={booking.code} total={booking.quote.total} holdExpiresAt={booking.holdExpiresAt} onPaid={onPaid} />
+            <ConciergePay
+              code={booking.code}
+              total={booking.quote.total}
+              holdExpiresAt={booking.holdExpiresAt}
+              holdSecondsLeft={booking.holdSecondsLeft}
+              syncKey={booking}
+              guestKey={guestKey}
+              onPaid={onPaid}
+              onHoldExpired={onHoldExpired}
+            />
           </Card>
           <p className="text-center text-xs text-slate-500">
             {t("การจองของคุณ: ", "Your booking: ")}

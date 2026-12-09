@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { JOURNAL_ARTICLES } from "@seatoo/domain/journal";
+import { ROUTES } from "@seatoo/domain/routes";
 
 /**
  * W-7: robots.txt + sitemap.xml, built here so ci:website tests them; `app/robots.ts` and
@@ -24,6 +25,7 @@ export const ALLOW = ["/", "/register/partner"];
  */
 export const STATIC_PATHS = [
   "/",
+  "/islands",
   "/how-it-works",
   "/planner",
   "/guarantee",
@@ -48,11 +50,17 @@ export function sitemap(base = siteUrl()): MetadataRoute.Sitemap {
     changeFrequency: "weekly",
     priority: path === "/" ? 1 : 0.7,
   }));
+  // W-2: one page per island in routes.ts (live, soon and travel-info).
+  const islands: MetadataRoute.Sitemap = ROUTES.map((r) => ({
+    url: `${base}/islands/${r.id}`,
+    changeFrequency: "weekly",
+    priority: r.status === "live" ? 0.9 : 0.6,
+  }));
   const articles: MetadataRoute.Sitemap = JOURNAL_ARTICLES.map((a) => ({
     url: `${base}/journal/${encodeURIComponent(a.slug)}`,
     lastModified: a.publishedAt,
     changeFrequency: "monthly",
     priority: 0.5,
   }));
-  return [...pages, ...articles];
+  return [...pages, ...islands, ...articles];
 }

@@ -1,3 +1,4 @@
+import { label } from "@seatoo/design-tokens";
 import Link from "next/link";
 import { BedDouble, CheckCircle2, CloudLightning, Plane, Ship, XCircle } from "lucide-react";
 import { getT } from "@/lib/session";
@@ -18,7 +19,7 @@ export const metadata = {
  * Source of truth is /terms section 1 — keep both in sync.
  */
 export default async function GuaranteePage() {
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const cap = `฿${PRODUCT.overnightCapThb.toLocaleString()}`;
 
   const steps = [
@@ -59,7 +60,7 @@ export default async function GuaranteePage() {
       <PageHero
         image="/images/exp-longtail.jpg"
         imageAlt={t("เรือหางยาวจอดในน้ำทะเลใส", "A longtail boat in clear water")}
-        kicker="Seamless Arrival Guarantee"
+        kicker={label("guarantee.name", lang)}
         title={t("เครื่องดีเลย์จนตกเรือ เราพาคุณไปถึงเกาะ", "If a delay makes you miss the boat, we still get you to the island")}
         lead={t(
           "สรุปแบบเข้าใจง่ายว่าการรับประกันครอบคลุมอะไร และไม่ครอบคลุมอะไร ข้อความฉบับเต็มอยู่ในเงื่อนไขการให้บริการ",

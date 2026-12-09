@@ -24,8 +24,9 @@ export default async function BookingPage(props: { params: Promise<{ code: strin
   // guest's ticket, no sign-in needed); the ticket itself still loads and refreshes through the API.
   // R-18: unknown codes count toward the same per-IP limit as the API, so the page can't be used to guess codes
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (await lookupBlocked(ip)) notFound();
-  if (!(await getBooking(code))) {
+  // A2: when the IP is blocked, render the ticket anyway (no "doesn't exist" for a real booking);
+  // the ticket's own API call then answers rate_limited, or the full ticket for a guest with the key.
+  if (!(await lookupBlocked(ip)) && !(await getBooking(code))) {
     await recordLookupMiss(ip);
     notFound();
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { formatMoney, isCurrencyCode, type CurrencyCode } from "@seatoo/domain/currency";
@@ -70,6 +70,12 @@ export function useSessionUser() {
   return useContext(SessionUserContext);
 }
 
+/** `?lang=en` / `?lang=th` → that language; anything else → null (keep the cookie's). */
+export function langFromSearch(search: string): Lang | null {
+  const v = new URLSearchParams(search).get("lang");
+  return v === "en" || v === "th" ? v : null;
+}
+
 export function Providers({
   children,
   initialLang,
@@ -126,6 +132,18 @@ export function Providers({
     },
     [router],
   );
+
+  // W-1: `?lang=en|th` in the address sets the language (and the cookie) once per page load, so a
+  // shared English link opens in English. Applied once: a later switch in the header is not undone.
+  const urlLangApplied = useRef(false);
+  useEffect(() => {
+    if (urlLangApplied.current) return;
+    urlLangApplied.current = true;
+    const wanted = langFromSearch(window.location.search);
+    if (!wanted) return;
+    if (wanted !== initialLang) setLang(wanted);
+    else document.cookie = `lang=${wanted}; path=/; max-age=31536000`;
+  }, [initialLang, setLang]);
 
   const langValue = useMemo<LangCtx>(
     () => ({

@@ -93,3 +93,14 @@ describe("transfer lines go to /book (R-1)", () => {
     expect(split.payable).toEqual([]);
   });
 });
+
+describe("guest view in the cart (A2 / R-24)", () => {
+  it("a hidden (unsigned) stay in an old cart is stale with no catalog item — so no name or price can show", () => {
+    const stay = { id: "h", itemSlug: "stay-idyllic-concept", optionId: "x", date: "2030-01-16", pax: 2 };
+    const split = splitCart([stay]);
+    expect(split.stale.map((x) => x.input.id)).toEqual(["h"]);
+    expect(split.stale[0].item).toBeUndefined();
+    expect(split.payable).toEqual([]);
+    expect(upsellIfBookable("stay-idyllic-concept")).toBeUndefined();
+  });
+});

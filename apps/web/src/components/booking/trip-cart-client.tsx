@@ -28,8 +28,8 @@ import { useCurrency, useSessionUser, useToast } from "@/components/shared/provi
 import { Img } from "@/components/shared/ui";
 import { errorText } from "@seatoo/design-tokens";
 import { rejectedSlugs, showBundleUpsell, splitCart, upsellIfBookable } from "@/components/website/cart-rules";
-import { EnquireOnWhatsApp } from "@/components/website/enquire-whatsapp";
 import { directBookingHref } from "./resort-links";
+import { CartStaleNotice } from "./cart-stale-notice";
 
 const RECENT_ORDERS_KEY = "seatoo_recent_orders_v1";
 
@@ -143,46 +143,8 @@ export function TripCartClient({ lang, defaultDate }: { lang: Lang; defaultDate:
     </div>
   );
 
-  const staleNotice = stale.length > 0 && (
-    <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" data-testid="cart-not-bookable">
-      <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-        <div>
-          <p className="font-extrabold">{t("บางรายการยังจองออนไลน์ไม่ได้", "Some items can't be booked online yet")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-amber-900">
-            {t(
-              "รายการด้านล่างจะไม่ถูกนำไปชำระเงิน ทักทีม SEATOO ทาง WhatsApp เพื่อสอบถาม หรือลบออกจากตะกร้า",
-              "These won't be included in your payment. Ask the SEATOO team on WhatsApp, or remove them from your cart.",
-            )}
-          </p>
-        </div>
-      </div>
-      <ul className="space-y-2">
-        {stale.map(({ input, item }, idx) => {
-          const title = item ? loc(item.title, lang) : input.itemSlug;
-          return (
-            <li
-              key={input.id ?? `stale-${idx}`}
-              className="flex flex-col gap-2 rounded-xl bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span className="font-bold text-neutral-900">{title}</span>
-              <div className="flex shrink-0 items-center gap-2">
-                {item && <EnquireOnWhatsApp title={title} lang={lang} size="sm" showNote={false} className="w-40" />}
-                <button
-                  type="button"
-                  onClick={() => removeItem(input.id ?? "")}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-stone-hairline bg-white px-3 text-xs font-bold text-neutral-700 transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {t("ลบ", "Remove")}
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+  // A2: no name or price for lines that can't be booked any more (unsigned partners are never named to guests).
+  const staleNotice = stale.length > 0 && <CartStaleNotice stale={stale} lang={lang} onRemove={removeItem} />;
 
   async function handleCheckout(e: FormEvent) {
     e.preventDefault();

@@ -4,15 +4,15 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useT } from "@/components/shared/providers";
 import { cn } from "@/components/shared/ui";
-import { HOME_FAQS as FAQS } from "./home-faq-data";
+import { HOME_FAQS, type FaqItem } from "./home-faq-data";
 
-export function HomeFaq() {
+export function HomeFaq({ items = HOME_FAQS }: { items?: FaqItem[] }) {
   const { l } = useT();
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
     <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
-      {FAQS.map((item, idx) => {
+      {items.map((item, idx) => {
         const open = openIdx === idx;
         return (
           <div key={idx}>

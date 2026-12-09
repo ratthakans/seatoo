@@ -31,7 +31,10 @@ test("R-18: the code alone shows a masked ticket and asks for the phone before c
   const { code } = await apiBooking(page, 11);
   await page.goto(`/booking/${code}`);
   await expect(page.getByText(code, { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("ticket-masked")).toContainText("WhatsApp");
+  // A2: guests reach this page from the WhatsApp link, so no "open the WhatsApp link" — sign in or type the phone.
+  await expect(page.getByTestId("ticket-masked")).toContainText("เพื่อความเป็นส่วนตัว");
+  await expect(page.getByTestId("ticket-masked")).not.toContainText("WhatsApp");
+  await expect(page.getByTestId("ticket-phone-form").locator('input[type="tel"]')).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Somchai Jaidee");
   const card = page.locator("[data-return-boat-card]");
   await expect(card.locator('input[type="tel"]')).toBeVisible();
@@ -95,7 +98,7 @@ test("R-18: too many look-ups → the ticket says so in the guest's words", asyn
   );
   const { code } = await apiBooking(page, 14);
   await page.goto(`/booking/${code}`);
-  await expect(page.getByText("ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/ลองบ่อยเกินไปจากเครือข่ายนี้/)).toBeVisible({ timeout: 15_000 });
 });
 
 test("R-22: refund due, pay deadline and an open Stripe page are explained", async ({ page }) => {
@@ -173,4 +176,110 @@ test("R-21/R-23: a flight too late for today can't be picked; the booking POST c
   await page.goto(`/booking/${code}`);
   await expect(page.locator("main")).toContainText("Idem Guest", { timeout: 15_000 });
   await expect(page.getByTestId("ticket-masked")).toHaveCount(0);
+});
+
+test("A2: masked ticket — 'can't find driver' sends only the code (no phone); the result is a status", async ({ page }) => {
+  const { code } = await apiBooking(page, 16, "Masked Guest");
+  await page.route(`**/api/v1/bookings/${code}`, async (route) => {
+    const r = await route.fetch();
+    const body = (await r.json()) as { booking: Record<string, unknown> };
+    body.booking.status = "confirmed";
+    // The masked view has no driver name / plate.
+    body.booking.dispatch = { vanTime: "08:30", pickupPoint: "Gate 4", status: "assigned" };
+    await route.fulfill({ response: r, json: body });
+  });
+  await page.route(`**/api/v1/bookings/${code}/gate-feedback`, (route) =>
+    route.fulfill({ json: { booking: { code }, opsNotified: true, alreadyAlerted: false } }),
+  );
+
+  await page.goto(`/booking/${code}`);
+  const dispatch = page.getByTestId("auto-dispatch-card");
+  await expect(dispatch).toBeVisible({ timeout: 15_000 });
+  await expect(dispatch.locator('input[type="tel"]')).toHaveCount(0);
+  await expect(dispatch).toContainText("08:30");
+  const sent = page.waitForRequest((r) => r.url().endsWith(`/api/v1/bookings/${code}/gate-feedback`));
+  await dispatch.getByRole("button", { name: "ยังไม่เจอคนขับ" }).click();
+  expect((await sent).postDataJSON()).toEqual({ feedback: "needs_help" });
+  await expect(dispatch.getByRole("status")).toContainText("แจ้งทีมปฏิบัติการด่วนแล้ว");
+
+  // "Met my driver" needs proof: without a phone it asks first (an alert), with the typed phone it sends it.
+  await dispatch.getByRole("button", { name: "เจอคนขับแล้ว" }).click();
+  await expect(dispatch.getByRole("alert")).toContainText("กรอกเบอร์โทรที่ใช้จอง");
+  await page.getByTestId("ticket-phone-form").locator('input[type="tel"]').fill("0812345678");
+  await page.getByTestId("ticket-phone-form").getByRole("button", { name: "ใช้เบอร์นี้" }).click();
+  const met = page.waitForRequest((r) => r.url().endsWith(`/api/v1/bookings/${code}/gate-feedback`));
+  await dispatch.getByRole("button", { name: "เจอคนขับแล้ว" }).click();
+  expect((await met).postDataJSON()).toEqual({ feedback: "met_driver", phone: "0812345678" });
+});
+
+test("A2: the refund card tells 'paid twice' from 'too late for today'", async ({ page }) => {
+  const { code, key } = await apiBooking(page, 17);
+  let reason: "duplicate" | "too_late_today" = "duplicate";
+  await page.route(`**/api/v1/bookings/${code}`, async (route) => {
+    const r = await route.fetch();
+    const body = (await r.json()) as { booking: Record<string, unknown> };
+    body.booking.holdExpiresAt = undefined;
+    body.booking.holdSecondsLeft = undefined;
+    body.booking.status = reason === "duplicate" ? "confirmed" : "cancelled";
+    if (reason === "too_late_today") body.booking.cancelReason = "too_late_today";
+    body.booking.payment = { method: "card", paidAt: new Date().toISOString(), refundDue: true, refundReason: reason, refundDueThb: 3400 };
+    await route.fulfill({ response: r, json: body });
+  });
+  await page.goto(`/booking/${code}?k=${key}`);
+  await expect(page.getByTestId("refund-due")).toContainText("ทริปของคุณยังอยู่ตามเดิม", { timeout: 15_000 });
+  await expect(page.getByTestId("refund-due")).toContainText("฿3,400");
+
+  reason = "too_late_today";
+  await page.reload();
+  await expect(page.getByTestId("refund-due")).toContainText("การจองนี้ถูกยกเลิก", { timeout: 15_000 });
+  await expect(page.getByTestId("refund-due")).toContainText("จัดรถตู้ของวันนี้");
+});
+
+test("A2: the countdown follows the server's holdSecondsLeft, and owner_only explains how to prove it's you", async ({ page }) => {
+  const { code } = await apiBooking(page, 18);
+  await page.route(`**/api/v1/bookings/${code}`, async (route) => {
+    const r = await route.fetch();
+    const body = (await r.json()) as { booking: Record<string, unknown> };
+    // The phone's clock is not trusted: a far-away holdExpiresAt must not matter.
+    body.booking.holdExpiresAt = new Date(Date.now() + 5 * 3600_000).toISOString();
+    body.booking.holdSecondsLeft = 600;
+    await route.fulfill({ response: r, json: body });
+  });
+  await page.route(`**/api/v1/bookings/${code}/pay`, (route) => route.fulfill({ status: 403, json: { error: "owner_only" } }));
+
+  await page.goto(`/booking/${code}`);
+  await expect(page.getByTestId("hold-countdown")).toContainText(/ชำระเงินภายใน (10:00|9:5\d)/, { timeout: 15_000 });
+
+  await page.locator('button[data-pay-method="promptpay"]').click();
+  const alert = page.locator("main").getByRole("alert");
+  await expect(alert).toContainText("เปิดลิงก์จาก WhatsApp หรืออีเมลของคุณ (หรือเข้าสู่ระบบ) เพื่อเปลี่ยนวิธีชำระเงิน");
+  await expect(alert.getByRole("link", { name: "เข้าสู่ระบบด้วยเบอร์ที่ใช้จอง" })).toHaveAttribute("href", `/login?next=%2Fbooking%2F${code}`);
+});
+
+test("A2: pay_in_progress keeps the pay buttons off for a moment, then lets the guest retry", async ({ page }) => {
+  const { code, key } = await apiBooking(page, 19);
+  await page.route(`**/api/v1/bookings/${code}/pay`, (route) => route.fulfill({ status: 409, json: { error: "pay_in_progress" } }));
+  await page.goto(`/booking/${code}?k=${key}`);
+  const card = page.locator('button[data-pay-method="card"]');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  const sent = page.waitForRequest((r) => r.url().endsWith(`/api/v1/bookings/${code}/pay`));
+  await card.click();
+  // A2: the guest key goes with /pay.
+  expect((await sent).headers()["x-booking-key"]).toBe(key);
+  await expect(page.locator("main").getByRole("alert")).toContainText("กำลังเตรียมหน้าชำระเงิน");
+  await expect(card).toBeDisabled();
+  await expect(card).toBeEnabled({ timeout: 6_000 });
+});
+
+test("W-4: /book?island= — a closed island gets a note, Koh Lipe gets the form with the date filled in", async ({ page }) => {
+  await page.goto("/book?island=phangan");
+  const note = page.getByTestId("book-island-note");
+  await expect(note).toContainText("ยังไม่เปิดจอง");
+  await expect(note.locator('a[href="/islands/phangan"]')).toBeVisible();
+  await expect(page.locator('input[type="date"]')).toHaveCount(0);
+
+  const date = ymd(9);
+  await page.goto(`/book?island=lipe&date=${date}`);
+  await expect(page.getByTestId("book-island-note")).toHaveCount(0);
+  await expect(page.locator('input[type="date"]')).toHaveValue(date);
 });

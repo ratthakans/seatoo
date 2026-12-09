@@ -24,7 +24,7 @@ export default async function PlannerPage() {
         kicker={t("เช็กเที่ยวบิน", "Flight checker")}
         title={t("เที่ยวบินของคุณต่อเรือไปหลีเป๊ะทันไหม?", "Does your flight make the Koh Lipe boat?")}
         lead={t(
-          "กรอกเลขเที่ยวบินที่ลงหาดใหญ่ (HDY) และวันที่ เพื่อดูว่าเข้าเงื่อนไข Seamless Arrival Guarantee และยังมีที่ว่างหรือไม่",
+          "กรอกเลขเที่ยวบินที่ลงหาดใหญ่ (HDY) และวันที่ เพื่อดูว่าเข้าเงื่อนไขการันตีถึงเกาะ และยังมีที่ว่างหรือไม่",
           "Enter your flight into Hat Yai (HDY) and the date to see if it's covered by the Seamless Arrival Guarantee and whether seats are left.",
         )}
       />

@@ -399,7 +399,18 @@ void main() {
     expect(find.byKey(const Key('book-cta')), findsNothing);
     expect(find.byKey(const Key('pkg-flagship')), findsNothing);
     expect(find.textContaining('Notify me'), findsNothing);
-    expect(find.textContaining('oming soon'), findsNothing);
+    // (other islands' cards may say "Coming soon"; Chang's own card and page never do)
+    expect(
+      find.descendant(of: find.byKey(const Key('info-route-chang')), matching: find.textContaining('oming soon')),
+      findsNothing,
+    );
+    expect(
+      find
+          .byKey(const Key('island-badge-chang'))
+          .evaluate()
+          .every((e) => !((e.widget as Text).data ?? '').contains('oming soon')),
+      isTrue,
+    );
     expect(fake.last('POST', '/waitlist'), isNull);
 
     app.setThai(true);

@@ -14,10 +14,15 @@ import type { ConciergeBooking } from "@seatoo/domain/concierge";
 import { samePhone } from "@seatoo/domain/phone";
 import { kvUpdate } from "./db";
 
-function guestSecret() {
-  const s = process.env.SEATOO_GUEST_KEY_SECRET || process.env.SEATOO_DRIVER_TOKEN_SECRET || process.env.CRON_SECRET;
+/**
+ * A2: a dedicated secret on every Vercel environment (production AND preview — a preview may point
+ * at real data). No fallback to other secrets, so rotating CRON_SECRET never breaks guests' links.
+ * Local dev / tests use a fixed value.
+ */
+export function guestSecret() {
+  const s = process.env.SEATOO_GUEST_KEY_SECRET;
   if (s) return s;
-  if (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production") throw new Error("guest_key_secret_missing");
+  if (process.env.VERCEL_ENV) throw new Error("guest_key_secret_missing");
   return "seatoo-local-guest-secret";
 }
 
@@ -50,11 +55,23 @@ export function ownsBooking(b: ConciergeBooking, proof: GuestProof) {
   if (proof.userId && b.userId === proof.userId) return true;
   if (proof.userPhone && samePhone(proof.userPhone, b.contact.phone)) return true;
   if (validGuestKey(b.code, proof.key)) return true;
-  return !!proof.phone && samePhone(proof.phone, b.contact.phone);
+  return !!proof.phone && phoneProofMatches(proof.phone, b.contact.phone);
+}
+
+/**
+ * A2: the phone a guest types as proof. Same rules as login, plus: foreign numbers typed in local
+ * form ("07700 900123" for "+44 7700 900123") match on the last 9 digits.
+ */
+export function phoneProofMatches(typed: string, contact: string) {
+  if (samePhone(typed, contact)) return true;
+  const a = typed.replace(/\D/g, "");
+  const b = contact.replace(/\D/g, "");
+  return a.length >= 9 && b.length >= 9 && a.slice(-9) === b.slice(-9);
 }
 
 const MISS_WINDOW_MS = 60 * 60 * 1000;
 const MAX_MISSES = 30;
+// A2: only unknown codes count here, and a caller with proof (key / signed-in owner) is never blocked.
 
 /** Per-IP budget of failed code look-ups / failed proofs (brute-force guard). True = blocked. */
 export function lookupBlocked(ip: string, now = Date.now()): Promise<boolean> {
@@ -72,11 +89,29 @@ export function recordLookupMiss(ip: string, now = Date.now()): Promise<void> {
   });
 }
 
-/** "+66 81 234 5678" → "•••• 5678" */
+const PHONE_MISS_MAX = 5;
+
+/** A2: wrong phones typed for ONE booking (per code, not per IP — shared wifi never locks others out). */
+export function phoneProofBlocked(code: string, now = Date.now()): Promise<boolean> {
+  return kvUpdate<number[], boolean>(`phone-miss:${code.toUpperCase()}`, (cur) => {
+    const recent = (cur ?? []).filter((t) => now - t < MISS_WINDOW_MS);
+    return { next: recent, ttlMs: MISS_WINDOW_MS, result: recent.length >= PHONE_MISS_MAX };
+  });
+}
+
+export function recordPhoneMiss(code: string, now = Date.now()): Promise<void> {
+  return kvUpdate<number[], void>(`phone-miss:${code.toUpperCase()}`, (cur) => {
+    const recent = (cur ?? []).filter((t) => now - t < MISS_WINDOW_MS);
+    recent.push(now);
+    return { next: recent, ttlMs: MISS_WINDOW_MS, result: undefined };
+  });
+}
+
+/** "+66 81 234 5678" → "•••• 78" (A2: 2 digits, so the mask doesn't help guess the proof) */
 export function maskPhone(p?: string) {
   if (!p) return p;
   const d = p.replace(/\D/g, "");
-  return d.length <= 4 ? "••••" : `•••• ${d.slice(-4)}`;
+  return d.length <= 4 ? "••••" : `•••• ${d.slice(-2)}`;
 }
 
 /** "nattapol@example.com" → "n•••@example.com" */

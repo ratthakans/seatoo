@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONCIERGE } from "@seatoo/domain/concierge";
 import * as links from "./resort-links";
-import { bookingBarHref, DEFAULT_PAX, directBookingHref, parsePrefill } from "./resort-links";
+import { bookingBarHref, DEFAULT_PAX, directBookingHref, islandInfoHref, parseBookIsland, parsePrefill } from "./resort-links";
 
 describe("R-10: no unsigned resort is offered as a partner", () => {
   it("exports no partner-resort list or /r/<resort> link builder", () => {
@@ -79,5 +79,40 @@ describe("bookingBarHref", () => {
   it("still goes to /book when flight or date are left empty", () => {
     expect(bookingBarHref({ flight: "", date: "" })).toBe("/book");
     expect(bookingBarHref({ pax: 2 })).toBe("/book?pax=2");
+  });
+});
+
+describe("W-4: /book?island=", () => {
+  it("plain /book and ?island=lipe are the live Koh Lipe route", () => {
+    expect(parseBookIsland(undefined)).toMatchObject({ kind: "live", route: { id: "lipe" } });
+    expect(parseBookIsland("lipe")).toMatchObject({ kind: "live", route: { id: "lipe" } });
+    expect(parseBookIsland(["LIPE", "x"])).toMatchObject({ kind: "live", route: { id: "lipe" } });
+  });
+
+  it("a known island that isn't open yet → note linking to its page; unknown → /islands", () => {
+    const phangan = parseBookIsland("phangan");
+    expect(phangan.kind).toBe("not_live");
+    expect(islandInfoHref(phangan)).toBe("/islands/phangan");
+    const nope = parseBookIsland("atlantis");
+    expect(nope).toEqual({ kind: "unknown" });
+    expect(islandInfoHref(nope)).toBe("/islands");
+  });
+
+  it("?island=lipe&date=… still pre-fills the date", () => {
+    expect(parsePrefill({ date: "2030-01-15" }, "2030-01-10").date).toBe("2030-01-15");
+  });
+
+  it("the note for a closed island is short, honest and in one language", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { BookIslandNote } = await import("./book-island-note");
+    const island = parseBookIsland("phangan") as Exclude<ReturnType<typeof parseBookIsland>, { kind: "live" }>;
+    const th = renderToStaticMarkup(createElement(BookIslandNote, { island, lang: "th" }));
+    expect(th).toContain("เกาะพะงัน ยังไม่เปิดจอง");
+    expect(th).toContain('href="/islands/phangan"');
+    expect(th).toContain('href="/book"');
+    const en = renderToStaticMarkup(createElement(BookIslandNote, { island, lang: "en" }));
+    expect(en).toContain("Koh Phangan isn&#x27;t open for booking yet");
+    expect(en).not.toMatch(/[฀-๿]/);
   });
 });

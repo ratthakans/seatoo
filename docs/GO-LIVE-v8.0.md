@@ -11,7 +11,7 @@
 - [ ] `NEXT_PUBLIC_APP_URL=https://seatoo.co` + ผูก Custom Domain `seatoo.co`
 - [ ] `DATABASE_URL` (Supabase Singapore Transaction Pooler port `6543`)
 - [ ] `SEATOO_ADMIN_PHONES` (เบอร์เจ้าของ/Ops หลัก)
-- [ ] `CRON_SECRET` + `SEATOO_DRIVER_TOKEN_SECRET` (สร้างสุ่ม `openssl rand -hex 32`)
+- [ ] `CRON_SECRET` + `SEATOO_DRIVER_TOKEN_SECRET` + `SEATOO_GUEST_KEY_SECRET` (A2: ต้องมีทั้ง Production และ Preview, ค่าแยกกัน) (สร้างสุ่ม `openssl rand -hex 32`)
 - [ ] `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (บัญชี SEATOO Live · Webhook URL: `https://seatoo.co/api/v1/payments/webhook` · Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`)
 - [ ] `RESEND_API_KEY` + `RESEND_FROM=SEATOO <tickets@orions.agency>`
 - [ ] `THAIBULKSMS_API_KEY` + `THAIBULKSMS_API_SECRET` + ลบ `OTP_SANDBOX` ออกเมื่อ SMS ใช้งานได้
@@ -25,15 +25,15 @@
 
 ระบบใช้ 7 templates ใน `packages/server/src/messaging.ts` (ลำดับพารามิเตอร์ `{{1}}..{{6}}` ต้องตรงเป๊ะ):
 
-| Template Name | Language | Body |
-| --- | --- | --- |
-| `seatoo_booking_confirmed` | `en` | `Hi {{1}}, your SEATOO Concierge booking {{2}} is confirmed! Flight {{3}} → Pak Bara {{4}} speedboat. View your ticket & live updates at seatoo.co/booking/{{2}}` |
-| `seatoo_driver_dispatch` | `en` | `Hi {{1}}, your SEATOO Auto-Dispatch van is ready! Driver {{2}} (Plate {{3}}) will meet you at {{5}} at {{4}} with a SEATOO sign.` |
-| `seatoo_flight_delay_reassigned` | `en` | `Hi {{1}}, flight {{2}} is delayed {{3}} mins. We've auto-updated your van to {{4}} — Driver {{5}} (Plate {{6}}) will meet you at Gate 4 with a SEATOO sign.` |
-| `seatoo_flight_delay_rebooked` | `en` | `Hi {{1}}, flight {{2}} is delayed {{3}} mins. Under Seamless Arrival Guarantee: {{4}}. No extra charge — reply here anytime.` |
-| `seatoo_pier_welcome` | `en` | `Welcome to Pak Bara, {{1}}! Look for our SEATOO Host in the navy linen shirt at {{2}}. Your boarding passes and cold towels are ready.` |
-| `seatoo_return_pickup_24h` | `en` / `th` | `Hi {{1}}, reminder for your Koh Lipe return on {{2}}: speedboat {{3}} to Pak Bara → van to HDY airport. Reply 👍 to confirm.` |
-| `seatoo_return_boat_choose` | `en` / `th` | `Hi {{1}}, please choose your Koh Lipe return boat for {{2}} (09:30 / 11:30 / 13:30) here: {{3}}` |
+| Template Name                    | Language    | Body                                                                                                                                                                                                                                   |
+| -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seatoo_booking_confirmed`       | `en`        | `Hi {{1}}, your SEATOO Concierge booking {{2}} is confirmed! Flight {{3}} → Pak Bara {{4}} speedboat. View your ticket & live updates at seatoo.co/booking/{{5}}` · **A2 (2026-12-09): ยื่นใหม่ — `{{5}}` = `CODE?k=KEY` ลิงก์ส่วนตัวของแขก** |
+| `seatoo_driver_dispatch`         | `en`        | `Hi {{1}}, your SEATOO Auto-Dispatch van is ready! Driver {{2}} (Plate {{3}}) will meet you at {{5}} at {{4}} with a SEATOO sign.`                                                                                                     |
+| `seatoo_flight_delay_reassigned` | `en`        | `Hi {{1}}, flight {{2}} is delayed {{3}} mins. We've auto-updated your van to {{4}} — Driver {{5}} (Plate {{6}}) will meet you at Gate 4 with a SEATOO sign.`                                                                          |
+| `seatoo_flight_delay_rebooked`   | `en`        | `Hi {{1}}, flight {{2}} is delayed {{3}} mins. Under Seamless Arrival Guarantee: {{4}}. No extra charge — reply here anytime.`                                                                                                         |
+| `seatoo_pier_welcome`            | `en`        | `Welcome to Pak Bara, {{1}}! Look for our SEATOO Host in the navy linen shirt at {{2}}. Your boarding passes and cold towels are ready.`                                                                                               |
+| `seatoo_return_pickup_24h`       | `en` / `th` | `Hi {{1}}, reminder for your Koh Lipe return on {{2}}: speedboat {{3}} to Pak Bara → van to HDY airport. Reply 👍 to confirm.`                                                                                                         |
+| `seatoo_return_boat_choose`      | `en` / `th` | `Hi {{1}}, please choose your Koh Lipe return boat for {{2}} (09:30 / 11:30 / 13:30) here: {{3}}`                                                                                                                                      |
 
 ---
 
@@ -49,9 +49,9 @@
 
 ## 4. Mobile Apps Release (TestFlight & Google Play)
 
-| App | Display Name | iOS Bundle ID | Android Application ID | Production Build Command |
-| --- | --- | --- | --- | --- |
-| **SEATOO App** (แขก) | `SEATOO` | `co.seatoo.seatooApp` | `co.seatoo.seatoo_app` | `cd apps/seatoo_app && flutter build ipa --release --dart-define=API_BASE_URL=https://seatoo.co` / `flutter build appbundle --release --dart-define=API_BASE_URL=https://seatoo.co` |
+| App                        | Display Name     | iOS Bundle ID             | Android Application ID     | Production Build Command                                                                                                                                                             |
+| -------------------------- | ---------------- | ------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **SEATOO App** (แขก)       | `SEATOO`         | `co.seatoo.seatooApp`     | `co.seatoo.seatoo_app`     | `cd apps/seatoo_app && flutter build ipa --release --dart-define=API_BASE_URL=https://seatoo.co` / `flutter build appbundle --release --dart-define=API_BASE_URL=https://seatoo.co`  |
 | **Partner App** (ทีมหน้างาน) | `SEATOO Partner` | `co.seatoo.seatooPartner` | `co.seatoo.seatoo_partner` | `cd apps/partner_app && flutter build ipa --release --dart-define=API_BASE_URL=https://seatoo.co` / `flutter build appbundle --release --dart-define=API_BASE_URL=https://seatoo.co` |
 
 - [ ] ตั้งค่า Apple Developer Team & Signing ใน Xcode (`apps/seatoo_app/ios/Runner.xcworkspace`, `apps/partner_app/ios/Runner.xcworkspace`)
